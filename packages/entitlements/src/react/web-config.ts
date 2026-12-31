@@ -76,7 +76,9 @@ export interface WebEntitlementsConfig {
   featuresPath?: string;
   /**
    * The anchor the surface renders links with. Defaults to a plain `<a>` over
-   * `to` — pass the router's `Link` so client-side navigation survives.
+   * `to` on the web, in the theme's primary ink and 40 px tall to press: pass the router's `Link` so client-side navigation
+   * survives. On a device the default follows the router bound by
+   * `@12-apps/ui`'s `NavigationProvider`, so a native host passes nothing.
    *
    * The plan comparison does not use it: its links are `@12-apps/ui`'s `Link`,
    * which follows the router bound by that package's `NavigationProvider`, and
@@ -94,5 +96,6 @@ export interface ResolvedWebConfig {
   switchLocation: (feature: string) => TenantSwitchLocation | null;
   plansPath: string | null;
   featuresPath: string | null;
-  LinkComponent: ComponentType<EntitlementsLinkProps>;
+  /** Undefined draws the package's default (`surface-link.tsx`). */
+  LinkComponent: ComponentType<EntitlementsLinkProps> | undefined;
 }

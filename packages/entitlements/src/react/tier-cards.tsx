@@ -28,8 +28,9 @@ import type { JSX } from 'react';
 
 import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Button } from '@12-apps/ui/form/Button';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
+import { useBreakpointUp } from '@12-apps/ui/provider';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
 
@@ -63,22 +64,23 @@ interface TierCardsProps {
  */
 function HighlightRow({ line }: { line: ComparisonLine }): JSX.Element {
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', py: 0.375 }}>
-      <Box sx={{ mt: '1px' }}>
+    <Stack direction="row" gap={1} align="start" py={0.375}>
+      <Box shrink={0}>
         <IncludedMark included label={null} />
       </Box>
-      <Box sx={{ minWidth: 0 }}>
+      <Box minWidth={0} shrink={1}>
         {/* `neutral` is body text; `primary` is the BRAND colour and would
             render every line as if it were a link. */}
         <Text as="span" size="sm">
           {line.label}
+          {/* Inside the label's own text: beside it, a device would give the detail a line of its own. */}
+          {line.detail === null ? null : (
+            <Text as="span" size="sm" color="secondary">
+              {' · '}
+              {line.detail}
+            </Text>
+          )}
         </Text>
-        {line.detail === null ? null : (
-          <Text as="span" size="sm" color="secondary">
-            {' · '}
-            {line.detail}
-          </Text>
-        )}
       </Box>
     </Stack>
   );
@@ -129,7 +131,7 @@ function TierBadge({
  */
 function TierPrice({ tier, copy }: { tier: ComparisonTier; copy: TierCardsCopy }): JSX.Element {
   return (
-    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'baseline', mt: 1.5 }}>
+    <Stack direction="row" gap={0.5} align="baseline" mt={1.5}>
       <Text size="xl" weight="bold" data-testid={`tier-price-${tier.key}`}>
         {tier.price ?? copy.priceUnpriced}
       </Text>
@@ -164,7 +166,7 @@ function TierCta({
 }): JSX.Element | null {
   if (tier.current) {
     return (
-      <Button size="sm" variant="outline" disabled fullWidth data-testid={`tier-cta-${tier.key}`}>
+      <Button size="sm" variant="outline" disabled fullWidth wrapLabel data-testid={`tier-cta-${tier.key}`}>
         {copy.currentAction}
       </Button>
     );
@@ -174,6 +176,7 @@ function TierCta({
     <Button
       size="sm"
       fullWidth
+      wrapLabel
       disabled={pending}
       onClick={() => onRequest(tier)}
       data-testid={`tier-cta-${tier.key}`}
@@ -198,8 +201,8 @@ function TierDelta({
   const { lines, more, inheritsFrom } = tierHighlights(tiers, index, HIGHLIGHT_LIMIT);
   if (lines.length === 0) return null;
   return (
-    <Box sx={{ mt: 2 }} data-testid={`tier-highlights-${tier.key}`}>
-      <Box sx={{ mb: 0.5 }}>
+    <Box mt={2} data-testid={`tier-highlights-${tier.key}`}>
+      <Box mb={0.5}>
         <Text as="div" size="xs" weight="bold" color="secondary">
           {inheritsFrom === null
             ? copy.highlightsHeading
@@ -210,7 +213,7 @@ function TierDelta({
         <HighlightRow key={line.label} line={line} />
       ))}
       {more === 0 ? null : (
-        <Box sx={{ mt: 0.5 }}>
+        <Box mt={0.5}>
           <Text as="div" size="xs" color="secondary" data-testid={`tier-more-${tier.key}`}>
             {copy.moreIncluded({ count: more })}
           </Text>
@@ -220,7 +223,8 @@ function TierDelta({
   );
 }
 
-function TierCard({
+/** What a card holds. Its box is drawn by `TierCards`. */
+function TierCardContent({
   tiers,
   index,
   onRequest,
@@ -236,27 +240,14 @@ function TierCard({
   const tier = tiers[index];
   if (tier === undefined) return null;
   return (
-    <Box
-      data-testid={`tier-card-${tier.key}`}
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        border: 1,
-        borderRadius: 2,
-        // The tenant's own card is outlined, so it is findable without reading.
-        borderColor: tier.current ? 'primary.main' : 'divider',
-        borderWidth: tier.current ? 2 : 1,
-        p: 2,
-        minWidth: 0,
-      }}
-    >
-      <Box sx={{ minHeight: 28 }}>
+    <>
+      <Box minHeight="px(28)">
         <TierBadge tier={tier} copy={copy} />
       </Box>
 
       <Heading level="h3">{tier.name}</Heading>
 
-      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'baseline', mt: 0.5 }}>
+      <Stack direction="row" gap={0.75} align="baseline" mt={0.5}>
         <Text size="md" weight="bold" data-testid={`tier-headline-${tier.key}`}>
           {tier.headline}
         </Text>
@@ -268,48 +259,61 @@ function TierCard({
       {/* Price and action ABOVE the list: they are why the customer opened
           this screen, and a feature list is no reason to scroll past them. */}
       <TierPrice tier={tier} copy={copy} />
-      <Box sx={{ mt: 1.5 }}>
+      <Box mt={1.5}>
         <TierCta tier={tier} onRequest={onRequest} pending={pending} copy={copy} />
       </Box>
 
-      <Box sx={{ mt: 1.5, minHeight: 40 }}>
+      <Box mt={1.5} minHeight="px(40)">
         <Text as="div" size="sm" color="secondary">
           {tier.pitch}
         </Text>
       </Box>
 
       <TierDelta tiers={tiers} index={index} copy={copy} />
-    </Box>
+    </>
   );
 }
 
+/**
+ * Side by side on a desktop, stacked on a phone: a four-column grid squeezed
+ * onto 360px would make every card unreadable rather than comparable. The
+ * widths are the host theme's `md` and `lg`, so the cards turn where the rest
+ * of the host's screen does.
+ */
+function useCardColumns(tiers: number): number {
+  const paired = useBreakpointUp('md');
+  const inOneRow = useBreakpointUp('lg');
+  if (inOneRow) return tiers;
+  return paired ? 2 : 1;
+}
+
 export function TierCards({ tiers, onRequest, pending, copy }: TierCardsProps): JSX.Element {
+  const columns = useCardColumns(tiers.length);
   return (
-    <Box
-      data-testid="tier-cards"
-      sx={{
-        display: 'grid',
-        // Side by side on a desktop, stacked on a phone — a four-column grid
-        // squeezed onto 360px would make every card unreadable rather than
-        // comparable.
-        gridTemplateColumns: {
-          xs: '1fr',
-          md: 'repeat(2, minmax(0, 1fr))',
-          lg: `repeat(${String(tiers.length)}, minmax(0, 1fr))`,
-        },
-        gap: 2,
-        alignItems: 'stretch',
-      }}
-    >
+    <Box data-testid="tier-cards" columns={columns} gap={2} align="stretch">
       {tiers.map((tier, index) => (
-        <TierCard
+        // The box is the grid's own child, not inside a component: a device's
+        // grid stretches the cards of a row to one height through it.
+        <Box
           key={tier.key}
-          tiers={tiers}
-          index={index}
-          onRequest={onRequest}
-          pending={pending}
-          copy={copy}
-        />
+          data-testid={`tier-card-${tier.key}`}
+          direction="column"
+          bordered
+          radius="2x"
+          // The tenant's own card is outlined, so it is findable without reading.
+          borderColor={tier.current ? 'primary' : 'divider'}
+          borderWidth={tier.current ? 2 : 1}
+          p={2}
+          minWidth={0}
+        >
+          <TierCardContent
+            tiers={tiers}
+            index={index}
+            onRequest={onRequest}
+            pending={pending}
+            copy={copy}
+          />
+        </Box>
       ))}
     </Box>
   );

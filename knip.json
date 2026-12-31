@@ -204,6 +204,8 @@
         "src/server/index.ts",
         "src/react/index.ts",
         "src/hono/index.ts",
+        "// The device's side of `link-target.ts`: only Metro resolves it.",
+        "src/react/link-target.native.ts",
         "scripts/*.mjs"
       ],
       "ignoreDependencies": [

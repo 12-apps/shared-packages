@@ -30,8 +30,8 @@ import { useState, type JSX } from 'react';
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
 
@@ -40,47 +40,70 @@ import { ComparisonTable } from './comparison-table';
 import type { PlanPageCopy } from './copy';
 import { createPlanApi, useRead } from './plan-api';
 import { CurrentStatus } from './plan-status';
+import { SurfaceLink } from './surface-link';
 import { TierCards } from './tier-cards';
 import type { ResolvedWebConfig } from './web-config';
+
+/** Kept between a revealed banner and the edge of the scroller. */
+const BANNER_EDGE = 2;
 
 /**
  * The two things that can be true about an ask: one is open, or the last one
  * failed. Both are page-level rather than card-level — a tenant has ONE
  * conversation with us, not one per tier.
+ *
+ * The card pressed can be screens below, so an answer brings its banner into
+ * view: `answers` counts them, undefined until one comes, and nothing moves.
  */
 function RequestBanners({
   openRequest,
   error,
+  answers,
   copy,
 }: {
   openRequest: OpenPlanRequest | null;
   error: Error | null;
+  answers: number | undefined;
   copy: PlanPageCopy;
 }): JSX.Element | null {
   if (openRequest !== null) {
     return (
-      <Alert severity="info" data-testid="plan-request-open">
-        {copy.requestReceived({ plan: openRequest.requestedPlanKey })}
-      </Alert>
+      <Box revealKey={answers} scrollMarginTop={BANNER_EDGE}>
+        <Alert variant="info" data-testid="plan-request-open">
+          {copy.requestReceived({ plan: openRequest.requestedPlanKey })}
+        </Alert>
+      </Box>
     );
   }
   if (error !== null) {
     return (
-      <Alert severity="error" data-testid="plan-request-error">
-        {error.message}
-      </Alert>
+      <Box revealKey={answers} scrollMarginTop={BANNER_EDGE}>
+        <Alert variant="danger" data-testid="plan-request-error">
+          {error.message}
+        </Alert>
+      </Box>
     );
   }
   return null;
 }
 
-/** The press-to-ask flow: one pending flag, one error, reload on success. */
+/** The press-to-ask flow: one pending flag, one error, a count of the answers, reload on success. */
 function useAskForPlan(
   config: ResolvedWebConfig,
   onFiled: () => void,
-): { asking: boolean; askError: Error | null; askFor: (tier: ComparisonTier) => void } {
+): {
+  asking: boolean;
+  askError: Error | null;
+  answers: number | undefined;
+  askFor: (tier: ComparisonTier) => void;
+} {
   const [asking, setAsking] = useState(false);
   const [askError, setAskError] = useState<Error | null>(null);
+  const [answers, setAnswers] = useState<number>();
+  const settle = (): void => {
+    setAsking(false);
+    setAnswers((count = 0) => count + 1);
+  };
   const askFor = (tier: ComparisonTier): void => {
     setAsking(true);
     setAskError(null);
@@ -88,16 +111,16 @@ function useAskForPlan(
       .requestPlanChange({ requestedPlan: tier.key })
       .then(
         () => {
-          setAsking(false);
+          settle();
           onFiled();
         },
         (error: unknown) => {
-          setAsking(false);
+          settle();
           setAskError(error instanceof Error ? error : new Error(String(error)));
         },
       );
   };
-  return { asking, askError, askFor };
+  return { asking, askError, answers, askFor };
 }
 
 /**
@@ -175,7 +198,9 @@ function CurrentPlanLine({
   return (
     <Text as="div" color="secondary" size="sm">
       {copy.currentPlanPrefix}
-      <strong data-testid="plan-name">{plan.name}</strong>
+      <Text as="strong" size="sm" color="secondary" weight="bold" dataTestId="plan-name">
+        {plan.name}
+      </Text>
       {coveredBy !== null && lead !== undefined ? (
         <>
           {lead}
@@ -208,7 +233,7 @@ function PlanHeader({
   return (
     <Box>
       <Heading level="h2">{title}</Heading>
-      <Box sx={{ mt: 0.5 }}>
+      <Box mt={0.5}>
         <CurrentPlanLine plan={plan} copy={copy} />
       </Box>
     </Box>
@@ -220,7 +245,7 @@ export function PlanScreen({ config }: { config: ResolvedWebConfig }): JSX.Eleme
   const api = createPlanApi(config.apiBase, config.fetchImpl, config.copy.requestFailed);
   const planRead = useRead(api.getPlan);
   const requestRead = useRead(api.getOpenRequest);
-  const { asking, askError, askFor } = useAskForPlan(config, requestRead.reload);
+  const { asking, askError, answers, askFor } = useAskForPlan(config, requestRead.reload);
 
   if (planRead.pending) return <LoadingState dataTestId="plan-loading" />;
   if (planRead.error !== null || planRead.data === null) {
@@ -234,15 +259,15 @@ export function PlanScreen({ config }: { config: ResolvedWebConfig }): JSX.Eleme
   const canRequest = mayAsk(config, requestRead, openRequest);
 
   return (
-    <Stack spacing={3} data-testid="plan-page">
+    <Stack gap={3} data-testid="plan-page">
       <Box>
         <Heading level="h2">{copy.title}</Heading>
-        <Box sx={{ mt: 0.5 }}>
+        <Box mt={0.5}>
           <CurrentPlanLine plan={plan} copy={copy} />
         </Box>
       </Box>
 
-      <RequestBanners openRequest={openRequest} error={askError} copy={copy} />
+      <RequestBanners openRequest={openRequest} error={askError} answers={answers} copy={copy} />
 
       <TierCards
         tiers={plan.comparison}
@@ -281,7 +306,7 @@ export function PlansScreen({ config }: { config: ResolvedWebConfig }): JSX.Elem
   const copy = config.copy.planPage;
   const api = createPlanApi(config.apiBase, config.fetchImpl, config.copy.requestFailed);
   const requestRead = useRead(api.getOpenRequest);
-  const { asking, askError, askFor } = useAskForPlan(config, requestRead.reload);
+  const { asking, askError, answers, askFor } = useAskForPlan(config, requestRead.reload);
   const { plan, fallback } = usePlanShell(config);
   if (plan === null) return fallback ?? <LoadingState dataTestId="plan-loading" />;
 
@@ -289,9 +314,9 @@ export function PlansScreen({ config }: { config: ResolvedWebConfig }): JSX.Elem
   const canRequest = mayAsk(config, requestRead, openRequest);
 
   return (
-    <Stack spacing={3} data-testid="plans-page">
+    <Stack gap={3} data-testid="plans-page">
       <PlanHeader title={copy.title} plan={plan} copy={copy} />
-      <RequestBanners openRequest={openRequest} error={askError} copy={copy} />
+      <RequestBanners openRequest={openRequest} error={askError} answers={answers} copy={copy} />
       <TierCards
         tiers={plan.comparison}
         onRequest={canRequest ? askFor : null}
@@ -316,7 +341,7 @@ export function PlanFeaturesScreen({ config }: { config: ResolvedWebConfig }): J
   const { plan, fallback } = usePlanShell(config);
   if (plan === null) return fallback ?? <LoadingState dataTestId="plan-loading" />;
   return (
-    <Stack spacing={3} data-testid="plan-features-page">
+    <Stack gap={3} data-testid="plan-features-page">
       <PlanHeader title={copy.statusHeading} plan={plan} copy={copy} />
       <CurrentStatus
         features={plan.features}
@@ -343,24 +368,31 @@ export function PlanSummary({ config }: { config: ResolvedWebConfig }): JSX.Elem
   const { plan, fallback } = usePlanShell(config);
   if (plan === null) return fallback ?? <LoadingState dataTestId="plan-loading" />;
 
-  const Link = config.LinkComponent;
   const blocked = plan.features.filter(
     (feature) => !feature.enabled || feature.requiredPlan !== null,
   ).length;
 
   return (
-    <Stack spacing={1} data-testid="plan-summary">
+    <Stack gap={1} data-testid="plan-summary">
       <PlanHeader title={copy.title} plan={plan} copy={copy} />
-      <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap' }}>
+      {/* The space beside is the second link's margin. Once the row wraps, the
+          lines stand apart, so one link's press area leaves the other's words. */}
+      <Stack direction="row" gap={0} rowGap={3} wrap>
         {config.plansPath === null ? null : (
           <Text as="span" size="sm" data-testid="plan-summary-plans">
-            <Link to={config.plansPath}>{copy.summaryPlansLink}</Link>
+            <SurfaceLink config={config} size="sm" to={config.plansPath}>
+              {copy.summaryPlansLink}
+            </SurfaceLink>
           </Text>
         )}
         {config.featuresPath === null ? null : (
-          <Text as="span" size="sm" data-testid="plan-summary-features">
-            <Link to={config.featuresPath}>{copy.summaryFeaturesLink({ blocked })}</Link>
-          </Text>
+          <Box direction="column" shrink={1} minWidth={0} ml={config.plansPath === null ? 0 : 2}>
+            <Text as="span" size="sm" data-testid="plan-summary-features">
+              <SurfaceLink config={config} size="sm" to={config.featuresPath}>
+                {copy.summaryFeaturesLink({ blocked })}
+              </SurfaceLink>
+            </Text>
+          </Box>
         )}
       </Stack>
     </Stack>

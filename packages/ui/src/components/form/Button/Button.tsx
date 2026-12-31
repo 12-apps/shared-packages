@@ -18,6 +18,7 @@ import {
   buttonEmphasisStyles,
   buttonVariantStyles,
   getColorFromTheme,
+  offStyles,
   iconAlignmentStyles,
   buttonInk,
   buttonSize,
@@ -43,8 +44,12 @@ interface ButtonLook extends Pick<ButtonProps, 'glow' | 'pulse' | 'underline' | 
   ground?: (own: CSSObject, over: CSSObject) => CSSObject;
 }
 
+/** Only a button that is off, disabled or loading, has that label calculated. */
+const labelWhenOff = (off: boolean, ...of: Parameters<typeof offStyles>): CSSObject => (off ? { '&.Mui-disabled': offStyles(...of) } : {});
+
 const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: ButtonLook }>(({
   theme,
+  disabled,
   look: { variant, color, glow, pulse, progressing, line, held, busy, underline, labelAlign, ground },
 }) => {
   const palette = getColorFromTheme(theme, color);
@@ -65,6 +70,7 @@ const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== '
     // A button held by its form keeps its own look, whatever is pressed.
     ...(held ? {} : quietPressStyles(theme, variant, look, line)),
     ...buttonEmphasisStyles(theme, palette, glow, pulse, variant, color),
+    ...labelWhenOff(disabled || busy, theme, variant, palette, color),
   };
   /** What is drawn over the variant's look, on a soft ground too. */
   const over: CSSObject = {

@@ -1,8 +1,10 @@
 /**
  * The two DNS questions about a custom domain, through the HOST's resolver.
  *
- * - **Ownership** (`ownsRecord`): the TXT record at `<prefix>.<hostname>`
- *   carries the token the host minted. It proves the claimant controls the
+ * - **Ownership** (`ownership`, and `ownsRecord` as its boolean): the TXT
+ *   record at `<prefix>.<hostname>` carries the token the host minted. It
+ *   answers `found`, `absent` (a definite NXDOMAIN or no-TXT answer, by the
+ *   error's DNS code) or `unknown` (a timeout, SERVFAIL, any other failure). It proves the claimant controls the
  *   zone, which is the only thing that makes serving the name, and asking a CA
  *   for a certificate on its behalf, legitimate. Pointing an A record at an IP
  *   needs no relationship with the IP's owner, so it proves nothing.
@@ -21,7 +23,7 @@
  */
 import { TenantConfigError } from '../validate';
 import { createDomainDns, edgeTargetFor, validateRecordPrefix } from './dns-names';
-import { TENANT_DOMAIN_RESOLVER_METHODS, type TenantDomainResolver } from './port';
+import { TENANT_DOMAIN_RESOLVER_METHODS, type TenantDomainOwnership, type TenantDomainResolver } from './port';
 
 export interface TenantDomainDnsChecksConfig {
   resolver: TenantDomainResolver;
@@ -39,8 +41,16 @@ export interface TenantDomainDnsChecksConfig {
 export interface TenantDomainDnsChecks {
   /** The deploy's targets, as `dnsTargets()` answers now. */
   targets(): string[];
-  /** True when `token` is published at the verification record. Never throws. */
+  /** True when `token` is published at the verification record: `ownership(...) === 'found'`. Never throws. */
   ownsRecord(hostname: string, token: string): Promise<boolean>;
+  /**
+   * The three-state answer: `found`, `absent` (the resolver answered that it
+   * is not there), `unknown` (the lookup did not complete). Never throws.
+   * Optional so a hand-built checks object keeps working: the engine then
+   * reads `ownsRecord`, and its `false` as `unknown`, since a boolean cannot
+   * tell a miss from a failed lookup. `createDnsChecks` always gives it.
+   */
+  ownership?(hostname: string, token: string): Promise<TenantDomainOwnership>;
   /**
    * `true` an address of the name is one of ours; `false` it resolves, to
    * nothing of ours; `null` unknown (no target, a failed or empty lookup).
@@ -109,7 +119,22 @@ function anyOurs(addresses: readonly string[], ours: readonly string[]): boolean
   return addresses.some((address) => set.has(canonicalAddress(address)));
 }
 
-export function createDnsChecks(config: TenantDomainDnsChecksConfig): TenantDomainDnsChecks {
+/**
+ * The resolver error codes that are a definite answer: the name does not
+ * exist (NXDOMAIN, `ENOTFOUND` in Node) or holds no TXT data (`ENODATA`).
+ * Every other code, and an error with none, is a lookup that did not answer.
+ */
+const DEFINITE_MISS_CODES: ReadonlySet<string> = new Set(['ENOTFOUND', 'ENODATA']);
+
+function missOrUnknown(error: unknown): TenantDomainOwnership {
+  const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
+  return typeof code === 'string' && DEFINITE_MISS_CODES.has(code) ? 'absent' : 'unknown';
+}
+
+/** `createDnsChecks`' answer: `ownership` always given. */
+export type TenantDomainDnsChecksWithOwnership = TenantDomainDnsChecks & Required<Pick<TenantDomainDnsChecks, 'ownership'>>;
+
+export function createDnsChecks(config: TenantDomainDnsChecksConfig): TenantDomainDnsChecksWithOwnership {
   validateDnsChecksConfig(config, '');
   const { resolver, dnsTargets } = config;
   const edgeOf = (hostname: string): string | null => edgeTargetFor(hostname, config.edgeTarget?.());
@@ -154,18 +179,21 @@ export function createDnsChecks(config: TenantDomainDnsChecksConfig): TenantDoma
     return anyOurs(addresses, [...dnsTargets(), ...edgeAddresses]);
   }
 
+  async function ownership(hostname: string, token: string): Promise<TenantDomainOwnership> {
+    try {
+      // TXT values may be split at 255 bytes: each record's chunks are joined before comparing.
+      const found = await Promise.resolve().then(() => resolver.txt(records.verificationRecordName(hostname)));
+      return found.some((chunks) => chunks.join('').trim() === token) ? 'found' : 'absent';
+    } catch (error) {
+      // Never an error: a definite miss is `absent`, a lookup that did not answer `unknown`.
+      return missOrUnknown(error);
+    }
+  }
+
   return {
     targets: () => dnsTargets(),
-    ownsRecord: async (hostname, token) => {
-      try {
-        // TXT values may be split at 255 bytes: each record's chunks are joined before comparing.
-        const found = await resolver.txt(records.verificationRecordName(hostname));
-        return found.some((chunks) => chunks.join('').trim() === token);
-      } catch {
-        // NXDOMAIN, no record, a timeout: unverified, never an error. Retrying is the answer to both.
-        return false;
-      }
-    },
+    ownership,
+    ownsRecord: async (hostname, token) => (await ownership(hostname, token)) === 'found',
     pointsHere: async (hostname) => {
       const edge = edgeOf(hostname);
       if (edge !== null) return pointsAtEdge(hostname, edge);

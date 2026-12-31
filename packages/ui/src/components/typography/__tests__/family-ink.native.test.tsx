@@ -69,6 +69,7 @@ const renderer: Renderer = {
   },
   overlays: { Card, Dialog, AlertDialog, StackedModal, Drawer, DropdownMenu, ContextMenu, Popover, HoverCard, Sheet, Modal, UsableModal, Tooltip, InteractiveTooltip, FixedLayer, ToastSurface, Accordion, AccordionSummary, AccordionDetails, Panel, SettingCard, Sidebar, Alert, StatCard, AppHeader, TableFilter, DataGrid, Table, Carousel, Button, Toggle, HeaderButton },
   papers: [],
+  glazed: [],
   // The disabled look takes the place of the gradient there.
   veils: [
     ['disabled gradient Button', (words) => <Button variant="gradient" disabled>{words}</Button>],

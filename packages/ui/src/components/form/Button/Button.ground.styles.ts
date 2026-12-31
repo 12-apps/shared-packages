@@ -6,7 +6,7 @@ import { glowOnGround, GROUND_SIGNAL, isGround, paintOnGround, readsGround, unme
 import { heldFocusRing } from './Button.held';
 import { QUIET_PRESS } from './Button.ripple';
 import { GLOW_BRIGHTNESS } from './Button.styles';
-import { buttonInk, type ColorPalette } from './Button.variants';
+import { buttonInk, type ColorPalette, offStyles } from './Button.variants';
 import { BUTTON_WASH_ALPHA, GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESSED } from './Button.metrics';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { absoluteInk } from '../../../tokens/ink';
@@ -121,6 +121,7 @@ function groundedGlow(own: CSSObject, paint: GroundedPaint | null): CSSObject {
 export const groundedStyles = (theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground: SoftGroundName) => (own: CSSObject, over: CSSObject): CSSObject => ({
   ...own,
   ...buttonGroundStyles(theme, variant, palette, color, ground),
+  ...('&.Mui-disabled' in own ? { '&.Mui-disabled': offStyles(theme, variant, palette, color, groundColor(theme, ground)) } : {}),
   ...groundedGlow(own, groundedPaint(theme, variant, palette, color, ground)),
   ...over,
   ...buttonGroundRing(theme, variant, ground),

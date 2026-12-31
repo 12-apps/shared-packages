@@ -33,6 +33,8 @@ export type ButtonGround = <P extends GroundablePaint>(
   paint: P;
   /** Draws nothing: it warns, in development, of a ground nobody could measure. */
   notice: React.ReactElement;
+  /** The ground itself, which the label of a button that is off is calculated on; none where nothing of the button stands on it bare. */
+  on: string | undefined;
 };
 
 /** `oneLine` (`@12-apps/ui/button-extras`): pass it to `noWrap` as it is. A native label is one line already. */

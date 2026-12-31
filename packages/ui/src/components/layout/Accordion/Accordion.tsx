@@ -8,6 +8,7 @@ import React from 'react';
 
 import { OnPage } from '../../../platform/on-page';
 import { rem } from '../../../tokens/relative';
+import { markOnPaper } from '../../../tokens/words-on-fill';
 
 import {
   ACCORDION_ACTIONS,
@@ -17,7 +18,8 @@ import {
   ACCORDION_RULE_ALPHA,
   ACCORDION_SUMMARY,
   ACCORDION_TRANSITION,
-  isSeeThrough,
+  accordionPaint,
+  ACTIONS_PAPER,
 } from './Accordion.metrics';
 import { accordionVariantStyles } from './Accordion.styles';
 import type { 
@@ -42,7 +44,7 @@ export const Accordion: React.FC<AccordionProps> = ({
   const theme = useTheme();
 
   return (
-    <OnPage veil={isSeeThrough(variant, disabled)}>
+    <OnPage {...accordionPaint(variant, disabled, theme.palette.action.disabledBackground)}>
       <MuiAccordion
         disabled={disabled}
         defaultExpanded={defaultExpanded}
@@ -50,7 +52,7 @@ export const Accordion: React.FC<AccordionProps> = ({
         onChange={onChange}
         data-testid={testId}
         sx={{
-          ...accordionVariantStyles(theme, variant),
+          ...accordionVariantStyles(theme, variant, disabled),
           ...sx,
         }}
         {...props}
@@ -69,6 +71,7 @@ export const AccordionSummary: React.FC<AccordionSummaryProps> = ({
   ...props
 }) => {
   const theme = useTheme();
+  const marked = markOnPaper(theme, theme.palette.primary.main, ACCORDION_HOVER_ALPHA);
 
   // Clone expandIcon to add data-testid if it's a valid React element
   const iconWithTestId = React.isValidElement(expandIcon)
@@ -90,12 +93,12 @@ export const AccordionSummary: React.FC<AccordionSummaryProps> = ({
         },
         '& .MuiAccordionSummary-expandIconWrapper.Mui-expanded': {
           transform: `rotate(${ACCORDION_SUMMARY.iconTurnDeg}deg)`,
-          color: theme.palette.primary.main,
+          color: marked,
         },
         '&:hover': {
           backgroundColor: alpha(theme.palette.action.hover, ACCORDION_HOVER_ALPHA),
           '& .MuiAccordionSummary-expandIconWrapper': {
-            color: theme.palette.primary.main,
+            color: marked,
           },
         },
         '&.Mui-focusVisible': {
@@ -160,25 +163,27 @@ export const AccordionActions: React.FC<AccordionActionsProps> = ({
   const theme = useTheme();
 
   return (
-    <MuiAccordionActions 
-      disableSpacing={disableSpacing}
-      data-testid={testId}
-      sx={{
-        padding: theme.spacing(ACCORDION_ACTIONS.paddingYUnits, ACCORDION_ACTIONS.paddingXUnits),
-        borderTop: `${ACCORDION_HAIRLINE}px solid ${alpha(theme.palette.divider, ACCORDION_RULE_ALPHA)}`,
-        backgroundColor: alpha(theme.palette.background.paper, ACCORDION_ACTIONS.backgroundAlpha),
-        backdropFilter: `blur(${rem(theme, ACCORDION_ACTIONS.blurPx)})`,
-        // Animate button entries
-        '& > *': {
-          transition: 'all 0.2s ease-in-out',
-          '&:hover': {
-            transform: `translateY(${rem(theme, -ACCORDION_ACTIONS.liftPx)})`,
+    <OnPage letsThrough veil paper={ACTIONS_PAPER}>
+      <MuiAccordionActions
+        disableSpacing={disableSpacing}
+        data-testid={testId}
+        sx={{
+          padding: theme.spacing(ACCORDION_ACTIONS.paddingYUnits, ACCORDION_ACTIONS.paddingXUnits),
+          borderTop: `${ACCORDION_HAIRLINE}px solid ${alpha(theme.palette.divider, ACCORDION_RULE_ALPHA)}`,
+          backgroundColor: alpha(theme.palette.background.paper, ACCORDION_ACTIONS.backgroundAlpha),
+          backdropFilter: `blur(${rem(theme, ACCORDION_ACTIONS.blurPx)})`,
+          // Animate button entries
+          '& > *': {
+            transition: 'all 0.2s ease-in-out',
+            '&:hover': {
+              transform: `translateY(${rem(theme, -ACCORDION_ACTIONS.liftPx)})`,
+            },
           },
-        },
-      }}
-      {...props}
-    >
-      {children}
-    </MuiAccordionActions>
+        }}
+        {...props}
+      >
+        {children}
+      </MuiAccordionActions>
+    </OnPage>
   );
 };

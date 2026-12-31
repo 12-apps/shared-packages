@@ -686,6 +686,19 @@ pieces standalone, each checking its own: `createDnsChecks(dns)`,
   `{ ok: false, problems }`, each problem a KIND (`nameTaken`, `planLimit`,
   `invalidHostname` with the typed `input`, …). You map each kind to your wire
   code, your sentence and your status; the package makes up no id and no word.
+- **The TXT answer has three states.** `dns.ownership(hostname, token)`
+  answers `found` (a TXT record at the verification name equals the token,
+  chunks joined, trimmed), `absent` (a definite answer: the resolver's
+  `ENOTFOUND` or `ENODATA` code, no TXT data, or records none of which match)
+  or `unknown` (a timeout, `ESERVFAIL`, a refusal, a connection error, any
+  other throw: mapped by the error's `code`, never its message).
+  `ownsRecord` stays, as `ownership(...) === 'found'`. `recordCheck`'s
+  outcome carries it as `txt` beside `verified` (`verified === (txt ===
+  'found')`), so a host that counts misses counts only `absent` and leaves its
+  count alone on `unknown`. Each `verify` result carries `txt` as a
+  `TxtPresence`: the same answer with `found` read as `present`. A checks
+  object you build by hand with no `ownership` still works: its `ownsRecord`
+  `false` reads as `unknown`, never `absent`.
 - **The statement budget.** `rows` once and `holders` once to plan;
   `mayVerify` only when the call has a verify, `reserve` only when it claims or
   restores; then ONE transaction: `holders` on `tx`, `used` on `tx` when the
