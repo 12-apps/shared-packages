@@ -44,9 +44,9 @@ describe("GuidedSection on a device", () => {
     const { page, store } = flowOnDevice();
     render(<UiProvider>{page}</UiProvider>);
     const reset = screen.getByTestId("guided-dev-reset");
-    const row = reset.parentElement as HTMLElement;
-    expect(getComputedStyle(row).justifyContent).toBe("center");
-    expect(getComputedStyle(row).borderTopWidth).toBe("1px");
+    const line = reset.parentElement as HTMLElement;
+    expect(getComputedStyle(line).alignItems).toBe("center");
+    expect(getComputedStyle(line).borderTopWidth).toBe("1px");
     fireEvent.click(reset);
     expect(await screen.findByRole("button", { name: "Start" })).toBeTruthy();
     expect(store.reset).toHaveBeenCalledTimes(1);

@@ -80,8 +80,15 @@ for (const [query, id] of [
     const box = await page.getByTestId(id).boundingBox();
     expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
     expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(320);
-    const cut = await page.getByTestId(id).locator('[dir="auto"]').evaluateAll((all) => all.some((one) => one.scrollWidth > one.clientWidth + 1));
-    expect(cut).toBe(false);
+    // The words' own width beside their box's: an ellipsis leaves the words wider.
+    const over = await page.getByTestId(id).locator('[dir="auto"]').evaluateAll((all) =>
+      all.map((one) => {
+        const words = document.createRange();
+        words.selectNodeContents(one);
+        return words.getBoundingClientRect().width - one.getBoundingClientRect().width;
+      }),
+    );
+    expect(Math.max(...over)).toBeLessThanOrEqual(1);
   });
 }
 
