@@ -320,7 +320,7 @@ export function DiscountStepForm(props: StepFormProps): JSX.Element {
       <SubmitBar
         bar={bar}
         area={area}
-        {...reveal.barProps}
+        reveal={reveal.barProps}
         copy={copy}
         error={props.error}
         narrowSentence={wide ? null : sentence}

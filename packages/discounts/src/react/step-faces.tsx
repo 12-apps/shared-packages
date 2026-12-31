@@ -247,7 +247,7 @@ export function ResumoCard({ copy, sentence, chips }: { copy: CompleteDiscountsW
 export function SubmitBar({
   bar,
   area,
-  revealKey,
+  reveal,
   copy,
   error,
   narrowSentence,
@@ -258,7 +258,7 @@ export function SubmitBar({
   /** The scroll area as measured: how far the bar reaches to its bottom edge, and the surface it wears. */
   area: ScrollArea;
   /** A device's key that brings the bar into view (the scroll service's `barProps`). */
-  revealKey?: number;
+  reveal: { revealKey?: number };
   copy: CompleteDiscountsWebCopy;
   error: string | null;
   narrowSentence: string | null;
@@ -268,7 +268,7 @@ export function SubmitBar({
   const narrow = narrowSentence !== null;
   const holdId = useId();
   return (
-    <StickyFoot holder={bar} area={area} {...(revealKey === undefined ? {} : { revealKey })}>
+    <StickyFoot holder={bar} area={area} {...reveal}>
       {error && (
         <Box mb={1}>
           <Alert variant="danger" title={copy.form.saveFailed} description={error} data-testid="discount-form-error" />
