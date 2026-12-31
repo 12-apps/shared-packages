@@ -1,5 +1,5 @@
 import { alpha, isReadable } from './color';
-import { resolveContrast, type UiContrast } from './contrast.core';
+import { type ContrastLevel, resolveContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
 import { absoluteOver, paintedOver, rgbaValues, stepUntilHeld, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './absolute-ink.core';
@@ -35,7 +35,7 @@ export interface InkRequest {
    */
   on?: readonly InkLayer[];
   /** What the ink draws, which says the theme's number it is held at: `text` unless named. */
-  as?: keyof UiContrast;
+  as?: ContrastLevel;
   /** The answer the theme carries for `ink` on its plain surfaces ({@link wordOf}): read, and not calculated again. */
   known?: string;
   /** Whether the ink is a role's own word, which a raised Card holds by night too: see {@link raisedByNight}. */
@@ -89,7 +89,7 @@ export const plainSurfaces = (theme: InkTheme): readonly string[] => {
 };
 
 /** Every colour that may lie right under the ink. A layer no ratio can be read from is left out. */
-const groundsUnder = (theme: InkTheme, on: readonly InkLayer[]): string[] => [
+export const groundsUnder = (theme: InkTheme, on: readonly InkLayer[]): string[] => [
   ...new Set(on.reduce<readonly string[]>((grounds, layer) => {
     const colours = [layer].flat().filter(isReadable);
     return colours.length > 0 ? paintedOver(colours, grounds) : grounds;
@@ -112,7 +112,7 @@ const held = remember<string>(2000);
  * labels have always moved by: a finer walk stops nearer the number and reads lower than they did.
  * Where no shade makes it (a mid-tone fill, a very high number) the one that reads best is returned.
  */
-const nearestHeld = (ink: string, grounds: readonly string[], min: number): string => {
+export const nearestHeld = (ink: string, grounds: readonly string[], min: number): string => {
   const reads = (shade: string): number => worstRatio(shade, grounds, min);
   if (reads(ink) >= min) return ink;
   return held([ink, min, ...grounds].join('|'), () => {
@@ -131,6 +131,9 @@ const raisedByNight = (theme: InkTheme): string[] => {
   const { paper } = theme.palette.background;
   return isReadable(paper) && absoluteOver(flatGrounds(theme).filter(isReadable), ABSOLUTE_INK) === ABSOLUTE_INK.white ? [raisedEdgeColor(paper, 1)] : [];
 };
+
+/** {@link plainSurfaces}, and on the page by night a Card's lifted paper: what an ink that is not calculated again on a Card has to read on. */
+export const cardSurfaces = (theme: InkTheme): string[] => [...plainSurfaces(theme), ...(onOwnPage(theme) ? raisedByNight(theme) : [])];
 
 const calculated = (theme: InkTheme, { ink, on = [], as = 'text', quiet, known, ofRole }: InkRequest, plain: boolean): string => {
   const start = quiet ? quieter(ink) : ink;

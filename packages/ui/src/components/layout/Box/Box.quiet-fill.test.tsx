@@ -14,6 +14,7 @@ import { Switch } from '../../form/Switch/Switch';
 import { Textarea } from '../../form/Textarea/Textarea';
 import { Text } from '../../typography/Text/Text';
 import { Card } from '../Card/Card';
+import { Sidebar, SidebarHeader } from '../Sidebar/Sidebar';
 
 const OPTIONS = [{ value: 'a', label: 'First', description: 'One' }, { value: 'b', label: 'Second', description: 'Two' }];
 const NOTE = 'As on the card';
@@ -22,10 +23,10 @@ afterEach(clearStyles);
 
 quietFillCases({
   name: 'web',
-  boxed: (theme, children, bgStep) => (
+  boxed: (theme, children, fill) => (
     <FreshStyles>
       <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
-        <Box bg="primary" bgStep={bgStep} dataTestId="box">{children}</Box>
+        <Box {...(fill === 'inverse' ? { bg: 'inverse' } : { bg: 'primary', bgStep: fill })} dataTestId="box">{children}</Box>
       </ThemeProvider>
     </FreshStyles>
   ),
@@ -40,6 +41,7 @@ quietFillCases({
     'the helper of a Select': { part: <Select value="a" options={OPTIONS} helperText={NOTE} />, says: [NOTE] },
     'a section Card': { part: <Card variant="section"><Text>Loud</Text><Text color="secondary">Quiet</Text></Card>, says: ['Loud', 'Quiet'] },
     'words with no ink of their own in a section Card': { part: <Card variant="section"><p>Plain</p></Card>, says: ['Plain'] },
+    'a glass Sidebar': { part: <Sidebar open variant="glass"><SidebarHeader><Text>Head</Text></SidebarHeader><p>Plain</p><Text>Loud</Text><Text color="secondary">Quiet</Text></Sidebar>, says: ['Head', 'Plain', 'Loud', 'Quiet'] },
     Banner: { part: <Banner title="Title" description="Told" dismissLabel="Dismiss" />, says: ['Title', 'Told'] },
     'a critical Banner': { part: <Banner variant="critical" title="Title" description="Told" dismissLabel="Dismiss" />, says: ['Title', 'Told'] },
   },

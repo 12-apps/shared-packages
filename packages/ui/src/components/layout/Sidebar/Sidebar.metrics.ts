@@ -18,6 +18,9 @@ export const SIDEBAR_GLASS = {
   shadow: { offsetY: 8, blurRadius: 32, alpha: 0.1 },
 } as const;
 
+/** How opaque the glass is, as `OnPage` takes it: over a filled `Box` the words are calculated on the mix. */
+export const GLASS_PAPER: readonly number[] = [SIDEBAR_GLASS.backgroundAlpha];
+
 /** What the web reads from its theme, at MUI's defaults: `shadows[8]`, `easing.sharp`, `duration.leavingScreen`. */
 export const SIDEBAR_NATIVE_THEME = {
   floatingShadow: ELEVATION_SHADOWS[8],

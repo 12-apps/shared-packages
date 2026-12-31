@@ -19,9 +19,11 @@ export * from './ui-ink';
 export * from './absolute-ink.core';
 export * from './ink.core';
 // The contrast a theme declares (FUT-8028).
-export { resolveContrast, themeContrast, type UiContrast, type UiContrastOptions } from './contrast';
+export { resolveContrast, themeContrast, type ContrastLevel, type DisabledLabelRange, type UiContrast, type UiContrastOptions } from './contrast';
 // The ink of a word or an icon, held at the contrast the theme declares (FUT-8230).
 export * from './ink-for';
+// The label of a control that is off, in the range the theme declares (FUT-9516).
+export { disabledInk, type DisabledRequest, type DisabledRoles, type DisabledTheme } from './disabled-ink';
 // The surface and soft-signal roles (FUT-3098): `surfaces`, `softSignal`.
 export * from './surfaces';
 export { DEFAULT_FIELD_RADIUS, fieldRadius, fieldRadiusOverrides, fieldRadiusPx, fieldRootStyles } from './field-radius';

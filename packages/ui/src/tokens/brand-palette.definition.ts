@@ -25,8 +25,8 @@ const statedRole = ({ main, contrastText, ink, light, dark, hover }: UiPaletteCo
  * A lint for a theme's definition: every pair of ink and ground it states that reads under the number declared for it.
  * Nothing is corrected. Run it in the host's tests over its themes, and where a brand's colours are saved.
  *
- * `primary` and `secondary` alone return what {@link BrandPalette.belowDeclared} states: it is one list. A role stated
- * in `palette` takes the solved one's place in it, as it does in the theme. A role is named as in {@link BrandPalette}:
+ * `primary` and `secondary` alone return what `BrandPalette.belowDeclared` states: it is one list. A role stated
+ * in `palette` takes the solved one's place in it, as it does in the theme. A role is named as in `BrandPalette`:
  * the theme's `danger` is `error`.
  */
 export function checkThemeDefinition({ palette: stated = {}, ...input }: ThemeDefinition): BelowDeclared[] {

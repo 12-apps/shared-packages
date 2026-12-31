@@ -1,3 +1,11 @@
+/** What the label of a control that is off reads at on its own ground: never under `min`, never over `max` where a colour can do both. */
+export interface DisabledLabelRange {
+  min: number;
+  /** What the label is calculated for; it reads elsewhere in the range only where several grounds share one ink. */
+  aim: number;
+  max: number;
+}
+
 /**
  * THE CONTRAST A THEME DECLARES, WITH NO RENDERER BEHIND IT (FUT-8028).
  *
@@ -14,13 +22,18 @@ export interface UiContrast {
   nonText: number;
   /** The least a control's label reads at on a primary or secondary fill, which is painted as typed: what picks its ink. `text` where left out. */
   brand: number;
+  /** The label of a control that is off. A range of its own: it follows neither `text` nor `nonText`, which WCAG 1.4.3 does not ask of an inactive control. */
+  disabledLabel: DisabledLabelRange;
 }
 
-/** What a host may state: any of the four; the rest keep their default. */
-export type UiContrastOptions = Partial<UiContrast>;
+/** The numbers an ink that is on is held at: each a least, where {@link UiContrast.disabledLabel} is a range. */
+export type ContrastLevel = Exclude<keyof UiContrast, 'disabledLabel'>;
+
+/** What a host may state: any of them, and any part of the range; the rest keep their default. */
+export type UiContrastOptions = Partial<Omit<UiContrast, 'disabledLabel'>> & { disabledLabel?: Partial<DisabledLabelRange> };
 
 /** The default theme's numbers. What still states a ratio of its own (`./ink-over`, the native Button's hover) reads the theme's once it is moved. */
-const DEFAULT_CONTRAST: Readonly<Omit<UiContrast, 'brand'>> = { text: 4.5, large: 3, nonText: 3 };
+const DEFAULT_CONTRAST: Readonly<Omit<UiContrast, 'brand'>> = { text: 4.5, large: 3, nonText: 3, disabledLabel: { min: 2.8, aim: 3, max: 3.2 } };
 
 /** The two ends of a WCAG ratio: a colour on itself, and black on white. */
 const MIN_RATIO = 1;
@@ -28,6 +41,14 @@ const MAX_RATIO = 21;
 
 const usable = (value: number | undefined, fallback: number): number =>
   typeof value === 'number' && value >= MIN_RATIO && value <= MAX_RATIO ? value : fallback;
+
+/** The range resolved, in order: a `max` under the `min` is the `min`, and the `aim` lies between them. */
+const resolveRange = (stated: Partial<DisabledLabelRange> = {}): DisabledLabelRange => {
+  const { disabledLabel: own } = DEFAULT_CONTRAST;
+  const min = usable(stated.min, own.min);
+  const max = Math.max(min, usable(stated.max, own.max));
+  return { min, aim: Math.min(max, Math.max(min, usable(stated.aim, own.aim))), max };
+};
 
 /** Every key resolved. A value that is no ratio (`0`, `111`, `NaN`) takes the default, as a wrong `density` does. */
 export const resolveContrast = (options: UiContrastOptions = {}): UiContrast => {
@@ -37,6 +58,7 @@ export const resolveContrast = (options: UiContrastOptions = {}): UiContrast => 
     large: usable(options.large, DEFAULT_CONTRAST.large),
     nonText: usable(options.nonText, DEFAULT_CONTRAST.nonText),
     brand: usable(options.brand, text),
+    disabledLabel: resolveRange(options.disabledLabel),
   };
 };
 
