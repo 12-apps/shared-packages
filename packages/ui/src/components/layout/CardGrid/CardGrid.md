@@ -28,6 +28,8 @@ Ported from the tabwoah card grid — the `"fixed"` variant is the original beha
 
 **The peek is a guarantee, not a side effect.** On a phone the rail must never resolve to exactly two cards flush with the edge — that reads as "these are all the products". The track width is therefore computed _from the container_ (`(100% - 2 gaps - 28px peek) / 2`) rather than clamped to a minimum card width: a minimum is precisely what would swallow the peek on a narrow screen. `maxCardWidth` still caps the track, so wide viewports fit more cards instead of inflating them. When the rail holds two cards or fewer there is nothing to scroll to, so no peek is reserved and the cards divide the row evenly.
 
+**`visibleCards` names how many whole cards show.** The peek and one gap per card are then always reserved, however few cards the rail holds: rails one above another line up card for card, and a rail of one card does not stretch it across the row. Unset, the rail shows two and splits the row evenly when nothing overflows.
+
 ## Usage
 
 ### Fluid grid (cards grow to fill)
@@ -67,6 +69,16 @@ A single row that scrolls sideways. Each card is as wide as it can be while two
 whole cards plus a 28px peek of the third still fit — e.g. ~142px in a 348px
 container — capped at 264px on a wide viewport.
 
+### Scroll rail, three to a screen
+
+```tsx
+<CardGrid variant="scroll" cardWidth={165} maxCardWidth={400} visibleCards={3} gapPx={8} hideScrollbar>
+  {cards}
+</CardGrid>
+```
+
+Three whole cards and the peek, 8px apart, with no scrollbar under them.
+
 ### With a container ref (row clipping)
 
 ```tsx
@@ -84,6 +96,9 @@ const { containerRef, maxHeight } = useMaxRowsHeight(2, items.length);
 | cardWidth    | number                  | -         | `fixed`: the exact column width in px. `fluid`: the minimum column width (columns grow from here). `scroll`: only seeds the default `maxCardWidth` — scroll tracks have no minimum. |
 | maxCardWidth | number                  | 1.6×cardWidth | `scroll` only: the upper bound of the fluid card width.                                     |
 | variant      | 'fixed' \| 'fluid' \| 'scroll' | 'fixed'   | Layout behavior (see [Variants](#variants)).                                                |
+| visibleCards | number                  | -         | `scroll` only: how many whole cards show, the peek always kept. Unset: two, and an even split when nothing overflows. |
+| gapPx        | number                  | 16        | The space between cards, in every variant. Design px, scaled with the type scale.                  |
+| hideScrollbar | boolean                | false     | `scroll` only: draws no scrollbar. The row still scrolls by touch, wheel and arrow keys.           |
 | className    | string                  | -         | Extra classes appended to the grid container.                                                     |
 | gridTestId   | string                  | -         | `data-testid` for the grid container.                                                             |
 | containerRef | Ref\<HTMLDivElement\>   | -         | Ref forwarded to the grid container (e.g. for max-rows height clipping).                           |

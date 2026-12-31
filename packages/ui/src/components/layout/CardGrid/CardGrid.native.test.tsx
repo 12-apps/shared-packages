@@ -142,6 +142,32 @@ describe('CardGrid (native)', () => {
     await waitFor(() => expect(cell()).toHaveStyle({ width: '140px' }));
   });
 
+  it('visibleCards, gapPx: that many whole cards and the peek, the same card however few the rail holds', async () => {
+    const props = { cardWidth: 165, maxCardWidth: 999, variant: 'scroll', visibleCards: 3, gapPx: 8, gridTestId: 'grid' } as const;
+    const { rerender } = render(<CardGrid {...props}>{cards(7)}</CardGrid>);
+    layOut(352);
+    // (352 - 3 gaps of 8 - the 28 peek) / 3.
+    await waitFor(() => expect(cell()).toHaveStyle({ width: '100px' }));
+    expect(screen.getByTestId('grid').firstElementChild).toHaveStyle({ columnGap: '8px' });
+    expect(rail.props).toMatchObject({ snapToInterval: 108 });
+    rerender(<CardGrid {...props}>{cards(1)}</CardGrid>);
+    expect(cell()).toHaveStyle({ width: '100px' });
+  });
+
+  it('gapPx spaces the wrapping variants', async () => {
+    render(<CardGrid cardWidth={130} variant="fluid" gapPx={8} gridTestId="grid">{cards(3)}</CardGrid>);
+    layOut(268);
+    await waitFor(() => expect(cell().parentElement).toHaveStyle({ columnGap: '8px', rowGap: '8px' }));
+    expect(cell()).toHaveStyle({ width: '130px' });
+  });
+
+  it('hides the scroll indicator only when asked', () => {
+    const { rerender } = render(<CardGrid cardWidth={165} variant="scroll" gridTestId="grid">{cards(6)}</CardGrid>);
+    expect(rail.props?.showsHorizontalScrollIndicator).not.toBe(false);
+    rerender(<CardGrid cardWidth={165} variant="scroll" gridTestId="grid" hideScrollbar>{cards(6)}</CardGrid>);
+    expect(rail.props?.showsHorizontalScrollIndicator).toBe(false);
+  });
+
   it("scales its lengths with the theme's density", () => {
     render(
       <UiProvider theme={createUiTheme({ density: 0.5 })}>
