@@ -22,8 +22,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-
-function draw(compact: boolean, values: TenantOverviewValues = VALUES, figures = FIGURES): void {
+function draw(compact: boolean, values: TenantOverviewValues = VALUES, figures = FIGURES, placeId?: string): void {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: compact,
     media: query,
@@ -31,7 +30,7 @@ function draw(compact: boolean, values: TenantOverviewValues = VALUES, figures =
     removeEventListener: () => undefined,
   }));
   const { NetworkOverview } = createWebTenantOverview(config({ figures }));
-  render(<NetworkOverview read={{ state: 'ready', places: PLACES, values, notices: [] }} onOpenPlace={vi.fn()} onOpenUnit={vi.fn()} onSeeNotice={vi.fn()} />);
+  render(<NetworkOverview read={{ state: 'ready', places: PLACES, values, notices: [] }} placeId={placeId} onOpenPlace={vi.fn()} onOpenUnit={vi.fn()} onSeeNotice={vi.fn()} />);
 }
 
 /** Each drawn row's id, its line, its name's button, its name and its figures' box. */
@@ -89,31 +88,62 @@ function containerRules(className: string): { width: number; body: string }[] {
   });
 }
 
+/** A length the frame wrote in px or in rem, in px; 0 for one it did not write. */
+const px = (length: string): number => (length === '' ? 0 : Number.parseFloat(length) * (length.endsWith('rem') ? 16 : 1));
+
 describe.each([
-  ['on a phone', true, 124],
-  ['on a wide window', false, 124],
-])('a long name %s', (_, compact, cell) => {
+  ['on a phone', true, 124, 16],
+  ['on a wide window', false, 124, 24],
+])('a long name %s', (_, compact, cell, step) => {
   it('keeps a cell of 9.5rem or more beside its figures, and drops the figures under it only below that', () => {
     draw(compact);
     for (const { line, figures } of rows()) {
-      // The row's own box is the container, inside the depth's step, so the step is out of the width it measures.
+      // The row's own box is the container: the whole row, the depth's step in it.
       expect(getComputedStyle(line.parentElement!).containerType).toBe('inline-size');
       const wraps = containerRules(line.className.split(' ').find((name) => name.startsWith('css-'))!);
       // FUT-9280 R1: a line that never wraps squeezed a nested name to 68 px at 390, one word a line, split mid-word.
       expect(wraps).toHaveLength(1);
       expect(wraps[0]!.body).toMatch(/flex-wrap:\s*wrap/);
-      // Every row here keeps the toggle's place (40 and its gap), as the table holds groups.
+      // Every row here keeps the toggle's place (40 and its gap), as the table holds groups; a nested one steps in too.
       const cells = figures.children.length;
-      const room = wraps[0]!.width * 16 - cells * cell - cells * 8 - (40 + 8);
+      const room = wraps[0]!.width * 16 - cells * cell - cells * 8 - (40 + 8) - px(getComputedStyle(line.firstElementChild!).paddingLeft);
       expect(room).toBeGreaterThanOrEqual(9.5 * 16);
       // Under that width the figures take their own line, at the end, under the header's columns.
       expect(getComputedStyle(figures).marginLeft).toBe('auto');
     }
   });
+
+  it('steps a nested row in at its name only, so its figures stay under the header at any depth', () => {
+    draw(compact);
+    const drawn = rows();
+    // FUT-9635 R1-U2: the step on the whole row left a row five deep 244 px for two cells of 124, 12 px off the header.
+    for (const { line } of drawn) expect(px(getComputedStyle(line.parentElement!).paddingLeft)).toBe(0);
+    const steps = Object.fromEntries(drawn.map(({ id, line }) => [id, px(getComputedStyle(line.firstElementChild!).paddingLeft)]));
+    // North is open at the top: its group and its unit are one level in.
+    expect(steps).toMatchObject({ north: 0, 'north-a': step, u2: step, south: 0 });
+  });
+
+  it('gives the header the line of a row, so an open group\'s name is never squeezed beside the columns', () => {
+    draw(compact, VALUES, FIGURES, 'north');
+    const label = screen.getByTestId('tenant-overview-places-column');
+    expect(label.textContent).toBe('North');
+    const line = label.parentElement!.parentElement!;
+    expect(getComputedStyle(line.parentElement!).containerType).toBe('inline-size');
+    // FUT-9635 R1-U1: beside two cells of 124 a group's name had 60 px at 390, "Belo Horizonte" on three lines.
+    const wraps = containerRules(line.className.split(' ').find((name) => name.startsWith('css-'))!);
+    expect(wraps).toHaveLength(1);
+    expect(wraps[0]!.body).toMatch(/flex-wrap:\s*wrap/);
+    const columns = screen.getByText('«Sales col»').parentElement!.parentElement!;
+    expect(columns.parentElement).toBe(line);
+    expect(columns.children).toHaveLength(2);
+    // The header has no toggle and no step: it wraps where its name would have less than the floor, and not before.
+    expect(wraps[0]!.width * 16 - 2 * cell - 2 * 8).toBeCloseTo(9.5 * 16, 3);
+    // The columns' labels keep their widths at the end of the line, as a row's figures do.
+    expect(getComputedStyle(columns).flexShrink).toBe('0');
+    expect(getComputedStyle(columns).marginLeft).toBe('auto');
+  });
 });
 
-/** A length the frame wrote in px or in rem, in px. */
-const px = (length: string): number => Number.parseFloat(length) * (length.endsWith('rem') ? 16 : 1);
 /**
  * The largest figure a cell holds whole, as a host writes it with and without
  * cents, and what each takes on one line at the row's text size: 97.9 px and
@@ -143,13 +173,23 @@ describe.each(
     // The unit's own number, and the sum of the group it is in.
     expect(texts.filter((drawnText) => drawnText === text).length).toBeGreaterThanOrEqual(2);
     const header = screen.getByText('«Sales col»').parentElement!;
-    expect(getComputedStyle(header).flexShrink).toBe('0');
+    // A card narrower than the columns (two px at 320) takes the same from every cell, the header's as a row's:
+    // the columns' box stops at the line's width and its cells give way alike, so nothing leaves the card.
+    expect(getComputedStyle(header.parentElement!).maxWidth).toBe('100%');
+    expect(getComputedStyle(header.parentElement!).flexShrink).toBe('0');
+    expect(getComputedStyle(header).flexShrink).toBe('1');
     for (const { figures } of drawn) {
+      // The name never takes room from the figures: their box keeps its width beside it.
+      expect(getComputedStyle(figures).flexShrink).toBe('0');
+      expect(getComputedStyle(figures).maxWidth).toBe('100%');
       for (const cell of figures.children) {
         expect(px(getComputedStyle(cell).width)).toBeGreaterThanOrEqual(width);
-        // A cell that shrinks, or one narrower or wider than its header's, leaves the header's column.
-        expect(getComputedStyle(cell).flexShrink).toBe('0');
+        // A cell narrower or wider than its header's, or one that gives way when the header's does not, leaves the column.
+        expect(getComputedStyle(cell).flexShrink).toBe(getComputedStyle(header).flexShrink);
+        expect(getComputedStyle(cell).minWidth).toBe(getComputedStyle(header).minWidth);
         expect(getComputedStyle(cell).width).toBe(getComputedStyle(header).width);
+        // One line whatever the font: a figure too long for its cell shows past it, never broken after its "R$".
+        expect(getComputedStyle(cell.firstElementChild!).whiteSpace).toBe('nowrap');
       }
     }
   });
