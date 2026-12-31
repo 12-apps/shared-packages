@@ -8,11 +8,11 @@ import {
   useHoverOpen,
   usePinnedTooltip,
 } from "./InteractiveTooltip.hooks";
-import { RADIUS_UNITS } from "./InteractiveTooltip.metrics";
+import { GLASS_PAPER, RADIUS_UNITS } from "./InteractiveTooltip.metrics";
 import {
-  arrowColor,
-  emphasisStyles,
+  bubbleColors,
   getSizeStyles,
+  pulseStyles,
   tooltipCap,
   variantStyles,
 } from "./InteractiveTooltip.styles";
@@ -27,7 +27,7 @@ import { bubbleWords } from "../Tooltip/bubble-words";
  */
 const bubbleSx =
   (
-    variant: string | undefined,
+    variant: InteractiveTooltipProps["variant"],
     size: string | undefined,
     glow: boolean | undefined,
     pulse: boolean | undefined,
@@ -43,8 +43,8 @@ const bubbleSx =
       transition: "all 0.3s ease",
       position: "relative",
       maxWidth: tooltipCap(maxWidth)(theme),
-      ...variantStyles(theme, variant),
-      ...emphasisStyles(theme, glow, pulse),
+      ...variantStyles(theme, variant, glow),
+      ...pulseStyles(pulse),
     };
   };
 
@@ -79,7 +79,7 @@ export const InteractiveTooltip = React.forwardRef<
     });
   const hover = useHoverOpen(isPinned, onOpen, onClose);
 
-  const theme = useTheme();
+  const { ground } = bubbleColors(useTheme(), variant, glow);
   // Determine which content to show
   const tooltipContent = isPinned ? pinnedContent : hoverContent;
 
@@ -102,7 +102,7 @@ export const InteractiveTooltip = React.forwardRef<
     <div ref={wrapperRef} className={className}>
       <MuiTooltip
         ref={ref}
-        title={bubbleWords(tooltipContent, arrowColor(theme, variant), variant)}
+        title={bubbleWords(tooltipContent, ground, variant === "glass" ? GLASS_PAPER : undefined)}
         open={isPinned ? isControlledOpen : hover.open}
         onOpen={hover.onOpen}
         onClose={hover.onClose}
@@ -118,7 +118,7 @@ export const InteractiveTooltip = React.forwardRef<
             ...(dataTestId && { "data-testid": `${dataTestId}-content` }),
           },
           arrow: {
-            sx: (theme: Theme) => ({ color: arrowColor(theme, variant) }),
+            sx: { color: ground },
           },
         }}
         {...props}

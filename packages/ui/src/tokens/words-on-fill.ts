@@ -5,7 +5,7 @@ import { type ContrastLevel, resolveContrast } from './contrast.core';
 import { tintOf } from './declared-role';
 import { type Glass, glassOf } from './glass';
 import { holdContrast, worstRatio } from './hold-contrast';
-import { groundsUnder, inkFor, type InkLayer, type InkTheme } from './ink-for';
+import { groundsUnder, inkFor, type InkLayer, type InkTheme, wordOf } from './ink-for';
 import { controlFill, fillAround, hoverOver, isAsTyped, isOnOwnFill, paintedBy, type PartPaint } from './page-around';
 import { RAISED_PAPER_LIFT } from './raised-paper.core';
 import { remember } from './remember';
@@ -70,6 +70,18 @@ export const markOnPaper = (theme: InkTheme & Parameters<typeof hoverOver>[0], i
  */
 export const wordHere = (theme: InkTheme & { palette: { text: { primary: string; secondary: string } } }, ink: WordInk, wash?: string | Glass): string =>
   heldOnFill(theme, theme.palette.text[ink], wash);
+
+/** A role as a word a part writes straight on what lies around it: held as {@link wordHere} on the fill of the `Box` around, and on the page where there is none. */
+export const roleHere = (theme: InkTheme, role: Parameters<typeof wordOf>[0]): string => heldOnFill(theme, inkFor(theme, wordOf(role)));
+
+/** A plain word a part writes straight on what lies around it, drawn as {@link roleHere} draws a role's: held on the page too, where {@link wordHere} leaves it as typed. */
+export const plainHere = (theme: Parameters<typeof wordHere>[0], ink: WordInk): string => roleHere(theme, { main: theme.palette.text[ink] });
+
+/** A role's icon or spinner, drawn as {@link roleHere} draws its word. */
+export const markHere = (theme: InkTheme, { main }: { main: string }): string => heldOnFill(theme, inkFor(theme, { ink: main, as: 'nonText' }));
+
+/** What a word of a part that paints nothing stands on: the fill of the `Box` around, none on the page. */
+export const fillHere = (theme: InkTheme): readonly string[] | undefined => fillAround(theme);
 
 /** The ink of the words that name none, inside a part that paints `paint`: they inherit the one held on what lies around it. Nothing where the part changes no ground. */
 export const wordInside = <T extends Parameters<typeof wordHere>[0] & Parameters<typeof paintedBy>[0]>(theme: T, paint: PartPaint): string | undefined => {

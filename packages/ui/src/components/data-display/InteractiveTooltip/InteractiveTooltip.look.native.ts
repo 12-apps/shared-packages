@@ -2,37 +2,19 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import type { InteractiveTooltipVariant } from './InteractiveTooltip.base';
 import { BORDER_ALPHA, GLOW, RADIUS_UNITS, SHADOWS } from './InteractiveTooltip.metrics';
-import { alpha } from '../../../tokens/color';
-import { contrastText } from '../../../tokens/ink-over';
+import { bubblePaint, type BubbleRequest } from '../../../tokens/bubble';
 import { MUI_TYPE } from '../../../tokens/mui-type';
-import { neutralTones } from '../../../tokens/neutral-tones';
-import { BLACK, WHITE, drop } from '../../../tokens/shadow';
+import { drop, shadowAt } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import { TOOLTIP_WEIGHT, tooltipSize } from '../Tooltip/Tooltip.metrics';
 
-interface Surface {
-  ground: string;
-  ink: string;
-  border?: string;
-}
-
-function surfaceOf(theme: UiTheme, variant: InteractiveTooltipVariant): Surface {
-  const { inverseSurface, subtle } = neutralTones(theme);
-  switch (variant) {
-    case 'dark':
-      return { ground: BLACK, ink: WHITE, border: alpha(WHITE, BORDER_ALPHA.dark) };
-    case 'light':
-      return { ground: WHITE, ink: inverseSurface, border: alpha(subtle, BORDER_ALPHA.light) };
-    case 'glass':
-      return {
-        ground: theme.palette.background.paper,
-        ink: theme.palette.text.primary,
-        border: alpha(theme.palette.divider, BORDER_ALPHA.glass),
-      };
-    default:
-      return { ground: inverseSurface, ink: contrastText(inverseSurface) };
-  }
-}
+/** Nothing blurs what is behind a bubble on a device, so its `glass` is the paper itself. */
+const GROUNDS: Record<InteractiveTooltipVariant, BubbleRequest> = {
+  default: { ground: 'inverse' },
+  dark: { ground: 'black', edge: BORDER_ALPHA.dark },
+  light: { ground: 'white', edge: BORDER_ALPHA.light },
+  glass: { ground: 'paper', edge: BORDER_ALPHA.glass },
+};
 
 export interface BubbleLook {
   ground: string;
@@ -50,7 +32,7 @@ export function bubbleLook(
   size: string | undefined,
   glow: boolean,
 ): BubbleLook {
-  const { ground, ink, border } = surfaceOf(theme, variant);
+  const { ground, ink, edge: border, glow: halo } = bubblePaint(theme, { ...GROUNDS[variant], glow: glow ? GLOW.alpha : undefined });
   const { fontSize, paddingX, paddingY } = tooltipSize(size);
   const { factor } = theme.density;
   const shadow = SHADOWS[variant];
@@ -61,17 +43,17 @@ export function bubbleLook(
       backgroundColor: ground,
       borderRadius: radius,
       ...(border && { borderWidth: 1, borderColor: border }),
-      boxShadow: glow
+      boxShadow: halo
         ? [
             {
               offsetX: 0,
               offsetY: 0,
               blurRadius: GLOW.blur,
               spreadDistance: GLOW.spread,
-              color: alpha(theme.palette.primary.main, GLOW.alpha),
+              color: halo,
             },
           ]
-        : drop(shadow.y, shadow.blur, alpha(BLACK, shadow.alpha)),
+        : drop(shadow.y, shadow.blur, shadowAt(shadow.alpha)),
     },
     padding: { paddingHorizontal: paddingX * factor, paddingVertical: paddingY * factor },
     text: {

@@ -27,13 +27,13 @@ interface BubbleProps extends LayerPanel {
   bubbleRef: React.ForwardedRef<View>;
 }
 
-/** Grows and fades, and back, for as long as the bubble is open. */
+/** Grows, and back, for as long as the bubble is open. */
 function usePulse(enabled: boolean): React.ComponentProps<typeof Animated.View>['style'] {
   const progress = useLoopedProgress(enabled, { durationMs: PULSE.durationMs });
   if (!enabled) return undefined;
   const between = (peak: number) =>
     progress.interpolate({ inputRange: [0, PULSE.peakAt, 1], outputRange: [1, peak, 1] });
-  return { opacity: between(PULSE.opacity), transform: [{ scale: between(PULSE.scale) }] };
+  return { transform: [{ scale: between(PULSE.scale) }] };
 }
 
 function Bubble({ tip, content, bubbleRef, room }: BubbleProps): React.JSX.Element {

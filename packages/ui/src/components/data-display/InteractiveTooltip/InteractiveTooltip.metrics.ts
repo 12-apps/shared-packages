@@ -18,9 +18,12 @@ export const SHADOWS: Record<InteractiveTooltipVariant, Drop> = {
 };
 
 /** The share of its ink in the border of each variant that has one. */
-export const BORDER_ALPHA = { dark: 0.1, light: 0.4, glass: 0.3 } as const;
+export const BORDER_ALPHA = { dark: 0.1, light: 0.1, glass: 0.3 } as const;
+
+/** How much of its paper a see-through `glass` bubble keeps. */
+export const GLASS_PAPER = 0.75;
 
 export const GLOW = { blur: 15, spread: 3, alpha: 0.4 } as const;
 
-/** Grown and faded at `peakAt` of the cycle, back at its end. */
-export const PULSE = { durationMs: 2000, peakAt: 0.7, scale: 1.05, opacity: 0.8 } as const;
+/** Grown at `peakAt` of the cycle, back at its end. Never faded: the words would read under the theme's number at the peak. */
+export const PULSE = { durationMs: 2000, peakAt: 0.7, scale: 1.05 } as const;

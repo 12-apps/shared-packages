@@ -127,7 +127,7 @@ const night = (theme: NoticeTheme): boolean => theme.palette.mode === 'dark';
 const faded = (ink: string, share: number): string => alpha(ink, (rgbaValues(ink)[3] ?? 1) * share);
 
 /** `color` as CSS `brightness()` lights it, its opacity kept. */
-const lit = (color: string, factor: number): string => {
+export const lit = (color: string, factor: number): string => {
   const [r = 0, g = 0, b = 0, a = 1] = rgbaValues(color);
   const values = [r, g, b].map((channel) => Math.min(255, Math.round(channel * factor)));
   return recomposeColor(a < 1 ? { type: 'rgba', values: [...values, a] } : { type: 'rgb', values });

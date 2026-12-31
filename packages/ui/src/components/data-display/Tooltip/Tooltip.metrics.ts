@@ -13,3 +13,11 @@ export const tooltipSize = (size: string | undefined): (typeof TOOLTIP_SIZES)[ke
 export const TOOLTIP_MAX_WIDTH = 300;
 
 export const TOOLTIP_WEIGHT = 500;
+
+/** The share of its colour in the hairline of each variant that has one. */
+export const TOOLTIP_EDGE = 0.2;
+
+/** How much of its paper the see-through `glass` bubble keeps. */
+export const TOOLTIP_GLASS_PAPER = 0.1;
+
+export const TOOLTIP_GLOW = { blur: 15, spread: 3, alpha: 0.4 } as const;

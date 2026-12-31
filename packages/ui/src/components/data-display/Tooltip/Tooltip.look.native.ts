@@ -1,12 +1,10 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import type { TooltipVariant } from './Tooltip.base';
-import { TOOLTIP_WEIGHT, tooltipSize } from './Tooltip.metrics';
+import { TOOLTIP_EDGE, TOOLTIP_WEIGHT, tooltipSize } from './Tooltip.metrics';
 import { plainText } from '../../../platform/text-children';
-import { alpha } from '../../../tokens/color';
+import { bubblePaint } from '../../../tokens/bubble';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
-import { contrastText } from '../../../tokens/ink-over';
-import { neutralStep } from '../../../tokens/neutral-tones';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** How long a hint stays: a base to notice it, plus reading time per character. */
@@ -30,7 +28,7 @@ export interface TooltipLook {
 
 export function tooltipLook(theme: UiTheme, variant: TooltipVariant, size: string | undefined): TooltipLook {
   const light = variant === 'light';
-  const ground = neutralStep(theme, light ? 50 : 900);
+  const { ground, ink, edge } = bubblePaint(theme, light ? { ground: 'canvas', edge: TOOLTIP_EDGE } : { ground: 'inverse' });
   const { fontSize, paddingX, paddingY } = tooltipSize(size);
   const scale = theme.density.factor;
   return {
@@ -42,12 +40,12 @@ export function tooltipLook(theme: UiTheme, variant: TooltipVariant, size: strin
       paddingVertical: paddingY * scale,
       ...(light && {
         borderWidth: 1,
-        borderColor: alpha(theme.palette.divider, 0.2),
+        borderColor: edge,
         boxShadow: ELEVATION_SHADOWS[4],
       }),
     },
     text: {
-      color: contrastText(ground),
+      color: ink,
       fontFamily: theme.typography.fontFamily,
       fontSize: fontSize * scale,
       fontWeight: TOOLTIP_WEIGHT,

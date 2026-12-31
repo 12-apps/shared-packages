@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { Tooltip } from '../../Tooltip';
 import { InteractiveTooltip } from '../InteractiveTooltip';
-import { arrowColor, variantStyles } from '../InteractiveTooltip.styles';
+import { bubbleColors, variantStyles } from '../InteractiveTooltip.styles';
 
 const theme = createTheme();
 
@@ -28,7 +28,7 @@ function isOpaque(color: string): boolean {
 describe('the default tooltip is opaque', () => {
   it('paints the InteractiveTooltip bubble and its arrow solid', () => {
     expect(isOpaque(String(variantStyles(theme, 'default').backgroundColor))).toBe(true);
-    expect(isOpaque(arrowColor(theme, 'default'))).toBe(true);
+    expect(isOpaque(bubbleColors(theme, 'default').ground)).toBe(true);
   });
 
   it('keeps glass translucent, which it is on purpose', () => {

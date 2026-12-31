@@ -1,28 +1,24 @@
 import MuiTooltip from "@mui/material/Tooltip/index.js";
-import { alpha, keyframes, useTheme } from "@mui/material/styles/index.js";
+import { keyframes, useTheme } from "@mui/material/styles/index.js";
 import type { CSSObject, Theme } from "@mui/material/styles/index.js";
 import React from "react";
 
-import { TOOLTIP_MAX_WIDTH, TOOLTIP_WEIGHT, tooltipSize } from "./Tooltip.metrics";
+import { TOOLTIP_EDGE, TOOLTIP_GLASS_PAPER, TOOLTIP_GLOW, TOOLTIP_MAX_WIDTH, TOOLTIP_WEIGHT, tooltipSize } from "./Tooltip.metrics";
 import type { TooltipProps } from "./Tooltip.types";
 import { bubbleWords } from "./bubble-words";
-import { holdContrast, LABEL_MIN_CONTRAST } from "../../form/Button/Button.hover";
-import { absoluteInk, neutralTones } from "../../../tokens/ink";
+import { type BubblePaint, bubblePaint, type BubbleRequest } from "../../../tokens/bubble";
 import { rem, rems, sxRem } from "../../../tokens/relative";
 
-// Define pulse animation
+// It grows and never fades: the words would read under the theme's number at the peak.
 const pulseAnimation = keyframes`
   0% {
     transform: scale(1);
-    opacity: 1;
   }
   70% {
     transform: scale(1.05);
-    opacity: 0.8;
   }
   100% {
     transform: scale(1);
-    opacity: 1;
   }
 `;
 
@@ -33,67 +29,30 @@ const sizeStyles = (
   return { fontSize: sxRem(fontSize), padding: (theme) => rems(theme, paddingY, paddingX) };
 };
 
-const variantStyles = (theme: Theme, variant?: string): CSSObject => {
-  switch (variant) {
-    case "default":
-      return {
-        backgroundColor: neutralTones(theme).inverseSurface,
-        color: absoluteInk(theme).white,
-      };
-    case "dark":
-      return {
-        backgroundColor: neutralTones(theme).inverseSurface,
-        color: absoluteInk(theme).white,
-      };
-    case "light": {
-      // White in both modes, so the text is held against it: a dark theme's `text.primary` is white.
-      const ground = absoluteInk(theme).white;
-      return {
-        backgroundColor: ground,
-        color: holdContrast(theme.palette.text.primary, [ground], LABEL_MIN_CONTRAST, absoluteInk(theme)),
-        border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-        boxShadow: theme.shadows[4],
-      };
-    }
-    case "glass":
-      return {
-        backgroundColor: alpha(theme.palette.background.paper, 0.1),
-        backdropFilter: `blur(${rem(theme, 20)})`,
-        border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-        color: theme.palette.text.primary,
-      };
-    default:
-      return {};
-  }
+type Variant = NonNullable<TooltipProps["variant"]>;
+
+const GROUNDS: Record<Variant, BubbleRequest> = {
+  default: { ground: "inverse" },
+  dark: { ground: "inverse" },
+  light: { ground: "white", edge: TOOLTIP_EDGE },
+  glass: { ground: "glass", paper: TOOLTIP_GLASS_PAPER, edge: TOOLTIP_EDGE },
 };
 
-// glow and pulse are independent flags. The three combinations used to be spelled
-// out one by one, but each is just the union of whichever flags are set.
-const emphasisStyles = (
-  theme: Theme,
-  glow?: boolean,
-  pulse?: boolean,
-): CSSObject => ({
-  ...(glow && {
-    boxShadow: `${rems(theme, 0, 0, 15, 3)} ${alpha(theme.palette.primary.main, 0.4)} !important`,
-    filter: "brightness(1.05)",
-  }),
-  ...(pulse && {
-    animation: `${pulseAnimation} 2s infinite`,
-  }),
-});
+/** The bubble's colours, in the theme around its trigger. */
+const bubbleColors = (theme: Theme, variant: Variant, glow: boolean): BubblePaint =>
+  bubblePaint(theme, { ...GROUNDS[variant], glow: glow ? TOOLTIP_GLOW.alpha : undefined });
 
-const arrowColor = (theme: Theme, variant?: string): string => {
-  switch (variant) {
-    case "light":
-      return absoluteInk(theme).white;
-    case "glass":
-      return alpha(theme.palette.background.paper, 0.1);
-    case "dark":
-      return neutralTones(theme).inverseSurface;
-    default:
-      return neutralTones(theme).inverseSurface;
-  }
+const variantStyles = (theme: Theme, variant: Variant, glow: boolean): CSSObject => {
+  const paint = bubbleColors(theme, variant, glow);
+  const halo = `${rems(theme, 0, 0, TOOLTIP_GLOW.blur, TOOLTIP_GLOW.spread)} ${paint.glow}`;
+  return {
+    backgroundColor: paint.ground,
+    color: paint.ink,
+    ...(paint.edge && { border: `1px solid ${paint.edge}` }),
+    ...(variant === "light" && { boxShadow: theme.shadows[4] }),
+    ...(variant === "glass" && { backdropFilter: `blur(${rem(theme, 20)})` }),
+    ...(paint.glow && { boxShadow: halo }),
+  };
 };
 
 /**
@@ -107,7 +66,7 @@ const arrowColor = (theme: Theme, variant?: string): string => {
  */
 const bubbleSx =
   (
-    variant: string,
+    variant: Variant,
     size: string,
     glow: boolean,
     pulse: boolean,
@@ -123,8 +82,8 @@ const bubbleSx =
       transition: "all 0.3s ease",
       position: "relative",
       maxWidth: tooltipCap(maxWidth)(theme),
-      ...variantStyles(theme, variant),
-      ...emphasisStyles(theme, glow, pulse),
+      ...variantStyles(theme, variant, glow),
+      ...(pulse && { animation: `${pulseAnimation} 2s infinite` }),
     };
   };
 
@@ -154,7 +113,7 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
     },
     ref,
   ) => {
-    const theme = useTheme();
+    const { ground } = bubbleColors(useTheme(), variant, glow);
     const childWithTestId = dataTestId
       ? React.cloneElement(
           children as React.ReactElement<{ "data-testid"?: string }>,
@@ -167,7 +126,7 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
     return (
       <MuiTooltip
         ref={ref}
-        title={bubbleWords(title, arrowColor(theme, variant), variant)}
+        title={bubbleWords(title, ground, variant === "glass" ? TOOLTIP_GLASS_PAPER : undefined)}
         enterDelay={0}
         leaveDelay={0}
         disableHoverListener={false}
@@ -180,7 +139,7 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
             ...(dataTestId && { "data-testid": `${dataTestId}-content` }),
           },
           arrow: {
-            sx: (theme: Theme) => ({ color: arrowColor(theme, variant) }),
+            sx: { color: ground },
           },
         }}
         {...props}
