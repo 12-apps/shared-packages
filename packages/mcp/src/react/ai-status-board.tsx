@@ -1,20 +1,21 @@
 "use client";
 
-import { useMemo } from "react";
 import type { AiStatusBoardCopy } from "./copy";
-import AddLinkOutlinedIcon from "@mui/icons-material/AddLinkOutlined";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import LinkOffOutlinedIcon from "@mui/icons-material/LinkOffOutlined";
-import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
 
-import { createConfirmButton } from "@12-apps/ui/feedback/ConfirmAction";
+import { ConfirmAction } from "@12-apps/ui/feedback/ConfirmAction";
 import { Button } from "@12-apps/ui/form/Button";
-import { Box } from "@12-apps/ui/mui/Box";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import type { IconGlyph } from "@12-apps/ui/icons";
+import { GlyphIcon } from "@12-apps/ui/icons/GlyphIcon";
+import CheckCircle from "@12-apps/ui/icons/glyphs/CheckCircle";
+import MenuBookOutlined from "@12-apps/ui/icons/glyphs/MenuBookOutlined";
+import { Box } from "@12-apps/ui/layout/Box";
+import { Stack } from "@12-apps/ui/layout/Stack";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import type { AiHostGuide } from "../guide";
 import { HostBrandAvatar } from "./ai-icons";
+import { useCardPairs } from "./card-columns";
+import { ADD_LINK, LINK_OFF } from "./glyphs";
 
 /**
  * Revoke a host's access. Returning a promise holds the confirmation popup in
@@ -30,6 +31,11 @@ export interface HostStatus {
   /** Freeform activity line for a connected host (e.g. "ativo há 3 min"). */
   detail?: string;
 }
+
+/** Under this width of its card, a host's controls take a line of their own. */
+const CONTROLS_BESIDE = 480;
+
+const actionIcon = (glyph: IconGlyph): React.JSX.Element => <GlyphIcon glyph={glyph} size="px(16)" />;
 
 /**
  * The right-hand side of a CONNECTED box: the green pill, then the two things
@@ -54,64 +60,49 @@ function ConnectedControls({
   onDisconnect?: DisconnectHandler;
   copy: AiStatusBoardCopy;
 }): React.JSX.Element {
-  // Built from the copy rather than at module scope: `createConfirmButton`
-  // takes the words, and they only arrive as a prop. Memoised so the wrapped
-  // component keeps its identity across renders and React does not remount it.
-  const DisconnectButton = useMemo(
-    () => createConfirmButton(copy.confirmAction, copy.disconnectError),
-    [copy.confirmAction, copy.disconnectError],
-  );
   return (
-    <Stack
-      direction="row"
-      spacing={1}
-      alignItems="center"
-      justifyContent="flex-end"
-      // Wraps rather than squeezing: three controls do not fit a half-width
-      // card at every breakpoint.
-      sx={{ flexShrink: 0, flexWrap: "wrap", rowGap: 0.5 }}
-    >
-      <Box
-        sx={{
-          px: 1,
-          py: 0.25,
-          borderRadius: 999,
-          bgcolor: "success.main",
-          color: "success.contrastText",
-        }}
-      >
-        <Text variant="caption" weight="bold" as="span">
+    // Wraps rather than squeezing: three controls do not fit a half-width card at every width.
+    <Stack direction="row" gap={1} rowGap={0.5} align="center" justify="end" wrap shrink={0} maxWidth="100%">
+      <Box px={1} py={0.25} radius={999} bg="success">
+        <Text variant="caption" weight="bold" as="span" color="success" ink="onFill">
           {copy.connected}
         </Text>
       </Box>
       <Button
         variant="text"
         size="sm"
+        icon={actionIcon(MenuBookOutlined)}
         onClick={() => onConnect(host.id)}
-        data-testid={`ai-status-instructions-${host.id}`}
+        dataTestId={`ai-status-instructions-${host.id}`}
       >
-        <MenuBookOutlinedIcon sx={{ fontSize: 16, mr: 0.5 }} />
         {copy.instructions}
       </Button>
       {onDisconnect ? (
-        <DisconnectButton
-          variant="outline"
-          color="danger"
-          size="sm"
-          onClick={() => onDisconnect(host.id)}
-          confirm={{
-            title: copy.disconnectTitle,
-            entityName: host.label,
-            description:
-              copy.disconnectBody,
-            confirmText: copy.disconnectConfirm,
-            dataTestId: `ai-status-disconnect-confirm-${host.id}`,
-          }}
-          data-testid={`ai-status-disconnect-${host.id}`}
+        <ConfirmAction
+          tone="destructive"
+          title={copy.disconnectTitle}
+          entityName={host.label}
+          description={copy.disconnectBody}
+          confirmText={copy.disconnectConfirm}
+          cancelText={copy.confirmAction.cancel}
+          errorText={copy.disconnectError}
+          copy={copy.confirmAction}
+          dataTestId={`ai-status-disconnect-confirm-${host.id}`}
+          onConfirm={() => onDisconnect(host.id)}
         >
-          <LinkOffOutlinedIcon sx={{ fontSize: 16, mr: 0.5 }} />
-          {copy.disconnect}
-        </DisconnectButton>
+          {(request) => (
+            <Button
+              variant="outline"
+              color="danger"
+              size="sm"
+              icon={actionIcon(LINK_OFF)}
+              onClick={request}
+              dataTestId={`ai-status-disconnect-${host.id}`}
+            >
+              {copy.disconnect}
+            </Button>
+          )}
+        </ConfirmAction>
       ) : null}
     </Stack>
   );
@@ -132,44 +123,52 @@ function StatusBox({
   const { host, connected, detail } = status;
   return (
     <Box
-      data-testid={`ai-status-${host.id}`}
+      dataTestId={`ai-status-${host.id}`}
       data-connected={connected}
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: 1.5,
-        p: 2,
-        borderRadius: 3,
-        border: 1,
-        borderColor: connected ? "success.main" : "error.main",
-        bgcolor: "background.paper",
-      }}
+      container="ai-status"
+      p={2}
+      radius={12}
+      bordered
+      borderColor={connected ? "success" : "danger"}
+      bg="paper"
     >
-      <HostBrandAvatar brand={host.brand} size={36} />
-      <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-        <Stack direction="row" spacing={0.75} alignItems="center">
-          <Text variant="body" weight="bold" as="span">
-            {host.label}
-          </Text>
-          {connected ? <CheckCircleIcon sx={{ fontSize: 18, color: "success.main" }} /> : null}
-        </Stack>
-        <Text variant="caption" as="p" color="secondary">
-          {connected ? (detail ?? copy.connected) : copy.notConnected}
-        </Text>
+      <Box
+        direction="row"
+        align="center"
+        justify="end"
+        gap={1.5}
+        below={{ width: CONTROLS_BESIDE, container: "ai-status", wrap: true }}
+      >
+        <Box direction="row" align="center" gap={1.5} grow={1} minWidth={0}>
+          <HostBrandAvatar brand={host.brand} size={36} />
+          <Box shrink={1} grow={1} minWidth={0}>
+            <Stack direction="row" gap={0.75} align="center">
+              <Box shrink={1} minWidth={0}>
+                <Text variant="body" weight="bold" as="p" wrapAnywhere="break-word">
+                  {host.label}
+                </Text>
+              </Box>
+              {connected ? <GlyphIcon glyph={CheckCircle} size="px(18)" color="success" /> : null}
+            </Stack>
+            <Text variant="caption" as="p" color="secondary">
+              {connected ? (detail ?? copy.connected) : copy.notConnected}
+            </Text>
+          </Box>
+        </Box>
+        {connected ? (
+          <ConnectedControls copy={copy} host={host} onConnect={onConnect} onDisconnect={onDisconnect} />
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            icon={actionIcon(ADD_LINK)}
+            onClick={() => onConnect(host.id)}
+            dataTestId={`ai-status-connect-${host.id}`}
+          >
+            {copy.connect}
+          </Button>
+        )}
       </Box>
-      {connected ? (
-        <ConnectedControls copy={copy} host={host} onConnect={onConnect} onDisconnect={onDisconnect} />
-      ) : (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onConnect(host.id)}
-          data-testid={`ai-status-connect-${host.id}`}
-        >
-          <AddLinkOutlinedIcon sx={{ fontSize: 16, mr: 0.5 }} />
-          {copy.connect}
-        </Button>
-      )}
     </Box>
   );
 }
@@ -199,8 +198,9 @@ export function AiStatusBoard({
   onDisconnect?: DisconnectHandler;
   copy: AiStatusBoardCopy;
 }): React.JSX.Element {
+  const columns = useCardPairs();
   return (
-    <Stack spacing={2} data-testid="ai-status-board">
+    <Stack gap={2} dataTestId="ai-status-board">
       <Box>
         <Text variant="heading" size="sm" as="h2">
           {copy.boardTitle}
@@ -209,13 +209,7 @@ export function AiStatusBoard({
           {copy.boardCaption}
         </Text>
       </Box>
-      <Box
-        sx={{
-          display: "grid",
-          gap: 2,
-          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-        }}
-      >
+      <Box columns={columns} gap={2}>
         {statuses.map((status) => (
           <StatusBox copy={copy}
             key={status.host.id}

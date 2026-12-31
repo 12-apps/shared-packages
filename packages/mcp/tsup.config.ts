@@ -17,9 +17,9 @@
  * by identity, so a private copy per entry would give `./hono` and `./generate`
  * two different registries with one name.
  */
-import { defineConfig } from 'tsup';
+import { defineConfig, type Options } from 'tsup';
 
-export default defineConfig({
+const web: Options = {
   entry: {
     'index': 'src/index.ts',
     'react/index': 'src/react/index.ts',
@@ -49,4 +49,25 @@ export default defineConfig({
   sourcemap: true,
   // `dist` is removed by the build script before tsup starts.
   clean: false,
-});
+};
+
+/**
+ * `./react` for a device: the same source, where a `.native.ts` beside a file
+ * takes its place. A build of its own, because a bundle keeps no twin to choose
+ * from later. Its types are the web's.
+ */
+const native: Options = {
+  entry: { 'react/index': 'src/react/index.ts' },
+  outDir: 'dist/native',
+  format: ['esm'],
+  dts: false,
+  splitting: true,
+  keepNames: true,
+  sourcemap: true,
+  clean: false,
+  esbuildOptions(options) {
+    options.resolveExtensions = ['.native.tsx', '.native.ts', '.tsx', '.ts', '.js', '.json'];
+  },
+};
+
+export default defineConfig([web, native]);

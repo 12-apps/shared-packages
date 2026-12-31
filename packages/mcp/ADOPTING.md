@@ -13,7 +13,7 @@ library updates, every host updates with **no app changes**. Same contract
 | **Core** | `@12-apps/mcp` | `generateTools(openapi)`, `createToolRegistry`, `dispatchTool` (bearer passthrough), `buildManifest`, the surface lock, and both discovery-document builders. |
 | **OAuth AS** | `@12-apps/mcp/oauth` | `createApiMcpOauth({ stores, resolveSession })` → `routes` + named `handlers` + `verifyBearer`. register / authorize / token, the JWKS, and both `.well-known` documents, with PKCE, stateless codes, hashed rotating refresh tokens and replay revocation inside. |
 | **Hono** | `@12-apps/mcp/hono` | `const oauth = mcpOauthRouter({ … }); app.route('/', oauth.router)` — at the ORIGIN ROOT (see rule 2). `hono` is an OPTIONAL peer. |
-| **React** | `@12-apps/mcp/react` | The AI-connect onboarding UI and status board. Every word is REQUIRED host config — see below. |
+| **React** | `@12-apps/mcp/react` | The AI-connect onboarding UI and status board, for the web and for React Native (`react-native` condition). Every word is REQUIRED host config — see below. |
 | **`mcp:generate` / `mcp:check`** | `@12-apps/mcp/generate` | Your script becomes `mcpGenerateCli({ document, version, source, versionLocation, outputs, check })`. `12-apps/ci`'s `mcp-contract.yml` shells out to your `mcp:check` package script and keeps working unchanged. |
 | **`mcp:coverage`** | `@12-apps/mcp/coverage` | `mcpCoverageCli({ appDir, endpoints, exclusionsPath, actionMapPath })` — the route/action completeness gate. |
 | **Prisma** | `prisma/mcp.prisma` + `prisma/migrations/*` | `pnpm --filter @12-apps/mcp prisma:sync -- <host schema dir>`: the partial is **COPIED** into the host's multi-file schema folder — never symlinked (a symlinked migration is silently skipped by Prisma; a symlinked partial dangles under `turbo prune`). |
@@ -451,6 +451,22 @@ import { PT_BR_MCP_AI_COPY } from "@12-apps/mcp/react";
 
 Nothing changes on screen if you adopt them — they are the same sentences,
 now chosen in a diff.
+
+The buttons that open an assistant's page (`link`, `configureStages[].link`,
+`pluginUrl`) take a web address or an app's own scheme (`cursor://…`);
+`javascript:`, `data:` and `file:` open nothing.
+
+### On a device
+
+The screens are the web's, drawn with `@12-apps/ui` alone, so an app installs what
+that package needs there: `react-native`, `react-native-svg` and
+`react-native-safe-area-context`. Two things are the app's to give:
+
+- **`onRetest`.** The web's default loads the page anew, and a device has no page.
+  Pass the function that reads the connections again. With none, the last step
+  neither polls nor offers "test now": it waits for new `connections`.
+- **A `PortalHost`** (`@12-apps/ui/utility/Portal`) at the root, where the question
+  before a disconnect opens.
 
 ### What moved
 

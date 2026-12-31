@@ -17,7 +17,7 @@ export function McpEndpointUrl({
   copyable?: boolean;
 }): React.JSX.Element {
   return (
-    <Code variant="block" copyable={copyable} data-testid="mcp-endpoint-url">
+    <Code variant="block" copyable={copyable} dataTestId="mcp-endpoint-url">
       {url}
     </Code>
   );
