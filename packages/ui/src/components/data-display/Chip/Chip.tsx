@@ -115,6 +115,9 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
       onDelete={deletable ? onDelete : undefined}
       deleteIcon={deletable ? deleteControl(deleteLabel, testId('delete'), onDelete, disabled) : undefined}
       disabled={disabled}
+      // MUI keeps an `onDelete` root a tab stop while disabled, where it draws
+      // no focus ring: a disabled chip of any kind leaves the tab order.
+      skipFocusWhenDisabled
       clickable={clickable}
       onClick={clickable ? onClick : undefined}
       onKeyDown={makeKeyDownHandler({ disabled, deletable, selectable, onClick, onDelete })}
