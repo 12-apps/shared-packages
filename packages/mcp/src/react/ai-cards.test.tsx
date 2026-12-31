@@ -148,7 +148,7 @@ describe("the looks of the cards", () => {
     expect(looks(open, "background-color", "color")).toEqual([PRIMARY, "rgb(255, 255, 255)"]);
     const mark = open.querySelector("svg");
     expect(looks(mark, "font-size")).toEqual(["16px"]);
-    expect(open.lastElementChild?.contains(mark)).toBe(true);
+    expect(open.innerHTML.indexOf("<svg")).toBeGreaterThan(open.innerHTML.indexOf(String(CLAUDE.link?.label)));
   });
 });
 
