@@ -20,7 +20,13 @@
     "src/react/tipo-cards.tsx",
     "src/react/discount-dialog.tsx",
     "src/react/combo-cart-preview.tsx",
-    "src/react/__tests__/form-frame.native.test.tsx"
+    "src/react/step-faces.tsx",
+    "src/react/discount-step-form.tsx",
+    "src/react/discount-form-fields.tsx",
+    "src/react/period-picker.tsx",
+    "src/react/__tests__/form-frame.native.test.tsx",
+    "src/react/__tests__/step-form.native.test.tsx",
+    "src/react/__tests__/step-form-reveal.native.test.tsx"
   ],
   "exclude": [
     "node_modules",

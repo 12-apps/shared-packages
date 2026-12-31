@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState, type JSX, type ReactNode, type RefObject } from "react";
-import type { View } from "react-native";
 
 import { Box } from "@12-apps/ui/layout/Box";
+import type { UseMeasure } from "@12-apps/ui/layout/WidthQuery";
 import { REVEAL_SETTLE_MS } from "@12-apps/ui/utils";
 
 import { UNMEASURED_AREA, type FormInsets, type FormReveal, type RevealBlockProps, type ScrollArea, type StickyProps } from "./scroll-area.types";
@@ -25,8 +25,11 @@ export type { ChipTarget, RevealBlockName, RevealBlockProps, ScrollArea } from "
  * combo group, a new schedule window) is not followed.
  */
 
-/** The node a bar's holder and the form's root are drawn as. */
-export type FrameNode = View;
+/**
+ * The node a bar's holder and the form's root are drawn as: the one the
+ * library's `useMeasure` hands a ref to, so this file names no renderer.
+ */
+export type FrameNode = NonNullable<UseMeasure["ref"]["current"]>;
 
 const NOTHING_COVERED: FormInsets = { topInset: () => 0, bottomInset: () => 0 };
 

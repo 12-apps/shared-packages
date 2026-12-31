@@ -36,7 +36,7 @@
     "prisma:sync": "node scripts/sync-discounts-schema.mjs",
     "prisma:sync:check": "node scripts/sync-discounts-schema.mjs --check",
     "storybook:build": "storybook build",
-    "test": "node ../../scripts/vitest-with-teardown.mjs run && vitest run --config vitest.native.config.ts",
+    "test": "node ../../scripts/vitest-with-teardown.mjs run && node ../../scripts/vitest-with-teardown.mjs run --config vitest.native.config.ts",
     "test:watch": "vitest watch",
     "typecheck": "tsc --noEmit"
   },
