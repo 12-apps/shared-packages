@@ -310,7 +310,7 @@ const wordsOnFill = (theme: Theme, paints: Paints, floating?: boolean): CSSObjec
   return {
     '& .MuiInputBase-root:not(.Mui-disabled)': { color: value },
     '& .MuiInputBase-root:not(.Mui-disabled) > .MuiInputAdornment-root': { color: icon },
-    '& .MuiInputAdornment-root > .MuiIconButton-root:not(.Mui-disabled, [class*="MuiIconButton-color"]), & .MuiAutocomplete-clearIndicator:not(.Mui-disabled)': { color: icon },
+    '& .MuiInputAdornment-root > .MuiIconButton-root:not(.Mui-disabled, [class*="MuiIconButton-color"]), & .MuiAutocomplete-clearIndicator:not(.Mui-disabled), & .MuiAutocomplete-popupIndicator:not(.Mui-disabled)': { color: icon },
     '& .MuiInputBase-root:not(.Mui-disabled) > .MuiInputAdornment-root > .MuiTypography-root': { color: side },
     '& .MuiInputLabel-root:not(.Mui-disabled, .Mui-focused)': { color: label },
     '& .MuiFormHelperText-root:not(.Mui-disabled)': { color: helper },

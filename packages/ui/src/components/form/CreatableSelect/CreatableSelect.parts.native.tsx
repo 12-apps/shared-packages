@@ -17,6 +17,7 @@ import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria, webKeepsFocus } from '../../../platform/aria';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { iconOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { Input } from '../Input/Input.native';
 import { SELECT_ICON } from '../Select/Select.metrics';
 
@@ -50,6 +51,7 @@ type ButtonsProps = Pick<FieldProps, 'rules' | 'listed' | 'disabled' | 'loading'
 function FieldButtons({ rules, listed, disabled, loading, testId, ...words }: ButtonsProps): React.JSX.Element {
   const theme = useUiTheme();
   const { action, text } = theme.palette;
+  const mark = iconOnPaint(theme, action.active, []);
   return (
     <View style={buttonsStyle} {...webKeepsFocus()}>
       {loading ? (
@@ -57,7 +59,7 @@ function FieldButtons({ rules, listed, disabled, loading, testId, ...words }: Bu
           testID={`${testId}-loading`}
           // iOS has two sizes and no number between them.
           size={Platform.OS === 'ios' ? 'small' : CREATABLE_SELECT.spinner}
-          color={text.primary}
+          color={wordOnPaint(theme, text.primary, [])}
           accessibilityLabel={words.loadingLabel ?? EN_US_COMMON_LABELS.loading}
         />
       ) : null}
@@ -71,7 +73,7 @@ function FieldButtons({ rules, listed, disabled, loading, testId, ...words }: Bu
           tabIndex={-1}
           style={buttonStyle}
         >
-          <Icon name="Close" size={FIELD_BUTTONS.clearIcon} color={action.active} />
+          <Icon name="Close" size={FIELD_BUTTONS.clearIcon} color={mark} />
         </Pressable>
       ) : null}
       {/* A screen reader opens the list by the field itself, which also says whether it is open. */}
@@ -84,7 +86,7 @@ function FieldButtons({ rules, listed, disabled, loading, testId, ...words }: Bu
         tabIndex={-1}
         style={arrowStyle(listed)}
       >
-        <Icon name="ArrowDropDown" size={SELECT_ICON.size} color={disabled ? action.disabled : action.active} />
+        <Icon name="ArrowDropDown" size={SELECT_ICON.size} color={disabled ? action.disabled : mark} />
       </Pressable>
     </View>
   );

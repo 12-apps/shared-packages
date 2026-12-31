@@ -1,6 +1,6 @@
 'use client';
 
-import { useTheme, type Theme } from '@mui/material/styles/index.js';
+import { useTheme, type CSSObject, type Theme } from '@mui/material/styles/index.js';
 import Autocomplete, { createFilterOptions } from '@mui/material/Autocomplete/index.js';
 import type { AutocompleteRenderInputParams } from '@mui/material/Autocomplete/index.js';
 import CircularProgress from '@mui/material/CircularProgress/index.js';
@@ -14,11 +14,11 @@ import { CREATABLE_SELECT } from './CreatableSelect.metrics';
 import type { CreatableSelectOption, CreatableSelectProps } from './CreatableSelect.types';
 import type { SizeValue } from '../../../tokens/scales';
 
-import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldControlStyles } from '../../../tokens/field-height';
-import { rem, sxRem } from '../../../tokens/relative';
+import { rem } from '../../../tokens/relative';
 import { raisedPaper } from '../../../utils/raised-paper';
+import { outlinedStyles, placeholderStyles } from '../Input/Input.styles';
 
 /** Internal option shape: a real option, or the synthetic "create new" row. */
 interface InternalOption extends CreatableSelectOption {
@@ -36,18 +36,11 @@ const rowInset = (theme: Theme, depth: number): string => rem(theme, CREATABLE_S
 // medium, because an autocomplete field has no third or fourth height to give.
 const MUI_SIZE = { xs: 'small', sm: 'small', md: 'medium', lg: 'medium', xl: 'medium' } as const;
 
-/** Match the outlined border treatment of `Input` so siblings look identical. */
-const fieldSx = {
-  '& .MuiOutlinedInput-root': {
-    borderRadius: fieldRadiusPx,
-    '& fieldset': {
-      borderColor: (theme: Theme) => fieldEdge(theme),
-    },
-    '&:hover fieldset': { borderColor: 'primary.main' },
-    '&.Mui-focused fieldset': { borderColor: 'primary.main', borderWidth: sxRem(2) },
-    '&.Mui-error fieldset': { borderColor: 'error.main' },
-  },
-} as const;
+/** The outline and the inks of `Input`, on the page and inside a filled `Box`, so siblings look identical. */
+const fieldSx = (theme: Theme): CSSObject => ({
+  '& .MuiOutlinedInput-root': { borderRadius: fieldRadiusPx(theme), ...outlinedStyles(theme) },
+  ...placeholderStyles(theme),
+});
 
 /**
  * The filter that appends the synthetic "create" row when the typed text matches
