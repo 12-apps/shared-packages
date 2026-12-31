@@ -67,8 +67,9 @@ export const frostedFieldStyles = (theme: Theme): CSSObject => ({
     },
     '&.Mui-focused': {
       background: frostedPaper(theme),
-      // The halo is decoration: this line is what marks the focus.
-      borderColor: activeEdge(theme, [frostedPaper(theme)], fieldEdge(theme)),
+      // The resting line, held on this paper: the label lies across it, and a line in the primary would strike the word
+      // through in its own colour. The halo and the label's ink mark the focus.
+      borderColor: edgeOnPaint(theme, fieldEdge(theme), [frostedPaper(theme)]),
       boxShadow: `0 0 0 ${rem(theme, 2)} ${roleHalo(theme.palette.primary, 0.25)}`,
     },
     ...disabledPane(theme),
