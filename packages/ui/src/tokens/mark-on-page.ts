@@ -1,5 +1,5 @@
 import { MARK_MARGIN } from './brand-palette.constants';
-import { alpha, blend, isReadable } from './color';
+import { alpha, blend, decomposeColor, exactLuminance, isReadable, ratioOf } from './color';
 import { resolveContrast } from './contrast.core';
 import { inkOn, laidOver, worstRatio } from './hold-contrast';
 import { cardSurfaces, type InkTheme, plainSurfaces } from './ink-for';
@@ -7,6 +7,12 @@ import type { RendererTheme } from './renderer-theme';
 
 /** How many times the way back toward the page is halved: the mark lands within a thousandth of it. */
 const HALVINGS = 10;
+
+/** How a mark shows on the worst of `grounds`, measured as the palette measures the mark it holds: on the luminance as it is, not rounded. */
+const shows = (mark: string, grounds: readonly string[]): number => {
+  const light = (colour: string): number => exactLuminance(decomposeColor(colour).values);
+  return Math.min(...grounds.map((ground) => ratioOf(light(mark), light(ground))));
+};
 
 /**
  * THE QUIET MARK THAT LIES ON THE PAGE: a hatch, a rail (FUT-8238).
@@ -30,7 +36,7 @@ export function markOnPage(theme: RendererTheme & InkTheme): string {
   let [held, lost] = [0, 1];
   for (let halving = 0; halving < HALVINGS; halving += 1) {
     const share = (held + lost) / 2;
-    if (worstRatio(blend(typed, page, share), plain, 1) >= floor) held = share;
+    if (shows(blend(typed, page, share), plain) >= floor) held = share;
     else lost = share;
   }
   return held === 0 ? action.disabled : blend(typed, page, held);

@@ -15,10 +15,11 @@ import { breakHatch } from '../../components/data-display/ScheduleGrid/schedule-
 import { sliderSx } from '../../components/form/Slider/Slider.styles';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
 import { solveBrandPalette } from '../brand-palette';
-import { MARK_MARGIN } from '../brand-palette.constants';
-import { alpha, getContrastRatio } from '../color';
+import { MARK_MARGIN, NEUTRALS } from '../brand-palette.constants';
+import { cap, rgbToOklch, solve } from '../brand-palette.math';
+import { alpha, decomposeColor, exactLuminance, getContrastRatio, ratioOf } from '../color';
 import { resolveContrast } from '../contrast.core';
-import { inkOn, laidOver, worstRatio } from '../hold-contrast';
+import { inkOn, laidOver } from '../hold-contrast';
 import { plainSurfaces } from '../ink-for';
 import { markOnPage, markUnder } from '../mark-on-page';
 import { rem } from '../relative';
@@ -32,10 +33,43 @@ const themes = (mode: Mode): UiTheme[] => BRANDS.map((brand) => solved(mode, bra
 /** What the eye gets of a mark on the page. */
 const onPage = (theme: UiTheme, mark: string): number => getContrastRatio(inkOn(mark, theme.palette.background.default), theme.palette.background.default);
 const typedOf = (theme: UiTheme): string => theme.palette.action.disabled;
-/** What the eye gets of a mark on the worst of the page and the plain paper. */
-const onPlain = (theme: UiTheme, mark: string): number => worstRatio(inkOn(mark, theme.palette.background.default), plainSurfaces(theme), 1);
+/** How a mark shows on the worst of the page and the plain paper, measured as the palette measures the mark it holds. */
+const onPlain = (theme: UiTheme, mark: string): number => Math.min(...plainSurfaces(theme).map((ground) => contrast(inkOn(mark, theme.palette.background.default), ground)));
+/** The ratio of two colours on their luminance as it is, which is how the palette measures a mark. */
+const contrast = (ink: string, ground: string): number => ratioOf(exactLuminance(decomposeColor(ink).values), exactLuminance(decomposeColor(ground).values));
 /** The number the palette holds its mark at. */
 const floorOf = (theme: UiTheme): number => resolveContrast(theme.contrast).nonText + MARK_MARGIN;
+
+/** The mark as the palette walked to it while the page and the plain paper were all it was held on: the first tone of its walk that shows there. */
+const walkedOnPlain = (theme: UiTheme, { primary }: (typeof BRANDS)[number]): string => {
+  const [stops, typed] = [NEUTRALS.dark, rgbToOklch(primary)];
+  return solve(stops.disabledFrom, cap(stops.text[1], typed), typed.H, 1, floorOf(theme), plainSurfaces(theme));
+};
+/** How the body ink reads on a stripe of a mark. */
+const hoursOn = (theme: UiTheme, mark: string): number => getContrastRatio(theme.palette.text.primary, inkOn(mark, theme.palette.background.default));
+
+describe('what the quiet mark promises, in every dark theme', () => {
+  it('shows on the page and on the plain paper at the number of the palette or above, and never more than the mark of the palette', () => {
+    for (const theme of themes('dark')) {
+      const [quiet, typed] = [markOnPage(theme), typedOf(theme)].map((mark) => inkOn(mark, theme.palette.background.default));
+      for (const ground of plainSurfaces(theme)) {
+        expect(contrast(quiet!, ground)).toBeGreaterThanOrEqual(floorOf(theme));
+        expect(getContrastRatio(quiet!, ground)).toBeGreaterThanOrEqual(resolveContrast(theme.contrast).nonText);
+        expect(contrast(quiet!, ground)).toBeLessThanOrEqual(contrast(typed!, ground));
+      }
+    }
+  });
+
+  it('lets the hours read no lower on its stripes than on the mark the palette walked to on the plain surfaces alone', () => {
+    BRANDS.forEach((brand) => {
+      const theme = solved('dark', brand);
+      const walked = walkedOnPlain(theme, brand);
+      expect(onPlain(theme, walked)).toBeGreaterThanOrEqual(floorOf(theme));
+      expect(onPage(theme, walked)).toBeLessThan(onPage(theme, typedOf(theme)));
+      expect(hoursOn(theme, markOnPage(theme))).toBeGreaterThanOrEqual(hoursOn(theme, walked));
+    });
+  });
+});
 
 describe('markOnPage', () => {
   it('by night is quieter on the page than the mark of the palette', () => {
