@@ -41,7 +41,7 @@ function rows() {
     const figures = cell.parentElement!.parentElement!;
     return {
       id,
-      line: figures.parentElement!,
+      line: screen.getByTestId(`tenant-overview-line-${id}`),
       figures,
       open: screen.getByTestId(`tenant-overview-open-${id}`),
       name: screen.getByTestId(`tenant-overview-name-${id}`),
@@ -129,6 +129,11 @@ describe.each([
     expect(label.textContent).toBe('North');
     const line = label.parentElement!.parentElement!;
     expect(getComputedStyle(line.parentElement!).containerType).toBe('inline-size');
+    // The rule under the header is the whole header's, under its name's line and its columns' alike.
+    const head = line.parentElement!.parentElement!;
+    expect(getComputedStyle(head).borderBottomStyle).toBe('solid');
+    expect(px(getComputedStyle(head).paddingBottom)).toBe(8);
+    expect(getComputedStyle(line).borderBottomStyle).not.toBe('solid');
     // FUT-9635 R1-U1: beside two cells of 124 a group's name had 60 px at 390, "Belo Horizonte" on three lines.
     const wraps = containerRules(line.className.split(' ').find((name) => name.startsWith('css-'))!);
     expect(wraps).toHaveLength(1);
