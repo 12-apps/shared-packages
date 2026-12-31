@@ -6,7 +6,14 @@ import React, { useEffect, useRef, type RefObject } from 'react';
 
 import { physicalScrollLeft, toRawScrollLeft, watchVisitorScroll } from './SettingsSectionChips.scroll';
 import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker';
-import { chipIdsKey, statusMeaning, visibleStatusWord, type SettingsSectionChipsBaseProps } from './SettingsLayout.base';
+import {
+  chipIdsKey,
+  statusMeaning,
+  statusTone,
+  visibleStatusWord,
+  type SettingsSectionChipsBaseProps,
+  type StatusTone,
+} from './SettingsLayout.base';
 import { CHIP, CHIP_HEIGHT, CHIP_TONE, SCROLL_AIM_SLACK, STRIP, TOUCH_TARGET } from './SettingsLayout.metrics';
 import type { SettingsLayoutProps, SettingsNavItem } from './SettingsLayout.types';
 import { rem, sxRem } from '../../../tokens/relative';
@@ -139,24 +146,39 @@ function useCentreActiveChip(
 
 /**
  * A chip's fill and border. The open section's is the primary wash; an
- * `attention` chip's is the theme's soft warning surface, so the chip that
- * needs action is findable while the strip is scrolled; every other chip is
- * outlined.
+ * `attention` chip's is the theme's soft warning surface and a `down` chip's the
+ * soft error one, so the chip that needs action is findable while the strip is
+ * scrolled; every other chip is outlined.
  */
-function chipTone(theme: Theme, active: boolean, attention: boolean): Record<string, string> {
+function chipTone(theme: Theme, active: boolean, tone: StatusTone | undefined): Record<string, string> {
   if (active) {
     return {
       bgcolor: alpha(theme.palette.primary.main, CHIP_TONE.activeFill),
       border: `1px solid ${alpha(theme.palette.primary.main, CHIP_TONE.activeBorder)}`,
     };
   }
-  if (attention) {
+  if (tone !== undefined) {
+    const border = tone === 'error' ? CHIP_TONE.downBorder : CHIP_TONE.attentionBorder;
     return {
-      bgcolor: softSignal(theme, 'warning'),
-      border: `1px solid ${alpha(theme.palette.warning.main, CHIP_TONE.attentionBorder)}`,
+      bgcolor: softSignal(theme, tone),
+      border: `1px solid ${alpha(theme.palette[tone].main, border)}`,
     };
   }
   return { bgcolor: 'transparent', border: `1px solid ${theme.palette.divider}` };
+}
+
+/** A chip's visible status word, inked in its status's tone; nothing when the status draws none. */
+function ChipWord({ item, testIdPrefix }: { item: SettingsNavItem; testIdPrefix: string }): React.JSX.Element | null {
+  const word = visibleStatusWord(item);
+  if (!word) return null;
+  return (
+    <SettingsStatusWord
+      text={word}
+      separated
+      tone={statusTone(item.status)}
+      testId={`${testIdPrefix}-chip-status-text-${item.id}`}
+    />
+  );
 }
 
 /** One chip: a link when the host gave it a target, else a button. */
@@ -176,7 +198,6 @@ function SectionChip({
   testIdPrefix: string;
 }): React.JSX.Element {
   const asLink = item.href !== undefined && linkComponent !== undefined;
-  const word = visibleStatusWord(item);
   const behaviour = asLink
     ? { component: linkComponent, href: item.href }
     : { component: 'button' as const, type: 'button' as const, onClick: () => onSelectItem?.(item.id) };
@@ -212,7 +233,7 @@ function SectionChip({
         // The open chip's ink is the primary's darker step in light mode and its lighter step at night: `primary.main`
         // on the chip's 12% wash measured 3.87:1 at 13px (FUT-6400), the same pairing the rail's active row fixed.
         color: active ? (theme.palette.mode === 'dark' ? 'primary.light' : 'primary.dark') : 'text.secondary',
-        ...chipTone(theme, active, item.status === 'attention'),
+        ...chipTone(theme, active, statusTone(item.status)),
         // Spans the chip's width only, so neighbours never overlap: the strip
         // is a row, and the extra reach is vertical.
         '&::after': {
@@ -234,9 +255,7 @@ function SectionChip({
         />
       ) : null}
       {item.label}
-      {word ? (
-        <SettingsStatusWord text={word} separated testId={`${testIdPrefix}-chip-status-text-${item.id}`} />
-      ) : null}
+      <ChipWord item={item} testIdPrefix={testIdPrefix} />
     </Box>
   );
 }

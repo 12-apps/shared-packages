@@ -9,8 +9,11 @@ import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Button } from '@12-apps/ui/form/Button';
 import { Icon } from '@12-apps/ui/icons';
+import { Box } from '@12-apps/ui/layout/Box';
 import { Text } from '@12-apps/ui/typography/Text';
 
+import { ButtonFit } from '../../lifecycle/react/button-fit';
+import { useFocusPlace, type FocusPlace } from '../../lifecycle/react/focus-place';
 import type { TxtPresence } from '../port';
 import { useDomainsScreen, type TenantDomainItem } from './context';
 import { txtCopyOf, type TenantDomainActiveCopy, type TenantDomainTxtCopy } from './copy';
@@ -37,7 +40,8 @@ function VerifyButton({
   disabled,
   rate,
   label,
-  buttonRef,
+  place,
+  told,
   onVerify,
 }: {
   reVerify: boolean;
@@ -45,22 +49,27 @@ function VerifyButton({
   disabled: boolean;
   rate: boolean;
   label: string;
-  buttonRef: RefObject<HTMLButtonElement | null>;
+  place: FocusPlace;
+  /** What the host said the verify saw: each new answer keeps the button in view as the re-read redraws the row (FUT-9526 UI-1). */
+  told: TxtAnswer['kind'] | null;
   onVerify: () => void;
 }): JSX.Element {
   return (
-    <Button
-      ref={buttonRef}
-      variant="solid"
-      color="primary"
-      size="sm"
-      disabled={disabled || (busy && !reVerify) || rate}
-      loading={reVerify && busy}
-      onClick={onVerify}
-      dataTestId="domain-verify"
-    >
-      {label}
-    </Button>
+    <ButtonFit revealKey={told ?? undefined}>
+      <Button
+        ref={place.attach}
+        variant="solid"
+        color="primary"
+        size="sm"
+        wrapLabel
+        disabled={disabled || (busy && !reVerify) || rate}
+        loading={reVerify && busy}
+        onClick={onVerify}
+        dataTestId="domain-verify"
+      >
+        {label}
+      </Button>
+    </ButtonFit>
   );
 }
 
@@ -75,22 +84,17 @@ export type RowAnswer = 'found' | 'notfound' | 'plan' | 'rate' | null;
  * focus where it is.
  * (The warning itself takes the focus while it is shown: `RateAnswer`.)
  */
-function useAnswerFocus(answer: RowAnswer, focusBack: RefObject<boolean>, told: TxtAnswer['kind'] | null) {
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const chipRef = useRef<HTMLDivElement>(null);
+function useAnswerFocus(answer: RowAnswer, focusBack: RefObject<boolean>) {
+  const button = useFocusPlace();
+  const chip = useFocusPlace();
   useEffect(() => {
-    if (answer === 'plan') chipRef.current?.focus();
+    if (answer === 'plan') chip.node()?.focus();
     if (answer === null && focusBack.current) {
       focusBack.current = false;
-      buttonRef.current?.focus();
+      button.node()?.focus();
     }
-  }, [answer, focusBack]);
-  // The host's answer comes with its re-read, which may redraw the row taller above
-  // the button: the answer, right above it, and Verificar stay in view (FUT-9526 UI-1).
-  useEffect(() => {
-    if (told !== null) buttonRef.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [told]);
-  return { buttonRef, chipRef };
+  }, [answer, focusBack, button, chip]);
+  return { button, chip };
 }
 
 /**
@@ -126,22 +130,25 @@ export function VerifyControl({
   onVerify: () => void;
 }): JSX.Element | null {
   const { copy } = useDomainsScreen();
-  const { buttonRef, chipRef } = useAnswerFocus(answer, focusBack, told);
+  const { button, chip } = useAnswerFocus(answer, focusBack);
   const live = copy.active;
   const reVerify = !pending && live !== undefined;
   if (reVerify && answer === 'plan') {
     return (
-      <Chip
-        ref={chipRef}
-        tapFloor
-        label={live.planLocked}
-        icon={<Icon name="LockOutlined" size="xs" />}
-        variant="outlined"
-        color="neutral"
-        dashed
-        onClick={onShowPlans}
-        dataTestId="domain-verify-plan"
-      />
+      <Box direction="row" align="start" shrink={1} minWidth={0}>
+        <Chip
+          ref={chip.attach}
+          tapFloor
+          wrapLabel
+          label={live.planLocked}
+          icon={<Icon name="LockOutlined" size="xs" />}
+          variant="outlined"
+          color="neutral"
+          dashed
+          onClick={onShowPlans}
+          dataTestId="domain-verify-plan"
+        />
+      </Box>
     );
   }
   if (!pending && !reVerify) return null;
@@ -153,7 +160,8 @@ export function VerifyControl({
       disabled={disabled}
       rate={answer === 'rate'}
       label={label}
-      buttonRef={buttonRef}
+      place={button}
+      told={told}
       onVerify={onVerify}
     />
   );
@@ -180,12 +188,12 @@ function CloseAction({ label, onClose, testId }: { label: string; onClose: () =>
  */
 function RateAnswer({ refusal, onClose }: { refusal: RowRefusalState; onClose: () => void }): JSX.Element | null {
   const { copy } = useDomainsScreen();
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.focus(), []);
+  const place = useFocusPlace();
+  useEffect(() => place.node()?.focus(), [place]);
   if (copy.active === undefined) return null;
   return (
     <Alert
-      ref={ref}
+      ref={place.attach}
       variant="warning"
       description={copy.active.verifyRate}
       action={<CloseAction label={copy.closeAlert} onClose={onClose} testId={`${refusal.testId}-close`} />}

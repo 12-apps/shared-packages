@@ -162,6 +162,7 @@ function TxtCheck({
             color="primary"
             size="sm"
             inline
+            wrapLabel
             aria-expanded={open}
             aria-controls={region}
             onClick={() => setOpen((was) => !was)}

@@ -14,8 +14,9 @@ import { RowButton } from '@12-apps/ui/layout/RowButton';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
-import { Fragment, useEffect, useRef, useState, type JSX, type RefObject } from 'react';
+import { Fragment, useEffect, useState, type JSX } from 'react';
 
+import { useFocusPlace, type FocusPlace } from '../../lifecycle/react/focus-place';
 import { isContainer, opensRow, rowUnitCount, type TenantNetworkNode } from '../tree-model';
 import type { TenantOverviewCopy } from './copy';
 import {
@@ -26,7 +27,7 @@ import {
   type TenantOverviewNoticeGroup,
   type TenantOverviewValues,
 } from './model';
-import { DEPTH_STEP, FIGURE_CELL, rowLine, TOGGLE_CELL } from './row-line';
+import { DEPTH_STEP, FIGURE_CELL, FIGURES_LINE, figureCell, rowLine, TOGGLE_CELL } from './row-line';
 
 /** One number the frame shows, defined by the host. */
 export interface TenantOverviewFigure {
@@ -52,9 +53,12 @@ interface PathProps {
 /** A step of the path that opens a place (or, `null`, the view of every top). */
 function PathStep({ id, name, onOpenPlace }: { readonly id: string | null; readonly name: string; readonly onOpenPlace: (id: string | null) => void }): JSX.Element {
   return (
-    <Button variant="text" inline onClick={() => onOpenPlace(id)} dataTestId={id === null ? 'tenant-overview-path-every-top' : `tenant-overview-path-${id}`}>
-      {name}
-    </Button>
+    // A long name wraps inside the button, whose box may be no wider than the path.
+    <Box direction="column" shrink={1} minWidth={0}>
+      <Button variant="text" inline wrapLabel onClick={() => onOpenPlace(id)} dataTestId={id === null ? 'tenant-overview-path-every-top' : `tenant-overview-path-${id}`}>
+        {name}
+      </Button>
+    </Box>
   );
 }
 
@@ -99,7 +103,7 @@ export function OverviewFigures({ scope, figures, values }: FiguresProps): JSX.E
           {figures.map((figure, index) => {
             const { total, units } = sumUnder(scope, values, figure.key);
             return (
-              <Stack key={figure.key} gap={0.5} minWidth={0} dataTestId={`tenant-overview-figure-${figure.key}`}>
+              <Stack key={figure.key} gap={0.5} shrink={1} minWidth={0} dataTestId={`tenant-overview-figure-${figure.key}`}>
                 <Text color="secondary" size="sm">
                   {figure.label}
                 </Text>
@@ -143,24 +147,28 @@ function RowName({ copy, node, open, hasGroups, compact, onToggle, onOpen }: Omi
     <Box direction="row" align="center" gap={1} grow={1} minWidth={0}>
       {!opens && hasGroups ? <Box width={TOGGLE_CELL} shrink={0} /> : null}
       {!opens ? null : (
-        <Button
-          variant="ghost"
-          color="neutral"
-          size="sm"
-          aria-label={copy.toggle(place.name)}
-          aria-expanded={open}
-          onClick={onToggle}
-          icon={<Icon name={open ? 'ExpandMore' : 'ChevronRight'} />}
-          dataTestId={`tenant-overview-toggle-${place.id}`}
-        />
+        <Box direction="column">
+          <Button
+            variant="ghost"
+            color="neutral"
+            size="sm"
+            aria-label={copy.toggle(place.name)}
+            aria-expanded={open}
+            onClick={onToggle}
+            icon={<Icon name={open ? 'ExpandMore' : 'ChevronRight'} />}
+            dataTestId={`tenant-overview-toggle-${place.id}`}
+          />
+        </Box>
       )}
-      <Box direction="row" align="baseline" gap={1} wrap minWidth={0}>
+      <Box direction="row" align="baseline" gap={1} wrap shrink={1} minWidth={0}>
         {/* A text Button writes a neutral label in a lightened grey that reads 3.9:1 on a dark row (FUT-8365 U1-1):
-            the name is the row's body ink, as every other word of the row, and only the target is a button. */}
+            the name is the row's body ink, as every other word of the row, and only the target is a button.
+            It says that it shrinks: a browser's does unasked, a device's kept a long name on one line out of the card. */}
         <RowButton
           aria-label={place.name}
           onClick={onOpen}
           width="auto"
+          shrink={1}
           minHeight={TOGGLE_CELL}
           direction="row"
           align="center"
@@ -201,9 +209,9 @@ function Row(props: RowProps): JSX.Element {
           dataTestId={`tenant-overview-line-${node.place.id}`}
         >
           <RowName {...props} />
-          <Box direction="row" gap={1} shrink={0} ml="auto">
+          <Box direction="row" gap={1} shrink={0} ml="auto" {...FIGURES_LINE}>
             {columns.map((figure) => (
-              <Box key={figure.key} width={FIGURE_CELL[size]} shrink={0}>
+              <Box key={figure.key} {...figureCell(FIGURE_CELL[size])} shrink={0}>
                 <Text align="end" tabularNums dataTestId={`tenant-overview-cell-${node.place.id}-${figure.key}`}>
                   {cellText(node, values, figure, copy.noFigure)}
                 </Text>
@@ -291,10 +299,10 @@ interface NoticesProps {
 interface NoticeGroupProps extends Omit<NoticesProps, 'groups'> {
   readonly group: TenantOverviewNoticeGroup;
   /** Given to the first group "more" reveals: its first action takes the focus. */
-  readonly focusRef?: RefObject<HTMLButtonElement | null>;
+  readonly focusPlace?: FocusPlace;
 }
 
-function NoticeGroup({ copy, group, onSeeNotice, focusRef }: NoticeGroupProps): JSX.Element {
+function NoticeGroup({ copy, group, onSeeNotice, focusPlace }: NoticeGroupProps): JSX.Element {
   const { unit } = group;
   return (
     <List.Item bordered="bottom" py={2} dataTestId={`tenant-overview-notices-${unit.id}`}>
@@ -312,15 +320,18 @@ function NoticeGroup({ copy, group, onSeeNotice, focusRef }: NoticeGroupProps): 
                 </Text>
               ) : null}
             </Stack>
-            <Button
-              ref={index === 0 ? focusRef : undefined}
-              variant="text"
-              aria-label={copy.seeLabel(notice.title, unit.name)}
-              onClick={() => onSeeNotice(notice)}
-              dataTestId={`tenant-overview-see-${notice.id}`}
-            >
-              {copy.see}
-            </Button>
+            {/* A device keeps a button at the top of its row; its own box takes the row's alignment. */}
+            <Box direction="column">
+              <Button
+                ref={index === 0 ? focusPlace?.attach : undefined}
+                variant="text"
+                aria-label={copy.seeLabel(notice.title, unit.name)}
+                onClick={() => onSeeNotice(notice)}
+                dataTestId={`tenant-overview-see-${notice.id}`}
+              >
+                {copy.see}
+              </Button>
+            </Box>
           </Box>
         ))}
       </Stack>
@@ -337,10 +348,10 @@ export function OverviewNotices({ copy, groups, onSeeNotice }: NoticesProps): JS
   const [expanded, setExpanded] = useState(false);
   const { shown, more } = shownGroups(groups, expanded);
   const [revealedFrom, setRevealedFrom] = useState<number | undefined>(undefined);
-  const revealed = useRef<HTMLButtonElement | null>(null);
+  const revealed = useFocusPlace();
   useEffect(() => {
-    if (revealedFrom !== undefined) revealed.current?.focus();
-  }, [revealedFrom]);
+    if (revealedFrom !== undefined) revealed.node()?.focus();
+  }, [revealedFrom, revealed]);
   return (
     <Card variant="outlined" dataTestId="tenant-overview-attention">
       <CardContent>
@@ -360,7 +371,7 @@ export function OverviewNotices({ copy, groups, onSeeNotice }: NoticesProps): JS
                   copy={copy}
                   group={group}
                   onSeeNotice={onSeeNotice}
-                  focusRef={index === revealedFrom ? revealed : undefined}
+                  focusPlace={index === revealedFrom ? revealed : undefined}
                 />
               ))}
             </List>

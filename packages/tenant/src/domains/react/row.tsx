@@ -3,18 +3,20 @@
  * (pending or active; no choice once its `www.` goes through an edge AND points here), the records to publish, the pointing warning, where an
  * active one answers, and the verify / remove buttons.
  */
-import { useEffect, useRef, type JSX } from 'react';
+import type { JSX } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Chip } from '@12-apps/ui/data-display/Chip';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { ActiveChecks } from './checks';
 import { usePhoneCopy, useDomainsScreen, type TenantDomainItem } from './context';
 import { EdgePrincipalLine } from './edge';
 import { RowPrincipal } from './principal';
+import { RowFrame } from './row-frame';
+import { titled } from './platform';
 import {
   PairPointingRecord,
   PointingRecord,
@@ -54,12 +56,8 @@ export function RowRefusal({
   onDismiss: () => void;
 }): JSX.Element {
   const { copy } = useDomainsScreen();
-  const told = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    told.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [message]);
   return (
-    <Box ref={told} sx={{ alignSelf: 'stretch', scrollMarginBottom: (theme) => theme.spacing(7) }}>
+    <Box alignSelf="stretch" scrollMarginBottom={7} revealKey={message}>
       <Alert
         variant="danger"
         description={message}
@@ -108,7 +106,7 @@ function DomainActions({
   const { copy, components } = useDomainsScreen();
   const { ConfirmButton } = components;
   return (
-    <Stack direction="row" spacing={1}>
+    <Box direction="row" gap={1}>
       <VerifyControl
         pending={pending && !live}
         busy={busy}
@@ -136,7 +134,7 @@ function DomainActions({
       >
         {copy.records.removeAction}
       </ConfirmButton>
-    </Stack>
+    </Box>
   );
 }
 
@@ -160,7 +158,7 @@ function AnswersLine({ domain }: { domain: TenantDomainItem }): JSX.Element | nu
     </Text>
   );
   return (
-    <Text variant="body" size="sm" data-testid="domain-answers" style={{ overflowWrap: 'anywhere' }}>
+    <Text variant="body" size="sm" data-testid="domain-answers" wrapAnywhere>
       {answers.before}
       {strong(domain.principalHostname)}
       {answers.after}
@@ -171,19 +169,11 @@ function AnswersLine({ domain }: { domain: TenantDomainItem }): JSX.Element | nu
   );
 }
 
-/** The chip may take a second line rather than lose its end; its title carries the words whole as well. */
-const STATUS_CHIP_SX = {
-  display: 'inline-flex',
-  maxWidth: '100%',
-  '& .MuiChip-root': { height: 'auto', maxWidth: '100%' },
-  '& .MuiChip-label': { whiteSpace: 'normal', overflowWrap: 'anywhere', py: 0.25 },
-} as const;
-
 /**
  * The status pill: amber while it waits or does not answer here yet, green
- * once it serves. OUTLINED, not `soft`: the soft chip inks its label with the
- * colour's dark step, which sinks on a night ground; the outline inks it with
- * the colour's main, measured for text on both grounds.
+ * once it serves. `soft` holds its words at 4.5:1 on its own ground, by day
+ * and by night. A long label takes a second line rather than lose its end; its
+ * title carries the words whole too.
  */
 function StatusChip({ domain }: { domain: TenantDomainItem }): JSX.Element {
   const { copy } = useDomainsScreen();
@@ -199,8 +189,8 @@ function StatusChip({ domain }: { domain: TenantDomainItem }): JSX.Element {
         : words.txtMissingChip(txt.until);
   const color = txt.kind === 'down' ? 'danger' : serving ? 'success' : 'warning';
   return (
-    <Box component="span" title={label} sx={STATUS_CHIP_SX}>
-      <Chip label={label} size="sm" variant="outlined" color={color} dataTestId="domain-status" />
+    <Box component="span" direction="row" maxWidth="100%" {...titled(label)}>
+      <Chip wrapLabel label={label} size="sm" variant="soft" color={color} dataTestId="domain-status" />
     </Box>
   );
 }
@@ -233,29 +223,16 @@ function RowRecords({ domain, dnsTargets }: { domain: TenantDomainItem; dnsTarge
   );
 }
 
-/** A restored row is brought into view and focused once the list shows it. */
-function useReveal(reveal: boolean, onRevealed: () => void) {
-  const row = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (!reveal) return;
-    // Head first (its name and status), the scroll margin above it: on a narrow phone a restored row is taller than the screen.
-    row.current?.scrollIntoView?.({ block: 'start' });
-    row.current?.focus({ preventScroll: true });
-    onRevealed();
-  }, [reveal, onRevealed]);
-  return row;
-}
-
 /** The row's heading: the domain's name and its status. */
 function RowHeading({ domain }: { domain: TenantDomainItem }): JSX.Element {
   const { copy } = useDomainsScreen();
   return (
-    <Stack direction="row" spacing={1.5} useFlexGap sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
-      <Text variant="body" size="sm" weight="semibold" as="span" style={{ overflowWrap: 'anywhere' }}>
+    <Box direction="row" align="baseline" gap={1.5} wrap>
+      <Text variant="body" size="sm" weight="semibold" as="span" wrapAnywhere>
         {domainName(domain, copy.pair)}
       </Text>
       <StatusChip domain={domain} />
-    </Stack>
+    </Box>
   );
 }
 
@@ -325,7 +302,6 @@ export function DomainRow({
 }: DomainRowProps): JSX.Element {
   const { copy } = useDomainsScreen();
   const pending = domain.status !== 'ACTIVE';
-  const row = useReveal(reveal, onRevealed);
   const live = liveCopyOf(domain, copy);
   const reVerify = useReVerifyFound(domain, busy, isVerifyRefusal(refusal));
   const { answered, told } = useRowRefusal(refusal, live !== undefined);
@@ -349,15 +325,8 @@ export function DomainRow({
   );
 
   return (
-    <Box
-      ref={row}
-      component="section"
-      tabIndex={-1}
-      aria-label={domainName(domain, copy.pair)}
-      sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2, scrollMarginBlock: (theme) => theme.spacing(2) }}
-      data-testid="domain-row"
-    >
-      <Stack spacing={1.5}>
+    <RowFrame domain={domain} reveal={reveal} onRevealed={onRevealed}>
+      <Stack gap={1.5}>
         <RowHeading domain={domain} />
 
         {live !== undefined ? (
@@ -386,6 +355,6 @@ export function DomainRow({
           </>
         )}
       </Stack>
-    </Box>
+    </RowFrame>
   );
 }

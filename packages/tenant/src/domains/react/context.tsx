@@ -5,8 +5,7 @@
  */
 import { createContext, useContext, type JSXElementConstructor, type ReactNode } from 'react';
 
-import { useTheme } from '@12-apps/ui/mui/styles';
-import useMediaQuery from '@12-apps/ui/mui/useMediaQuery';
+import { useBreakpointDown } from '@12-apps/ui/provider';
 
 import type { TenantDomainsCopy } from './copy';
 
@@ -112,5 +111,5 @@ export function useDomainsScreen(): ScreenContext {
  * step 1's lead-in, the delete advice and the active line. One question, asked once.
  */
 export function usePhoneCopy(): boolean {
-  return useMediaQuery(useTheme().breakpoints.down('sm'));
+  return useBreakpointDown('sm');
 }

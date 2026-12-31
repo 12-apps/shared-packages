@@ -629,7 +629,8 @@ describe('the answer and Verificar stay in view when the re-read redraws the row
       expect(scroll.calls).toEqual([]);
       settle();
       expect(answerShown()?.dataset.answer).toBe('firstMiss');
-      expect(scroll.calls).toEqual([{ target: button, options: { block: 'nearest' } }]);
+      // The button's own holder is what is brought into view (its box's `revealKey`).
+      expect(scroll.calls).toEqual([{ target: button.parentElement, options: { block: 'nearest' } }]);
     } finally {
       scroll.stop();
     }
