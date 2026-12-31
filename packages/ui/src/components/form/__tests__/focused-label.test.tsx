@@ -22,7 +22,7 @@ import { DayBoundInput } from '../../data-display/DataViews/data-views-day-input
 import { NumberBoundInput } from '../../data-display/DataViews/data-views-number-input';
 import { RangePresets } from '../../data-display/DataViews/data-views-preset-chips';
 import { Box } from '../../layout/Box/Box';
-import { clearStyles, FreshStyles } from '../../layout/Box/__tests__/FreshStyles';
+import { FreshStyles, clearStyles } from '../../layout/Box/__tests__/FreshStyles';
 import { wordsAsTyped } from '../../layout/Box/box-colors';
 import { AddressTextField } from '../AddressAutocomplete/AddressTextField';
 import { muiFilledTint } from '../focused-label';
@@ -35,6 +35,10 @@ import { PhoneInput } from '../PhoneInput/PhoneInput';
 import { Select } from '../Select/Select';
 
 const nothing = (): void => undefined;
+
+// Each case starts on an empty page. A rule left by an earlier case is read again by every later one, by jsdom on each
+// render and by `drawnColor` on each colour: with every theme of the file still in the page, the last cases ran for seconds each.
+afterEach(clearStyles);
 const PRIMARIES = ['#6366F1', '#818CF8', '#F8D7A8', '#1B263B', '#00C853'];
 const casesOf = (primaries: string[]) =>
   (['light', 'dark'] as const).flatMap((mode) => [4.5, 7].flatMap((text) => primaries.map((primary) => ({ mode, text, primary }))));
@@ -47,7 +51,7 @@ const themeAt = ({ mode, text, primary }: { mode: 'light' | 'dark'; text: number
 
 /** The colour the label is painted in, its field focused by the keyboard or a click. */
 function labelInk(field: ReactElement, theme: Theme): string {
-  const { container, unmount } = render(<ThemeProvider theme={theme}><FreshStyles>{field}</FreshStyles></ThemeProvider>);
+  const { container, unmount } = render(<FreshStyles><ThemeProvider theme={theme}>{field}</ThemeProvider></FreshStyles>);
   fireEvent.focusIn(container.querySelector('input:not([aria-hidden]), [role="combobox"], select') as HTMLElement);
   const ink = drawnColor(container.querySelector('label.Mui-focused') as HTMLElement);
   unmount();
@@ -150,9 +154,13 @@ const shown = (top: string, under: string): string => {
   return `rgb(${[0, 1, 2].map((i) => (over[i] ?? 0) * share + (base[i] ?? 0) * (1 - share)).join(', ')})`;
 };
 
-/** What each field paints under the half of its label that lies in it, by the browser's own reading of the focused field. */
+/**
+ * What each field paints under the half of its label that lies in it, by the browser's own reading of the focused field.
+ * jsdom's `getComputedStyle` takes the last rule written, whatever it weighs, and a Box writes its rule for the field before
+ * MUI writes its own: the caller draws the field alone first, so that the heavier rule of the Box is also the later one.
+ */
 const drawnUnder = (field: ReactElement, theme: Theme): string[] => {
-  const { container, unmount } = render(<ThemeProvider theme={theme}><FreshStyles>{field}</FreshStyles></ThemeProvider>);
+  const { container, unmount } = render(<FreshStyles><ThemeProvider theme={theme}>{field}</ThemeProvider></FreshStyles>);
   fireEvent.focusIn(container.querySelector('input:not([aria-hidden]), [role="combobox"]') as HTMLElement);
   const root = container.querySelector('.MuiInputBase-root.Mui-focused') as HTMLElement;
   const { backgroundColor, backgroundImage, background } = getComputedStyle(root);
@@ -169,6 +177,7 @@ describe.each<[string, ReactElement, boolean?]>([
     const { ui, mui } = themeAt({ mode, text, primary });
     const fill = ui.palette.primary.main;
     const boxed = <Box bg="primary">{field}</Box>;
+    labelInk(field, mui); // MUI's own rules first, as `drawnUnder` asks
     const grounds = [fill, ...(grey ? drawnUnder(boxed, mui).map((paint) => shown(paint, fill)) : [])];
     expect(new Set(grounds).size).toBe(grey ? 2 : 1);
     // The grey gives way on the fill, never to one that leaves the label less than MUI's own would.
@@ -185,14 +194,12 @@ describe.each<[string, ReactElement]>([
   ['Select gradient', <Select key="select" variant="gradient" label="Street" options={options} />],
   ...Object.entries(FIELDS).filter(([name]) => FROSTED.includes(name)),
 ])('the two halves of the focused label of %s inside a filled Box', (_name, field) => {
-  // Every theme a case drew stays in the page, and each colour asked reads every rule there: 24 000 of them by the last case.
-  // Only from here on: the filled fields in a filled Box, above, read 4.15 on a page with no rule left by an earlier case.
-  afterEach(clearStyles);
   const cases = (['light', 'dark'] as const).flatMap((mode) => (['typed', 'solved'] as const).flatMap((kind) => ['#6366F1', '#F8D7A8', '#1B263B'].map((primary) => ({ mode, kind, primary }))));
   it.each(cases)('lose nothing by $mode with a $kind $primary', ({ mode, kind, primary }) => {
     const ui = createUiTheme(kind === 'solved' ? { brandPalette: solveBrandPalette({ primary, secondary: '#0F766E', mode, contrast: { text: 4.5 } }) } : { mode, palette: { primary } });
     const theme = createTheme(muiThemeOptionsFrom(ui));
     const { palette } = theme;
+    labelInk(field, theme); // MUI's own rules first, as `drawnUnder` asks
     for (const [bg, fill] of [['success', palette.success.main], ['inverse', palette.text.primary]] as const) {
       const boxed = <Box bg={bg}>{field}</Box>;
       const under = shown(fill, palette.background.paper);
@@ -296,9 +303,10 @@ describe('what the focused label leaves alone', () => {
     ["an address field's label sx", <AddressTextField key="d" addressVariant="outlined" label="Street" InputLabelProps={{ sx: { '&.Mui-focused': HOST } }} />],
     ["an address field's slot", <AddressTextField key="e" addressVariant="glass" label="Street" slotProps={{ inputLabel: { sx: { '&.Mui-focused': HOST } } }} />],
   ])('keeps the colour a caller states through %s', (_spelling, field) => {
-    // An `sx` on the field weighs what MUI's own rule does, and the later of the two in the page wins: draw the label first.
+    // An `sx` on the field weighs what MUI's own rule does, and the later of the two in the page wins: draw the label first,
+    // that of an Input and that of an address field, which is another rule.
     labelInk(<Input label="Street" />, theme);
-    labelInk(cloneElement(field, { sx: undefined }), theme);
+    labelInk(<AddressTextField addressVariant="outlined" label="Street" />, theme);
     expect(labelInk(field, theme)).toBe('#123456');
   });
 

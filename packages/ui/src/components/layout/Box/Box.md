@@ -39,7 +39,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `flex` | `number` | |
 | `grow` `shrink` | `number` | `flexGrow` / `flexShrink`. Setting any of `grow`/`shrink`/`basis` writes all three, the unset ones at CSS's initial values (`0`, `1`, `auto`), and `flex` is then ignored: Yoga's own default `flexShrink` is `0`, so writing only one would shrink on the web and not on native |
 | `basis` | `number` `'auto'` `'50%'` `'min-content'` | `flexBasis`, in px like `width`; `'min-content'` starts the box at its longest word, so in a row that wraps the box beside it goes below only when that word does not fit (see below; web only: Yoga has no such basis, so native starts at `0`) |
-| `minHeight` | `number` `'auto'` `'50%'` `'px(56.5)'` | the floor a shrinking box stops at; `minHeight={0}` lets a flex child shrink below its content |
+| `minHeight` | `number` `'auto'` `'50%'` `'px(56.5)'` `'calc(…)'` | the floor a shrinking box stops at; an expression as `height` takes one; `minHeight={0}` lets a flex child shrink below its content |
 | `minWidth` | `number` `'auto'` `'50%'` `'px(56.5)'` `'min-content'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content; `'min-content'` stops a wrapping label at its longest word, so it wraps between words and never inside one (web only: Yoga has no content-sized floor, so native draws the box as with no `minWidth`) |
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
 | `scroll` | `boolean` `'end'` | scroll vertically when the content overflows, and only then; `'end'` also keeps the end in view (see below) |
@@ -73,12 +73,12 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `focusRing` | `{ width, color?, offset? }` | the same ring, only while the keyboard holds the focus (`:focus-visible`; web) |
 | `overflowX` `overflowY` | `hidden` | clip one axis; native has one `overflow` and clips both |
 | `cursor` | `pointer` `zoom-in` `default` `help` `not-allowed` | the pointer over the box: `pointer` on what a click acts on, `zoom-in` on what a click enlarges, `help` on what explains itself in a bubble, `not-allowed` on a choice drawn but not available now (it only draws: say why in words). Native: `pointer` and `default` only |
-| `width` `height` | `number` `'auto'` `'50%'` `'px(24)'` | what both renderers accept as a size; [`px(N)`](#a-measured-length-pxn) keeps its px at any text size |
+| `width` `height` | `number` `'auto'` `'50%'` `'px(24)'` | what both renderers accept as a size; [`px(N)`](#a-measured-length-pxn) keeps its px at any text size. `height` also takes a CSS length expression, web only: [a panel as tall as the rest of the page](#a-panel-over-the-page) |
 | `maxWidth` | `number` `'auto'` `'50%'` `'px(320)'` | the ceiling a growing box stops at across |
 | `maxHeight` | `number` `'50%'` `{ viewportMinus: number }` | the ceiling down the page: a number above 1 is px (it does not follow the type scale), 1 or less that fraction of the parent, `{ viewportMinus: 96 }` the viewport's height less 96px, following a rotation or a resize. `minHeight` wins over it. With `scroll`, what does not fit scrolls. The web also takes every value MUI's `maxHeight` does |
 | `aspectRatio` | `number` | width over height (`4 / 3`, `1`); the unset side follows the set one |
 | `overflow` | `hidden` | clip the children to the box and its `radius` |
-| `position` | `relative` `absolute` `sticky` `static` | `relative` makes the box the frame its `absolute` children are placed in; `sticky` keeps it in view at its offset (`top={16}`) while its parent scrolls past. Native has no `sticky`: the box is drawn in place and its offsets are ignored. `static` is a box in its own place on both, for one that is `sticky` only at times |
+| `position` | `relative` `absolute` `fixed` `sticky` `static` | `relative` makes the box the frame its `absolute` children are placed in; `fixed` places it against the viewport, which native draws `absolute`, against its parent; `sticky` keeps it in view at its offset (`top={16}`) while its parent scrolls past. Native has no `sticky`: the box is drawn in place and its offsets are ignored. `static` is a box in its own place on both, for one that is `sticky` only at times |
 | `takesNoRoom` | `boolean` | a `sticky` box that takes [no room in the flow](#a-pinned-box-that-takes-no-room), pulled up by its own `height`; a `below` entry takes it too. Native: nothing |
 | `bleed` | `'end'` | runs out through `AppFrame.Main`'s end gutter to its very edge, under its `endRoom` too, and pads the content back by that much: the larger of that Main's own gutter (its `p`, per breakpoint) and the room. Wins over `mr` and `pr`; a `below` entry's `pr` and, on web, the caller's `sx` win over it. Nothing outside a `Main`, nor in a dialog, sheet or other layer opened from one, web and native |
 | `inset` `top` `right` `bottom` `left` | `number` `'50%'` `'px(-16)'` | offsets, px, a percentage, or a [measured `px(N)`](#a-measured-length-pxn); a side set on its own wins over `inset`. On a `sticky` box `top` also takes a [CSS expression](#under-a-bar-that-sticks) |
@@ -198,6 +198,23 @@ links, fields and tab stops inside, never of the box: the browser scrolls the
 focused control into view, not its row. When one such box is inside another,
 the rule written to the page later wins, not the nearer box: set it on one of
 them. Native draws nothing for either.
+
+## A panel over the page
+
+```tsx
+<Box position="fixed" inset={0} zIndex="modal" bg="paper">…</Box>
+<Box height="calc(100dvh - var(--bar-height, 0px))" direction="column">…</Box>
+```
+
+`height` and `minHeight` take the same expressions, never a plain CSS string
+such as `100dvh` or `2rem`. On the web `maxHeight` takes any CSS string.
+
+Native has neither. A `fixed` box is `absolute` there: it is placed against its
+parent and scrolls with it, so make a box that covers the screen a child of the
+screen's root, outside its scroller. A height written as an expression is left
+out, with a warning in development: the box is as tall as its content, or as
+its `grow` makes it. `maxHeight={{ viewportMinus: 96 }}` is a ceiling both
+renderers draw.
 
 ## A pinned box that takes no room
 
