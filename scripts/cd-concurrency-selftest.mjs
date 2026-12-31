@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,6 +24,7 @@ import { fileURLToPath } from "node:url";
  *
  * `node scripts/cd-concurrency-selftest.mjs [path/to/cd.yml]`, or CD_WORKFLOW=…,
  * so it can be run against another revision of the file (origin/main fails it).
+ * A path that names no file is a one-line usage error, exit 2.
  */
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -83,6 +84,11 @@ function check(name, ok, why) {
   if (!ok) failures.push(`${name}: ${why}`);
 }
 
+if (process.argv.length > 3 || !existsSync(WORKFLOW)) {
+  const why = process.argv.length > 3 ? "one path at most" : `no file at ${WORKFLOW}`;
+  console.error(`usage: node scripts/cd-concurrency-selftest.mjs [path/to/cd.yml] (${why})`);
+  process.exit(2);
+}
 const lines = readFileSync(WORKFLOW, "utf8").split("\n");
 
 const workflowLevel = concurrencyAt(lines, 0);
