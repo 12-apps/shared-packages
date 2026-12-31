@@ -128,6 +128,17 @@ describe('Chip (native)', () => {
     expect(screen.getByTestId('c')).toHaveAttribute('tabindex', '-1');
   });
 
+  it('takes no tab stop when disabled, whatever it would do enabled (FUT-9636)', () => {
+    render(
+      <>
+        <Chip label="d" disabled deletable onDelete={() => undefined} dataTestId="d" />
+        <Chip label="e" disabled selectable deletable onDelete={() => undefined} dataTestId="e" />
+      </>,
+    );
+    expect(screen.getByTestId('d')).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByTestId('e')).toHaveAttribute('tabindex', '-1');
+  });
+
   it('fires both handler spellings on a press, and neither when disabled', () => {
     const onClick = vi.fn();
     const onPress = vi.fn();
