@@ -80,6 +80,35 @@ describe("the ready screen", () => {
     await waitFor(() => expect(screen.queryByTestId("billing-card-panel")).toBeNull());
   });
 
+  it("trades the change dialog for its own card panel when a refusal's action asks for a card", async () => {
+    const target = { kind: "PLAN" as const, plan: "max", interval: "YEAR" as const };
+    const refused = (thenChange: boolean) => ({
+      ...words,
+      dialog: {
+        ...words.dialog,
+        terms: () => ({
+          title: "Move to max YEAR?",
+          body: [],
+          confirm: "Confirm YEAR",
+          confirmDisabled: true,
+          alert: { text: "A card is needed first.", action: { label: "Add a card", cardStep: { thenChange } } },
+        }),
+      },
+    });
+    const askCard = async (thenChange: boolean) => {
+      const rendered = renderScreen({ words: refused(thenChange) });
+      fireEvent.click(screen.getByTestId("billing-change-plan"));
+      fireEvent.click(screen.getByTestId("billing-change-alert-action"));
+      await waitFor(() => expect(screen.queryByTestId("billing-change-dialog")).toBeNull());
+      fireEvent.click(within(screen.getByTestId("billing-card-panel")).getByText("save card"));
+      await waitFor(() => expect(screen.queryByTestId("billing-card-panel")).toBeNull());
+      return rendered.props;
+    };
+    expect((await askCard(true)).onScheduleChange).toHaveBeenCalledWith(target);
+    cleanup();
+    expect((await askCard(false)).onScheduleChange).not.toHaveBeenCalled();
+  });
+
   it("reads No next charge, with no amount, once the change is to free", () => {
     const scheduled = { target: { kind: "FREE" as const }, effectiveAt: new Date("2027-01-14T12:00:00Z") };
     renderScreen({ view: ready({ nextCharge: null, scheduled }) });
