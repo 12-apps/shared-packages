@@ -80,14 +80,25 @@ for (const [query, id] of [
     const box = await page.getByTestId(id).boundingBox();
     expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
     expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(320);
-    // The words' own width beside their box's: an ellipsis leaves the words wider.
+    // How far a word runs past its box: an ellipsis leaves the cut words outside it. Read word by word,
+    // because the space a wrapped line ends with hangs outside the box and cuts nothing.
     const over = await page.getByTestId(id).locator('[dir="auto"]').evaluateAll((all) =>
-      all.map((one) => {
-        const words = document.createRange();
-        words.selectNodeContents(one);
-        return words.getBoundingClientRect().width - one.getBoundingClientRect().width;
+      all.flatMap((one) => {
+        const texts = document.createTreeWalker(one, NodeFilter.SHOW_TEXT);
+        const edge = one.getBoundingClientRect().right;
+        const past: number[] = [];
+        while (texts.nextNode()) {
+          for (const { index, 0: word } of (texts.currentNode.textContent ?? '').matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(texts.currentNode, index);
+            range.setEnd(texts.currentNode, index + word.length);
+            past.push(range.getBoundingClientRect().right - edge);
+          }
+        }
+        return past;
       }),
     );
+    expect(over.length).toBeGreaterThan(0);
     expect(Math.max(...over)).toBeLessThanOrEqual(1);
   });
 }
