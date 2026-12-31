@@ -21,6 +21,7 @@ import Link from '../../../icons/glyphs/Link';
 import { SmallIconAction } from '../../../platform/small-icon-action.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Text } from '../../typography/Text/index.native';
+import { ownWords } from '../../../platform/words-around';
 
 type LabelKey = 'bold' | 'italic' | 'underline' | 'strikethrough' | 'numberedList' | 'bulletedList' | 'insertLink' | 'insertImage' | 'codeBlock' | 'quote';
 
@@ -142,7 +143,7 @@ export function RichTextEditorToolbar(props: RichTextEditorToolbarProps): React.
   const { formats, disabled, activeFormats, labels, maxLength, onAction } = props;
   const theme = useUiTheme();
   const hasLimit = maxLength !== undefined && maxLength > 0;
-  return (
+  return ownWords(
     <View
       testID="editor-toolbar"
       role="toolbar"

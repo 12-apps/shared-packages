@@ -240,6 +240,23 @@ export const KeepFocus: Story = {
  * the label left a plain string. Disabled greys the line with the label; busy
  * puts the spinner over it as on any button.
  */
+/** `shape="pill"` rounds the ends whole; `borderStyle="dashed"` draws an outline's line dashed. */
+export const PillAndDashed: Story = {
+  render: () => (
+    <Box gap={1} align="start">
+      <Button variant="outline" shape="pill" borderStyle="dashed" dataTestId="pill-dashed">
+        Montar outro
+      </Button>
+      <Button variant="outline" shape="pill" borderStyle="dashed" disabled dataTestId="pill-dashed-off">
+        Montar outro
+      </Button>
+      <Button shape="pill" dataTestId="pill">
+        Adicionar
+      </Button>
+    </Box>
+  ),
+};
+
 export const Underline: Story = {
   render: () => (
     <Box direction="row" gap={2} align="center">

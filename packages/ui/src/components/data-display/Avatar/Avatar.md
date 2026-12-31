@@ -144,6 +144,15 @@ import { AvatarGroup } from '@procurement/ui';
 />
 ```
 
+### A store's own colour
+
+```tsx
+// The background is the store's; the initials keep the ink of `color` where it reads on it (4.5:1),
+// and take its nearest shade that does where it does not. Write it as hex,
+// rgb(r, g, b) or hsl(h, s%, l%): on a name, or rgb() or hsl() with no commas, the ink stays.
+<Avatar variant="rounded" fallback="M" fill="#7a1f3d" />
+```
+
 ### Theme Integration
 
 ```tsx
@@ -171,6 +180,7 @@ import { AvatarGroup } from '@procurement/ui';
 | `bordered`            | `boolean`                                                                    | `false`     | Add border to the avatar                               |
 | `status`              | `'online' \| 'offline' \| 'away' \| 'busy'`                                  | -           | Status indicator (requires variant="status")           |
 | `color`               | `'primary' \| 'secondary' \| 'error' \| 'warning' \| 'success' \| 'neutral'` | `'primary'` | Theme color for the avatar background                  |
+| `fill`                | `string`    | -            | Exact background colour; the ink is held at 4.5:1 on it, except on a colour written as a name (`teal`) or as `rgb()` or `hsl()` with no commas (`rgb(0 128 128)`), where the ink stays as it was |
 | `loading`             | `boolean`                                                                    | `false`     | Show loading state with shimmer effect                 |
 | `interactive`         | `boolean`                                                                    | `false`     | Enable interactive hover/focus states                  |
 | `onClick`             | `(event: MouseEvent) => void`                                                | -           | Click handler (automatically makes avatar interactive) |

@@ -81,6 +81,35 @@ export const flowOf = (layout: ViewStyle, direction: Direction = 'column', grid 
 
 const onDevice = (): boolean => Platform.OS !== 'web';
 
+/**
+ * One answer to the many layout events of a frame: a child that comes or goes
+ * moves every rule after it, and each says so. The first event looks at once,
+ * at the tree as it is by then; whatever else is heard before the next frame is
+ * one more look, on that frame.
+ */
+export function useOncePerFrame(look: Look): Look {
+  const wait = React.useRef({ frame: 0, heard: false }).current;
+  React.useLayoutEffect(
+    () => () => {
+      cancelAnimationFrame(wait.frame);
+      Object.assign(wait, { frame: 0, heard: false });
+    },
+    [],
+  );
+  return () => {
+    if (wait.frame !== 0) {
+      wait.heard = true;
+      return;
+    }
+    look();
+    wait.frame = requestAnimationFrame(() => {
+      const { heard } = wait;
+      Object.assign(wait, { frame: 0, heard: false });
+      if (heard) look();
+    });
+  };
+}
+
 /** A view the box adds that tells it, on a device, when it was moved or resized: a child came or went. */
 export const looking = (look: Look): Pick<ViewProps, 'onLayout'> => (onDevice() ? { onLayout: look } : {});
 

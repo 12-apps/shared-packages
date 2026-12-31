@@ -3,6 +3,7 @@
 import { GridShell } from "./data-views-grid-parts";
 import { useVisibleRowsNotifier, type DataViewsGridProps } from "./data-views-grid.core";
 import { useDataViewsState } from "./use-data-views-state";
+import { ownWords } from "../../../platform/words-around";
 
 /**
  * The reusable admin DataViews table (FUT-88): the shared ContentToolbar +
@@ -19,5 +20,5 @@ export function DataViewsGrid<T extends Record<string, unknown>>(
   const { rangeFields = [], testIdPrefix = "table" } = props;
   const controller = useDataViewsState({ ...props, rangeFields, testIdPrefix });
   useVisibleRowsNotifier(controller.matched, props.onVisibleRowsChange);
-  return <GridShell {...props} c={controller} rangeFields={rangeFields} testIdPrefix={testIdPrefix} />;
+  return ownWords(<GridShell {...props} c={controller} rangeFields={rangeFields} testIdPrefix={testIdPrefix} />);
 }

@@ -4,6 +4,7 @@ import { DataViewsGrid } from "./DataViewsGrid";
 import { DeleteViewDialog } from "./DeleteViewDialog";
 import { useTableBaseController, type DataViewsTableBaseProps } from "./data-views-table-base.core";
 import { ViewDialogs, ViewMutationErrorAlert } from "./data-views-table-parts";
+import { ownWords } from "../../../platform/words-around";
 
 export type { DataViewsTableBaseProps } from "./data-views-table-base.core";
 
@@ -28,7 +29,7 @@ export function DataViewsTableBase<T extends Record<string, unknown>>(
   // DataViewsGrid): this component only ADDS the saved-views chrome, and a
   // 30-name destructure repeated in the JSX is exactly where a newly added prop
   // silently stops being passed on.
-  return (
+  return ownWords(
     <>
       <ViewMutationErrorAlert error={ctl.mutationError} onClose={ctl.clearMutationError} testIdPrefix={testIdPrefix} />
       <DataViewsGrid<T>

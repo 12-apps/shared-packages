@@ -7,6 +7,7 @@ import type { FactListProps } from './FactList.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { rem } from '../../../tokens/relative';
 import { Text } from '../../typography/Text';
+import { ownWords } from '../../../platform/words-around';
 
 /** A container name per list, so a nested list answers to its own box. */
 function containerName(id: string): string {
@@ -21,7 +22,7 @@ function containerName(id: string): string {
  */
 export const FactList: React.FC<FactListProps> = ({ facts, stackBelow = FACT_LIST_STACK_BELOW, ...testIdProps }) => {
   const name = containerName(React.useId());
-  return (
+  return ownWords(
     <Box sx={{ containerType: 'inline-size', containerName: name }} data-testid={resolveTestId(testIdProps)}>
       <Box
         component="dl"

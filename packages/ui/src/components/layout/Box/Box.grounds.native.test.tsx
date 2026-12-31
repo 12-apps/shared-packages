@@ -97,3 +97,17 @@ describe.each(['light', 'dark'] as const)('Box white ground, borderAlpha and tex
     expect(border({ borderColor: 'info' })).toBe(asComputed(theme.palette.info.main));
   });
 });
+
+/** `bg="divider"`: the divider colour as a ground (FUT-9455). */
+describe.each(['light', 'dark'] as const)('Box divider ground (native, %s)', (mode) => {
+  const theme = createUiTheme({ mode });
+
+  it('paints the theme divider colour', () => {
+    render(
+      <UiProvider theme={theme}>
+        <Box bg="divider" testID="lines" />
+      </UiProvider>,
+    );
+    expect(getComputedStyle(screen.getByTestId('lines')).backgroundColor).toBe(asComputed(theme.palette.divider));
+  });
+});

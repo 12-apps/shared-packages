@@ -2,6 +2,7 @@ import { ThemeContext } from '@emotion/react';
 import { THEME_ID, useTheme, type Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
+import { ownWords } from './words-around';
 import { paintedBy, type PartPaint } from '../tokens/page-around';
 
 /**
@@ -22,7 +23,7 @@ export function useInside(contents: Theme, muiTheme: Theme): object {
  */
 export function OnPage({ children, ...paint }: PartPaint & { children: React.ReactNode }): React.JSX.Element {
   const theme = useTheme();
-  return <ThemeContext.Provider value={useInside(paintedBy(theme, paint), theme)}>{children}</ThemeContext.Provider>;
+  return <ThemeContext.Provider value={useInside(paintedBy(theme, paint), theme)}>{ownWords(children)}</ThemeContext.Provider>;
 }
 
 /** An overlay as {@link OnPage} opens it. */

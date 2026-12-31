@@ -375,8 +375,35 @@ not exist for whoever was looking.
 | **Core** | `@12-apps/audit` | `defineAuditVocabulary`, the deny-by-default `redactDiff`, `AUDIT_READ_PERMISSION`, and the wire types both halves speak. Framework-free and Prisma-free — importable from a surface that must not pull a database client in (an offline tool registry, a build-time doc generator). |
 | **Server** | `@12-apps/audit/server` | Call `createApiAudit(config)`. Mount the `routes` it returns, call `write(tx, entry)` from your mutations, wrap your client with `extendPrismaClient`, wrap your requests with `withActorContext`, and call `retention` from your sweep job. |
 | **Hono** | `@12-apps/audit/hono` | `const audit = auditRouter(config); app.use('*', audit.actorContext); app.route('/api/admin/:tenantSlug', audit.router)`. A one-call mount; `hono` is an OPTIONAL peer, so importing the root or `/server` never resolves it. |
-| **React** | `@12-apps/audit/react` | Call `createWebAudit({ apiBase, vocabulary })` and mount the `page` it returns — the whole screen, breadcrumb and header included — passing `filters`/`onFiltersChange` if you mirror the filter state into your router's URL, and `table` to render on your own wired `DataViews` wrapper. `Viewer` is the same trail with no page chrome, for embedding. |
+| **React** | `@12-apps/audit/react` | Call `createWebAudit({ apiBase, vocabulary })` and mount the `page` it returns — the whole screen, breadcrumb and header included — passing `filters`/`onFiltersChange` if you mirror the filter state into your router's URL, and `table` to render on your own wired `DataViews` wrapper. `Viewer` is the same trail with no page chrome, for embedding. The entry, and `./manifest/web`, serve a React Native app too (`react-native` condition): see [On React Native](#on-react-native). |
 | **Prisma** | `prisma/audit.prisma` + `prisma/migrations/*` | Run `node node_modules/@12-apps/audit/scripts/sync-audit-schema.mjs <host schema dir>`: the partial is **COPIED** into the host's multi-file schema folder — never symlinked (a symlinked migration is silently skipped by Prisma; a symlinked partial dangles under `turbo prune`). Migrations are discovered structurally from the installed package's `prisma/migrations` by the host's plugin-migration sync. |
+
+### On React Native
+
+`@12-apps/audit/react` and `@12-apps/audit/manifest/web` are one source for both
+platforms: every screen is made of `@12-apps/ui` components, so an app's bundler
+draws the same trail with the same names, props and labels, and brings no MUI,
+emotion or react-dom. It needs what `@12-apps/ui` needs on a device, and nothing
+of its own.
+
+- Pass `transport`. The default one is a same-origin `fetch`, and a device has no
+  origin.
+- A breadcrumb with an `href` moves through `@12-apps/ui`'s `NavigationProvider`,
+  so give that one your router. `renderLink` is for a browser: a device ignores it.
+- The export opens the system's share sheet with the same file a browser
+  downloads.
+- With `actorWithAction`, a line that wraps breaks before the role and never
+  inside it, for a role of up to 14 letters. In a browser the role also takes the
+  last word of the name along; a device cannot measure whether that piece fits.
+- Each column has room for its longest ordinary word, and the date for the whole
+  date, at the reader's text size. Where the columns need more than the screen,
+  the grid scrolls sideways inside its own box and the page does not.
+- In the merged column the action is in the grid cells' own type on both
+  platforms. On a device the actor's line above it is in the body size, 16 px
+  against the cells' 13 px, and the column has room for a role of 14 letters or
+  a surname of 16 at that size.
+- On a device an id has room for about 25 lowercase letters and digits; a wider
+  or longer id breaks inside its cell and is never cut.
 
 ## 8. The impersonation attribution PAIR
 

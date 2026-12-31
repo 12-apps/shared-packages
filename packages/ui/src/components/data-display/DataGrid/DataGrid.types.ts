@@ -42,6 +42,13 @@ export interface GridColumn<T = Record<string, unknown>> {
   width?: number | string;
   minWidth?: number | string;
   maxWidth?: number | string;
+  /**
+   * Native only: the column is never narrower than this many characters of its
+   * cells' text, at the reader's text size, plus the cell's padding. A device
+   * has no `<table>` to widen a column to its longest word. The web does that
+   * by itself and ignores this.
+   */
+  minChars?: number;
   /** Another `width` where the grid has the room: see {@link GridColumnWidthFrom}. */
   widthFrom?: GridColumnWidthFrom;
   /** Column is initially hidden */

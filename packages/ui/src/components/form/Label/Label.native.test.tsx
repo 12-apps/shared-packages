@@ -12,6 +12,7 @@ import { Chip } from '../../data-display/Chip/index.native';
 import { Tooltip } from '../../data-display/Tooltip/index.native';
 import { Dialog, DialogContent } from '../../feedback/Dialog/index.native';
 import { Link, NavigationProvider, type NavigationBinding } from '../../navigation/Link/index.native';
+import { Box } from '../../layout/Box/index.native';
 import { Stack } from '../../layout/Stack/index.native';
 import { Text } from '../../typography/Text/Text.native';
 import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.native';
@@ -854,4 +855,19 @@ describe('Label (native): the pulse', () => {
     await settled();
     expect(label().style.opacity).toBe('');
   });
+});
+
+it('measures a Text of the caller the same in a box that says what its words look like', () => {
+  const unseen = (said: boolean): string | undefined => {
+    cleanup();
+    render(
+      <UiProvider>
+        <Box text={said ? { align: 'end', color: 'danger', noWrap: true } : undefined}><Label testID="label"><Text>Nome</Text></Label></Box>
+      </UiProvider>,
+    );
+    return screen.getAllByText('Nome', { ignore: false }).map((one) => one.closest('[aria-hidden="true"]')?.outerHTML).find(Boolean);
+  };
+  const plain = unseen(false);
+  expect(plain).toContain('Nome');
+  expect(unseen(true)).toBe(plain);
 });

@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { ownWords } from './words-around';
 import { UiThemeContext } from '../provider/ui-theme-context';
 import { useUiTheme } from '../provider/use-ui-theme.native';
 import { paintedBy, type PartPaint } from '../tokens/page-around';
@@ -10,7 +11,7 @@ import { paintedBy, type PartPaint } from '../tokens/page-around';
  */
 export function OnPage({ children, ...paint }: PartPaint & { children: React.ReactNode }): React.JSX.Element {
   const theme = useUiTheme();
-  return <UiThemeContext.Provider value={paintedBy(theme, paint)}>{children}</UiThemeContext.Provider>;
+  return <UiThemeContext.Provider value={paintedBy(theme, paint)}>{ownWords(children)}</UiThemeContext.Provider>;
 }
 
 /** A painted surface as {@link OnPage} stands it. */

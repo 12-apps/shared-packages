@@ -36,6 +36,8 @@ import { fieldRadius } from '../../../tokens/field-radius';
 import { FIELD_BORDER_WIDTH, fieldBorder } from '../../../tokens/field-height';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
+import type { TextWeight } from '../../typography/Text/Text.base';
+import { TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 import { wordHere } from '../../../tokens/words-on-fill';
 import { helperInkSx } from '../../../tokens/helper-ink';
 
@@ -123,9 +125,9 @@ const StyledTextarea = styled(TextareaAutosize, {
 });
 
 const StyledLabel = styled(InputLabel, {
-  shouldForwardProp: (prop) => !['glass', 'error'].includes(prop as string) })<{ glass?: boolean; error?: boolean }>(({ theme, glass, error }) => ({
+  shouldForwardProp: (prop) => !['glass', 'error', 'labelWeight'].includes(prop as string) })<{ glass?: boolean; error?: boolean; labelWeight?: TextWeight }>(({ theme, glass, error, labelWeight }) => ({
   marginBottom: theme.spacing(1),
-  fontWeight: 500,
+  fontWeight: TEXT_WEIGHTS[labelWeight ?? 'medium'],
   color: error ? theme.palette.error.main : wordHere(theme, 'primary', glass ? glassPane(theme) : undefined),
   ...(glass && {
     backgroundColor: alpha(theme.palette.background.paper, 0.1),
@@ -176,17 +178,18 @@ const definedProps = (props: TextareaProps): Partial<TextareaProps> =>
 const TextareaShell: React.FC<{
   testId?: string;
   label?: React.ReactNode;
+  labelWeight?: TextWeight;
   glassLabel: boolean;
   error: boolean;
   helperText?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ testId, label, glassLabel, error, helperText, children }) => (
+}> = ({ testId, label, labelWeight, glassLabel, error, helperText, children }) => (
   <Box
     sx={{ position: 'relative', width: '100%' }}
     data-testid={testId ? `${testId}-wrapper` : undefined}
   >
     {label && (
-      <StyledLabel glass={glassLabel} error={error}>
+      <StyledLabel glass={glassLabel} error={error} labelWeight={labelWeight}>
         {label}
       </StyledLabel>
     )}
@@ -267,6 +270,7 @@ export const Textarea: React.FC<TextareaProps> = (textareaProps) => {
     error,
     helperText,
     label,
+    labelWeight,
     glassLabel,
     glow,
     glass,
@@ -296,7 +300,7 @@ export const Textarea: React.FC<TextareaProps> = (textareaProps) => {
   if (variant === 'rich' && richEditorCopy) {
     return (
       <RichVariant
-        shell={{ testId, label, glassLabel, error, helperText }}
+        shell={{ testId, label, labelWeight, glassLabel, error, helperText }}
         editor={{
           copy: richEditorCopy,
           value: richTextValue,
@@ -311,7 +315,7 @@ export const Textarea: React.FC<TextareaProps> = (textareaProps) => {
   }
 
   return (
-    <TextareaShell testId={testId} label={label} glassLabel={glassLabel} error={error} helperText={helperText}>
+    <TextareaShell testId={testId} label={label} labelWeight={labelWeight} glassLabel={glassLabel} error={error} helperText={helperText}>
       <Box sx={{ position: 'relative' }}>
         {hasIcon && <TextareaIcon icon={icon} iconPosition={iconPosition} />}
 

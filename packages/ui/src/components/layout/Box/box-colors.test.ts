@@ -59,7 +59,7 @@ describe('the theme a Box hands to its content (FUT-8230)', () => {
     for (const theme of [page, typed]) expect(contentTheme(theme, { bg: 'transparent' }, 'rgba(0, 0, 0, 0.5)')).toBe(theme);
   });
 
-  it.each([{ bg: 'selected' }, { bg: 'hover' }, { tint: { color: 'primary', alpha: 0.1 } }] as const)('is the one around, with its wash noted for a control\'s label, where %o lets the page show', (layer) => {
+  it.each([{ bg: 'selected' }, { bg: 'hover' }, { bg: 'divider' }, { tint: { color: 'primary', alpha: 0.1 } }] as const)('is the one around, with its wash noted for a control\'s label, where %o lets the page show', (layer) => {
     const wash = 'rgba(0, 0, 0, 0.5)';
     for (const theme of [page, typed]) {
       const inside = contentTheme(theme, layer, wash);
@@ -72,7 +72,7 @@ describe('the theme a Box hands to its content (FUT-8230)', () => {
 
   it('is that of the wash laid over a fill, and the one around on nothing at all', () => {
     const [fill, wash] = [wordsAsTyped(page, '#204060'), 'rgba(0, 0, 0, 0.5)'];
-    for (const layer of [{ bg: 'selected' }, { bg: 'hover' }, { tint: { color: 'primary', alpha: 0.1 } }] as const) expect(contentTheme(fill, layer, wash)).toBe(wordsAsTyped(fill, wash));
+    for (const layer of [{ bg: 'selected' }, { bg: 'hover' }, { bg: 'divider' }, { tint: { color: 'primary', alpha: 0.1 } }] as const) expect(contentTheme(fill, layer, wash)).toBe(wordsAsTyped(fill, wash));
     expect(contentTheme(fill, { bg: 'transparent' }, 'transparent')).toBe(fill);
     expect(contentTheme(fill, {})).toBe(fill);
   });

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -7,6 +7,8 @@ import { Separator } from './Separator.native';
 import type { SeparatorSize } from './Separator.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+import { Text } from '../../typography/Text/Text.native';
+import { Box } from '../Box/Box.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 const SIZES: SeparatorSize[] = ['xs', 'sm', 'md', 'lg', 'xl'];
@@ -230,5 +232,31 @@ describe('Separator (native)', () => {
 
   it('takes a line of its own beside fields', () => {
     expect((Separator as InlineLevel).inlineLevel).toBe(false);
+  });
+});
+
+describe('a labelled Separator (native) in a box that says what its words look like', () => {
+  const drawn = (label: React.ReactNode, said: boolean): string => {
+    cleanup();
+    render(
+      <UiProvider>
+        <Box text={said ? { align: 'end', color: 'danger', ink: 'onTint', noWrap: true } : undefined}>
+          <Separator data-testid="rule">{label}</Separator>
+        </Box>
+      </UiProvider>,
+    );
+    return rule().outerHTML;
+  };
+
+  it('keeps its own label', () => {
+    expect(drawn('ou', true)).toBe(drawn('ou', false));
+  });
+
+  it('gives the colour around to a Text of the caller', () => {
+    const own = <Text testID="own">ou</Text>;
+    drawn(own, false);
+    const before = styleOf(screen.getByTestId('own')).color;
+    drawn(own, true);
+    expect(styleOf(screen.getByTestId('own')).color).not.toBe(before);
   });
 });

@@ -1,6 +1,7 @@
 import type { JSX, ReactNode } from "react";
 
 import { Avatar } from "@12-apps/ui/data-display/Avatar";
+import { Box } from "@12-apps/ui/layout/Box";
 import { Card } from "@12-apps/ui/layout/Card";
 import { Container } from "@12-apps/ui/layout/Container";
 import { Heading } from "@12-apps/ui/typography/Heading";
@@ -48,7 +49,11 @@ export interface AccessBrand {
   name: string;
   /** Two or three letters for the badge. */
   initials?: string;
-  /** The store's colour, when it has earned one. */
+  /**
+   * The store's colour, when it has earned one. Write it as hex,
+   * `rgb(r, g, b)` or `hsl(h, s%, l%)`, with the commas: the initials stay
+   * readable on those forms only.
+   */
   color?: string;
   /**
    * Shown small under the name.
@@ -88,14 +93,14 @@ const FULL_BLEED_WIDTH = 480;
 /** The store's mark: a logo when there is one, initials when there is not. */
 function BrandMark({ brand }: { brand: AccessBrand }): JSX.Element | null {
   if (brand.logoUrl) {
-    return <Avatar src={brand.logoUrl} alt={brand.name} size="lg" data-testid="access-brand-logo" />;
+    return <Avatar src={brand.logoUrl} alt={brand.name} size="lg" dataTestId="access-brand-logo" />;
   }
   if (!brand.initials) return null;
   return (
     <Avatar
       size="lg"
-      data-testid="access-brand-initials"
-      {...(brand.color ? { style: { backgroundColor: brand.color } } : {})}
+      dataTestId="access-brand-initials"
+      {...(brand.color ? { fill: brand.color } : {})}
     >
       {brand.initials}
     </Avatar>
@@ -105,13 +110,13 @@ function BrandMark({ brand }: { brand: AccessBrand }): JSX.Element | null {
 /** Name, mark and subtitle — identical on every screen of the flow. */
 export function AccessBrandHeader({ brand }: { brand: AccessBrand }): JSX.Element {
   return (
-    <div data-testid="access-brand" data-brand={brand.name}>
+    <Box dataTestId="access-brand" data-brand={brand.name}>
       <BrandMark brand={brand} />
       <Heading level="h1">{brand.name}</Heading>
       {brand.subtitle ? (
         <Paragraph data-testid="access-brand-subtitle">{brand.subtitle}</Paragraph>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -132,13 +137,13 @@ export function AccessCard({
         prototype's own CSS exists so IT can breathe without the library and is
         explicitly not meant to become a stylesheet here.
       */}
-      <div
-        data-testid="access-card"
+      <Box
+        dataTestId="access-card"
         data-full-bleed-below={FULL_BLEED_WIDTH}
         data-two-column-from={TWO_COLUMN_WIDTH}
       >
         {aside ? (
-          <div data-testid="access-aside">{aside}</div>
+          <Box dataTestId="access-aside">{aside}</Box>
         ) : null}
         <Card>
           <AccessBrandHeader brand={brand} />
@@ -151,11 +156,11 @@ export function AccessCard({
         {footer ? (
           // Stuck to the bottom edge below 480 — see the note above. The host's
           // stylesheet reads this marker; the package does not ship the CSS.
-          <div data-testid="access-footer" data-sticky-below={FULL_BLEED_WIDTH}>
+          <Box dataTestId="access-footer" data-sticky-below={FULL_BLEED_WIDTH}>
             {footer}
-          </div>
+          </Box>
         ) : null}
-      </div>
+      </Box>
     </Container>
   );
 }

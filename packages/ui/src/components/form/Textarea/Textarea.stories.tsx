@@ -56,6 +56,15 @@ export const WithLabel: Story = {
   },
 };
 
+/** `labelWeight`: the label's weight, by the names `Text` has; medium when unset. */
+export const LabelWeight: Story = {
+  args: {
+    label: 'Alguma observação?',
+    labelWeight: 'bold',
+    placeholder: 'Ex.: sem cebola',
+  },
+};
+
 export const Variants: Story = {
   // `rich` is a DOM editor and `resizable` a mouse drag: the native types have neither.
   tags: ['native-skip'],

@@ -14,6 +14,7 @@ import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-lay
 import type { InlineLevel } from '../../../platform/inline-level';
 import type { TooltipHold } from '../../../platform/tooltip-press';
 import { renderTextChildren, renderTextRuns } from '../../../platform/text-children';
+import { ownWords } from '../../../platform/words-around';
 
 /** The border while a finger is down: the web's hover border. */
 export function targetCardPressed(theme: UiTheme, down: boolean): ViewStyle | null {
@@ -37,7 +38,7 @@ export const TargetCard = React.forwardRef<View, TargetCardProps>((props, ref) =
   const inside = contentTheme(theme, own, box.backgroundColor);
   // Before the box props, so a `radius` of the caller's replaces it.
   const corner: ViewStyle = { borderRadius: theme.radius.md * TARGET_CARD_METRICS.radiusFactor };
-  return (
+  return ownWords(
     <Pressable
       ref={ref}
       role="button"

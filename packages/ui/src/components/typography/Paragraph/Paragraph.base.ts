@@ -19,6 +19,11 @@ export interface ParagraphBaseProps {
   /** Ignored by `muted` and `small`, which always paint the secondary ink. */
   color?: ColorValue;
   size?: SizeValue;
+  /**
+   * Break a long unbroken word, such as an address someone typed, instead of letting it widen the page: the same prop
+   * as `Text`'s, with the same values. React Native already breaks a word that does not fit, so there it changes nothing.
+   */
+  wrapAnywhere?: boolean | 'break-word';
   children: React.ReactNode;
   testID?: string;
   dataTestId?: string;

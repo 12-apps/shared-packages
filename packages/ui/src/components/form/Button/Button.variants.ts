@@ -176,7 +176,7 @@ const VARIANT_STYLES: Record<
     const wash = alpha(palette.main, WASH);
     return {
       ...quiet(theme, palette, wash),
-      border: `none`,
+      border: 0,
       '&.active': { backgroundColor: wash, color: labelHere(theme, quietInk(theme, palette), wash) },
     };
   },

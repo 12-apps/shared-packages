@@ -24,11 +24,13 @@ import {
   gradientStops,
   pressesOnALine,
   quietInk,
+  BUTTON_PILL_RADIUS,
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { BOUNDARY_MIN_CONTRAST, EDGE_FLOOR, edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { useButtonBelow } from './Button.native.below';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
+import { disabledPaint } from './Button.native.off';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { glowStyle, Pulse } from './Button.native.pulse';
 import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
@@ -45,7 +47,6 @@ import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
 import { alpha, blend } from '../../../tokens/color';
-import { disabledInk } from '../../../tokens/disabled-ink';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 
@@ -164,24 +165,13 @@ export function paintFor(
   }
 }
 
-/**
- * MUI's disabled treatment per variant family, so a disabled button reads as one on both sides. Its label is in the
- * range the theme declares, on the fill or the bare page under it; on a soft ground, `on` is that ground.
- */
-function disabledPaint(theme: UiTheme, variant: ButtonVariant, on?: string): Paint {
-  const filled = variant === 'solid' || variant === 'gradient' || variant === 'glass';
-  return {
-    container: filled
-      ? { backgroundColor: theme.palette.action.disabledBackground, borderWidth: 0 }
-      : variant === 'outline'
-        ? { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.palette.action.disabledBackground }
-        : { backgroundColor: 'transparent' },
-    pressed: {},
-    label: { color: disabledInk(theme, { filled, on: on === undefined ? undefined : [on] }) },
-  };
-}
-
 type ResolvedProps = ReturnType<typeof resolveButtonProps<ButtonProps>>;
+
+/** The corner and, when asked, the border line: `shape` and `borderStyle`. */
+const edgesOf = (theme: UiTheme, shape: ButtonProps['shape'], borderStyle: ButtonProps['borderStyle']) => ({
+  radius: shape === 'pill' ? BUTTON_PILL_RADIUS : theme.radius.field,
+  line: borderStyle ? { borderStyle } : null,
+});
 
 interface ButtonLook {
   inactive: boolean;
@@ -257,7 +247,7 @@ const roomStyle = ({ fullWidth, flex }: ResolvedProps): ViewStyle | null => {
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity, labelFontSize?: number): ButtonLook {
-  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, labelAlign, tapSize, paddingX, paddingY, dense, style, ground } = props;
+  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, labelAlign, tapSize, paddingX, paddingY, dense, style, ground, shape, borderStyle } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -268,14 +258,14 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const live = ground?.(theme, variant, color === 'neutral', palette, own) ?? { paint: own, notice: undefined, on: undefined };
   const paint = greyed ? disabledPaint(theme, variant, live.on) : live.paint;
   const waiting = waitingPaint(theme, activity, palette);
-  // The theme's one field radius, so a button and the input beside it agree.
-  const radius = theme.radius.field;
+  // The theme's one field radius, so a button and the input beside it agree; `pill` rounds the ends whole.
+  const { radius, line } = edgesOf(theme, shape, borderStyle);
   const overflow = overflowOf(Boolean(pulse || glow));
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
   // `minTapHeight` and `inline`: floors under the size's own height (Button.native.tap.ts).
   const floors = tapFloors(theme, size, minTapHeight, inline, iconOnly);
   // `tapSize`, `paddingX`, `paddingY` and `dense`, over the size and the floors (Button.native.tap.ts).
-  const shape = shapeStyles(size, { tapSize, paddingX, paddingY, dense, inline, iconOnly });
+  const shaping = shapeStyles(size, { tapSize, paddingX, paddingY, dense, inline, iconOnly });
   const glowing = glow && !inactive ? glowStyle(palette) : null;
 
   return {
@@ -290,10 +280,11 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
       { borderRadius: radius, overflow },
       sized,
       ...floors,
-      ...shape,
+      ...shaping,
       paint.container,
       waiting?.container,
       state.pressed && !inactive ? pressedLook(paint, own, variant, pressesOnALine({ ...props, sides: paddingX })) : null,
+      line,
       glowing,
       roomStyle(props),
       labelAlign === 'start' ? styles.start : null,
@@ -334,7 +325,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, labelSize: _ls, paddingX: _px, paddingY: _py, dense: _de, flex: _fl, below: _b, ground: _gr, noWrap, wrapLabel, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, labelSize: _ls, paddingX: _px, paddingY: _py, dense: _de, flex: _fl, below: _b, ground: _gr, shape: _sh, borderStyle: _bs, noWrap, wrapLabel, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {

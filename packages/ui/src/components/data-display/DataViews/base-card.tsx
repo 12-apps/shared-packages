@@ -28,6 +28,7 @@ import type { BaseCardOwnProps } from "./base-card.base";
 import { CARD_ASPECT_RATIOS, type CardAspectRatio } from "./data-views-types";
 import { useDataViewsCopy } from "./data-views-copy-context";
 import { rem, sxRem } from "../../../tokens/relative";
+import { ownWords } from "../../../platform/words-around";
 
 export interface BaseCardProps extends CardSurfaceProps, BaseCardOwnProps {}
 
@@ -207,7 +208,7 @@ export function BaseCard(props: BaseCardProps): React.JSX.Element {
   const checkboxTestId = slot("checkbox");
   const pad = BASE_CARD.pad;
 
-  return (
+  return ownWords(
     <Card
       variant="outlined"
       onClick={onClick}

@@ -6,25 +6,23 @@ import { headingSx } from './Heading.styles';
 import type { HeadingFlags } from './Heading.styles';
 import type { HeadingProps } from './Heading.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { inLine, useWordsAround } from '../../../platform/words-around';
 
-const styledHeading = () =>
-  styled('h1', {
-    shouldForwardProp: (prop) =>
-      !['customSize', 'customColor', 'customWeight', 'gradient', 'customAlign'].includes(prop as string),
-  })<HeadingFlags>(({ theme, ...flags }) => ({ ...headingSx(theme, flags) }));
+const styledHeading = (tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6') =>
+  styled(tag, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: HeadingFlags }>(({ theme, look }) => ({ ...headingSx(theme, look) }));
 
 /**
  * One styled component per tag. They share a style function but must be
- * separate components, since `withComponent` fixes the element at definition
- * time — a single component switching tags per render would remount the text.
+ * separate components, since a styled component's element is fixed where it is
+ * defined: one component switching tags per render would remount the text.
  */
 const STYLED_BY_TAG = {
-  h1: styledHeading().withComponent('h1'),
-  h2: styledHeading().withComponent('h2'),
-  h3: styledHeading().withComponent('h3'),
-  h4: styledHeading().withComponent('h4'),
-  h5: styledHeading().withComponent('h5'),
-  h6: styledHeading().withComponent('h6'),
+  h1: styledHeading('h1'),
+  h2: styledHeading('h2'),
+  h3: styledHeading('h3'),
+  h4: styledHeading('h4'),
+  h5: styledHeading('h5'),
+  h6: styledHeading('h6'),
 } as const;
 
 /**
@@ -39,19 +37,18 @@ const STYLED_BY_TAG = {
  * size, not a rank, so it uses the h1 element.
  */
 export const Heading = React.forwardRef<globalThis.HTMLHeadingElement, HeadingProps>(
-  (
-    {
+  (given, ref) => {
+    const around = useWordsAround();
+    const {
       level = HEADING_DEFAULT_LEVEL,
       size,
-      color = HEADING_DEFAULT_COLOR,
+      color = around.color ?? HEADING_DEFAULT_COLOR,
       weight = HEADING_DEFAULT_WEIGHT,
       gradient = false,
-      align,
+      align = around.align,
       children,
       ...others
-    },
-    ref,
-  ) => {
+    } = given;
     const Styled = STYLED_BY_TAG[`h${HEADING_RANK[stepOf(level)]}`];
     // `testID` and `dataTestId` are the shared contract's spellings; the DOM
     // wants `data-testid`, and must not see the other two as attributes.
@@ -62,14 +59,10 @@ export const Heading = React.forwardRef<globalThis.HTMLHeadingElement, HeadingPr
       <Styled
         ref={ref}
         data-testid={testId}
-        customSize={size ?? level}
-        customColor={color}
-        customWeight={weight}
-        gradient={gradient}
-        customAlign={align}
+        look={{ customSize: size ?? level, customColor: color, customWeight: weight, gradient, customAlign: align }}
         {...props}
       >
-        {children}
+        {inLine(around, children)}
       </Styled>
     );
   },

@@ -135,6 +135,7 @@ export function ForgotPasswordScreen({
             variant="solid"
             color="primary"
             fullWidth
+            wrapLabel
             loading={pending}
             disabled={pending || email.length === 0}
             dataTestId="forgot-submit"

@@ -27,6 +27,8 @@ import type {
   FilterFieldConfig,
   RangeFieldConfig,
 } from '@12-apps/ui/data-display/DataViews';
+import { Box } from '@12-apps/ui/layout/Box';
+import { InlineText } from '@12-apps/ui/typography/InlineText';
 import type { ExportColumn } from '@12-apps/ui/utils';
 
 import {
@@ -41,6 +43,7 @@ import type { AuditRow } from './grid-rows';
 import type { AuditLabels } from './labels';
 import {
   AUDIT_ACTION_COLUMN,
+  AUDIT_WORD_CHARS,
   changeContent,
   actorActionColumn,
   actorColumn,
@@ -64,6 +67,16 @@ export const AUDIT_FIELD = {
 
 /** The period range pill's id — the key under `DataViewState.ranges`. */
 export const AUDIT_RANGE_PERIOD = 'period';
+
+/**
+ * The characters the date and the resource have room for on a device: a whole
+ * date beside its header's sort mark, and an ordinary word. The action and the
+ * change take {@link AUDIT_WORD_CHARS}.
+ */
+const SHORT_COLUMN_CHARS = 12;
+
+/** The identifier's: about 25 lowercase letters and digits. A wider or longer id breaks inside its cell. */
+const ID_COLUMN_CHARS = 25;
 
 /** The sortable column's id. `createdAt` is the trail's only meaningful axis. */
 export const AUDIT_SORT_COLUMN = 'date';
@@ -89,6 +102,7 @@ export function auditColumns(
           header: labels.columnAction,
           enableSort: false,
           accessor: (row) => row.actionLabel,
+          minChars: AUDIT_WORD_CHARS,
         },
       ];
   return [
@@ -96,6 +110,7 @@ export function auditColumns(
       id: AUDIT_SORT_COLUMN,
       header: labels.columnDate,
       accessor: (row) => row.dateLabel,
+      minChars: SHORT_COLUMN_CHARS,
       // Never hidden: a trail row with no stamp is not evidence of anything.
       hideable: false,
     },
@@ -105,12 +120,20 @@ export function auditColumns(
       header: labels.columnResource,
       enableSort: false,
       accessor: (row) => row.resourceLabel,
+      minChars: SHORT_COLUMN_CHARS,
     },
     {
       id: 'resourceId',
       header: labels.columnResourceId,
       enableSort: false,
       accessor: (row) => row.resourceId,
+      minChars: ID_COLUMN_CHARS,
+      // A device's cell is a row: the box gives way to it, so a longer id breaks inside. `inline` keeps a copied web row on one line.
+      cell: ({ row }) => (
+        <Box shrink={1} flow="inline" alignSelf="center">
+          <InlineText>{row.resourceId}</InlineText>
+        </Box>
+      ),
       searchable: true,
     },
     {
@@ -118,6 +141,7 @@ export function auditColumns(
       header: labels.columnChange,
       enableSort: false,
       accessor: (row) => row.changeLabel,
+      minChars: AUDIT_WORD_CHARS,
       // Only with the merged column: without it the cell is the accessor's
       // text, as every host has it today.
       ...(options.actorWithAction ? { cell: ({ row }) => changeContent(row.changeLabel) } : {}),

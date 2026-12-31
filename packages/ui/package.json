@@ -48,6 +48,14 @@
       "types": "./dist/types/toggle-group-extras/index.d.ts",
       "default": "./dist/toggle-group-extras.js"
     },
+    "./dialog-placement": {
+      "react-native": {
+        "types": "./dist/types-native/dialog-placement/index.native.d.ts",
+        "default": "./dist/native/dialog-placement.js"
+      },
+      "types": "./dist/types/dialog-placement/index.d.ts",
+      "default": "./dist/dialog-placement.js"
+    },
     "./charts": {
       "react-native": {
         "types": "./dist/types-native/charts/index.native.d.ts",

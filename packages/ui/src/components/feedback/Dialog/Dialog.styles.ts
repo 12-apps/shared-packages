@@ -109,23 +109,27 @@ function pulseStylesOf(theme: Theme, pulse: boolean) {
   };
 }
 
+/** The frosted paper: the `glass` variant's, and the default one's under `glass`. */
+function glassSurfaceOf(theme: Theme) {
+  return {
+    backgroundColor: alpha(theme.palette.background.paper, DIALOG_GLASS.backgroundAlpha),
+    backdropFilter: `blur(${rem(theme, DIALOG_GLASS.blurPx)})`,
+    border: `${DIALOG_BORDER_WIDTH}px solid ${alpha(theme.palette.primary.main, DIALOG_GLASS.borderAlpha)}`,
+  };
+}
+
 /** The default variant's paper: optional gradient/glass over the base styles. */
 function defaultVariantStyles(theme: Theme, opts: VariantStyleOptions) {
   const gradientStyles = opts.gradient
     ? {
         background: `linear-gradient(${DIALOG_GRADIENT.angleDeg}deg, ${alpha(theme.palette.primary.main, DIALOG_GRADIENT.stopAlpha)}, ${alpha(theme.palette.secondary.main, DIALOG_GRADIENT.stopAlpha)})`,
-        backdropFilter: `blur(${rem(theme, DIALOG_GRADIENT.blurPx)})`,
       }
     : {};
   return {
     ...gradientStyles,
-    backgroundColor: opts.glass
-      ? alpha(theme.palette.background.paper, DIALOG_GLASS.backgroundAlpha)
-      : theme.palette.background.paper,
-    backdropFilter: opts.glass ? `blur(${rem(theme, DIALOG_GLASS.blurPx)})` : 'none',
-    border: opts.glass
-      ? `${DIALOG_BORDER_WIDTH}px solid ${alpha(theme.palette.primary.main, DIALOG_GLASS.borderAlpha)}`
-      : 'none',
+    ...(opts.glass
+      ? glassSurfaceOf(theme)
+      : { backgroundColor: theme.palette.background.paper, backdropFilter: 'none', border: 'none' }),
   };
 }
 
@@ -151,6 +155,8 @@ const edgeOf = (theme: Theme, opts: { drawn?: boolean; gradient?: boolean } = {}
 
 /** What a sheet flush with the screen's foot is, whichever variant draws it. */
 const EDGE_WIDTH = { width: '100%', maxWidth: '100%' } as const;
+/** The sides and foot a flush sheet drops; its top stays with `auto`. */
+const NO_SIDE_MARGINS = { marginLeft: 0, marginRight: 0, marginBottom: 0 } as const;
 /** Clears the home indicator; 0 where there is none. */
 const SAFE_AREA_BOTTOM = 'env(safe-area-inset-bottom, 0px)';
 
@@ -173,9 +179,7 @@ function phoneFlushStyles(theme: Theme) {
     [theme.breakpoints.down('sm')]: {
       ...EDGE_WIDTH,
       marginTop: 'auto',
-      marginLeft: 0,
-      marginRight: 0,
-      marginBottom: 0,
+      ...NO_SIDE_MARGINS,
       borderBottomLeftRadius: 0,
       borderBottomRightRadius: 0,
       '*:where(&)': { paddingBottom: SAFE_AREA_BOTTOM },
@@ -184,9 +188,7 @@ function phoneFlushStyles(theme: Theme) {
         // Without a border-box reset, 100% plus a caller's padding wraps to the top.
         boxSizing: 'border-box',
         marginTop: theme.spacing(DIALOG_MARGIN_UNITS),
-        marginLeft: 0,
-        marginRight: 0,
-        marginBottom: 0,
+        ...NO_SIDE_MARGINS,
         verticalAlign: 'bottom',
       },
     },
@@ -239,9 +241,7 @@ export function variantStylesOf(theme: Theme, opts: VariantStyleOptions): SxProp
         ...baseStylesOf(theme, opts),
         ...decorations,
         ...edgeOf(theme),
-        backgroundColor: alpha(theme.palette.background.paper, DIALOG_GLASS.backgroundAlpha),
-        backdropFilter: `blur(${rem(theme, DIALOG_GLASS.blurPx)})`,
-        border: `${DIALOG_BORDER_WIDTH}px solid ${alpha(theme.palette.primary.main, DIALOG_GLASS.borderAlpha)}`,
+        ...glassSurfaceOf(theme),
         boxShadow: `${rems(theme, 0, DIALOG_GLASS.shadow.offsetY, DIALOG_GLASS.shadow.blurRadius)} ${shadowInk(theme, DIALOG_GLASS.shadow.alpha)}`,
       };
     case 'fullscreen':

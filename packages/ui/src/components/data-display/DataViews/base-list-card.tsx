@@ -22,6 +22,7 @@ import {
   ListCardMeta,
   ListCardTail,
 } from "./base-list-card-slots";
+import { ownWords } from "../../../platform/words-around";
 
 /**
  * THE "LISTA" LAYOUT'S CARD — {@link BaseCard}'s horizontal sibling.
@@ -284,7 +285,7 @@ export function BaseListCard(props: BaseListCardProps): React.JSX.Element {
   const disclosure = useDisclosure(props);
   const { cells, configured, cellTemplate, compactTemplate, opens, stack } = useRowLayout(props, shell, disclosure.expandable);
 
-  return (
+  return ownWords(
     <StandaloneContainer inGroup={shell.group != null}>
       <Card
         variant="outlined"

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   DataViewsCopyProvider,
@@ -26,8 +26,8 @@ import {
   keepsWhole,
 } from '../actor-columns';
 import { AUDIT_SORT_COLUMN, auditColumns } from '../grid-config';
-import { AUDIT_RELEASED_ATTR, releaseHeldRoles } from '../held-roles';
 import { PT_BR_AUDIT_LABELS } from '../pt-BR';
+import { releaseHeldLines, type HeldLine } from '../release-held';
 import type { AuditTransport } from '../transport';
 
 /**
@@ -139,6 +139,78 @@ function ruleFor(element: Element | null): string {
   const css = [...document.querySelectorAll('style')].map((style) => style.textContent ?? '').join('\n');
   const blocks = css.split(/(?=@container|\n)/);
   return blocks.filter((block) => generated.some((name) => block.includes(`.${name}`))).join('\n');
+}
+
+/** The pieces held on one line inside `root`, outer ones first: a held piece is as wide as its words. */
+const heldPieces = (root: Element | null | undefined): Element[] =>
+  [...(root?.querySelectorAll('span') ?? [])].filter((node) => /[{;]\s*width:\s*max-content/.test(ruleFor(node)));
+
+/** The same hold, on a table 50rem wide and over only. */
+const HELD_FROM_50REM = /@container \((?:width >=|min-width:) ?50rem\)\s*\{[^}]*[{;]\s*width:\s*max-content/;
+
+/** The pieces inside `root` that never wrap, however narrow the table is. */
+const unbreakable = (root: Element): (string | null)[] =>
+  [...root.querySelectorAll('span')].filter((node) => /white-space:\s*nowrap/.test(ruleFor(node))).map((node) => node.textContent);
+
+/** The width rule a wide table (800 CSS px) gives this table cell. */
+const shareOf = (td: Element | null): string =>
+  ruleFor(td)
+    .split('\n')
+    .filter((block) => /@container \((?:width >=|min-width:) ?800px\)/.test(block))
+    .join('\n');
+
+/** The observers the mounted viewer started, told by hand: jsdom lays nothing out, so it resizes nothing. */
+const resized = new Set<() => void>();
+
+class ManualResizeObserver implements ResizeObserver {
+  readonly #tell: () => void;
+  constructor(callback: ResizeObserverCallback) {
+    this.#tell = () => callback([], this);
+  }
+  observe(): void {
+    resized.add(this.#tell);
+  }
+  unobserve(): void {
+    resized.delete(this.#tell);
+  }
+  disconnect(): void {
+    resized.delete(this.#tell);
+  }
+}
+vi.stubGlobal('ResizeObserver', ManualResizeObserver);
+
+// The viewer measures on the next frame: the tests draw that frame themselves.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  resized.clear();
+});
+
+/**
+ * Lays the mounted table out by hand, `room` px of box and one held piece of
+ * `pieceWidth`: the table is as wide as its other columns (600 px) plus the
+ * piece while it is held.
+ */
+function layOutTable(room: number, pieceWidth: number) {
+  const frame = screen.getByTestId('audit-log-table-frame');
+  const table = within(frame).getByRole('table');
+  const piece = heldPieces(table)[0] as HTMLElement;
+  // The hold is a container rule, which jsdom does not apply: this table is wide enough for it.
+  piece.style.display = 'inline-block';
+  piece.getBoundingClientRect = () => ({ width: pieceWidth }) as DOMRect;
+  table.getBoundingClientRect = () => ({ width: 600 + (heldPieces(table).includes(piece) ? pieceWidth : 0) }) as DOMRect;
+  return {
+    /** The table changed size: the viewer measures it on the next frame. */
+    measure(next = room): void {
+      frame.getBoundingClientRect = () => ({ width: next }) as DOMRect;
+      act(() => {
+        for (const tell of resized) tell();
+        vi.advanceTimersToNextFrame();
+      });
+    },
+  };
 }
 
 const headers = (): string[] =>
@@ -275,7 +347,7 @@ describe('the actor line', () => {
     // No cap on the piece's length: a cap let go of pieces that fit (a
     // hyphenated surname, a 25-character email) and dropped the role alone
     // under them. Whether a piece fits is the laid-out table's question
-    // (releaseHeldRoles), never the label's.
+    // (releaseHeldLines), never the label's.
     for (const [label, word] of [
       ['Ana Carolina Souza-Vasconcelos · FINANCIAL', 'Souza-Vasconcelos'],
       ['gerente.loja@pizzaria.com · MANAGER', 'gerente.loja@pizzaria.com'],
@@ -306,7 +378,7 @@ describe('the alteration line', () => {
   it('holds a pair of up to 16 characters, and only the short hyphenated token of a longer one', () => {
     const held = (text: string): string[] => {
       const { container, unmount } = render(<>{changeContent(text)}</>);
-      const nodes = [...container.querySelectorAll('[data-audit-keep-whole]')].map((node) => node.textContent ?? '');
+      const nodes = heldPieces(container).map((node) => node.textContent ?? '');
       unmount();
       return nodes;
     };
@@ -344,7 +416,7 @@ describe('the merged column on screen', () => {
   it('holds the last name word to " · ROLE" only on a table 50rem wide', async () => {
     mountViewer({ actorWithAction: true });
     const actor = await screen.findByTestId('audit-log-actor-a1');
-    const held = actor.querySelector('[data-audit-keep-whole]');
+    const held = heldPieces(actor)[0] ?? null;
     expect(held?.textContent).toBe('Relief · SUPERADMIN');
     expect(actor.textContent).toBe('Ivy Relief · SUPERADMIN');
     expect(screen.getByTestId('audit-log-table-frame').contains(actor)).toBe(true);
@@ -353,39 +425,55 @@ describe('the merged column on screen', () => {
     // wide edge, it held "removido · SUPERADMIN" on an 848 px table at a 20 px
     // root and pushed the table sideways where the host's own column fit.
     const rule = ruleFor(held);
-    expect(rule).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*white-space:\s*nowrap/);
-    expect(rule).not.toMatch(/@container \(min-width: ?800px\)/);
+    expect(rule).toMatch(HELD_FROM_50REM);
+    expect(rule).not.toMatch(/@container \((?:width >=|min-width:) ?800px\)/);
   });
 
   it('draws a one-word 34-character email held to its role, ready to break inside the word', async () => {
     mountViewer({ actorWithAction: true, entry: { actorName: 'contato@restaurantebomsabor.com.br', actorRole: 'FINANCIAL' } });
     const actor = await screen.findByTestId('audit-log-actor-a1');
-    const line = actor.querySelector('[data-audit-actor-line]');
-    const held = line?.querySelector('[data-audit-keep-whole]');
-    const head = held?.querySelector('[data-audit-word-head]');
-    expect(line?.textContent).toBe('contato@restaurantebomsabor.com.br · FINANCIAL');
+    const [held] = heldPieces(actor);
+    expect(actor.textContent).toBe('contato@restaurantebomsabor.com.br · FINANCIAL');
     // Held as on main: the whole word and the role, one piece.
     expect(held?.textContent).toBe('contato@restaurantebomsabor.com.br · FINANCIAL');
-    expect(ruleFor(held ?? null)).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*white-space:\s*nowrap/);
+    expect(ruleFor(held ?? null)).toMatch(HELD_FROM_50REM);
     // Nothing is released until the laid-out table says it does not fit.
-    expect(line?.hasAttribute(AUDIT_RELEASED_ATTR)).toBe(false);
-    // jsdom lays out no table, so the rules are read: released, the line may
-    // break inside a word and the word's head wraps, while its last three
-    // characters stay with " · FINANCIAL" in the held piece.
-    expect(head?.textContent).toBe('contato@restaurantebomsabor.com');
-    expect(ruleFor(line)).toMatch(/\[data-audit-released\][^{]*\{[^}]*overflow-wrap:\s*anywhere/);
-    expect(ruleFor(head ?? null)).toMatch(/\[data-audit-released\][^{]*\{[^}]*white-space:\s*normal/);
+    expect(unbreakable(actor)).toEqual([]);
+    expect(ruleFor(actor)).not.toMatch(/overflow-wrap:\s*anywhere/);
+    // Released, the line may break inside a word and the word's head wraps,
+    // while its last three characters stay with " · FINANCIAL" in one piece.
+    const laidOut = layOutTable(906, 382);
+    laidOut.measure();
+    expect(heldPieces(actor)).toEqual([]);
+    expect(unbreakable(actor)).toEqual(['.br · FINANCIAL']);
+    expect(ruleFor(actor)).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(actor.textContent).toBe('contato@restaurantebomsabor.com.br · FINANCIAL');
   });
 
   it('draws a short last name word held to its role, its head unbroken until released', async () => {
     mountViewer({ actorWithAction: true });
     const actor = await screen.findByTestId('audit-log-actor-a1');
-    const line = actor.querySelector('[data-audit-actor-line]');
-    const held = line?.querySelector('[data-audit-keep-whole]');
-    expect(line?.textContent).toBe('Ivy Relief · SUPERADMIN');
+    const [held] = heldPieces(actor);
+    expect(actor.textContent).toBe('Ivy Relief · SUPERADMIN');
     expect(held?.textContent).toBe('Relief · SUPERADMIN');
-    expect(held?.querySelector('[data-audit-word-head]')?.textContent).toBe('Rel');
-    expect(ruleFor(held ?? null)).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*white-space:\s*nowrap/);
+    expect(unbreakable(actor)).toEqual([]);
+    expect(ruleFor(held ?? null)).toMatch(HELD_FROM_50REM);
+    layOutTable(906, 382).measure();
+    expect(unbreakable(actor)).toEqual(['ief · SUPERADMIN']);
+  });
+
+  it('releases and holds again on the same elements, as the table loses and gains room', async () => {
+    mountViewer({ actorWithAction: true });
+    const actor = await screen.findByTestId('audit-log-actor-a1');
+    const [held] = heldPieces(actor);
+    const laidOut = layOutTable(1066, 382);
+    laidOut.measure();
+    expect(heldPieces(actor)[0]).toBe(held);
+    laidOut.measure(906);
+    expect(heldPieces(actor)).toEqual([]);
+    expect(actor.contains(held ?? null)).toBe(true);
+    laidOut.measure(1066);
+    expect(heldPieces(actor)[0]).toBe(held);
   });
 
   it('draws a label with no role as plain text, as before', async () => {
@@ -398,14 +486,14 @@ describe('the merged column on screen', () => {
 
   it('gives the merged column a 30% share of a wide table on its cell, never a floor', async () => {
     mountViewer({ actorWithAction: true });
-    const cell = await screen.findByTestId('audit-log-actor-action-a1');
-    const rule = ruleFor(cell);
+    const stack = await screen.findByTestId('audit-log-actor-action-a1');
+    const rule = shareOf(stack.closest('td'));
     // jsdom lays out no table, so the rule is read. The share is the width of
     // the table cell that holds the column, which the table gives back before
     // it scrolls sideways; a min-width on the cell's content cannot shrink, so
     // once the other columns' own minimums grow (a 20 px root font) it forces
     // the table past its box. A max-width would cap the column, not share it.
-    expect(rule).toMatch(/@container \(min-width: ?800px\)\s*\{\s*td:has\([^)]*\)\s*\{(?:[^}]*;)?\s*width:\s*30%/);
+    expect(rule).toMatch(/[{;]\s*width:\s*30%/);
     expect(rule).not.toMatch(/[{;]\s*(min|max)-width:/);
   });
 
@@ -415,9 +503,7 @@ describe('the merged column on screen', () => {
     const td = stack.closest('td');
     // The row click puts a box of its own between the cell and the stack.
     expect(stack.parentElement).not.toBe(td);
-    const selector = /td:has\([^)]*\)/.exec(ruleFor(stack))?.[0] ?? '';
-    expect(selector).not.toBe('');
-    expect(td?.matches(selector)).toBe(true);
+    expect(shareOf(td)).toMatch(/[{;]\s*width:\s*30%/);
   });
 
   it('lets the action and "on behalf of" lines size the column by their words', async () => {
@@ -433,7 +519,7 @@ describe('the merged column on screen', () => {
   it('keeps "req-1" as one piece of the alteration line', async () => {
     mountViewer({ actorWithAction: true });
     await screen.findByTestId('audit-log-actor-action-a1');
-    const kept = [...document.querySelectorAll('td[data-col-id="change"] [data-audit-keep-whole]')];
+    const kept = heldPieces(document.querySelector('td[data-col-id="change"]'));
     expect(kept.map((node) => node.textContent)).toEqual(['requestId: req-1']);
   });
 
@@ -473,7 +559,7 @@ describe('the merged column on screen', () => {
     await screen.findByTestId('audit-log-actor-a1');
     const change = document.querySelector('td[data-col-id="change"]');
     expect(change?.textContent).toBe('state: LIT → DARK · requestId: req-1');
-    expect(change?.querySelector('[data-audit-keep-whole]')).toBeNull();
+    expect(heldPieces(change)).toEqual([]);
     expect(change?.querySelector('span')).toBeNull();
   });
 
@@ -490,61 +576,56 @@ describe('the merged column on screen', () => {
 
 describe('releasing the holds a table cannot fit', () => {
   /**
-   * A frame and its table, laid out by hand: jsdom has no layout. The table is
-   * as wide as its fixed columns plus the widest piece still held, as a table
-   * sizes a column from its longest unbreakable piece.
+   * A table's lines, laid out by hand: the table is as wide as its fixed
+   * columns plus the widest piece still held, as a table sizes a column from
+   * its longest unbreakable piece.
    */
-  function layout(frameWidth: number, pieces: { width: number; nowrap?: boolean }[]) {
-    const frame = document.createElement('div');
-    const table = document.createElement('table');
-    frame.append(table);
-    const lines = pieces.map(({ width, nowrap = true }) => {
-      const line = document.createElement('span');
-      line.setAttribute('data-audit-actor-line', '');
-      const piece = document.createElement('span');
-      piece.setAttribute('data-audit-keep-whole', '');
-      if (nowrap) piece.style.whiteSpace = 'nowrap';
-      piece.getBoundingClientRect = () => ({ width }) as DOMRect;
-      line.append(piece);
-      table.append(line);
-      return line;
-    });
-    frame.dataset.width = String(frameWidth);
-    frame.getBoundingClientRect = () => ({ width: Number(frame.dataset.width) }) as DOMRect;
-    table.getBoundingClientRect = () => {
-      const held = pieces.filter((piece, at) => (piece.nowrap ?? true) && !lines[at]?.hasAttribute(AUDIT_RELEASED_ATTR));
-      return { width: 600 + Math.max(0, ...held.map((piece) => piece.width)) } as DOMRect;
+  function layout(frameWidth: number, pieces: { width: number; holds?: boolean }[]) {
+    const released = pieces.map(() => false);
+    const lines: HeldLine[] = pieces.map(({ width, holds = true }, at) => ({
+      width: () => (holds ? width : null),
+      release: (next) => {
+        released[at] = next;
+      },
+    }));
+    const overflows = (room: number) => (): boolean => {
+      const held = pieces.filter((piece, at) => (piece.holds ?? true) && !released[at]);
+      return 600 + Math.max(0, ...held.map((piece) => piece.width)) > room;
     };
-    document.body.append(frame);
-    const released = (): boolean[] => lines.map((line) => line.hasAttribute(AUDIT_RELEASED_ATTR));
-    return { frame, released };
+    const measure = (room = frameWidth): void => releaseHeldLines(overflows(room), lines);
+    return { measure, released };
   }
 
   it('holds every piece while the table fits', () => {
-    const { frame, released } = layout(940, [{ width: 300 }, { width: 340 }]);
-    releaseHeldRoles(frame);
-    expect(released()).toEqual([false, false]);
+    const { measure, released } = layout(940, [{ width: 300 }, { width: 340 }]);
+    measure();
+    expect(released).toEqual([false, false]);
   });
 
   it('lets go of the widest pieces first, and only until the table fits', () => {
     // 906 px of frame: 600 of other columns leaves 306 for the widest held piece.
-    const { frame, released } = layout(906, [{ width: 250 }, { width: 382 }, { width: 339 }, { width: 300 }]);
-    releaseHeldRoles(frame);
-    expect(released()).toEqual([false, true, true, false]);
+    const { measure, released } = layout(906, [{ width: 250 }, { width: 382 }, { width: 339 }, { width: 300 }]);
+    measure();
+    expect(released).toEqual([false, true, true, false]);
   });
 
   it('holds them all again once the table has room', () => {
-    const { frame, released } = layout(906, [{ width: 250 }, { width: 382 }]);
-    releaseHeldRoles(frame);
-    expect(released()).toEqual([false, true]);
-    frame.dataset.width = '1066';
-    releaseHeldRoles(frame);
-    expect(released()).toEqual([false, false]);
+    const { measure, released } = layout(906, [{ width: 250 }, { width: 382 }]);
+    measure();
+    expect(released).toEqual([false, true]);
+    measure(1066);
+    expect(released).toEqual([false, false]);
   });
 
   it('leaves a piece that is not holding (a table under 50rem) as it is', () => {
-    const { frame, released } = layout(700, [{ width: 382, nowrap: false }]);
-    releaseHeldRoles(frame);
-    expect(released()).toEqual([false]);
+    const { measure, released } = layout(700, [{ width: 382, holds: false }]);
+    measure();
+    expect(released).toEqual([false]);
+  });
+
+  it('never lets go of a piece that is not holding, in a table that cannot fit at all', () => {
+    const { measure, released } = layout(590, [{ width: 382, holds: false }, { width: 150 }]);
+    measure();
+    expect(released).toEqual([false, true]);
   });
 });

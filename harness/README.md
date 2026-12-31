@@ -30,7 +30,8 @@ screen (`?view=integration-log`) with the `@12-apps/wiring` that types its
 manifest, `@12-apps/feature-flags` for its management screen (`?view=feature-flags`),
 `@12-apps/notifications` for its mail preview page
 (`?view=email-previews`) and its toast host (`?view=toast-host`), `@12-apps/pwa` for its pull and its
-invite, `@12-apps/auth` for its session (`./react/session`), plus the five packages whose portable
+invite, `@12-apps/auth` for its session (`./react/session`), `@12-apps/audit` for its trail
+(`?view=audit-trail`), plus the five packages whose portable
 non-UI entries a screen's helpers import (the `app-shell` root, `app-shell/api`,
 `app-shell/react/server-data-views` and `observability-frontend/react`, both drawn at `?view=route`,
 `app-shell/react` (`createNativeAppShell`), drawn at `?view=shell`,
@@ -55,6 +56,7 @@ download its own. The design it exercises is in `packages/ui/NATIVE.md`.
 
 `harness/native` also draws the research screens of `@12-apps/product-research-ui`
 (`?view=product-research`), with the `@12-apps/product-research` they read.
+It also draws the screens of `@12-apps/auth/react` (`?view=auth-screens`).
 
 ## Adding a page
 

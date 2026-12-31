@@ -81,7 +81,7 @@ export const NOT_GRADIENT = ['solid', ...UNFILLED] as const;
 
 /** What a button is laid in, by name; each renderer's test draws it with its own components. */
 export const FILLED_PARTS = ['primary Box', 'secondary Box', 'danger Box', 'inverse Box'] as const;
-export const WASHED_PARTS = ['soft-success Box', 'soft-warning Box', 'soft-danger Box', 'selected Box', 'hover Box', 'glass Card', 'section Card in a primary Box', 'Banner'] as const;
+export const WASHED_PARTS = ['soft-success Box', 'soft-warning Box', 'soft-danger Box', 'selected Box', 'hover Box', 'divider Box', 'glass Card', 'section Card in a primary Box', 'Banner'] as const;
 export type Part = (typeof FILLED_PARTS)[number] | (typeof WASHED_PARTS)[number] | 'gradient Card';
 
 /** Every colour `part` paints under a button, on each surface it may be laid on. `stops` is what the renderer draws a gradient in. */
@@ -99,6 +99,7 @@ export const groundsOfPart = (part: Part, mode: Mode, theme: UiTheme, stops: rea
     'soft-danger Box': () => [background(theme, 'soft-danger')],
     'selected Box': () => paintedOver([palette.action.selected], surfaces),
     'hover Box': () => paintedOver([palette.action.hover], surfaces),
+    'divider Box': () => paintedOver([palette.divider], surfaces),
     'glass Card': () => paintedOver([alpha(palette.background.paper, CARD_GLASS.backgroundAlpha.rest)], surfaces),
     'section Card in a primary Box': () => paintedOver(Object.values(CARD_SECTION_BACKGROUND[mode]), [palette.primary.main]),
     Banner: () => paintedOver([alpha(palette.info.main, 0.1)], surfaces),

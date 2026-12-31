@@ -6,6 +6,7 @@ import type {
   DialogContentBaseProps,
   DialogHeaderBaseProps,
 } from './Dialog.base';
+import type { DialogPlacement } from './Dialog.placement';
 
 export type {
   DialogActionsAlignment,
@@ -21,7 +22,14 @@ export type {
 /** The web `Dialog`: the shared contract, plus everything MUI's own `Dialog` takes. */
 export interface DialogProps
   extends DialogBaseProps,
-    Omit<MuiDialogProps, 'variant' | 'title' | keyof DialogBaseProps> {}
+    Omit<MuiDialogProps, 'variant' | 'title' | keyof DialogBaseProps> {
+  /**
+   * Places the paper by the window's width: `placeByWidth()` of
+   * `@12-apps/ui/dialog-placement`. A `drawer` or `side-panel` places itself
+   * and ignores it.
+   */
+  placement?: DialogPlacement;
+}
 
 export type DialogHeaderProps = DialogHeaderBaseProps;
 

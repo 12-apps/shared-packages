@@ -18,6 +18,7 @@ import { Button } from '../../form/Button/Button.native';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
 import { Text } from '../../typography/Text/Text.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { ownWords } from '../../../platform/words-around';
 
 /**
  * Run the act once: pending while its promise is out, the failure kept and
@@ -208,7 +209,7 @@ export function InlineConfirm({
   if (!open) return null;
   // Unmeasured (before the first layout) it is drawn wide; the layout settles it.
   const narrow = width !== null && width < INLINE_CONFIRM_NARROW_BELOW;
-  return (
+  return ownWords(
     <View
       {...hold}
       testID={dataTestId}

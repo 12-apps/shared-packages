@@ -56,18 +56,20 @@ const sizeOverride = (theme: Theme, customSize: string, atDefault: number): stri
 
 const StyledParagraph = styled(Typography, {
   shouldForwardProp: (prop) =>
-    !['customVariant', 'customColor', 'customSize'].includes(prop as string),
+    !['customVariant', 'customColor', 'customSize', 'wrapAnywhere'].includes(prop as string),
 })<{
   customVariant?: string;
   customColor?: string;
   customSize?: string;
-}>(({ theme, customVariant = 'default', customColor = 'neutral', customSize = 'md' }) => {
+  wrapAnywhere?: boolean | 'break-word';
+}>(({ theme, customVariant = 'default', customColor = 'neutral', customSize = 'md', wrapAnywhere }) => {
   const textColor = getColorFromTheme(theme, customColor);
 
   const baseStyles: CSSObject = {
     fontFamily: theme.typography.body1.fontFamily,
     margin: `0 0 ${PARAGRAPH_MARGIN_BOTTOM_EM}em 0`,
     transition: 'all 0.2s ease',
+    ...(wrapAnywhere && { overflowWrap: wrapAnywhere === true ? 'anywhere' : wrapAnywhere }),
     ...sizeStyles(theme, customSize),
   };
 

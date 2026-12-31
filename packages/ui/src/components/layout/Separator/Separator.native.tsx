@@ -11,6 +11,7 @@ import {
 import type { SeparatorProps, SeparatorVariant } from './Separator.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { ownWords, useWordsAround, wordsInside } from '../../../platform/words-around';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Text } from '../../typography/Text/Text.native';
@@ -119,6 +120,7 @@ interface LabelledProps {
 /** A rule on each side of the label. */
 function Labelled({ theme, rule, length, children, box, crossMargin, style }: LabelledProps): React.ReactElement {
   const { isHorizontal, thickness } = rule;
+  const { color, ink } = useWordsAround();
   const { fill, drawn } = lineFill(rule);
   const line = [fill, labelledRule(isHorizontal, thickness, length)];
   // Stretched with no length, and a vertical one with a relative length: unstretched, a row squeezes the label.
@@ -136,9 +138,12 @@ function Labelled({ theme, rule, length, children, box, crossMargin, style }: La
     >
       <View style={line}>{drawn}</View>
       <View style={{ flexShrink: 1, paddingHorizontal: theme.spacing(1) }}>
-        <Text variant="body" size="sm" color="secondary" align="center">
-          {children}
-        </Text>
+        {ownWords(
+          // The label is the separator's own; a `Text` the caller puts in it still takes the colour around, as on the web.
+          <Text variant="body" size="sm" color="secondary" align="center">
+            {wordsInside({ text: { color, ink } }, children)}
+          </Text>,
+        )}
       </View>
       <View style={line}>{drawn}</View>
     </View>

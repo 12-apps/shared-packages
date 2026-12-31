@@ -33,6 +33,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Card } from '../../layout/Card/Card.native';
 import { CARD_PAPER_SHADOW } from '../../layout/Card/Card.metrics';
 import { Text } from '../../typography/Text/Text.native';
+import { ownWords } from '../../../platform/words-around';
 
 /** What a marker draws: a check, or a numbered circle outlined in the step's colour. */
 type MarkerKind = 'done' | 'current' | 'todo' | 'invalid';
@@ -296,7 +297,7 @@ export function StepCardList(props: StepCardListProps): React.JSX.Element {
     drawn.current = true;
   }, []);
   const narrow = changeWordIsNarrow(width, theme.breakpoints.sm);
-  return (
+  return ownWords(
     <View
       role="list"
       aria-label={ariaLabel}

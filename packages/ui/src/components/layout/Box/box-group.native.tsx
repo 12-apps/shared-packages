@@ -5,7 +5,7 @@ import type { BoxBaseProps } from './Box.base';
 import { applyBelow, type ContainerWidths } from './box-below';
 import { isUnboxed } from './box-flow.native';
 import { HIDDEN } from './box-states.native';
-import { asDrawn, closeUp, looking, lookout, still, tell, useWatch, watching, type Drawn, type Flow } from './box-watch.native';
+import { asDrawn, closeUp, looking, lookout, still, tell, useOncePerFrame, useWatch, watching, type Drawn, type Flow } from './box-watch.native';
 import type { RowReadable } from './row-fill.native';
 import { flatChildren, type FlatChild } from '../../../platform/flat-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -96,6 +96,7 @@ function Group({ divided, items, flow, widths }: GroupProps): React.JSX.Element 
     setIdle((last) => (last.join() === next.join() ? last : next));
   };
   useWatch(() => asDrawn(end.current).parentElement, look, false);
+  const moved = useOncePerFrame(look);
   const line = [
     { flexShrink: 0, alignSelf: 'stretch', backgroundColor: useUiTheme().palette.divider } as const,
     closeUp(flow.direction, flow.gap),
@@ -116,11 +117,11 @@ function Group({ divided, items, flow, widths }: GroupProps): React.JSX.Element 
     <>
       {items.map(({ key, child }, index) => (
         <React.Fragment key={key}>
-          {ruled(child, index) ? <View ref={keep(key)} {...looking(look)} style={idle.includes(key) ? still(flow) : line} /> : null}
+          {ruled(child, index) ? <View ref={keep(key)} {...looking(moved)} style={idle.includes(key) ? still(flow) : line} /> : null}
           {child}
         </React.Fragment>
       ))}
-      {divided ? <View ref={markEnd} {...watching(look, flow)} /> : null}
+      {divided ? <View ref={markEnd} {...watching(moved, flow)} /> : null}
     </>
   );
 }
@@ -160,10 +161,12 @@ function EmptyProbe({ onEmpty, counts, mark, flow }: EmptyProbeProps): React.JSX
     tell(box.parentElement);
   };
   useWatch(holder, look, counts === isFilledCell);
-  // A box that no longer hides when empty is a child of its parent again. The box of a probe is the same as long as it is mounted.
+  // A box that no longer hides when empty is a child of its parent again, which is told: only the box may have rendered. The box of a probe is the same as long as it is mounted.
   React.useLayoutEffect(() => {
     const box = boxOf();
-    return () => void (box && EMPTIED.delete(box));
+    return () => {
+      if (box && EMPTIED.delete(box)) tell(box.parentElement);
+    };
   }, []);
   return <View ref={ref} {...watching(look, flow)} />;
 }

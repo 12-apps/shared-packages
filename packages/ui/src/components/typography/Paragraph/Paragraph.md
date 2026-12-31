@@ -31,6 +31,12 @@ A semantic paragraph component with multiple visual variants for different conte
 - **Default:** `'md'`
 - **Description:** Size scaling for the paragraph text
 
+### `wrapAnywhere?: boolean | 'break-word'`
+- **Default:** none
+- **Description:** Breaks a long unbroken word (an e-mail, a link, a code) instead of letting it widen the page, as on
+  `Text`: `true` is `overflow-wrap: anywhere`, `'break-word'` keeps the word in the box's min-content width. React
+  Native already breaks a word that does not fit, so there it changes nothing.
+
 ### `children: React.ReactNode`
 - **Required:** Yes
 - **Description:** The paragraph content to render

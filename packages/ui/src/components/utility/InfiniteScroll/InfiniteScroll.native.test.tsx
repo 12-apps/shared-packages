@@ -4,7 +4,7 @@
  * view's size, its content's size and each scroll are handed to the handlers
  * it gave the recorded `ScrollView`.
  */
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { StyleSheet } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -15,6 +15,8 @@ import type { InfiniteScrollProps } from './InfiniteScroll.types.native';
 import { UI_LABELS } from '../../../locales';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+import { Box } from '../../layout/Box/Box.native';
+import { Text } from '../../typography/Text/Text.native';
 
 type Recorded = Record<string, unknown> & {
   onLayout: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
@@ -438,4 +440,23 @@ describe('InfiniteScroll (native) at a density other than 1', () => {
     expect(horizontalWidth(dense, '240px')).toBe(240);
     expect(horizontalWidth(dense, 0.5)).toBe('50%');
   });
+});
+
+it('keeps its own end text in a box that says what its words look like, and lets the items take it', () => {
+  const drawn = (said: boolean): { end: string | undefined; item: string } => {
+    cleanup();
+    render(
+      <UiProvider>
+        <Box text={said ? { align: 'end', color: 'danger', ink: 'onTint', noWrap: true } : undefined}>
+          <InfiniteScroll loadMore={vi.fn()} hasMore={false} loading={false} loadingText="Buscando" endText="Fim">
+            <Text testID="item">Ana</Text>
+          </InfiniteScroll>
+        </Box>
+      </UiProvider>,
+    );
+    return { end: screen.getByText('Fim').outerHTML, item: screen.getByTestId('item').outerHTML };
+  };
+  const [plain, said] = [drawn(false), drawn(true)];
+  expect(said.end).toBe(plain.end);
+  expect(said.item).not.toBe(plain.item);
 });

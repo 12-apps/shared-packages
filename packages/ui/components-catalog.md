@@ -43,7 +43,7 @@ Components for displaying data, visualizations, and information to users.
 ### Avatar
 **Purpose**: Display user profile pictures or initials
 **Use Cases**: User profiles, comment sections, team member lists
-**Features**: Multiple sizes, fallback to initials, image loading, status indicators
+**Features**: Multiple sizes, fallback to initials, image loading, status indicators; `fill` paints an exact background, for a store's own colour, under initials held at 4.5:1, on web and native
 **Location**: `src/components/data-display/Avatar`
 **Docs**: `src/components/data-display/Avatar/Avatar.md`
 
@@ -95,7 +95,7 @@ Components for displaying data, visualizations, and information to users.
 ### DataGrid
 **Purpose**: Advanced data table with sorting, filtering, pagination, and editing
 **Use Cases**: Complex data tables, admin panels, data management interfaces
-**Features**: Row selection, inline editing, virtual scrolling, server/client modes, column resizing, one pinned row shown first and marked with a primary accent bar and faint fill (`pinnedRowId` + `pinnedRowLabel`, also on `DataViewsTableBase`/`DataViewsGrid` for every layout), `hideSearch` (on both too) draws no search box for a screen that owns the search and drives the grid's through `syncState`
+**Features**: Row selection, inline editing, virtual scrolling, server/client modes, column resizing, one pinned row shown first and marked with a primary accent bar and faint fill (`pinnedRowId` + `pinnedRowLabel`, also on `DataViewsTableBase`/`DataViewsGrid` for every layout), `hideSearch` (on both too) draws no search box for a screen that owns the search and drives the grid's through `syncState`, a column's `minChars` keeps room for that many characters at the reader's text size on native only (the web's table widens a column to its longest word by itself and ignores it)
 **Types**: `GridSelectionMode`, `GridColumn`, `GridSort`, `GridFilter`
 **Location**: `src/components/data-display/DataGrid`
 **Docs**: `src/components/data-display/DataGrid/DataGrid.md`
@@ -378,7 +378,7 @@ Components for providing feedback to users about system state and actions.
 ### Dialog
 **Purpose**: Display modal dialogs
 **Use Cases**: Confirmations, forms, detailed information, alerts
-**Features**: Backdrop, animations, customizable size, accessibility, bottom-sheet variant, flush with the edges below 600px and an inset card from it (web/native), `side-panel` variant that picks its shape by width on web and native alike (ADR 0369: right panel 400px at `xs` from 900px, edge-to-edge bottom sheet with a grip below)
+**Features**: Backdrop, animations, customizable size, accessibility, bottom-sheet variant, flush with the edges below 600px and an inset card from it (web/native), `side-panel` variant that picks its shape by width on web and native alike (ADR 0369: right panel 400px at `xs` from 900px, edge-to-edge bottom sheet with a grip below), `placement={placeByWidth()}` from `@12-apps/ui/dialog-placement` (screen under 390px, sheet at the foot to 899px, end panel from 900px, on the page ground, with a top offset), whose `columns` sets a media and a content column from 900px (the footer under the media, named by `DIALOG_COLUMN`) and whose `footerHidden` folds the footer below 900px
 **Location**: `src/components/feedback/Dialog`
 **Docs**: `src/components/feedback/Dialog/Dialog.md`
 
@@ -1211,7 +1211,7 @@ Components for text formatting and display.
 ### Paragraph
 **Purpose**: Body text paragraphs (web AND React Native)
 **Use Cases**: Content text, descriptions, articles
-**Features**: Size variants, leading control, text alignment
+**Features**: Size variants, leading control, text alignment; `wrapAnywhere` breaks a word wider than the column (an e-mail address) instead of widening the page, as native always does
 **Location**: `src/components/typography/Paragraph`
 **Docs**: `src/components/typography/Paragraph/Paragraph.md`
 **Native**: yes — `@12-apps/ui/typography/Paragraph` resolves to `Paragraph.native.tsx` under Metro, on the same metrics.

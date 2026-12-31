@@ -16,6 +16,7 @@ import { layoutToSx, surfaceSx } from '../Box/Box';
 import { contentTheme } from '../Box/box-colors';
 import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { inheritedInkSx } from '../Box/box-words';
+import { ownWords } from '../../../platform/words-around';
 
 /** The button's own target, design px a side: the shared tap floor. */
 const TARGET = TAP_FLOOR_PX;
@@ -80,7 +81,7 @@ export const TargetCard = React.forwardRef<HTMLButtonElement, TargetCardProps>((
   // The words stand on the card's own ground, as in a `Box` of the same `bg`.
   const contents = contentTheme(muiTheme, own, resolved.backgroundColor);
   const inside = useInside(contents, muiTheme);
-  return (
+  return ownWords(
     <MuiBox
       component={as}
       data-testid={resolveTestId(layout)}

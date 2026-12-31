@@ -25,6 +25,7 @@ import { EmptyState, LoadingRows } from './TableStates.native';
 import { TableSurface } from './TableSurface.native';
 import { VirtualRows } from './TableVirtual.native';
 import { tableRowHeight, virtualHeight } from './Table.virtual';
+import { ownWords } from '../../../platform/words-around';
 
 export type { TableProps } from './Table.types.native';
 
@@ -341,8 +342,7 @@ const TableBody: React.FC<{
  * its width, `layoutColumns` gives each column one width, and the header and
  * every row draw their cells at it, so they line up. A table wider than the
  * screen scrolls sideways; with `containerHeight` the rows scroll under the
- * header, which stays put when `stickyHeader` is set. With `virtualScrolling`
- * and a numeric `containerHeight` only a window of rows is mounted.
+ * header, which stays put when `stickyHeader` is set. With `virtualScrolling` and a number only a window of rows is mounted.
  */
 export const Table: React.FC<TableProps> = own => {
   // Sections are read as one run of rows everywhere but in the body, which draws them apart.
@@ -355,7 +355,7 @@ export const Table: React.FC<TableProps> = own => {
   const toggle = showsToggle(props, responsive);
   const bar = useBarHeight(toggle);
   const header = useHeader(props, drawn, ink);
-  return (
+  return ownWords(
     <View
       testID={testID}
       role="table"

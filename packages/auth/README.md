@@ -11,7 +11,7 @@ one, you already know this one's layout.
 |---|---|---|
 | `.` | **nothing** | `createEmailCredentials`, password policy, tokens, the admin allowlist, the rate limiter, device detection |
 | `./server` | nothing (Node) | the **Auth.js bridge** (`createApiAuth`, `auth`, `handlers`, `authConfig`, `credentialsProvider`), routes, status vocabulary, mail templates, and the duck-typed credential + settings **store seams** |
-| `./react` | react, react-dom, `@12-apps/ui` | the screens, the whole login/sign-up **pages**, the platform settings screen |
+| `./react` | react, react-dom, `@12-apps/ui` | the screens, the whole login/sign-up **pages**, the platform settings screen; in a browser and on React Native, where the host passes `navigate` to `createWebAccountDeletion` |
 | `./hono` | hono | one `mount` call for the whole backend surface |
 | `./notifications` | `@12-apps/notifications` | `createAuthMailer` — the four auth e-mails over an `EmailDriver` |
 | `./e2e` | `@playwright/test`, `playwright-bdd` | the packaged Gherkin journeys and their steps |

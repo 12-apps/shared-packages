@@ -6,6 +6,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { pulseAnimation, rotateAnimation, scaleInAnimation, shimmerAnimation } from './Avatar.animations';
+import { fillInk } from './Avatar.ink';
 import {
   AVATAR_SIZES,
   AVATAR_TRANSITION_EASING,
@@ -167,9 +168,24 @@ const glowPulseStyles = (
   return styles;
 };
 
+/**
+ * The ground and its ink. The accent is declared before the host's `fill`: a browser drops a colour it cannot read,
+ * and the accent then stays, as it does under an inline style.
+ */
+const restPaint = (theme: Theme, { main, contrastText }: PaletteLike, fill: string | undefined): CSSObject => ({
+  backgroundColor: fill ? [main, fill] : main,
+  color: fillInk(theme, contrastText ?? absoluteInk(theme).white, fill),
+});
+
+/** A failed portrait's, whatever the host chose. */
+const failedPaint = (theme: Theme): CSSObject => {
+  const { fill, ink } = errorPaint(theme);
+  return { backgroundColor: fill, color: ink };
+};
+
 // The view's own props, in one prop: one name to keep off the element.
 const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: AvatarViewProps }>(
-  ({ theme, look: { variant, size, color, glow, pulse, bordered, showSpinner, imageError, clickable } }) => {
+  ({ theme, look: { variant, size, color, fill, glow, pulse, bordered, showSpinner, imageError, clickable } }) => {
     const palette = getColorFromTheme(theme, color);
     return {
       ...boxStyles(theme, size),
@@ -179,8 +195,7 @@ const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== '
       overflow: 'visible',
       animation: `${scaleInAnimation} ${SCALE_IN_MS / 1000}s ease-out`,
       cursor: clickable ? 'pointer' : 'default',
-      backgroundColor: imageError ? errorPaint(theme).fill : palette.main,
-      color: imageError ? errorPaint(theme).ink : (palette.contrastText ?? absoluteInk(theme).white),
+      ...(imageError ? failedPaint(theme) : restPaint(theme, palette, fill)),
       ...interactiveStyles(theme, clickable, palette.main),
       ...loadingStyles(showSpinner, palette.main),
       ...variantRadius(variant, theme),
@@ -253,6 +268,7 @@ export interface AvatarViewProps {
   variant: string;
   size: AvatarSize;
   color: string;
+  fill?: string;
   glow: boolean;
   pulse: boolean;
   bordered: boolean;

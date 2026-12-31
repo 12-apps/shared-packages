@@ -173,6 +173,9 @@ importers:
       '@12-apps/ui':
         specifier: workspace:*
         version: link:../ui
+      '@types/react-dom':
+        specifier: ^19.2.2
+        version: 19.2.2(@types/react@19.2.2)
       zod:
         specifier: ^4.3.5
         version: 4.4.3
@@ -192,9 +195,6 @@ importers:
       '@types/react':
         specifier: 19.2.2
         version: 19.2.2
-      '@types/react-dom':
-        specifier: 19.2.2
-        version: 19.2.2(@types/react@19.2.2)
       eslint:
         specifier: ^9.39.1
         version: 9.39.5(jiti@2.7.0)

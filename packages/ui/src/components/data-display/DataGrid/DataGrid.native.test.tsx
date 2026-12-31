@@ -4,7 +4,7 @@
  * header and body cells aligned, and the virtual body past the threshold.
  * jsdom lays nothing out, so the grid's size is handed to its `onLayout`.
  */
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,6 +14,7 @@ import { createUiTheme } from '../../../tokens/theme';
 import { lineOf } from '../../form/Form/Form.inline.native';
 import { NO_CONTAINER, withContainer } from '../../layout/Box/box-below';
 import { Box } from '../../layout/Box/Box.native';
+import { Text } from '../../typography/Text/Text.native';
 
 import { fitGridColumns } from './DataGrid.cell.native';
 import { layoutGridColumns } from './DataGrid.layout';
@@ -305,6 +306,23 @@ describe('widthFrom', () => {
     expect(laid({ width: 300, widthFrom: { from: 'px(801)', container: 'page', size } })).toBe(300);
   });
 
+  it.each([
+    ['normal text', 1],
+    ['double text', 2],
+  ])("keeps a column's room for its characters at %s", (_name, scale) => {
+    const laid = (column: Partial<GridColumn<Row>>): number | undefined => {
+      const drawn: GridColumn<Row>[] = [{ ...nameColumn, ...column }, nameColumn];
+      return layoutGridColumns(drawn, 200, 1, 0, fitGridColumns(drawn, rows, 'normal', scale)).widths[0];
+    };
+    // 16 characters of 14 px type at 0.6 em, and 16 px of padding on each side.
+    const room = Math.ceil(16 * 0.6 * 14 * scale + 32);
+    expect(laid({ minChars: 16 })).toBe(room);
+    expect(laid({ minChars: 16, width: 40, maxWidth: 60 })).toBe(room);
+    expect(laid({ minChars: 16, minWidth: 900 })).toBe(900);
+    // Unset, the column is as wide as ever at any text size.
+    expect(laid({})).toBe(100);
+  });
+
   it('is drawn so, header and cell, as the measured container grows', async () => {
     const amounts: Row[] = [{ id: 'a', name: 'Pastel', qty: 1234 }];
     const narrowing: GridColumn<Row> = { ...qtyColumn, width: undefined, widthFrom: { from: 'px(800)', container: 'page', size: 30 } };
@@ -339,5 +357,26 @@ describe('widthFrom', () => {
     const amount = widthOf(screen.getByTestId('datagrid-cell-0-qty'));
     expect(amount).toBeLessThan(80 * factor);
     expect(amount).toBeGreaterThan(30 * factor);
+  });
+});
+
+describe('a DataGrid with no rows to show, in a box that says what its words look like', () => {
+  it.each<[string, Partial<DataGridProps>]>([
+    ['the empty text', { rows: [] }],
+    ['the error', { rows: [], error: 'Falhou' }],
+    ['a Text as the error', { rows: [], error: <Text>Falhou</Text> }],
+    ['a Text as the empty state', { rows: [], emptyState: <Text>Nada</Text> }],
+  ])('keeps %s as it is', (_name, props) => {
+    const drawn = (said: boolean): string => {
+      cleanup();
+      return render(
+        <UiProvider>
+          <Box text={said ? { align: 'end', color: 'success', ink: 'onTint', noWrap: true } : undefined}>
+            <DataGrid copy={EN_US_DATA_GRID_COPY} columns={[{ id: 'name', header: 'Nome' }]} rows={[]} emptyText="Nada" {...props} />
+          </Box>
+        </UiProvider>,
+      ).container.innerHTML;
+    };
+    expect(drawn(true)).toBe(drawn(false));
   });
 });
