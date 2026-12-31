@@ -9,7 +9,7 @@ import {
   pickAvatarContent,
   type AvatarContentPick,
 } from './Avatar.helpers';
-import { markAvatar } from './Avatar.mark';
+import type { MarkedAvatar } from './Avatar.mark';
 import { GROUP_MAX, GROUP_OVERLAP, GROUP_HOVER, BORDER_WIDTH } from './Avatar.metrics';
 import type { AvatarProps, ContentType } from './Avatar.types';
 import { rem } from '../../../tokens/relative';
@@ -183,7 +183,7 @@ export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>((props, ref)
 ));
 
 Avatar.displayName = 'Avatar';
-markAvatar(Avatar);
+(Avatar as MarkedAvatar).ours12AppsAvatar = Avatar;
 
 const AvatarGroupContainer = styled('div')<{ overlap?: number }>(({ theme, overlap = GROUP_OVERLAP }) => ({
   display: 'flex',
