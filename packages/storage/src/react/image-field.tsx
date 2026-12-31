@@ -97,7 +97,7 @@ export function ImageField(props: BoundImageFieldProps): JSX.Element {
           {/* The picture at its own size, scaled down to 160 when larger and
               never cropped. It is the file just picked half the time, behind
               an address that stops answering once the upload settles: so it is
-              fetched at once, and sits on the text line as an <img> does. */}
+              fetched at once, and sits on the text line as a picture in a page does. */}
           <Image
             src={preview}
             alt={props.label}
