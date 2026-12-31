@@ -73,8 +73,8 @@ describe('an upload from a device', () => {
     await waitFor(() => expect(made).toHaveLength(1));
 
     expect(shrinkImage).toHaveBeenCalledWith(PHOTO, CATALOG_IMAGE_PROFILE);
-    // Only the shrunk file is read: the original's bytes never load.
-    expect(read).toEqual([small.uri]);
+    // Both are read: the smaller of the two is what goes up.
+    expect([...read].sort()).toEqual([PHOTO.uri, small.uri].sort());
     expect((request(0).body as Blob).size).toBe(64);
     expect(request(0).headers['content-type']).toBe('image/webp');
   });
@@ -103,6 +103,29 @@ describe('an upload from a device', () => {
 
     expect(read).toEqual([PHOTO.uri]);
     expect((request(0).body as Blob).size).toBe(640);
+    expect(now().error).toBeNull();
+  });
+
+  it('sends the original when what the host shrinking made is not smaller', async () => {
+    const same = photo('same.webp', { type: 'image/webp' });
+    stubDeviceFiles({ [PHOTO.uri]: 640, [same.uri]: 640 });
+    const { made, request, now } = mount({ shrinkImage: () => Promise.resolve(same) });
+
+    await start(now);
+    await waitFor(() => expect(made).toHaveLength(1));
+
+    expect((request(0).body as Blob).size).toBe(640);
+    expect(request(0).headers['content-type']).toBe('image/jpeg');
+  });
+
+  it('sends the original when what the host shrinking made cannot be read', async () => {
+    stubDeviceFiles({ [PHOTO.uri]: 640 });
+    const { made, request, now } = mount({ shrinkImage: () => Promise.resolve(photo('gone.webp', { type: 'image/webp' })) });
+
+    await start(now);
+    await waitFor(() => expect(made).toHaveLength(1));
+
+    expect(request(0).headers['content-type']).toBe('image/jpeg');
     expect(now().error).toBeNull();
   });
 

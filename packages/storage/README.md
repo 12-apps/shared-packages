@@ -225,7 +225,8 @@ const storage = createWebStorage({
 - **`pickFiles`** is the picker of `@12-apps/ui/form/UploadButton`. Closing it
   without picking changes nothing on screen.
 - **`shrinkImage`** is the device's stand-in for the browser's canvas. With
-  none, or when it rejects, the photo goes up as it was picked, which is what a
+  none, when it rejects, or when what it made is not smaller, the photo goes up
+  as it was picked, which is what a
   browser does when its canvas cannot shrink.
 - The bytes are read from the picked `uri` right before the checks, so the
   type and size refusals, the request, the progress and the failure messages

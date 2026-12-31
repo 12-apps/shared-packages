@@ -48,9 +48,17 @@ async function read(file: PickedImage): Promise<ReadyImage> {
   return { type: file.type ?? body.type, size: body.size, body };
 }
 
-/** The shrunk image, ready to send; the original when shrinking cannot help. */
+/**
+ * The shrunk image, ready to send; the original when shrinking cannot help:
+ * the host gave none, it failed, what it made cannot be read, or what it made
+ * is not smaller (a small photo re-encoded can come out larger). The same
+ * rule as the browser's canvas.
+ */
 export async function shrunk(file: PickedImage, config: { profile?: ImageProfile } & DeviceShrink): Promise<ReadyImage> {
-  return read(await optimizeImage(file, config.profile, config.shrinkImage));
+  const smaller = await optimizeImage(file, config.profile, config.shrinkImage);
+  if (smaller === file) return read(file);
+  const [original, candidate] = await Promise.all([read(file), read(smaller).catch(() => null)]);
+  return candidate && candidate.size < original.size ? candidate : original;
 }
 
 /** The image as picked, ready to send. */
