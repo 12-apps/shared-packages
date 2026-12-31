@@ -8,4 +8,4 @@ export {
   useModalStack as useStackedModal,
 } from './StackedModal';
 
-export type { PanelSize, PanelWidth, StackedModalProps } from './StackedModal.types';
+export type { PanelFullFrom, PanelSize, PanelWidth, StackedModalProps } from './StackedModal.types';

@@ -73,6 +73,8 @@ export const ModalLoadingOverlay: FC<{ loadingText?: string; dataTestId?: string
 interface ModalHeaderProps {
   titleId: string;
   navigationTitle?: ReactNode;
+  /** The title takes the whole room left of the header actions. */
+  fillTitle?: boolean;
   /** Deeper than the first panel, so the leading button goes back instead of closing. */
   canGoBack: boolean;
   onBack: () => void;
@@ -152,6 +154,7 @@ const HeaderLeadingButton: FC<
 export const ModalHeader: FC<ModalHeaderProps> = ({
   titleId,
   navigationTitle,
+  fillTitle,
   canGoBack,
   onBack,
   onClose,
@@ -179,7 +182,7 @@ export const ModalHeader: FC<ModalHeaderProps> = ({
     gutter={gutter}
     data-testid={testId(dataTestId, 'header')}
   >
-    <DialogTitleLeft>
+    <DialogTitleLeft sx={fillTitle ? { minWidth: 0 } : undefined}>
       <HeaderLeadingButton
         canGoBack={canGoBack}
         onBack={onBack}
@@ -196,7 +199,7 @@ export const ModalHeader: FC<ModalHeaderProps> = ({
           variant="h6"
           component="h2"
           noWrap
-          sx={{ ml: canGoBack || !hideClose ? 1 : 0 }}
+          sx={{ ml: canGoBack || !hideClose ? 1 : 0, ...(fillTitle ? { flex: '1 1 auto', minWidth: 0 } : {}) }}
           data-testid={testId(dataTestId, 'title')}
         >
           {navigationTitle}

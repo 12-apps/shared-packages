@@ -13,3 +13,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - With a `gutter` the header bar is as tall as what it holds plus the gutter, as on the web; without one it keeps its 64px minimum. `fillContent` grows the content (`flexGrow`), where the web gives it the height of the body.
 - The back and close glyphs are drawn at the web's 30px, and a press lands across 40px round them (`hitSlop`), the touch floor; the web's buttons take clicks at 30px.
 - The body is a `ScrollView`: the first tap on a button in it does its work while the keyboard is up.
+- With `fillTitle` a `navigationTitle` that is a node is held by a `View`, not a `Text`: the one-line cut the web's title has is then the node's own to set. A string still ends in an ellipsis.

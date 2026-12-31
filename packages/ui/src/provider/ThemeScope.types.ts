@@ -9,6 +9,9 @@ import type { UiTheme, UiThemeOptions } from '../tokens/theme';
  */
 export type ThemeScopeTheme = Theme | UiTheme | UiThemeOptions;
 
+/** The theme around a web scope, as its `theme` function is handed it: the page's MUI theme, whole. */
+export type ThemeScopeOuter = Theme;
+
 export interface ThemeScopeProps {
   /**
    * The theme this subtree draws with, in place of the one around it.
@@ -23,8 +26,14 @@ export interface ThemeScopeProps {
    * none, so the subtree would paint with the variables around it (a
    * development warning says so). Under a page's `CssVarsProvider`,
    * `useColorScheme` inside a scope still reads and sets the page's scheme.
+   *
+   * Or a function of the theme around, for a subtree that is the page's own
+   * with a few roles changed: `(outer) => ({ ...outer, palette: { ...outer.palette, … } })`
+   * keeps its component overrides and the host's own keys. It runs again only
+   * when the function or the theme around changes, so declare it outside the
+   * component, or in a `useCallback`. With no theme above, `outer` is MUI's own.
    */
-  theme: ThemeScopeTheme;
+  theme: ThemeScopeTheme | ((outer: ThemeScopeOuter) => ThemeScopeTheme);
   children: React.ReactNode;
 }
 

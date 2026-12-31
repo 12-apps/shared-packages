@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { Text } from 'react-native';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ThemeScope } from './ThemeScope.native';
+import type { ThemeScopeOuter } from './ThemeScope.types.native';
 import { UiProvider } from './UiProvider.native';
 import { useUiTheme } from './use-ui-theme.native';
 import { Heading } from '../components/typography/Heading/Heading.native';
@@ -60,5 +61,27 @@ describe('ThemeScope (native)', () => {
       </UiProvider>,
     );
     expect(screen.getByTestId('tv-heading').style.color).not.toBe(screen.getByTestId('page-heading').style.color);
+  });
+
+  it('takes a function of the theme around: the role it names changes, the rest stays, and it runs once', () => {
+    const tinted = vi.fn((outer: ThemeScopeOuter): ThemeScopeOuter => ({
+      ...outer,
+      palette: { ...outer.palette, primary: { ...outer.palette.primary, main: '#ff7043' } },
+    }));
+    const tree = (): React.JSX.Element => (
+      <UiProvider theme={page}>
+        <ThemeScope theme={tv}>
+          <ThemeScope theme={tinted}>
+            <Probe id="tinted" />
+          </ThemeScope>
+          <Probe id="around" />
+        </ThemeScope>
+      </UiProvider>
+    );
+    const { rerender } = render(tree());
+    expect(screen.getByTestId('tinted')).toHaveTextContent('dark:#ff7043');
+    expect(screen.getByTestId('around')).toHaveTextContent('dark:#00897b');
+    rerender(tree());
+    expect(tinted).toHaveBeenCalledTimes(1);
   });
 });
