@@ -1,0 +1,5722 @@
+[
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "light",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(139, 92, 246)",
+    "ratio": 4.51
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(46, 125, 50)",
+    "ratio": 5.13
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(237, 108, 2)",
+    "ratio": 6.02
+   },
+   {
+    "text": "Danger",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(97, 97, 97)",
+    "ratio": 6.19
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(133, 88, 236)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.56
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(46, 125, 50)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.13
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(189, 86, 1)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.67
+   },
+   {
+    "text": "Danger",
+    "ink": "rgb(211, 47, 47)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "light",
+  "width": 320,
+  "state": "hover Primary",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(69, 71, 168)",
+    "ratio": 7.72
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "light",
+  "width": 320,
+  "state": "hover Secondary",
+  "rows": [
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(134, 109, 191)",
+    "ratio": 4.49
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(133, 88, 236)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.56
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "light",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "All Variants",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Regular",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Active",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(239, 239, 253)",
+    "ratio": 7.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Outline",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.88
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.88
+   },
+   {
+    "text": "Text",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.88
+   },
+   {
+    "text": "Glass",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Glow",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Glow and Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "light",
+  "width": 320,
+  "state": "hover Solid",
+  "rows": [
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(69, 71, 168)",
+    "ratio": 7.72
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "light",
+  "width": 320,
+  "state": "hover Gradient",
+  "rows": [
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(133, 88, 236)",
+    "ratio": 4.56
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "chip",
+  "target": "native",
+  "mode": "light",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Default",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Selected",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Deletable",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.35
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83,
+    "opacity": 0.38
+   },
+   {
+    "text": "With Avatar",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.35
+   },
+   {
+    "text": "With Icon",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "chip-themes",
+  "target": "native",
+  "mode": "light",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(139, 92, 246)",
+    "ratio": 4.51
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(46, 125, 50)",
+    "ratio": 5.13
+   },
+   {
+    "text": "Error",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(237, 108, 2)",
+    "ratio": 3.11
+   },
+   {
+    "text": "Primary Outlined",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary Outlined",
+    "ink": "rgb(139, 92, 246)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.23
+   },
+   {
+    "text": "Success Outlined",
+    "ink": "rgb(46, 125, 50)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.13
+   }
+  ]
+ },
+ {
+  "name": "checkbox",
+  "target": "native",
+  "mode": "light",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Success",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Error",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   }
+  ]
+ },
+ {
+  "name": "switch",
+  "target": "native",
+  "mode": "light",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Secondary color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Success color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Warning color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Info color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Danger color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Neutral color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "light",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(139, 92, 246)",
+    "ratio": 4.51
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(46, 125, 50)",
+    "ratio": 5.13
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(237, 108, 2)",
+    "ratio": 6.02
+   },
+   {
+    "text": "Danger",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(97, 97, 97)",
+    "ratio": 6.19
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(133, 88, 236)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.56
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(46, 125, 50)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.13
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(189, 86, 1)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.67
+   },
+   {
+    "text": "Danger",
+    "ink": "rgb(211, 47, 47)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "light",
+  "width": 390,
+  "state": "hover Primary",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(69, 71, 168)",
+    "ratio": 7.72
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "light",
+  "width": 390,
+  "state": "hover Secondary",
+  "rows": [
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(134, 109, 191)",
+    "ratio": 4.49
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(133, 88, 236)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.56
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "light",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "All Variants",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Regular",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Active",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(239, 239, 253)",
+    "ratio": 7.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Outline",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.88
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.88
+   },
+   {
+    "text": "Text",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.88
+   },
+   {
+    "text": "Glass",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Glow",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Glow and Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "light",
+  "width": 390,
+  "state": "hover Solid",
+  "rows": [
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(69, 71, 168)",
+    "ratio": 7.72
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "light",
+  "width": 390,
+  "state": "hover Gradient",
+  "rows": [
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(133, 88, 236)",
+    "ratio": 4.56
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "chip",
+  "target": "native",
+  "mode": "light",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Default",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Selected",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Deletable",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.35
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83,
+    "opacity": 0.38
+   },
+   {
+    "text": "With Avatar",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.35
+   },
+   {
+    "text": "With Icon",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "chip-themes",
+  "target": "native",
+  "mode": "light",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(139, 92, 246)",
+    "ratio": 4.51
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(46, 125, 50)",
+    "ratio": 5.13
+   },
+   {
+    "text": "Error",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(237, 108, 2)",
+    "ratio": 3.11
+   },
+   {
+    "text": "Primary Outlined",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary Outlined",
+    "ink": "rgb(139, 92, 246)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.23
+   },
+   {
+    "text": "Success Outlined",
+    "ink": "rgb(46, 125, 50)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.13
+   }
+  ]
+ },
+ {
+  "name": "checkbox",
+  "target": "native",
+  "mode": "light",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Success",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Error",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   }
+  ]
+ },
+ {
+  "name": "switch",
+  "target": "native",
+  "mode": "light",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Secondary color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Success color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Warning color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Info color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Danger color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Neutral color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "light",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(139, 92, 246)",
+    "ratio": 4.51
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(46, 125, 50)",
+    "ratio": 5.13
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(237, 108, 2)",
+    "ratio": 6.02
+   },
+   {
+    "text": "Danger",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(97, 97, 97)",
+    "ratio": 6.19
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(133, 88, 236)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.56
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(46, 125, 50)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.13
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(189, 86, 1)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.67
+   },
+   {
+    "text": "Danger",
+    "ink": "rgb(211, 47, 47)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "light",
+  "width": 1280,
+  "state": "hover Primary",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(69, 71, 168)",
+    "ratio": 7.72
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "light",
+  "width": 1280,
+  "state": "hover Secondary",
+  "rows": [
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(134, 109, 191)",
+    "ratio": 4.49
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(133, 88, 236)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.56
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "light",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "All Variants",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Regular",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Active",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(239, 239, 253)",
+    "ratio": 7.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Outline",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.88
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.88
+   },
+   {
+    "text": "Text",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.88
+   },
+   {
+    "text": "Glass",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Glow",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Glow and Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "light",
+  "width": 1280,
+  "state": "hover Solid",
+  "rows": [
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(69, 71, 168)",
+    "ratio": 7.72
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "light",
+  "width": 1280,
+  "state": "hover Gradient",
+  "rows": [
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(133, 88, 236)",
+    "ratio": 4.56
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "chip",
+  "target": "native",
+  "mode": "light",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Default",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Selected",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Deletable",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.35
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83,
+    "opacity": 0.38
+   },
+   {
+    "text": "With Avatar",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.35
+   },
+   {
+    "text": "With Icon",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "chip-themes",
+  "target": "native",
+  "mode": "light",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(139, 92, 246)",
+    "ratio": 4.51
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(46, 125, 50)",
+    "ratio": 5.13
+   },
+   {
+    "text": "Error",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(237, 108, 2)",
+    "ratio": 3.11
+   },
+   {
+    "text": "Primary Outlined",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary Outlined",
+    "ink": "rgb(139, 92, 246)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.23
+   },
+   {
+    "text": "Success Outlined",
+    "ink": "rgb(46, 125, 50)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.13
+   }
+  ]
+ },
+ {
+  "name": "checkbox",
+  "target": "native",
+  "mode": "light",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Success",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Error",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   }
+  ]
+ },
+ {
+  "name": "switch",
+  "target": "native",
+  "mode": "light",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Secondary color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Success color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Warning color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Info color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Danger color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Neutral color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "light",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(139, 92, 246)",
+    "ratio": 4.51
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(46, 125, 50)",
+    "ratio": 5.13
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(237, 108, 2)",
+    "ratio": 6.02
+   },
+   {
+    "text": "Danger",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(97, 97, 97)",
+    "ratio": 6.19
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(133, 88, 236)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.56
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(46, 125, 50)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.13
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(189, 86, 1)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.67
+   },
+   {
+    "text": "Danger",
+    "ink": "rgb(211, 47, 47)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "light",
+  "width": 1920,
+  "state": "hover Primary",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(69, 71, 168)",
+    "ratio": 7.72
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "light",
+  "width": 1920,
+  "state": "hover Secondary",
+  "rows": [
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(134, 109, 191)",
+    "ratio": 4.49
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(133, 88, 236)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.56
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "light",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "All Variants",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Regular",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Active",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(239, 239, 253)",
+    "ratio": 7.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Outline",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.88
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.88
+   },
+   {
+    "text": "Text",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.88
+   },
+   {
+    "text": "Glass",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Glow",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Glow and Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(66, 67, 161)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 8.24
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "light",
+  "width": 1920,
+  "state": "hover Solid",
+  "rows": [
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(69, 71, 168)",
+    "ratio": 7.72
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Solid",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "light",
+  "width": 1920,
+  "state": "hover Gradient",
+  "rows": [
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(133, 88, 236)",
+    "ratio": 4.56
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.26)",
+    "bg": "rgb(224, 224, 224)",
+    "ratio": 1.85
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "chip",
+  "target": "native",
+  "mode": "light",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Default",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Selected",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Deletable",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.35
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83,
+    "opacity": 0.38
+   },
+   {
+    "text": "With Avatar",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.35
+   },
+   {
+    "text": "With Icon",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   }
+  ]
+ },
+ {
+  "name": "chip-themes",
+  "target": "native",
+  "mode": "light",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(139, 92, 246)",
+    "ratio": 4.51
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(46, 125, 50)",
+    "ratio": 5.13
+   },
+   {
+    "text": "Error",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(237, 108, 2)",
+    "ratio": 3.11
+   },
+   {
+    "text": "Primary Outlined",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Secondary Outlined",
+    "ink": "rgb(139, 92, 246)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.23
+   },
+   {
+    "text": "Success Outlined",
+    "ink": "rgb(46, 125, 50)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.13
+   }
+  ]
+ },
+ {
+  "name": "checkbox",
+  "target": "native",
+  "mode": "light",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Success",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Error",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   }
+  ]
+ },
+ {
+  "name": "switch",
+  "target": "native",
+  "mode": "light",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Secondary color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Success color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Warning color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Info color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Danger color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "Neutral color",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "dark",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(167, 139, 250)",
+    "ratio": 6.76
+   },
+   {
+    "text": "Success",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(102, 187, 106)",
+    "ratio": 7.68
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 167, 38)",
+    "ratio": 9.16
+   },
+   {
+    "text": "Danger",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(97, 97, 97)",
+    "ratio": 6.19
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(167, 139, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.72
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(102, 187, 106)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.36
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(255, 167, 38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.94
+   },
+   {
+    "text": "Danger",
+    "ink": "rgb(244, 67, 54)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 3.68
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "dark",
+  "width": 320,
+  "state": "hover Primary",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(116, 123, 186)",
+    "ratio": 4.77
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "dark",
+  "width": 320,
+  "state": "hover Secondary",
+  "rows": [
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(132, 115, 184)",
+    "ratio": 4.64
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(167, 139, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.72
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "dark",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "All Variants",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Regular",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Active",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(242, 244, 254)",
+    "ratio": 1.79
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Outline",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Text",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Glass",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Glow",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Glow and Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "dark",
+  "width": 320,
+  "state": "hover Solid",
+  "rows": [
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(116, 123, 186)",
+    "ratio": 4.77
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "dark",
+  "width": 320,
+  "state": "hover Gradient",
+  "rows": [
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(167, 139, 250)",
+    "ratio": 6.76
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "chip",
+  "target": "native",
+  "mode": "dark",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Default",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Selected",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Deletable",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 7.04
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22,
+    "opacity": 0.38
+   },
+   {
+    "text": "With Avatar",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 7.04
+   },
+   {
+    "text": "With Icon",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "chip-themes",
+  "target": "native",
+  "mode": "dark",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(167, 139, 250)",
+    "ratio": 6.76
+   },
+   {
+    "text": "Success",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(102, 187, 106)",
+    "ratio": 7.68
+   },
+   {
+    "text": "Error",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 3.68
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 167, 38)",
+    "ratio": 9.16
+   },
+   {
+    "text": "Primary Outlined",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Secondary Outlined",
+    "ink": "rgb(167, 139, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.72
+   },
+   {
+    "text": "Success Outlined",
+    "ink": "rgb(102, 187, 106)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.36
+   }
+  ]
+ },
+ {
+  "name": "checkbox",
+  "target": "native",
+  "mode": "dark",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Error",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   }
+  ]
+ },
+ {
+  "name": "switch",
+  "target": "native",
+  "mode": "dark",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Secondary color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Success color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Warning color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Info color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Danger color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Neutral color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "dark",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(167, 139, 250)",
+    "ratio": 6.76
+   },
+   {
+    "text": "Success",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(102, 187, 106)",
+    "ratio": 7.68
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 167, 38)",
+    "ratio": 9.16
+   },
+   {
+    "text": "Danger",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(97, 97, 97)",
+    "ratio": 6.19
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(167, 139, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.72
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(102, 187, 106)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.36
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(255, 167, 38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.94
+   },
+   {
+    "text": "Danger",
+    "ink": "rgb(244, 67, 54)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 3.68
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "dark",
+  "width": 390,
+  "state": "hover Primary",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(116, 123, 186)",
+    "ratio": 4.77
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "dark",
+  "width": 390,
+  "state": "hover Secondary",
+  "rows": [
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(132, 115, 184)",
+    "ratio": 4.64
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(167, 139, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.72
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "dark",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "All Variants",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Regular",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Active",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(242, 244, 254)",
+    "ratio": 1.79
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Outline",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Text",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Glass",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Glow",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Glow and Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "dark",
+  "width": 390,
+  "state": "hover Solid",
+  "rows": [
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(116, 123, 186)",
+    "ratio": 4.77
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "dark",
+  "width": 390,
+  "state": "hover Gradient",
+  "rows": [
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(167, 139, 250)",
+    "ratio": 6.76
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "chip",
+  "target": "native",
+  "mode": "dark",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Default",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Selected",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Deletable",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 7.04
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22,
+    "opacity": 0.38
+   },
+   {
+    "text": "With Avatar",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 7.04
+   },
+   {
+    "text": "With Icon",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "chip-themes",
+  "target": "native",
+  "mode": "dark",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(167, 139, 250)",
+    "ratio": 6.76
+   },
+   {
+    "text": "Success",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(102, 187, 106)",
+    "ratio": 7.68
+   },
+   {
+    "text": "Error",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 3.68
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 167, 38)",
+    "ratio": 9.16
+   },
+   {
+    "text": "Primary Outlined",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Secondary Outlined",
+    "ink": "rgb(167, 139, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.72
+   },
+   {
+    "text": "Success Outlined",
+    "ink": "rgb(102, 187, 106)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.36
+   }
+  ]
+ },
+ {
+  "name": "checkbox",
+  "target": "native",
+  "mode": "dark",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Error",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   }
+  ]
+ },
+ {
+  "name": "switch",
+  "target": "native",
+  "mode": "dark",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Secondary color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Success color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Warning color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Info color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Danger color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Neutral color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "dark",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(167, 139, 250)",
+    "ratio": 6.76
+   },
+   {
+    "text": "Success",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(102, 187, 106)",
+    "ratio": 7.68
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 167, 38)",
+    "ratio": 9.16
+   },
+   {
+    "text": "Danger",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(97, 97, 97)",
+    "ratio": 6.19
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(167, 139, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.72
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(102, 187, 106)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.36
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(255, 167, 38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.94
+   },
+   {
+    "text": "Danger",
+    "ink": "rgb(244, 67, 54)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 3.68
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "dark",
+  "width": 1280,
+  "state": "hover Primary",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(116, 123, 186)",
+    "ratio": 4.77
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "dark",
+  "width": 1280,
+  "state": "hover Secondary",
+  "rows": [
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(132, 115, 184)",
+    "ratio": 4.64
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(167, 139, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.72
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "dark",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "All Variants",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Regular",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Active",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(242, 244, 254)",
+    "ratio": 1.79
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Outline",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Text",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Glass",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Glow",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Glow and Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "dark",
+  "width": 1280,
+  "state": "hover Solid",
+  "rows": [
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(116, 123, 186)",
+    "ratio": 4.77
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "dark",
+  "width": 1280,
+  "state": "hover Gradient",
+  "rows": [
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(167, 139, 250)",
+    "ratio": 6.76
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "chip",
+  "target": "native",
+  "mode": "dark",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Default",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Selected",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Deletable",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 7.04
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22,
+    "opacity": 0.38
+   },
+   {
+    "text": "With Avatar",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 7.04
+   },
+   {
+    "text": "With Icon",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "chip-themes",
+  "target": "native",
+  "mode": "dark",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(167, 139, 250)",
+    "ratio": 6.76
+   },
+   {
+    "text": "Success",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(102, 187, 106)",
+    "ratio": 7.68
+   },
+   {
+    "text": "Error",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 3.68
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 167, 38)",
+    "ratio": 9.16
+   },
+   {
+    "text": "Primary Outlined",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Secondary Outlined",
+    "ink": "rgb(167, 139, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.72
+   },
+   {
+    "text": "Success Outlined",
+    "ink": "rgb(102, 187, 106)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.36
+   }
+  ]
+ },
+ {
+  "name": "checkbox",
+  "target": "native",
+  "mode": "dark",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Error",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   }
+  ]
+ },
+ {
+  "name": "switch",
+  "target": "native",
+  "mode": "dark",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Secondary color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Success color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Warning color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Info color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Danger color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Neutral color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "dark",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(167, 139, 250)",
+    "ratio": 6.76
+   },
+   {
+    "text": "Success",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(102, 187, 106)",
+    "ratio": 7.68
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 167, 38)",
+    "ratio": 9.16
+   },
+   {
+    "text": "Danger",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(97, 97, 97)",
+    "ratio": 6.19
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(167, 139, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.72
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(102, 187, 106)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.36
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(255, 167, 38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.94
+   },
+   {
+    "text": "Danger",
+    "ink": "rgb(244, 67, 54)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 3.68
+   },
+   {
+    "text": "Neutral",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "dark",
+  "width": 1920,
+  "state": "hover Primary",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(116, 123, 186)",
+    "ratio": 4.77
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   }
+  ]
+ },
+ {
+  "name": "button",
+  "target": "native",
+  "mode": "dark",
+  "width": 1920,
+  "state": "hover Secondary",
+  "rows": [
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(132, 115, 184)",
+    "ratio": 4.64
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(167, 139, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.72
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "dark",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "All Variants",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Regular",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Active",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(242, 244, 254)",
+    "ratio": 1.79
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Outline",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Text",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Glass",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Glow",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Glow and Pulse",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Outline",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Ghost",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Text",
+    "ink": "rgb(173, 180, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1.97
+   },
+   {
+    "text": "Glass",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(231, 231, 231)",
+    "ratio": 2.42
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "dark",
+  "width": 1920,
+  "state": "hover Solid",
+  "rows": [
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(116, 123, 186)",
+    "ratio": 4.77
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Solid",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "button-variants",
+  "target": "native",
+  "mode": "dark",
+  "width": 1920,
+  "state": "hover Gradient",
+  "rows": [
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(167, 139, 250)",
+    "ratio": 6.76
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(255, 255, 255, 0.3)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Gradient",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "chip",
+  "target": "native",
+  "mode": "dark",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Default",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Selected",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Deletable",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 7.04
+   },
+   {
+    "text": "Disabled",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22,
+    "opacity": 0.38
+   },
+   {
+    "text": "With Avatar",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 7.04
+   },
+   {
+    "text": "With Icon",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   }
+  ]
+ },
+ {
+  "name": "chip-themes",
+  "target": "native",
+  "mode": "dark",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(167, 139, 250)",
+    "ratio": 6.76
+   },
+   {
+    "text": "Success",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(102, 187, 106)",
+    "ratio": 7.68
+   },
+   {
+    "text": "Error",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 3.68
+   },
+   {
+    "text": "Warning",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 167, 38)",
+    "ratio": 9.16
+   },
+   {
+    "text": "Primary Outlined",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.98
+   },
+   {
+    "text": "Secondary Outlined",
+    "ink": "rgb(167, 139, 250)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.72
+   },
+   {
+    "text": "Success Outlined",
+    "ink": "rgb(102, 187, 106)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.36
+   }
+  ]
+ },
+ {
+  "name": "checkbox",
+  "target": "native",
+  "mode": "dark",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Primary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Secondary",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Success",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Warning",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Error",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   }
+  ]
+ },
+ {
+  "name": "switch",
+  "target": "native",
+  "mode": "dark",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "Primary color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Secondary color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Success color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Warning color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Info color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Danger color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   },
+   {
+    "text": "Neutral color",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 1
+   }
+  ]
+ }
+]

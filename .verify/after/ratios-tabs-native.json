@@ -1,0 +1,4106 @@
+[
+ {
+  "name": "tabs",
+  "target": "native",
+  "mode": "light",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "pills, compact",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "underline, compact",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "pills, none selected",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "pills, normal density",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "underline, normal density",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   }
+  ]
+ },
+ {
+  "name": "tabs-states",
+  "target": "native",
+  "mode": "light",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "underline, counts",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "default, long labels wrap",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Configurações de notificação",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Histórico de pagamentos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Textos longos quebram a linha.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "enclosed, badge and disabled",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Aberta",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "5",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Fechada",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(245, 245, 245)",
+    "ratio": 5.59
+   },
+   {
+    "text": "Desligada",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(245, 245, 245)",
+    "ratio": 2.65
+   },
+   {
+    "text": "Painel aberto.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "pills, closable",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Mesa 2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "pills, counts, loading text",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Carregando",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "strip disabled",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.68,
+    "opacity": 0.6
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.68,
+    "opacity": 0.6
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.68,
+    "opacity": 0.6
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "vertical, loading",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   }
+  ]
+ },
+ {
+  "name": "tabs",
+  "target": "native",
+  "mode": "light",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "pills, compact",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "underline, compact",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "pills, none selected",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "pills, normal density",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "underline, normal density",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   }
+  ]
+ },
+ {
+  "name": "tabs-states",
+  "target": "native",
+  "mode": "light",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "underline, counts",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "default, long labels wrap",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Configurações de notificação",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Histórico de pagamentos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Textos longos quebram a linha.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "enclosed, badge and disabled",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Aberta",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "5",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Fechada",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(245, 245, 245)",
+    "ratio": 5.59
+   },
+   {
+    "text": "Desligada",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(245, 245, 245)",
+    "ratio": 2.65
+   },
+   {
+    "text": "Painel aberto.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "pills, closable",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Mesa 2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "pills, counts, loading text",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Carregando",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "strip disabled",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.68,
+    "opacity": 0.6
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.68,
+    "opacity": 0.6
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.68,
+    "opacity": 0.6
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "vertical, loading",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   }
+  ]
+ },
+ {
+  "name": "tabs",
+  "target": "native",
+  "mode": "light",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "pills, compact",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "underline, compact",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "pills, none selected",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "pills, normal density",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "underline, normal density",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   }
+  ]
+ },
+ {
+  "name": "tabs-states",
+  "target": "native",
+  "mode": "light",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "underline, counts",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "default, long labels wrap",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Configurações de notificação",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Histórico de pagamentos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Textos longos quebram a linha.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "enclosed, badge and disabled",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Aberta",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "5",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Fechada",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(245, 245, 245)",
+    "ratio": 5.59
+   },
+   {
+    "text": "Desligada",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(245, 245, 245)",
+    "ratio": 2.65
+   },
+   {
+    "text": "Painel aberto.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "pills, closable",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Mesa 2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "pills, counts, loading text",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Carregando",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "strip disabled",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.68,
+    "opacity": 0.6
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.68,
+    "opacity": 0.6
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.68,
+    "opacity": 0.6
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "vertical, loading",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   }
+  ]
+ },
+ {
+  "name": "tabs",
+  "target": "native",
+  "mode": "light",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "pills, compact",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "underline, compact",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "pills, none selected",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "pills, normal density",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "underline, normal density",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Massas",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   }
+  ]
+ },
+ {
+  "name": "tabs-states",
+  "target": "native",
+  "mode": "light",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "underline, counts",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "default, long labels wrap",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Configurações de notificação",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Histórico de pagamentos",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Textos longos quebram a linha.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "enclosed, badge and disabled",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Aberta",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "5",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Fechada",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(245, 245, 245)",
+    "ratio": 5.59
+   },
+   {
+    "text": "Desligada",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(245, 245, 245)",
+    "ratio": 2.65
+   },
+   {
+    "text": "Painel aberto.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "pills, closable",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "Mesa 2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "pills, counts, loading text",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(95, 97, 231)",
+    "ratio": 4.83
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Carregando",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "strip disabled",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.68,
+    "opacity": 0.6
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.68,
+    "opacity": 0.6
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.38)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 2.68,
+    "opacity": 0.6
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 16.07
+   },
+   {
+    "text": "vertical, loading",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(95, 97, 231)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 4.83
+   },
+   {
+    "text": "2",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(235, 235, 235)",
+    "ratio": 5.44
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "!",
+    "ink": "rgb(184, 64, 0)",
+    "bg": "rgb(252, 231, 215)",
+    "ratio": 4.65
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(0, 0, 0, 0.6)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 5.74
+   },
+   {
+    "text": "3",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(211, 47, 47)",
+    "ratio": 4.98
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(255, 255, 255)",
+    "ratio": 21
+   }
+  ]
+ },
+ {
+  "name": "tabs",
+  "target": "native",
+  "mode": "dark",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "pills, compact",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "underline, compact",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "pills, none selected",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "pills, normal density",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "underline, normal density",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   }
+  ]
+ },
+ {
+  "name": "tabs-states",
+  "target": "native",
+  "mode": "dark",
+  "width": 320,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "underline, counts",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "default, long labels wrap",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Configurações de notificação",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "Histórico de pagamentos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Textos longos quebram a linha.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "enclosed, badge and disabled",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Aberta",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "5",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Fechada",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(37, 37, 37)",
+    "ratio": 8.21
+   },
+   {
+    "text": "Desligada",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(37, 37, 37)",
+    "ratio": 4.93
+   },
+   {
+    "text": "Painel aberto.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "pills, closable",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Mesa 2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 1.12
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "pills, counts, loading text",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Carregando",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "strip disabled",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 5.32,
+    "opacity": 0.6
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 5.32,
+    "opacity": 0.6
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 5.32,
+    "opacity": 0.6
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "vertical, loading",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 1.12
+   }
+  ]
+ },
+ {
+  "name": "tabs",
+  "target": "native",
+  "mode": "dark",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "pills, compact",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "underline, compact",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "pills, none selected",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "pills, normal density",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "underline, normal density",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   }
+  ]
+ },
+ {
+  "name": "tabs-states",
+  "target": "native",
+  "mode": "dark",
+  "width": 390,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "underline, counts",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "default, long labels wrap",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Configurações de notificação",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "Histórico de pagamentos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Textos longos quebram a linha.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "enclosed, badge and disabled",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Aberta",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "5",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Fechada",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(37, 37, 37)",
+    "ratio": 8.21
+   },
+   {
+    "text": "Desligada",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(37, 37, 37)",
+    "ratio": 4.93
+   },
+   {
+    "text": "Painel aberto.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "pills, closable",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Mesa 2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 1.12
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "pills, counts, loading text",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Carregando",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "strip disabled",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 5.32,
+    "opacity": 0.6
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 5.32,
+    "opacity": 0.6
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 5.32,
+    "opacity": 0.6
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "vertical, loading",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 1.12
+   }
+  ]
+ },
+ {
+  "name": "tabs",
+  "target": "native",
+  "mode": "dark",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "pills, compact",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "underline, compact",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "pills, none selected",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "pills, normal density",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "underline, normal density",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   }
+  ]
+ },
+ {
+  "name": "tabs-states",
+  "target": "native",
+  "mode": "dark",
+  "width": 1280,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "underline, counts",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "default, long labels wrap",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Configurações de notificação",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "Histórico de pagamentos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Textos longos quebram a linha.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "enclosed, badge and disabled",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Aberta",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "5",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Fechada",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(37, 37, 37)",
+    "ratio": 8.21
+   },
+   {
+    "text": "Desligada",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(37, 37, 37)",
+    "ratio": 4.93
+   },
+   {
+    "text": "Painel aberto.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "pills, closable",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Mesa 2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 1.12
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "pills, counts, loading text",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Carregando",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "strip disabled",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 5.32,
+    "opacity": 0.6
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 5.32,
+    "opacity": 0.6
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 5.32,
+    "opacity": 0.6
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "vertical, loading",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 1.12
+   }
+  ]
+ },
+ {
+  "name": "tabs",
+  "target": "native",
+  "mode": "dark",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "pills, compact",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "underline, compact",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "pills, none selected",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "pills, normal density",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "underline, normal density",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Entradas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Pratos principais",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Massas",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "Bebidas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Sobremesas",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Vinhos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   }
+  ]
+ },
+ {
+  "name": "tabs-states",
+  "target": "native",
+  "mode": "dark",
+  "width": 1920,
+  "state": "rest",
+  "rows": [
+   {
+    "text": "underline, counts",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "default, long labels wrap",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Configurações de notificação",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "Histórico de pagamentos",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Textos longos quebram a linha.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "enclosed, badge and disabled",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Aberta",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "5",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Fechada",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(37, 37, 37)",
+    "ratio": 8.21
+   },
+   {
+    "text": "Desligada",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(37, 37, 37)",
+    "ratio": 4.93
+   },
+   {
+    "text": "Painel aberto.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "pills, closable",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "Mesa 2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 1.12
+   },
+   {
+    "text": "Mesa 1",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "pills, counts, loading text",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(129, 140, 248)",
+    "ratio": 6.22
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Carregando",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "strip disabled",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 5.32,
+    "opacity": 0.6
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 5.32,
+    "opacity": 0.6
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.5)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 5.32,
+    "opacity": 0.6
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "Dois itens no pedido.",
+    "ink": "rgb(255, 255, 255)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 18.73
+   },
+   {
+    "text": "vertical, loading",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "Itens",
+    "ink": "rgb(129, 140, 248)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 6.28
+   },
+   {
+    "text": "2",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(56, 56, 56)",
+    "ratio": 6.67
+   },
+   {
+    "text": "Pagamento",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "!",
+    "ink": "rgb(245, 124, 0)",
+    "bg": "rgb(56, 42, 21)",
+    "ratio": 5.14
+   },
+   {
+    "text": "Conversa",
+    "ink": "rgba(255, 255, 255, 0.7)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 9.43
+   },
+   {
+    "text": "3",
+    "ink": "rgba(0, 0, 0, 0.87)",
+    "bg": "rgb(244, 67, 54)",
+    "ratio": 5.18
+   },
+   {
+    "text": "<svg>",
+    "ink": "rgb(0, 0, 0)",
+    "bg": "rgb(18, 18, 18)",
+    "ratio": 1.12
+   }
+  ]
+ }
+]

@@ -1,0 +1,57 @@
+settings main-web light 320 rest rgb(69, 71, 168) on rgb(236,237,253) 6.65 opacity 1
+settings main-web light 320 hover rgb(69, 71, 168) on rgb(227,227,252) 6.13 opacity 1
+section-chip main-web light 320 rest rgb(69, 71, 168) on rgb(236,237,253) 6.65 opacity 1
+section-chip main-web light 320 hover rgb(69, 71, 168) on rgb(236,237,253) 6.65 opacity 1
+settings main-web light 390 rest rgb(69, 71, 168) on rgb(236,237,253) 6.65 opacity 1
+settings main-web light 390 hover rgb(69, 71, 168) on rgb(227,227,252) 6.13 opacity 1
+section-chip main-web light 390 rest rgb(69, 71, 168) on rgb(236,237,253) 6.65 opacity 1
+section-chip main-web light 390 hover rgb(69, 71, 168) on rgb(236,237,253) 6.65 opacity 1
+settings main-web light 1280 rest rgb(69, 71, 168) on rgb(236,237,253) 6.65 opacity 1
+settings main-web light 1280 hover rgb(69, 71, 168) on rgb(227,227,252) 6.13 opacity 1
+section-chip none main-web light 1280
+settings main-web light 1920 rest rgb(69, 71, 168) on rgb(236,237,253) 6.65 opacity 1
+settings main-web light 1920 hover rgb(69, 71, 168) on rgb(227,227,252) 6.13 opacity 1
+section-chip none main-web light 1920
+settings main-web dark 320 rest rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+settings main-web dark 320 hover rgb(154, 163, 249) on rgb(38,40,59) 6.20 opacity 1
+section-chip main-web dark 320 rest rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+section-chip main-web dark 320 hover rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+settings main-web dark 390 rest rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+settings main-web dark 390 hover rgb(154, 163, 249) on rgb(38,40,59) 6.20 opacity 1
+section-chip main-web dark 390 rest rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+section-chip main-web dark 390 hover rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+settings main-web dark 1280 rest rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+settings main-web dark 1280 hover rgb(154, 163, 249) on rgb(38,40,59) 6.20 opacity 1
+section-chip none main-web dark 1280
+settings main-web dark 1920 rest rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+settings main-web dark 1920 hover rgb(154, 163, 249) on rgb(38,40,59) 6.20 opacity 1
+section-chip none main-web dark 1920
+settings r3-web light 320 rest rgb(69, 71, 168) on rgb(236,236,252) 6.61 opacity 1
+settings r3-web light 320 hover rgb(69, 71, 168) on rgb(226,227,251) 6.11 opacity 1
+section-chip r3-web light 320 rest rgb(69, 71, 168) on rgb(236,236,252) 6.61 opacity 1
+section-chip r3-web light 320 hover rgb(69, 71, 168) on rgb(236,236,252) 6.61 opacity 1
+settings r3-web light 390 rest rgb(69, 71, 168) on rgb(236,236,252) 6.61 opacity 1
+settings r3-web light 390 hover rgb(69, 71, 168) on rgb(226,227,251) 6.11 opacity 1
+section-chip r3-web light 390 rest rgb(69, 71, 168) on rgb(236,236,252) 6.61 opacity 1
+section-chip r3-web light 390 hover rgb(69, 71, 168) on rgb(236,236,252) 6.61 opacity 1
+settings r3-web light 1280 rest rgb(69, 71, 168) on rgb(236,236,252) 6.61 opacity 1
+settings r3-web light 1280 hover rgb(69, 71, 168) on rgb(226,227,251) 6.11 opacity 1
+section-chip none r3-web light 1280
+settings r3-web light 1920 rest rgb(69, 71, 168) on rgb(236,236,252) 6.61 opacity 1
+settings r3-web light 1920 hover rgb(69, 71, 168) on rgb(226,227,251) 6.11 opacity 1
+section-chip none r3-web light 1920
+settings r3-web dark 320 rest rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+settings r3-web dark 320 hover rgb(154, 163, 249) on rgb(38,40,59) 6.20 opacity 1
+section-chip r3-web dark 320 rest rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+section-chip r3-web dark 320 hover rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+settings r3-web dark 390 rest rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+settings r3-web dark 390 hover rgb(154, 163, 249) on rgb(38,40,59) 6.20 opacity 1
+section-chip r3-web dark 390 rest rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+section-chip r3-web dark 390 hover rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+settings r3-web dark 1280 rest rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+settings r3-web dark 1280 hover rgb(154, 163, 249) on rgb(38,40,59) 6.20 opacity 1
+section-chip none r3-web dark 1280
+settings r3-web dark 1920 rest rgb(154, 163, 249) on rgb(31,33,46) 6.83 opacity 1
+settings r3-web dark 1920 hover rgb(154, 163, 249) on rgb(38,40,59) 6.20 opacity 1
+section-chip none r3-web dark 1920
+errors []

@@ -1,0 +1,4 @@
+const fs=require('fs');for(const t of ['web','native']){const L=d=>JSON.parse(fs.readFileSync(`${__dirname}/r1/${d}/ratios-r1-${t}.json`));const a=L('before'),b=L('after');const m=new Map();let same=0,lower=0;
+a.forEach((s,i)=>{const u=b[i];if(!u||u.name!==s.name||u.state!==s.state||u.rows.length!==s.rows.length){console.log('MISMATCH',t,s.name,s.state,s.mode,s.width,s.rows.length,u&&u.rows.length);return}
+s.rows.forEach((r,j)=>{const q=u.rows[j];if(r.ratio===q.ratio&&r.ink===q.ink&&r.bg===q.bg){same++;return}const k=[s.mode,s.name,s.state,r.text,`${r.ratio}->${q.ratio}`,r.gradient?'grad':'',`${r.ink} on ${r.bg}`,`${q.ink} on ${q.bg}`].join(' | ');if(!m.has(k))m.set(k,q.ratio<r.ratio)})});
+console.log('##',t,'unchanged',same,'distinct changes',m.size);for(const[k,l]of m)console.log(l?'LOWER ':'      ',k)}
