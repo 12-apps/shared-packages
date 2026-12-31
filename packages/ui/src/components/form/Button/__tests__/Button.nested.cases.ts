@@ -2,7 +2,7 @@ import { FAINT_ENABLED, FAR_PAIRS, type Look, MODES, NEAR_STOPS, ONE_STEP, solve
 import { NOTICE } from '../../../../tokens/notice';
 import type { UiTheme } from '../../../../tokens/theme';
 import { ACCORDION_ACTIONS, ACCORDION_GLASS } from '../../../layout/Accordion/Accordion.metrics';
-import { CARD_TINT } from '../../RadioGroup/RadioGroup.metrics';
+import { RADIO_WASH } from '../../../../tokens/radio-paint';
 import { CARD_GLASS, CARD_SECTION_BACKGROUND } from '../../../layout/Card/Card.metrics';
 import { SIDEBAR_GLASS } from '../../../layout/Sidebar/Sidebar.metrics';
 
@@ -90,8 +90,8 @@ const WEB_PAINTS = {
   'glass Table': shares({ rest: 0.1 }),
   'gradient Table': ({ theme }: Paints) => [at(theme.palette.primary.main, 0.05), at(theme.palette.secondary.main, 0.05)],
   'minimal Table': () => ['rgba(0, 0, 0, 0)'],
-  'glass radio card': shares({ rest: CARD_TINT.glass }),
-  'chosen radio card': ({ theme }: Paints) => [at(theme.palette.primary.main, CARD_TINT.compact)],
+  'glass radio card': shares({ rest: RADIO_WASH.card.glass }),
+  'chosen radio card': ({ theme }: Paints) => [at(theme.palette.primary.main, RADIO_WASH.card.compact)],
   'glass toast': ({ theme, mode }: Paints) => Object.values(surfacesOf(mode)).map((surface) => onPaper(theme, NOTICE.toastGlass.paper, surface)),
 } satisfies Record<string, (paints: Paints) => readonly string[]>;
 

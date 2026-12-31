@@ -98,7 +98,7 @@ brandInkGroundCases(
     // A Command is a dialog: it stands over the page, never on the Box it is opened from.
     return [...menubar(theme), ...(fill ? [] : command(theme)), ...toggle(theme), ...others(theme)];
   },
-  ['Badge.styles.ts', 'Badge.variants.ts', 'Command.styles.ts', 'Menubar.ink.ts', 'Menubar.styles.ts', 'Pagination.styles.ts', 'RadioGroup.styles.ts', 'Slider.styles.ts'],
+  ['Badge.styles.ts', 'Badge.variants.ts', 'Command.styles.ts', 'Menubar.ink.ts', 'Menubar.styles.ts', 'Pagination.styles.ts', 'Slider.styles.ts'],
   {
     ...reads('the signals and the neutral only', ['Tabs.tsx', 'schedule-tones.base.ts']),
     ...reads('its own flat colour, never a brand', ['Progress.metrics.ts']),

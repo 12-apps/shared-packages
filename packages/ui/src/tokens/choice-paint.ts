@@ -42,8 +42,7 @@ export interface ChoiceColours {
   spinner: string;
 }
 
-const calculated = (theme: ChoiceTheme, role: FillRole): ChoiceColours => {
-  const around = surroundings(theme);
+const calculated = (theme: ChoiceTheme, role: FillRole, around: readonly string[]): ChoiceColours => {
   const [hover, pressed] = [alpha(role.main, WASH.hover), alpha(role.main, WASH.pressed)];
   const hovered = [...around, ...paintedOver([hover], around)];
   const touched = [...new Set([...hovered, ...paintedOver([pressed], hovered)])];
@@ -55,7 +54,9 @@ const calculated = (theme: ChoiceTheme, role: FillRole): ChoiceColours => {
 
 const looks = remember<ChoiceColours>(100);
 
-export const choiceColours = (theme: ChoiceTheme, role: FillRole): ChoiceColours => looks(JSON.stringify(role), () => calculated(theme, role), theme);
+/** `on` is what lies under the mark, where its part paints something there. */
+export const choiceColours = (theme: ChoiceTheme, role: FillRole, on?: readonly string[]): ChoiceColours =>
+  looks(JSON.stringify([role, on]), () => calculated(theme, role, on ?? surroundings(theme)), theme);
 
 export interface ChoiceHalo {
   glow: { from: string; to: string };

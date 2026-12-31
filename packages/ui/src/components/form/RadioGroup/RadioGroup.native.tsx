@@ -15,13 +15,12 @@ import type { RadioGroupProps } from './RadioGroup.types.native';
 import type { PressOperated } from '../../../platform/control-press';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
-import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
+import { radioRow, type RadioRowColours, type RadioWords, radioWord } from '../../../tokens/radio-paint';
+import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 import { renderTextChildren } from '../../../platform/text-children';
-import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * MUI's radio glyph per size: the ring MUI's 24-unit icon draws at 20 units,
@@ -30,22 +29,17 @@ import { wordHere } from '../../../tokens/words-on-fill';
  */
 const GLYPH: Record<SizeValue, number> = { xs: 15, sm: 17, md: 20, lg: 29, xl: 29 };
 const TARGET = 42;
-/** MUI's `action.selectedOpacity`, the chosen row's tint. */
-const SELECTED_OPACITY = 0.08;
 
 const testId = (base: string | undefined, suffix: string): string | undefined => (base ? `${base}-${suffix}` : undefined);
 
 interface GlyphProps {
   chosen: boolean;
-  off: boolean;
-  fill: UiPaletteColor;
-  theme: UiTheme;
+  ink: string;
   ring: number;
   testID?: string;
 }
 
-function Glyph({ chosen, off, fill, theme, ring, testID }: GlyphProps) {
-  const ink = off ? theme.palette.text.disabled : chosen ? fill.main : theme.palette.text.secondary;
+function Glyph({ chosen, ink, ring, testID }: GlyphProps) {
   return (
     <View testID={testID} style={{ width: TARGET, height: TARGET, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ width: ring, height: ring, borderRadius: ring / 2, borderWidth: 2, borderColor: ink, alignItems: 'center', justifyContent: 'center' }}>
@@ -57,21 +51,27 @@ function Glyph({ chosen, off, fill, theme, ring, testID }: GlyphProps) {
 
 interface RowLook {
   row: (chosen: boolean, off: boolean) => ViewStyle;
-  label: (off: boolean) => TextStyle;
-  note: (off: boolean) => TextStyle;
+  label: (words: RadioWords) => TextStyle;
+  note: (words: RadioWords, off: boolean) => TextStyle;
   /** Whether the label and the description share one line, the description at its right edge. */
   inline: boolean;
 }
 
-function lookFor(theme: UiTheme, fill: UiPaletteColor, rows: boolean): RowLook {
+/** The inks of one option on what its row paints. */
+const inksOf = ({ marks, un, on, offWords }: RadioRowColours, chosen: boolean, off: boolean): { mark: string; words: RadioWords } => {
+  if (off) return { mark: marks.off, words: offWords };
+  return chosen ? { mark: marks.on.rest, words: on } : { mark: marks.un.rest, words: un };
+};
+
+function lookFor(theme: UiTheme, colours: RadioRowColours, rows: boolean): RowLook {
   const body = theme.typography.sizes.md;
   const caption = theme.typography.sizes.xs;
   const family = theme.typography.fontFamily;
   if (!rows) {
     return {
       row: () => ({ flexDirection: 'row', alignItems: 'center' }),
-      label: (off) => ({ fontSize: body.fontSize, fontFamily: family, color: off ? theme.palette.text.disabled : wordHere(theme, 'primary') }),
-      note: () => ({ fontSize: caption.fontSize, fontFamily: family, color: wordHere(theme, 'secondary') }),
+      label: ({ word }) => ({ fontSize: body.fontSize, fontFamily: family, color: word }),
+      note: ({ note }) => ({ fontSize: caption.fontSize, fontFamily: family, color: note }),
       inline: false,
     };
   }
@@ -83,21 +83,21 @@ function lookFor(theme: UiTheme, fill: UiPaletteColor, rows: boolean): RowLook {
       paddingVertical: theme.spacing(1),
       borderWidth: 1,
       borderRadius: theme.spacing(2),
-      borderColor: chosen && !off ? fill.main : theme.palette.divider,
-      backgroundColor: off ? theme.palette.action.hover : chosen ? alpha(fill.main, SELECTED_OPACITY) : 'transparent',
+      borderColor: chosen && !off ? colours.edge : theme.palette.divider,
+      backgroundColor: off ? colours.off : chosen ? colours.chosen : 'transparent',
     }),
-    label: (off) => ({
+    label: ({ word }) => ({
       fontSize: body.fontSize,
       fontWeight: '700',
       fontFamily: family,
-      color: wordHere(theme, off ? 'secondary' : 'primary'),
+      color: word,
     }),
-    note: (off) => ({
+    note: ({ note }, off) => ({
       fontSize: caption.fontSize,
       fontFamily: family,
-      color: wordHere(theme, 'secondary'),
+      color: note,
       ...(off
-        ? { fontWeight: '700', backgroundColor: theme.palette.action.selected, borderRadius: theme.spacing(1), paddingHorizontal: theme.spacing(1), overflow: 'hidden' }
+        ? { fontWeight: '700', backgroundColor: colours.tag, borderRadius: theme.spacing(1), paddingHorizontal: theme.spacing(1), overflow: 'hidden' }
         : {}),
     }),
     inline: true,
@@ -111,7 +111,7 @@ interface OptionProps {
   /** Whether this option's description is drawn. */
   noted: boolean;
   look: RowLook;
-  fill: UiPaletteColor;
+  colours: RadioRowColours;
   theme: UiTheme;
   ring: number;
   dataTestId?: string;
@@ -120,8 +120,9 @@ interface OptionProps {
 }
 
 /** One option: a `radio` that says whether it is checked, named by its label and description. */
-function Option({ option, index, chosen, noted, look, fill, theme, ring, dataTestId, onPick, hold }: OptionProps) {
+function Option({ option, index, chosen, noted, look, colours, theme, ring, dataTestId, onPick, hold }: OptionProps) {
   const off = option.disabled === true;
+  const { mark, words } = inksOf(colours, chosen, off);
   const note = noted && option.description !== undefined ? option.description : null;
   return (
     <Pressable
@@ -135,13 +136,13 @@ function Option({ option, index, chosen, noted, look, fill, theme, ring, dataTes
       {...hold}
       style={look.row(chosen, off)}
     >
-      <Glyph chosen={chosen} off={off} fill={fill} theme={theme} ring={ring} testID={testId(dataTestId, `radio-${index}`)} />
-      {renderTextChildren(option.icon, { color: look.label(off).color })}
+      <Glyph chosen={chosen} ink={mark} ring={ring} testID={testId(dataTestId, `radio-${index}`)} />
+      {renderTextChildren(option.icon, { color: words.word })}
       <View style={look.inline ? { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing(1) } : { flexShrink: 1 }}>
-        <RNText testID={testId(dataTestId, `label-${index}`)} style={look.label(off)}>
+        <RNText testID={testId(dataTestId, `label-${index}`)} style={look.label(words)}>
           {option.label}
         </RNText>
-        {note === null ? null : <RNText style={look.note(off)}>{note}</RNText>}
+        {note === null ? null : <RNText style={look.note(words, off)}>{note}</RNText>}
       </View>
     </Pressable>
   );
@@ -150,7 +151,7 @@ function Option({ option, index, chosen, noted, look, fill, theme, ring, dataTes
 /** The group's label or helper line, in the error colour when the group is in error; nothing without words. */
 function Line({ children, error, theme, testID, below }: { children: React.ReactNode; error: boolean; theme: UiTheme; testID?: string; below: boolean }) {
   if (!children) return null;
-  const color = error ? theme.palette.danger.main : wordHere(theme, 'secondary');
+  const color = radioWord(theme, error ? 'error' : 'secondary');
   const place = below ? { marginTop: theme.spacing(1), fontSize: theme.typography.sizes.xs.fontSize } : { marginBottom: theme.spacing(1) };
   return (
     <RNText testID={testID} style={{ fontFamily: theme.typography.fontFamily, color, ...place }}>
@@ -250,9 +251,9 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
   const props = withDefaults(given);
   const { options, value, onChange, label, error, helperText, showDescriptions, dataTestId } = props;
   const theme = useUiTheme();
-  const fill = theme.palette[props.color] ?? theme.palette.primary;
   const rows = props.variant === 'rows';
-  const look = lookFor(theme, fill, rows);
+  const colours = radioRow(theme, { color: props.color, role: theme.palette[props.color] ?? theme.palette.primary }, rows);
+  const look = lookFor(theme, colours, rows);
   const { narrow, columns, onLayout } = useWidthLayout(props);
   const gap = theme.spacing(rows ? 1.25 : 1);
 
@@ -269,7 +270,7 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
       chosen={option.value === value}
       noted={showDescriptions && !(narrow && option.disabled !== true)}
       look={look}
-      fill={fill}
+      colours={colours}
       theme={theme}
       ring={GLYPH[props.size]}
       dataTestId={dataTestId}

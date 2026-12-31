@@ -28,9 +28,3 @@ export function columnsAt(columns: number, options: readonly RadioOption[], widt
   if (asked === 1 || !hasLongLabel(options)) return asked;
   return width !== null && width >= RADIO_ONE_COLUMN_BELOW ? asked : 1;
 }
-
-/** The wash that grows from a card's centre, at its strongest. */
-export const CARD_WASH = 0.1;
-
-/** How much of the colour each face of a chosen card paints; `hovered` is any card's under the pointer. */
-export const CARD_TINT = { compact: 0.08, roomy: 0.05, glass: 0.1, hovered: 0.02 } as const;

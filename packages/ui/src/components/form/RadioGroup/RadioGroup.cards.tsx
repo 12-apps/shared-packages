@@ -1,14 +1,14 @@
 import Box from '@mui/material/Box/index.js';
-import Card from '@mui/material/Card/index.js';
+import Card, { type CardProps } from '@mui/material/Card/index.js';
 import { styled, useTheme } from '@mui/material/styles/index.js';
 import React, { useRef } from 'react';
 
 import { OnPage } from '../../../platform/on-page';
 import { radioCardPaint } from './RadioGroup.card-ground';
-import { isCompactCard, radioCardSx } from './RadioGroup.styles';
+import { cardColours, isCompactCard, radioCardSx } from './RadioGroup.styles';
 import type { SurfaceFlags } from './RadioGroup.styles';
 import type { RadioOption } from './RadioGroup.types';
-import { CardBody, groupLayoutSx, testId, type VariantProps } from './RadioGroup.variants';
+import { CardBody, type CardBodyProps, groupLayoutSx, testId, type VariantProps } from './RadioGroup.variants';
 
 /**
  * `variant="cards"` as a real radio group (FUT-4477): the container is a
@@ -25,6 +25,8 @@ const StyledRadioCard = styled(Card, {
       prop as string,
     ),
 })<SurfaceFlags>(({ theme, ...flags }) => ({ ...radioCardSx(theme, flags) }));
+
+type CardRootProps = CardProps & { 'data-index': number; 'data-testid'?: string };
 
 const NEXT: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
@@ -50,6 +52,18 @@ function target(options: readonly RadioOption[], from: number, key: string): num
 const CardGround: React.FC<React.PropsWithChildren<SurfaceFlags>> = ({ children, ...flags }) => (
   <OnPage {...radioCardPaint(useTheme(), flags)}>{children}</OnPage>
 );
+
+/** A card and its contents. Its colours are read out here: inside `CardGround` the theme already counts what the card paints. */
+const PaintedCard: React.FC<SurfaceFlags & { body: Omit<CardBodyProps, 'colours' | 'color'>; color: string; root: CardRootProps }> = ({ body, color, root, ...look }) => {
+  const flags = { ...look, customColor: color };
+  return (
+    <StyledRadioCard {...root} {...flags}>
+      <CardGround {...flags}>
+        <CardBody {...body} color={color} colours={cardColours(useTheme(), flags)} />
+      </CardGround>
+    </StyledRadioCard>
+  );
+};
 
 export const CardRadios: React.FC<VariantProps> = ({
   options, value, color, size, direction, showDescriptions, glass, gradient, glow, dataTestId, onSelect,
@@ -96,36 +110,27 @@ export const CardRadios: React.FC<VariantProps> = ({
       {options.map((option, index) => {
         const isSelected = value === option.value;
         return (
-          <CardGround key={option.value} selected={isSelected} customColor={color} glass={glass} gradient={gradient} customSize={size}>
-            <StyledRadioCard
-              role="radio"
-              aria-checked={isSelected}
-              aria-disabled={option.disabled || undefined}
-              tabIndex={index === stop ? 0 : -1}
-              data-index={index}
-              selected={isSelected}
-              customColor={color}
-              glass={glass}
-              gradient={gradient}
-              glow={glow}
-              customSize={size}
-              animated={!compact}
-              elevation={compact ? 0 : undefined}
-              data-testid={option.dataTestId ?? testId(dataTestId, `card-${index}`)}
-              onClick={() => choose(index, false)}
-            >
-              <CardBody
-                option={option}
-                index={index}
-                isSelected={isSelected}
-                color={color}
-                showDescriptions={showDescriptions}
-                dataTestId={dataTestId}
-                indicator={indicator}
-                compact={compact}
-              />
-            </StyledRadioCard>
-          </CardGround>
+          <PaintedCard
+            key={option.value}
+            color={color}
+            selected={isSelected}
+            glass={glass}
+            gradient={gradient}
+            glow={glow}
+            customSize={size}
+            animated={!compact}
+            root={{
+              role: 'radio',
+              'aria-checked': isSelected,
+              'aria-disabled': option.disabled || undefined,
+              tabIndex: index === stop ? 0 : -1,
+              'data-index': index,
+              elevation: compact ? 0 : undefined,
+              'data-testid': option.dataTestId ?? testId(dataTestId, `card-${index}`),
+              onClick: () => choose(index, false),
+            }}
+            body={{ option, index, isSelected, showDescriptions, dataTestId, indicator, compact }}
+          />
         );
       })}
     </Box>

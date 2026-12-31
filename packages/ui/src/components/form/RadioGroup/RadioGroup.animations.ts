@@ -3,15 +3,15 @@ import type { Theme } from '@mui/material/styles/index.js';
 
 import { rem } from '../../../tokens/relative';
 
-export const glowAnimation = (theme: Theme) => keyframes`
+export const glowAnimation = (theme: Theme, halo: string) => keyframes`
   0% {
-    box-shadow: 0 0 ${rem(theme, 5)} currentColor;
+    box-shadow: 0 0 ${rem(theme, 5)} ${halo};
   }
   50% {
-    box-shadow: 0 0 ${rem(theme, 15)} currentColor, 0 0 ${rem(theme, 25)} currentColor;
+    box-shadow: 0 0 ${rem(theme, 15)} ${halo}, 0 0 ${rem(theme, 25)} ${halo};
   }
   100% {
-    box-shadow: 0 0 ${rem(theme, 5)} currentColor;
+    box-shadow: 0 0 ${rem(theme, 5)} ${halo};
   }
 `;
 

@@ -10,26 +10,26 @@ import { styled } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { cardHue } from './RadioGroup.card-ground';
 import { hasLongLabel } from './RadioGroup.metrics';
 import {
   buttonRadioSx,
   columnsSx,
   formLabelSx,
+  markSx,
+  optionSx,
   segmentButtonSx,
   segmentContainerSx,
 } from './RadioGroup.styles';
-import type { SurfaceFlags } from './RadioGroup.styles';
+import type { GroupWord, SurfaceFlags } from './RadioGroup.styles';
 import type { RadioOption, RadioGroupProps } from './RadioGroup.types';
+import type { RadioCardColours } from '../../../tokens/radio-paint';
 import { muiSize } from '../../../tokens/vocabulary';
-import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
-import { inkOf } from '../../typography/Text/Text.ink';
 import type { RadioProps } from '@mui/material/Radio/index.js';
 
 const StyledFormLabel = styled(FormLabel, {
-  shouldForwardProp: (prop) => !['glass', 'error'].includes(prop as string),
-})<{ glass?: boolean; error?: boolean }>(({ theme, glass, error }) => ({
-  ...formLabelSx(theme, glass, error),
+  shouldForwardProp: (prop) => !['glass', 'error', 'cards', 'glow'].includes(prop as string),
+})<GroupWord>(({ theme, ...where }) => ({
+  ...formLabelSx(theme, where),
 }));
 
 const StyledButtonRadio = styled(ButtonBase, {
@@ -75,6 +75,8 @@ export interface VariantProps {
   descriptionsFrom?: number;
   /** `default` and `cards`: the options in this many equal columns. */
   columns?: number;
+  /** The `rows` look paints a frame round each option, and its words are read there. */
+  isFramed?: boolean;
 }
 
 /** `columns` as the group's own `sx`: a grid in place of the direction (see `columnsSx`). */
@@ -87,13 +89,15 @@ export const testId = (base: string | undefined, suffix: string) =>
   base ? `${base}-${suffix}` : undefined;
 
 /**
- * MUI's Radio has no `danger`; this component's palette calls the error colour
- * that, so the name is translated at the boundary.
+ * MUI's Radio has no `danger` (this component's palette calls the error colour
+ * that) and no `neutral`, so the names are translated at the boundary.
  */
 const muiRadioColor = (color: string) =>
   color === 'danger'
     ? 'error'
-    : (color as 'primary' | 'secondary' | 'success' | 'warning' | 'error');
+    : color === 'neutral'
+      ? 'default'
+      : (color as 'primary' | 'secondary' | 'success' | 'warning' | 'error');
 
 /** An option's icon beside its label, the run every variant but `cards` uses. */
 const OptionLabel: React.FC<{ option: RadioOption; testIdValue?: string }> = ({
@@ -124,6 +128,7 @@ export const DefaultRadios: React.FC<VariantProps> = ({
   onChange,
   rest,
   columns,
+  isFramed = false,
 }) => (
   <MuiRadioGroup
     ref={groupRef}
@@ -143,8 +148,7 @@ export const DefaultRadios: React.FC<VariantProps> = ({
         key={option.value}
         value={option.value}
         disabled={option.disabled}
-        // Stated, not inherited: on a filled Box the page's own ink would not read.
-        sx={{ color: (theme) => wordHere(theme, 'primary') }}
+        sx={(theme) => optionSx(theme, color, isFramed)}
         data-testid={testId(dataTestId, `option-${index}`)}
         control={
           <Radio
@@ -159,6 +163,8 @@ export const DefaultRadios: React.FC<VariantProps> = ({
             size={muiSize(size) as RadioProps['size']}
             data-testid={testId(dataTestId, `radio-${index}`)}
             inputProps={optionInputProps(option)}
+            disableFocusRipple
+            sx={(theme) => markSx(theme, color, isFramed)}
           />
         }
         label={
@@ -170,7 +176,7 @@ export const DefaultRadios: React.FC<VariantProps> = ({
             <Box>
               <Typography>{option.label}</Typography>
               {option.description && showDescriptions && (
-                <Typography variant="caption" sx={{ color: (theme) => wordHere(theme, 'secondary') }}>
+                <Typography variant="caption">
                   {option.description}
                 </Typography>
               )}
@@ -194,6 +200,8 @@ export interface CardBodyProps {
   index: number;
   isSelected: boolean;
   color: string;
+  /** What the card paints and writes with. */
+  colours: RadioCardColours;
   showDescriptions: boolean;
   dataTestId?: string;
 }
@@ -211,28 +219,16 @@ const BODY_LOOK_SX = {
   roomy: { content: { p: 2, '&:last-child': { pb: 2 } }, gap: 2, label: 'subtitle1', description: 'body2', descriptionSx: { mt: 0.5 } },
 } as const;
 
-/**
- * A description's ink. On the picked card's tint the muted ink falls under
- * 4.5:1 (4.28:1 measured, FUT-6802), so there it takes `Text`'s `onTint` step
- * of the muted ink (`Text.ink.ts`): still quieter than the label, and clear of
- * AA on the tint in both modes. Inside a filled `Box` the tint lies on the
- * fill, and that step is held on the two.
- */
-const descriptionInk = (picked: boolean) => (theme: Theme): string =>
-  picked
-    ? heldOnFill(theme, inkOf('secondary', 'onTint', { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, theme }))
-    : wordHere(theme, 'secondary');
-
 /** The presentational radio mark of `indicator`: the card itself is the radio. */
-const CardIndicator: React.FC<{ checked: boolean; color: string }> = ({ checked, color }) => (
+const CardIndicator: React.FC<{ checked: boolean; color: string; ink: string }> = ({ checked, color, ink }) => (
   <Radio
     checked={checked}
     tabIndex={-1}
     aria-hidden
     disableRipple
-    color={color === 'neutral' ? 'default' : muiRadioColor(color)}
+    color={muiRadioColor(color)}
     size="small"
-    sx={{ p: 0, mt: 0.25, pointerEvents: 'none' }}
+    sx={{ p: 0, mt: 0.25, pointerEvents: 'none', '&&, &&.Mui-checked': { color: ink } }}
     inputProps={{ 'aria-hidden': true, tabIndex: -1 }}
   />
 );
@@ -243,6 +239,7 @@ export const CardBody: React.FC<CardBodyProps> = ({
   index,
   isSelected,
   color,
+  colours,
   showDescriptions,
   dataTestId,
   indicator,
@@ -250,12 +247,16 @@ export const CardBody: React.FC<CardBodyProps> = ({
 }) => {
   const look = compact ? BODY_LOOK_SX.compact : BODY_LOOK_SX.roomy;
   const described = Boolean(option.description) && showDescriptions;
+  const inks = option.disabled
+    ? { word: colours.offWord, icon: colours.offWord, mark: colours.offMark }
+    : colours;
   return (
-    <CardContent sx={look.content}>
+    // Over the wash that grows from the card's centre.
+    <CardContent sx={{ ...look.content, position: 'relative', zIndex: 1 }}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: look.gap }}>
-        {indicator && <CardIndicator checked={isSelected} color={color} />}
+        {indicator && <CardIndicator checked={isSelected} color={color} ink={inks.mark} />}
         {option.icon && (
-          <Box sx={{ mt: 0.5, color: isSelected ? cardHue(color) : 'text.secondary' }}>
+          <Box sx={{ mt: 0.5, color: inks.icon }}>
             {option.icon}
           </Box>
         )}
@@ -263,14 +264,13 @@ export const CardBody: React.FC<CardBodyProps> = ({
           <Typography
             variant={look.label}
             fontWeight={600}
-            // Compact: the tint and edge say chosen; the name stays ink.
-            sx={{ color: isSelected && !compact ? cardHue(color) : (theme) => wordHere(theme, 'primary') }}
+            sx={{ color: inks.word }}
             data-testid={testId(dataTestId, `label-${index}`)}
           >
             {option.label}
           </Typography>
           {described && (
-            <Typography variant={look.description} component="p" sx={{ ...look.descriptionSx, color: descriptionInk(isSelected) }} data-description="">
+            <Typography variant={look.description} component="p" sx={{ ...look.descriptionSx, color: colours.note }} data-description="">
               {option.description}
             </Typography>
           )}
@@ -335,13 +335,11 @@ export const SegmentRadios: React.FC<VariantProps> = ({
 );
 
 /** The group's own label, which can carry the glass treatment independently. */
-export const GroupLabel: React.FC<{
-  glass?: boolean;
-  error?: boolean;
+export const GroupLabel: React.FC<GroupWord & {
   dataTestId?: string;
   children: React.ReactNode;
-}> = ({ glass, error, dataTestId, children }) => (
-  <StyledFormLabel glass={glass} error={error} data-testid={testId(dataTestId, 'label')}>
+}> = ({ dataTestId, children, ...where }) => (
+  <StyledFormLabel {...where} data-testid={testId(dataTestId, 'label')}>
     {children}
   </StyledFormLabel>
 );

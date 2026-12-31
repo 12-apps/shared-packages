@@ -1,72 +1,21 @@
-import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { glowAnimation, rippleAnimation, scaleAnimation, slideAnimation } from './RadioGroup.animations';
-import { CARD_TINT, CARD_WASH, RADIO_ONE_COLUMN_BELOW } from './RadioGroup.metrics';
+import { RADIO_ONE_COLUMN_BELOW } from './RadioGroup.metrics';
 
+import { choiceColours } from '../../../tokens/choice-paint';
+import { controlRole } from '../../../tokens/control-role';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
-import { type Glass, glassOf, inkOnGlass, paneOf } from '../../../tokens/glass';
-import { absoluteInk, controlNeutral } from '../../../tokens/ink';
+import { radioCard, type RadioCardColours, radioPane, type RadioPartColours, radioPill, type RadioPillColours, radioRow, radioSegment, type RadioWords, radioWord } from '../../../tokens/radio-paint';
 import { rem, remPx, rems } from '../../../tokens/relative';
-import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * The segment track's padding (4px at the design scale); its border is the
  * field hairline. Its corner is the segments' radius plus both.
  */
 const segmentTrackPadding = (theme: Theme): string => rem(theme, 4);
-
-interface ColorPalette {
-  main: string;
-  dark?: string;
-  hover?: string;
-  light?: string;
-  contrastText?: string;
-}
-
-/** `neutral` is not a MUI palette entry, so it is the controls' neutral tone. */
-const neutralPalette = (theme: Theme): ColorPalette => controlNeutral(theme);
-
-/** `danger` is this component's name for the error palette; the rest map straight through. */
-const namedPalette = (theme: Theme, color: string): ColorPalette => {
-  const colorMap: Record<string, ColorPalette> = {
-    primary: theme.palette.primary,
-    secondary: theme.palette.secondary,
-    success: theme.palette.success,
-    warning: theme.palette.warning,
-    info: theme.palette.info,
-    danger: theme.palette.error,
-  };
-
-  return colorMap[color] || theme.palette.primary;
-};
-
-/**
- * Resolves a colour name to a full palette, filling any step the theme leaves
- * out from `main` and then from the primary palette. Split into three so the
- * fallback chains do not all count against one function.
- */
-export const getColorFromTheme = (theme: Theme, color: string): ColorPalette => {
-  if (color === 'neutral') {
-    return neutralPalette(theme);
-  }
-
-  const palette = namedPalette(theme, color);
-  const { primary } = theme.palette;
-
-  // namedPalette always yields a palette, so these need no optional chaining;
-  // each step still falls back to `main` and then to primary when the theme
-  // leaves it out.
-  return {
-    main: palette.main || primary.main,
-    dark: palette.dark || palette.main || primary.dark,
-    hover: palette.hover,
-    light: palette.light || palette.main || primary.light,
-    contrastText: palette.contrastText || absoluteInk(theme).white,
-  };
-};
 
 type SizeKey = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
@@ -106,36 +55,84 @@ export interface SurfaceFlags {
   animated?: boolean;
 }
 
-/** The pane under the words of the glass look. */
-const thinGlass = (theme: Theme): Glass => paneOf(theme.palette.background.paper, 0.1);
+/** The colours of a card in the look and the state its flags name. */
+export const cardColours = (theme: Theme, { selected, customColor, customSize, glass, gradient }: SurfaceFlags): RadioCardColours =>
+  radioCard(theme, { ...controlRole(theme, customColor), selected, compact: isCompactCard(customSize), glass, gradient });
 
-export const formLabelSx = (theme: Theme, glass?: boolean, error?: boolean): CSSObject => ({
-  marginBottom: theme.spacing(2),
-  fontWeight: 600,
-  color: error ? theme.palette.error.main : wordHere(theme, 'primary', glass ? thinGlass(theme) : undefined),
-  ...(glass && {
-    backgroundColor: alpha(theme.palette.background.paper, 0.1),
-    backdropFilter: `blur(${rem(theme, 10)})`,
-    padding: rems(theme, 8, 12),
-    borderRadius: rem(theme, 8),
-    border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-    display: 'inline-block',
-  }),
-});
+/** Where a word of the group stands: `cards` is the colour of a group of roomy cards. */
+export interface GroupWord {
+  glass?: boolean;
+  error?: boolean;
+  cards?: string;
+  glow?: boolean;
+}
+
+export const groupWord = (theme: Theme, quiet: 'primary' | 'secondary', { glass, error, cards, glow }: GroupWord): string =>
+  radioWord(theme, error ? 'error' : quiet, { glass, card: cards === undefined ? undefined : { ...controlRole(theme, cards), glow } });
+
+export const formLabelSx = (theme: Theme, where: GroupWord): CSSObject => {
+  const { glass } = where;
+  const { pane, edge } = radioPane(theme);
+  return {
+    marginBottom: theme.spacing(2),
+    fontWeight: 600,
+    '&, &.Mui-focused': { color: groupWord(theme, 'primary', where) },
+    ...(glass && {
+      backgroundColor: pane,
+      backdropFilter: `blur(${rem(theme, 10)})`,
+      padding: rems(theme, 8, 12),
+      borderRadius: rem(theme, 8),
+      border: `1px solid ${edge}`,
+      display: 'inline-block',
+    }),
+  };
+};
+
+/** The dot of an option: its marks in each state, and the washes that answer a pointer, a finger and the keyboard, under it. */
+export const markSx = (theme: Theme, color: string, isFramed: boolean): CSSObject => {
+  const role = controlRole(theme, color);
+  const { un, on, off } = radioRow(theme, role, isFramed).marks;
+  const { hover, ripple } = choiceColours(theme, role.role);
+  const touched = (ink: string): CSSObject => ({
+    '&:hover, &:active, &.Mui-focusVisible': { color: ink },
+    '&.Mui-focusVisible': { outline: `${rem(theme, 2)} solid ${ink}`, outlineOffset: rem(theme, -2) },
+  });
+  return {
+    '&&': {
+      color: un.rest,
+      '& > span:not(.MuiTouchRipple-root)': { zIndex: 1 },
+      '& .MuiTouchRipple-root': { color: ripple },
+      '&:hover': { backgroundColor: hover },
+      ...touched(un.touched),
+      '&.Mui-checked': { color: on.rest, ...touched(on.touched) },
+      '&&.Mui-disabled': { color: off },
+    },
+  };
+};
+
+/** The words of an option, and of one that is chosen or off, on what its row paints. */
+export const optionSx = (theme: Theme, color: string, isFramed: boolean): CSSObject => {
+  const { un, on, offWords } = radioRow(theme, controlRole(theme, color), isFramed);
+  const words = ({ word, note }: RadioWords): CSSObject => ({
+    '&, & .MuiFormControlLabel-label': { color: word },
+    '& .MuiTypography-caption': { color: note },
+  });
+  return { ...words(un), '&:has(.Mui-checked)': words(on), '&&.Mui-disabled': words(offWords) };
+};
 
 /** The card's resting surface, before glass/gradient/glow override parts of it. */
-const cardBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): CSSObject => {
+const cardBase = (theme: Theme, flags: SurfaceFlags, colours: RadioCardColours): CSSObject => {
   const { selected, animated, customSize = 'md' } = flags;
 
   return {
     cursor: 'pointer',
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-    border: `${rem(theme, 2)} solid ${selected ? palette.main : fieldEdge(theme)}`,
-    backgroundColor: selected ? alpha(palette.main, CARD_TINT.roomy) : theme.palette.background.paper,
+    border: `${rem(theme, 2)} solid ${selected ? colours.edge : fieldEdge(theme)}`,
+    backgroundColor: colours.ground,
     position: 'relative' as const,
     overflow: 'hidden' as const,
     // The card is the radio (keyboard focus lands on it): a ring that shows where.
-    '&:focus-visible': { outline: `${rem(theme, 2)} solid ${palette.main}`, outlineOffset: rem(theme, 2) },
+    '&:focus-visible': { outline: `${rem(theme, 2)} solid ${colours.edge}`, outlineOffset: rem(theme, 2) },
     ...(animated && { animation: `${slideAnimation(theme)} 0.4s ease-out` }),
     // A radial wash that grows from the centre as the card is selected or hovered.
     '&::before': {
@@ -145,16 +142,16 @@ const cardBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): CSS
       left: '50%',
       width: selected ? '100%' : '0',
       height: selected ? '100%' : '0',
-      background: `radial-gradient(circle, ${alpha(palette.main, CARD_WASH)} 0%, transparent 70%)`,
+      background: `radial-gradient(circle, ${colours.grown} 0%, transparent 70%)`,
       transform: 'translate(-50%, -50%)',
       transition: 'all 0.5s ease',
       borderRadius: '50%',
     },
     '&:hover': {
-      borderColor: palette.main,
-      backgroundColor: alpha(palette.main, CARD_TINT.hovered),
+      borderColor: colours.edge,
+      backgroundColor: colours.hover,
       transform: `translateY(${rem(theme, -2)}) scale(1.02)`,
-      boxShadow: `${theme.shadows[4]}, 0 ${rems(theme, 10, 30, -5)} ${alpha(palette.main, 0.2)}`,
+      boxShadow: `${theme.shadows[4]}, 0 ${rems(theme, 10, 30, -5)} ${colours.halo.hover}`,
       '&::before': { width: '120%', height: '120%' },
     },
     '&:active': { transform: 'scale(0.98)' },
@@ -171,90 +168,103 @@ export const isCompactCard = (size: string | undefined): boolean => size === 'xs
  * scale — four of them sit side by side in a form, where motion and depth
  * would be noise. Hover only colours the edge.
  */
-const compactCardSx = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): CSSObject => {
+const compactCardSx = (theme: Theme, flags: SurfaceFlags, colours: RadioCardColours): CSSObject => {
   const { selected, customSize = 'sm' } = flags;
   return {
     cursor: 'pointer',
     position: 'relative' as const,
     boxShadow: 'none',
     borderRadius: rem(theme, 10),
-    border: `1px solid ${selected ? palette.main : theme.palette.divider}`,
-    backgroundColor: selected ? alpha(palette.main, CARD_TINT.compact) : theme.palette.background.paper,
+    border: `1px solid ${selected ? colours.edge : theme.palette.divider}`,
+    backgroundColor: colours.ground,
     transition: 'border-color 0.2s ease, background-color 0.2s ease',
     padding: customSize === 'xs' ? rem(theme, 8) : rems(theme, 12, 14),
-    '&:hover': { borderColor: palette.main },
-    '&:focus-visible': { outline: `${rem(theme, 2)} solid ${palette.main}`, outlineOffset: rem(theme, 2) },
+    '&:hover': { borderColor: colours.edge },
+    '&:focus-visible': { outline: `${rem(theme, 2)} solid ${colours.edge}`, outlineOffset: rem(theme, 2) },
   };
 };
 
 export const radioCardSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
-  const { selected, customColor = 'primary', glass, gradient, glow } = flags;
-  const palette = getColorFromTheme(theme, customColor);
-  if (isCompactCard(flags.customSize)) return compactCardSx(theme, flags, palette);
+  const { selected, glass, glow } = flags;
+  const colours = cardColours(theme, flags);
+  if (isCompactCard(flags.customSize)) return compactCardSx(theme, flags, colours);
 
   return {
-    ...cardBase(theme, flags, palette),
+    ...cardBase(theme, flags, colours),
+    // A see-through card counts what lies around it, and not the light MUI lays on paper by night.
+    ...(colours.layers && { backgroundImage: 'none' }),
     ...(glass && {
-      backgroundColor: alpha(selected ? palette.main : theme.palette.background.paper, CARD_TINT.glass),
       backdropFilter: `blur(${rem(theme, 20)})`,
-      border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+      border: `1px solid ${colours.pane}`,
     }),
-    ...(gradient &&
-      selected && {
-        background: `linear-gradient(135deg, ${alpha(palette.main, CARD_WASH)}, ${alpha(palette.light || palette.main, CARD_TINT.roomy)})`,
-        borderColor: palette.main,
-      }),
+    ...(colours.sweep && {
+      background: `linear-gradient(135deg, ${colours.sweep.join(', ')})`,
+      borderColor: colours.edge,
+    }),
     ...(glow &&
       selected && {
-        animation: `${glowAnimation(theme)} 2s ease-in-out infinite`,
-        boxShadow: `0 0 ${rem(theme, 15)} ${alpha(palette.main, 0.4)}`,
+        animation: `${glowAnimation(theme, colours.halo.chosen)} 2s ease-in-out infinite`,
+        boxShadow: `0 0 ${rem(theme, 15)} ${colours.halo.chosen}`,
       }),
   };
 };
 
+/** What a finger does to a pill or a segment: the colour grows under its words, and MUI's ripple, which lies over them, is not drawn. */
+const pressedSx = ({ press }: RadioPartColours): CSSObject => ({
+  '& > *': { position: 'relative', zIndex: 1 },
+  '& .MuiTouchRipple-root': { display: 'none' },
+  // Sized to zero until pressed, when the ripple keyframes expand it.
+  '&::after': {
+    content: '""',
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    width: 0,
+    height: 0,
+    borderRadius: '50%',
+    backgroundColor: press,
+    transform: 'translate(-50%, -50%)',
+    pointerEvents: 'none' as const,
+  },
+  '&:active::after': {
+    animation: `${rippleAnimation} 0.6s ease-out`,
+    width: '100%',
+    height: '100%',
+  },
+});
+
+/** The keyboard's ring, inside the part: a group may stand in a frame that would cut one outside. */
+const ringSx = (theme: Theme, ink: string): CSSObject => ({
+  '&.Mui-focusVisible': { outline: `${rem(theme, 2)} solid ${ink}`, outlineOffset: rem(theme, -4) },
+});
+
 /** The pill button's resting surface, before glass/gradient override parts of it. */
-const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): CSSObject => {
+const buttonBase = (theme: Theme, flags: SurfaceFlags, colours: RadioPillColours): CSSObject => {
   const { selected, animated, customSize = 'md' } = flags;
-  const onFill = palette.contrastText || absoluteInk(theme).white;
-  const inkOver = (wash?: Glass): string => (selected ? onFill : wordHere(theme, 'primary', wash));
+  const { rest, hover, line, halo, off } = colours;
 
   return {
     borderRadius: fieldRadius(theme),
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
     fontWeight: 500,
-    border: `${FIELD_BORDER_WIDTH}px solid ${selected ? palette.main : fieldEdge(theme)}`,
-    backgroundColor: selected ? palette.main : 'transparent',
-    color: inkOver(),
+    border: `${FIELD_BORDER_WIDTH}px solid ${selected ? line : fieldEdge(theme)}`,
+    backgroundColor: rest.ground,
+    color: rest.ink,
     position: 'relative' as const,
     overflow: 'hidden' as const,
     ...(animated && selected && { animation: `${scaleAnimation} 0.3s ease-out` }),
-    // Sized to zero until pressed, when the ripple keyframes expand it.
-    '&::after': {
-      content: '""',
-      position: 'absolute',
-      top: '50%',
-      left: '50%',
-      width: 0,
-      height: 0,
-      borderRadius: '50%',
-      backgroundColor: alpha(onFill, 0.3),
-      transform: 'translate(-50%, -50%)',
-      pointerEvents: 'none' as const,
-    },
-    '&:active::after': {
-      animation: `${rippleAnimation} 0.6s ease-out`,
-      width: '100%',
-      height: '100%',
-    },
+    ...pressedSx(colours),
+    ...ringSx(theme, selected ? hover.ink : line),
     '&:hover': {
-      borderColor: palette.main,
-      backgroundColor: selected ? (palette.hover ?? palette.dark) : alpha(palette.main, 0.1),
+      borderColor: line,
+      backgroundColor: hover.ground,
       // The hovered ground is not the resting one, which may be glass: its ink goes with it.
-      color: inkOver(paneOf(palette.main, 0.1)),
+      color: hover.ink,
       transform: `translateY(${rem(theme, -1)}) scale(1.02)`,
-      boxShadow: `0 ${rems(theme, 4, 12)} ${alpha(palette.main, 0.2)}`,
+      boxShadow: `0 ${rems(theme, 4, 12)} ${halo}`,
     },
     '&:active': { transform: 'scale(0.98)' },
+    '&.Mui-disabled': { color: off },
     ...pickSize(BUTTON_SIZES, customSize)(theme),
     // The theme's field height for the size, in place of the table's own.
     minHeight: fieldHeight(theme, asFieldSize(customSize)),
@@ -263,55 +273,33 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
   };
 };
 
-/** A chosen pill of glass. */
-const chosenGlass = (color: string): Glass => paneOf(color, 0.8);
-
-/** The ink on a chosen pill of glass: what is behind it shows, so the ink is read on the mix. */
-const glassInk = (theme: Theme, { main, contrastText }: ColorPalette): string => {
-  const absolutes = absoluteInk(theme);
-  return inkOnGlass(theme, contrastText || absolutes.white, chosenGlass(main), absolutes);
-};
-
 export const buttonRadioSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
-  const { selected, customColor = 'primary', glass, gradient } = flags;
-  const palette = getColorFromTheme(theme, customColor);
+  const { selected, customColor, glass, gradient } = flags;
+  const colours = radioPill(theme, { ...controlRole(theme, customColor), selected, glass, gradient });
 
   return {
-    ...buttonBase(theme, flags, palette),
+    ...buttonBase(theme, flags, colours),
     ...(glass && {
-      backgroundColor: selected
-        ? glassOf(chosenGlass(palette.main))
-        : alpha(theme.palette.background.paper, 0.1),
-      ...(!selected && { color: wordHere(theme, 'primary', thinGlass(theme)) }),
-      ...(selected && !gradient && { color: glassInk(theme, palette) }),
       backdropFilter: `blur(${rem(theme, 20)})`,
-      border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+      border: `1px solid ${colours.pane}`,
     }),
-    ...(gradient &&
-      selected && {
-        background: `linear-gradient(135deg, ${palette.main}, ${palette.hover ?? palette.dark})`,
-        border: 'none',
-      }),
+    ...(colours.sweep && {
+      background: `linear-gradient(135deg, ${colours.sweep.join(', ')})`,
+      border: 'none',
+    }),
   };
 };
 
-/** The wash under every segment that is not chosen. */
-const segmentTrack = (theme: Theme, { main }: ColorPalette, glass?: boolean): Glass => (glass ? thinGlass(theme) : paneOf(main, 0.05));
-
-export const segmentContainerSx = (
-  theme: Theme,
-  glass?: boolean,
-  customColor = 'primary',
-): CSSObject => {
-  const palette = getColorFromTheme(theme, customColor);
+export const segmentContainerSx = (theme: Theme, glass?: boolean, customColor?: string): CSSObject => {
+  const { track, pane } = radioSegment(theme, { ...controlRole(theme, customColor), glass });
 
   return {
     padding: segmentTrackPadding(theme),
     // Concentric with the segments inside it, which take the field radius.
     borderRadius: fieldRadius(theme) + remPx(theme, 4) + FIELD_BORDER_WIDTH,
-    backgroundColor: glassOf(segmentTrack(theme, palette, glass)),
+    backgroundColor: track,
     backdropFilter: glass ? `blur(${rem(theme, 20)})` : 'none',
-    border: `${FIELD_BORDER_WIDTH}px solid ${alpha(theme.palette.divider, 0.2)}`,
+    border: `${FIELD_BORDER_WIDTH}px solid ${pane}`,
     display: 'flex',
     gap: rem(theme, 2),
   };
@@ -334,31 +322,31 @@ const segmentUnderline = (theme: Theme, color: string, selected: boolean): CSSOb
 });
 
 export const segmentButtonSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
-  const { selected, customColor = 'primary', customSize = 'md', animated, glass } = flags;
-  const palette = getColorFromTheme(theme, customColor);
+  const { selected, customColor, customSize = 'md', animated, glass } = flags;
+  const colours = radioSegment(theme, { ...controlRole(theme, customColor), selected, glass });
+  const { rest, hover, line, inner, off } = colours;
 
   return {
     flex: 1,
     borderRadius: fieldRadius(theme),
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
     fontWeight: 500,
-    backgroundColor: selected ? theme.palette.background.paper : 'transparent',
-    color: selected ? palette.main : wordHere(theme, 'secondary', segmentTrack(theme, palette, glass)),
-    boxShadow: selected
-      ? `${theme.shadows[2]}, inset 0 ${rems(theme, 1, 3)} ${alpha(palette.main, 0.1)}`
-      : 'none',
+    backgroundColor: rest.ground,
+    color: rest.ink,
+    boxShadow: selected ? `${theme.shadows[2]}, inset 0 ${rems(theme, 1, 3)} ${inner}` : 'none',
     position: 'relative' as const,
     overflow: 'hidden' as const,
     ...(animated && selected && { animation: `${scaleAnimation} 0.3s ease-out` }),
-    '&::before': segmentUnderline(theme, palette.main, Boolean(selected)),
+    ...pressedSx(colours),
+    ...ringSx(theme, line),
+    '&::before': segmentUnderline(theme, line, Boolean(selected)),
     '&:hover': {
-      backgroundColor: selected
-        ? theme.palette.background.paper
-        : alpha(theme.palette.action.hover, 0.08),
-      color: selected ? palette.main : heldOnFill(theme, palette.main, segmentTrack(theme, palette, glass)),
+      backgroundColor: hover.ground,
+      color: hover.ink,
       '&::before': { width: '100%', left: 0, transform: 'translateX(0)' },
     },
     '&:active': { transform: 'scale(0.98)' },
+    '&.Mui-disabled': { color: off },
     ...pickSize(SEGMENT_SIZES, customSize)(theme),
     // Each segment is a field; the track around it adds its own inset.
     minHeight: fieldHeight(theme, asFieldSize(customSize)),

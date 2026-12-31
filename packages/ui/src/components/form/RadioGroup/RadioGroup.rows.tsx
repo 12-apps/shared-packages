@@ -1,11 +1,11 @@
 import Box from '@mui/material/Box/index.js';
-import { alpha, type SxProps, type Theme } from '@mui/material/styles/index.js';
+import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { DefaultRadios, type VariantProps } from './RadioGroup.variants';
+import { controlRole } from '../../../tokens/control-role';
+import { radioRow } from '../../../tokens/radio-paint';
 import { rem } from '../../../tokens/relative';
-import { accentFor } from '../../../tokens/scales';
-import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * The `rows` frame over the default radios' own DOM (MUI's `RadioGroup` of
@@ -16,7 +16,7 @@ import { wordHere } from '../../../tokens/words-on-fill';
  * `sx` of its own.
  */
 export const rowsSx = (color: VariantProps['color'], descriptionsFrom: number | undefined): SxProps<Theme> => (theme: Theme) => {
-  const main = accentFor(theme, color).main;
+  const { chosen, edge, off, tag } = radioRow(theme, controlRole(theme, color), true);
   return {
     containerType: 'inline-size',
     '& .MuiRadioGroup-root': { gap: theme.spacing(1.25) },
@@ -32,16 +32,15 @@ export const rowsSx = (color: VariantProps['color'], descriptionsFrom: number | 
     '& .MuiFormControlLabel-label': { flex: 1, minWidth: 0 },
     '& .MuiFormControlLabel-label > div, & .MuiFormControlLabel-label > div > div': { width: '100%' },
     '& .MuiFormControlLabel-label > div > div': { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 },
-    '& .MuiFormControlLabel-label .MuiTypography-body1': { fontWeight: 700, color: wordHere(theme, 'primary') },
+    '& .MuiFormControlLabel-label .MuiTypography-body1': { fontWeight: 700 },
     '& .MuiFormControlLabel-root:has(.Mui-checked)': {
-      borderColor: main,
-      bgcolor: alpha(main, theme.palette.action.selectedOpacity),
+      borderColor: edge,
+      bgcolor: chosen,
     },
-    '& .MuiFormControlLabel-root.Mui-disabled': { bgcolor: theme.palette.action.hover },
-    '& .MuiFormControlLabel-root.Mui-disabled .MuiTypography-body1': { color: wordHere(theme, 'secondary') },
+    '& .MuiFormControlLabel-root.Mui-disabled': { bgcolor: off },
     '& .MuiFormControlLabel-root.Mui-disabled .MuiTypography-caption': {
       fontWeight: 700,
-      bgcolor: theme.palette.action.selected,
+      bgcolor: tag,
       borderRadius: 1,
       px: 1,
     },
@@ -57,6 +56,6 @@ export const rowsSx = (color: VariantProps['color'], descriptionsFrom: number | 
 
 export const RowRadios: React.FC<VariantProps> = (props) => (
   <Box sx={rowsSx(props.color, props.descriptionsFrom)}>
-    <DefaultRadios {...props} />
+    <DefaultRadios {...props} isFramed />
   </Box>
 );

@@ -206,7 +206,10 @@ Segmented control style, ideal for compact horizontal selections.
 
 ## Accessibility
 
-- **The picked card's description reads on its tint**: the `cards` look tints the picked card, where the muted ink falls under 4.5:1 (4.28:1 measured, FUT-6802). The picked card's description takes `Text`'s `onTint` step of the muted ink (`Text.ink.ts`), quieter than the label and clear of AA in both modes; `__tests__/radio-group-cards-contrast.test.tsx` measures it.
+- **Every word and mark reads at the number the theme declares** (`contrast`), in the five looks, at rest, under a pointer and pressed: `tokens/radio-paint.ts` calculates each ink on what the option paints and what lies around it, and `tokens/__tests__/radio-paint.test.ts` measures it. `color` is a role of the theme; no look takes a colour of its own.
+- **The picked card's description reads on its tint**, quieter than the label; `__tests__/radio-group-cards-contrast.test.tsx` measures it.
+- **A disabled option is dimmed in every look**, by the theme's disabled ink. Its description keeps the ink of any other: it may say why the option is off.
+- **A pressed `buttons` or `segments` option** is answered by a wash under its words; MUI's ripple, which lies over them, is not drawn. The keyboard's focus draws a ring inside the option.
 
 - Full keyboard navigation support (Arrow keys, Space, Tab)
 - ARIA labels and roles properly implemented

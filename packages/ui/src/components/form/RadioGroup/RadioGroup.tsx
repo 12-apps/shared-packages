@@ -7,7 +7,7 @@ import { withDefaults } from '../../../utils/withDefaults';
 import type { RadioOption, RadioGroupProps } from './RadioGroup.types';
 import { CardRadios } from './RadioGroup.cards';
 import { hasLongLabel } from './RadioGroup.metrics';
-import { COLUMNS_CONTAINER } from './RadioGroup.styles';
+import { COLUMNS_CONTAINER, groupWord, isCompactCard } from './RadioGroup.styles';
 import { RowRadios } from './RadioGroup.rows';
 import {
   ButtonRadios,
@@ -17,7 +17,6 @@ import {
   testId,
 } from './RadioGroup.variants';
 import type { VariantProps } from './RadioGroup.variants';
-import { helperInkSx } from '../../../tokens/helper-ink';
 
 const DEFAULTS = {
   variant: 'default',
@@ -69,11 +68,12 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>((props, re
   };
 
   const Variant = VARIANTS[variant] ?? DefaultRadios;
+  const cards = variant === 'cards' && !isCompactCard(size) ? color : undefined;
 
   return (
     <Box ref={root} data-testid={dataTestId} sx={columns !== undefined && hasLongLabel(options) ? COLUMNS_CONTAINER : undefined}>
       {label && (
-        <GroupLabel glass={glassLabel} error={error} dataTestId={dataTestId}>
+        <GroupLabel glass={glassLabel} error={error} cards={cards} glow={glow} dataTestId={dataTestId}>
           {label}
         </GroupLabel>
       )}
@@ -102,7 +102,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>((props, re
       {helperText && (
         <FormHelperText
           error={error}
-          sx={[{ mt: 1 }, helperInkSx]}
+          sx={(theme) => ({ mt: 1, '&, &.Mui-error': { color: groupWord(theme, 'secondary', { error, cards, glow }) } })}
           data-testid={testId(dataTestId, 'helper-text')}
         >
           {helperText}
