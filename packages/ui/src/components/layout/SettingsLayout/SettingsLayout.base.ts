@@ -19,11 +19,15 @@ import { darken, getContrastRatio, lighten } from '../../../tokens/color';
  *   VISIBLE word beside its marker ({@link SettingsNavItem.statusText}), so a
  *   reader who cannot tell amber from the other dots still finds the row. The
  *   row stays where it is: the rail never reorders for a status.
+ * - `down` — something in it stopped working and the store has to act: a failure,
+ *   not a to-do. Drawn in `error.main` (red), the same size as `attention`, and
+ *   like it carries a VISIBLE word ({@link SettingsNavItem.statusText}) and a
+ *   spoken label, so red is never the only thing that tells it from `attention`.
  * - `locked` — the plan does not include it, so it has no configuration state at
  *   all. Rendered as a padlock rather than a coloured dot for exactly that
  *   reason: a locked row is not "off", and colouring it grey would say it is.
  */
-export type SettingsNavStatus = 'ok' | 'off' | 'new' | 'attention' | 'locked';
+export type SettingsNavStatus = 'ok' | 'off' | 'new' | 'attention' | 'down' | 'locked';
 
 /**
  * A single navigable configuration entry inside a {@link SettingsNavGroup}. The
@@ -53,7 +57,7 @@ export interface SettingsNavItem {
   /**
    * A short VISIBLE word beside the marker, in the host's language — "Pending".
    *
-   * Drawn for `attention` only, and ignored for every other status: those are
+   * Drawn for `attention` and `down` only, and ignored for every other status: those are
    * background a rail repeats on most rows, and a word on each would bury the
    * one that needs action. Keep it to a word or two; the full sentence belongs
    * in `statusLabel`, which a screen reader hears instead of this (the word is
@@ -268,6 +272,8 @@ export interface SettingsStatusWordBaseProps {
   testId?: string;
   /** Lead the word with a middle dot, for a word that follows a label inline (the chip). */
   separated?: boolean;
+  /** The signal the word is inked in: `warning` for `attention` (the default), `error` for `down`. */
+  tone?: StatusTone;
 }
 
 /** What both renderers' section strip takes. */
@@ -282,17 +288,30 @@ export interface SettingsSectionChipsBaseProps {
   testIdPrefix: string;
 }
 
+/** The signal a status that asks the store to act is drawn in. */
+export type StatusTone = 'warning' | 'error';
+
+/**
+ * The signal an item's word and chip are toned in, or `undefined` for a status
+ * that asks nothing of the store: `attention` is amber, `down` red.
+ */
+export function statusTone(status: SettingsNavStatus | undefined): StatusTone | undefined {
+  if (status === 'attention') return 'warning';
+  if (status === 'down') return 'error';
+  return undefined;
+}
+
 /**
  * The visible word an item carries beside its marker, or `undefined` for none.
  *
- * Only `attention` draws one. The other situations are background information
- * a rail repeats on most rows, and a word on each of them would be the noise
- * the attention word exists to stand out from.
+ * Only `attention` and `down` draw one. The other situations are background
+ * information a rail repeats on most rows, and a word on each of them would be
+ * the noise the word exists to stand out from.
  */
 export function visibleStatusWord(
   item: Pick<SettingsNavItem, 'status' | 'statusText'>,
 ): string | undefined {
-  if (item.status !== 'attention') return undefined;
+  if (statusTone(item.status) === undefined) return undefined;
   const word = item.statusText?.trim();
   return word ? word : undefined;
 }
@@ -313,25 +332,36 @@ export function chipIdsKey(items: readonly SettingsNavItem[]): string {
   return items.map((item) => item.id).join('\u0000');
 }
 
+/** A signal's two steps the word's ink starts from. */
+export interface StatusSignal {
+  readonly light: string;
+  readonly dark: string;
+}
+
 /** The colours the visible word's ink is chosen from; both themes' palettes have them. */
 export interface StatusWordPalette {
   readonly mode: 'light' | 'dark';
-  readonly warning: { readonly light: string; readonly dark: string };
+  readonly warning: StatusSignal;
   readonly text: { readonly primary: string };
 }
 
 /**
- * The word's ink: the darker step of `warning` on a light surface, the lighter
- * on a dark one, since `warning.main` itself is tuned to be a FILL. A theme
+ * The word's ink: the darker step of `signal` (the palette's `warning` unless
+ * given; a `down` word passes the theme's red) on a light surface, the lighter
+ * on a dark one, since its `main` is tuned to be a FILL. A theme
  * whose step still reads under 4.5:1 on any surface the word sits on (MUI's
  * default `warning.dark`, #e65100, is 3.79:1 on white) gets it moved towards
  * black, or white in dark mode, until it passes on all of them, and falls back
  * to the body text colour if no step does. `surfaces` is a function because a
  * colour it cannot decompose throws there too.
  */
-export function readableStatusInk(palette: StatusWordPalette, surfaces: () => readonly string[]): string {
+export function readableStatusInk(
+  palette: StatusWordPalette,
+  surfaces: () => readonly string[],
+  signal: StatusSignal = palette.warning,
+): string {
   const dark = palette.mode === 'dark';
-  const start = dark ? palette.warning.light : palette.warning.dark;
+  const start = dark ? signal.light : signal.dark;
   try {
     const grounds = surfaces();
     const passes = (ink: string): boolean =>

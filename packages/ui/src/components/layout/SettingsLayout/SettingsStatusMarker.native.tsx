@@ -47,12 +47,17 @@ SettingsStatusMarker.displayName = 'SettingsStatusMarker';
 (SettingsStatusMarker as InlineLevel).inlineLevel = true;
 
 /**
- * The short visible word an `attention` marker carries. Hidden from assistive
+ * The short visible word an `attention` or a `down` marker carries, in its tone. Hidden from assistive
  * technology, the middle dot too: the marker's label already says it. In a
  * rail's row a long one takes a second line; in the strip it stays on one.
  */
-export function SettingsStatusWord({ text, testId, separated = false }: SettingsStatusWordProps): React.JSX.Element {
-  const style = statusWordStyle(useUiTheme());
+export function SettingsStatusWord({
+  text,
+  testId,
+  separated = false,
+  tone = 'warning',
+}: SettingsStatusWordProps): React.JSX.Element {
+  const style = statusWordStyle(useUiTheme(), tone);
   const word = (
     <Text
       aria-hidden

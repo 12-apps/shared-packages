@@ -20,6 +20,8 @@ import { wordsAsTyped } from '../../layout/Box/box-colors';
 
 const VARIANTS = ['default', 'filled', 'outlined', 'glass', 'gradient', 'minimal'] as const;
 const COLOURS = ['neutral', 'primary', 'success', 'warning', 'danger'] as const;
+/** The parts of a label in each of its colours. */
+const everyColour = (parts: (color: (typeof COLOURS)[number]) => Seen[]): Seen[] => COLOURS.flatMap(parts);
 const LOOK: LabelLook = { variant: 'default', size: 'md', color: 'neutral', weight: 'regular', transform: 'none', align: 'left', error: false, disabled: false, glow: false, pulse: false };
 const FLAGS: LabelStyleFlags = { ...LOOK, ripple: false, srOnly: false, nowrap: false, truncate: false, clickable: true };
 /** Main's faintest point of the beat, which every reading here is set against. */
@@ -113,7 +115,7 @@ describe.each(PAGES)('a label, %s', (_name, page) => {
 
   it.each(VARIANTS)('reads over the whole beat of a pulsing %s one', (variant) => {
     for (const place of places) {
-      for (const seen of COLOURS.flatMap((color) => [...webParts(place, variant, color, true), ...nativeParts(place, variant, color, true)])) {
+      for (const seen of everyColour((color) => [...webParts(place, variant, color, true), ...nativeParts(place, variant, color, true)])) {
         for (const at of [0, 0.25, 0.5, 0.75, 1]) {
           const now = reading(seen.ink, seen.tint, place.bare, 1 - at * (1 - LABEL_PULSE.lowOpacity));
           const before = reading(seen.typed, seen.tint, place.bare, 1 - at * (1 - FAINTEST_BEFORE));

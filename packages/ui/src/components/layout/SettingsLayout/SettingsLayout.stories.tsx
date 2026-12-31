@@ -344,14 +344,22 @@ const MARKED_ITEMS: SettingsNavGroup['items'] = [
     statusText: 'Pending',
     statusLabel: 'Pending: the phone number is missing',
   },
+  {
+    id: 'domains',
+    label: 'Domains',
+    status: 'down',
+    statusText: 'Stopped',
+    statusLabel: 'Stopped: the domain is not answering',
+  },
   { id: 'billing', label: 'Billing', status: 'locked', statusLabel: 'In a higher plan' },
 ];
 
 /**
  * `ok` and `off` are small dots, `new` a ring in the primary colour, `attention`
- * a larger amber dot with the host's word, `locked` a padlock. Narrow the canvas
- * below `md` to see the chips: the attention chip has an amber wash and its word
- * after the label.
+ * a larger amber dot with the host's word, `down` the same dot in red with its
+ * own word, `locked` a padlock. Narrow the canvas below `md` to see the chips:
+ * the attention chip has an amber wash, the down chip a red one, each with its
+ * word after the label.
  */
 export const SituationMarkers: Story = {
   render: () => (

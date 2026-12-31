@@ -10,11 +10,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { solveBrandPalette } from '../../../../tokens/brand-palette';
 import { decomposeColor } from '../../../../tokens/color';
+import { labelOnPaint } from '../../../../tokens/painted-ground';
 import { roleWord } from '../../../../tokens/role-paint';
 import { createUiTheme } from '../../../../tokens/theme';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
-import { heldOnFill } from '../../../../tokens/words-on-fill';
+import { heldOnFill, wordHere } from '../../../../tokens/words-on-fill';
 import { Box } from '../../../layout/Box/Box';
+import { wordsAsTyped } from '../../../layout/Box/box-colors';
 import { drawnColor } from '../../__tests__/drawn-color';
 import { Select } from '../../Select/Select';
 import { Input } from '../Input';
@@ -78,6 +80,25 @@ describe.each([['light', 4.5], ['light', 7], ['dark', 4.5], ['dark', 7]] as cons
     const arrows = [...container.querySelectorAll<HTMLElement>('.MuiSelect-icon, .MuiAutocomplete-popupIndicator')];
     expect(arrows).toHaveLength(2);
     for (const arrow of arrows) for (const ground of tints.length > 0 ? tints : [fill]) expect(exactSeen(drawnColor(arrow), ground)).toBeGreaterThanOrEqual(2.995);
+  });
+});
+
+/** The label lies half on the fill and half on the tint: an opaque tint would ask one ink to read on two far colours. */
+describe.each(['#6366F1', '#C0392B', '#1B263B'])('the resting label of a field in a filled Box, brand %s', (primary) => {
+  it.each(VARIANTS)('reads on its worse half no lower than an ink held on the fill alone, %s', (variant) => {
+    for (const mode of ['light', 'dark'] as const) {
+      const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ brandPalette: solveBrandPalette({ primary, secondary: '#0F766E', mode, contrast: { text: 4.5 } }) })));
+      const { error, success, text } = theme.palette;
+      for (const fill of [error.main, success.main, text.primary]) {
+        const inBox = wordsAsTyped(theme, fill);
+        const tints = (['rest', 'hover', 'focused'] as const).flatMap((state) => fieldTints(inBox, variant, state));
+        for (const tint of tints) expect(decomposeColor(tint).values[3], tint).toBeLessThan(1);
+        const halves = [fill, ...tints.map((tint) => laid(tint, fill))];
+        const worse = (ink: string): number => Math.min(...halves.map((half) => exactSeen(ink, half)));
+        const label = labelOnPaint(inBox, inBox.palette.text.secondary, fieldPaints(inBox, variant));
+        expect(worse(label), `${mode} on ${fill}`).toBeGreaterThanOrEqual(Math.min(4.5, worse(wordHere(inBox, 'secondary'))) - 0.01);
+      }
+    }
   });
 });
 
