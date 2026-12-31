@@ -4,9 +4,8 @@ import { createContext, useContext, type JSX, type ReactNode } from "react";
 
 import { Alert } from "@12-apps/ui/data-display/Alert";
 import { useFormContext } from "@12-apps/ui/form/total-form";
-import { Box } from "@12-apps/ui/mui/Box";
-import { Stack } from "@12-apps/ui/mui/Stack";
-import { sxRem } from "@12-apps/ui/tokens";
+import { Box } from "@12-apps/ui/layout/Box";
+import { Stack } from "@12-apps/ui/layout/Stack";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import type { ComboRequirement } from "../engine/types";
@@ -33,6 +32,8 @@ import type { DiscountsFormatters } from "./format";
 /** The side column: about 380 px beside the steps, `gap: 3` (the approved prototype, FUT-4475). */
 const ASIDE_PX = 380;
 const ASIDE_GAP_PX = 24;
+/** The steps take what is left, never wider than it; the side column keeps its width. */
+const ASIDE_COLUMNS = [{ min: 0, max: "1fr" }, ASIDE_PX] as const;
 
 /**
  * The narrowest form that takes the side column: one whose steps column still
@@ -98,7 +99,7 @@ function PreviewBox({ world }: { world: PreviewWorld }): JSX.Element | null {
   const aside = world.layout === "aside";
   return (
     <Alert variant="info" showIcon={false} animate={false} data-testid="combo-cart-preview">
-      <Stack spacing={aside ? 1 : 0.5}>
+      <Stack gap={aside ? 1 : 0.5}>
         {/* A small label over the figures, as the prototype draws it — not the
             Alert's own title, which is larger than the lines it heads. */}
         <Text as="p" variant="caption" weight="semibold" data-testid="combo-cart-preview-heading">
@@ -157,22 +158,13 @@ export function ComboPreviewLayout({
   return (
     <PreviewContext.Provider value={world}>
       <Box
-        data-testid="combo-preview-layout"
+        dataTestId="combo-preview-layout"
         data-layout={layout}
-        sx={
-          wide
-            ? {
-                display: "grid",
-                gridTemplateColumns: (theme) => `minmax(0, 1fr) ${sxRem(ASIDE_PX)(theme)}`,
-                gap: 3,
-                alignItems: "start",
-              }
-            : { minWidth: 0 }
-        }
+        {...(wide ? { columns: ASIDE_COLUMNS, gap: 3, align: "start" as const } : { minWidth: 0 })}
       >
-        <Box sx={{ minWidth: 0 }}>{children}</Box>
+        <Box minWidth={0}>{children}</Box>
         {wide && (
-          <Stack spacing={1.5} data-testid="discount-form-aside" sx={{ position: "sticky", top: stickyTop }}>
+          <Stack gap={1.5} dataTestId="discount-form-aside" position="sticky" top={`px(${stickyTop})`}>
             {aside}
             <PreviewBox world={world} />
           </Stack>

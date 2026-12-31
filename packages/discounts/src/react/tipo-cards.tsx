@@ -1,15 +1,16 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type JSX, type RefObject } from "react";
+import { useLayoutEffect, useState, type JSX, type RefObject } from "react";
 
 import { FormLabel } from "@12-apps/ui/form/Form";
 import { RadioGroup } from "@12-apps/ui/form/RadioGroup";
 import { useFormContext } from "@12-apps/ui/form/total-form";
-import { Box } from "@12-apps/ui/mui/Box";
+import { Box } from "@12-apps/ui/layout/Box";
+import { useMeasure } from "@12-apps/ui/layout/WidthQuery";
 
 import type { CompleteDiscountsWebCopy } from "./copy";
 import { DISCOUNT_KINDS, type DiscountKind } from "./form-kind";
-import { useElementWidth } from "./kind-field";
+import { oneLineWidth, type FrameNode } from "./scroll-area";
 
 /**
  * "Tipo de promoção" as four cards, each with an example line (FUT-4475,
@@ -38,29 +39,13 @@ export function rowMinPx(cardPx: number, count: number = DISCOUNT_KINDS.length):
   return Math.ceil(cardPx * count + CARD_GAP_PX * (count - 1));
 }
 
-/**
- * A card's width with its NAME on one line: a hidden clone, measured beside
- * it. The example line under the name may wrap — the prototype's own cards
- * wrap it at 1280 — so the clone leaves it out.
- */
-function naturalWidth(card: HTMLElement): number {
-  const clone = card.cloneNode(true) as HTMLElement;
-  Object.assign(clone.style, { position: "absolute", visibility: "hidden", width: "auto", minWidth: "0", whiteSpace: "nowrap" });
-  clone.querySelectorAll<HTMLElement>("[data-description]").forEach((line) => line.remove());
-  (card.parentElement ?? document.body).appendChild(clone);
-  const width = clone.getBoundingClientRect().width;
-  clone.remove();
-  return width;
-}
-
-/** The widest card's one-line width, measured once the cards are on screen. */
-function useCardWidth(group: RefObject<HTMLElement | null>, onRowMin: ((px: number) => void) | undefined): number {
+/** The widest card's one-line width, measured by the scroll service once the cards are on screen. */
+function useCardWidth(group: RefObject<FrameNode | null>, onRowMin: ((px: number) => void) | undefined): number {
   const [measured, setMeasured] = useState<number | null>(null);
   useLayoutEffect(() => {
     if (measured !== null || group.current === null) return;
-    const cards = [...group.current.querySelectorAll<HTMLElement>('[role="radio"]')];
-    const widest = Math.max(0, ...cards.map(naturalWidth));
-    if (widest <= 0) return;
+    const widest = oneLineWidth(group.current);
+    if (widest === null) return;
     // +1 px: sub-pixel widths round the other way often enough to wrap.
     setMeasured(Math.ceil(widest + 1));
   });
@@ -81,8 +66,8 @@ export function TipoCards({
   onRowMin?: (px: number) => void;
 }): JSX.Element {
   const { values, setFieldValue } = useFormContext();
-  const group = useRef<HTMLDivElement>(null);
-  const width = useElementWidth(group);
+  const { ref: group, measureProps, width: measured } = useMeasure<FrameNode>();
+  const width = measured !== null && measured > 0 ? measured : null;
   const card = useCardWidth(group, onRowMin);
   const row = width === null || width >= rowMinPx(card);
   const kind = (values.kind ?? "PERCENTAGE") as DiscountKind;
@@ -93,7 +78,7 @@ export function TipoCards({
     dataTestId: `discount-kind-${each}`,
   }));
   return (
-    <Box ref={group} data-testid="discount-kind-cards" data-layout={row ? "row" : "column"} sx={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 0.75 }}>
+    <Box {...measureProps} dataTestId="discount-kind-cards" data-layout={row ? "row" : "column"} minWidth={0} direction="column" gap={0.75}>
       {/* The form's own field label, as "Nome da promoção" above it; the group is named by it. */}
       <FormLabel>{copy.form.kind}</FormLabel>
       <RadioGroup

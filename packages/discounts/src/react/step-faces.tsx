@@ -7,8 +7,8 @@ import { Chip } from "@12-apps/ui/data-display/Chip";
 import { Button } from "@12-apps/ui/form/Button";
 import { FormMessage } from "@12-apps/ui/form/Form";
 import { Fields, SubmitButton, useFormContext } from "@12-apps/ui/form/total-form";
-import { Box } from "@12-apps/ui/mui/Box";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import { Box } from "@12-apps/ui/layout/Box";
+import { Stack } from "@12-apps/ui/layout/Stack";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import type { DiscountSchedule } from "../engine/schedule";
@@ -31,12 +31,13 @@ import type { DatesLock } from "./discount-form-values";
 import { DiscountTargetPicker } from "./discount-target-picker";
 import { FirstOrderField } from "./first-order-field";
 import { isComboKind, type DiscountKind } from "./form-kind";
+import { StickyFoot, type FrameNode, type RevealBlockName, type RevealBlockProps, type ScrollArea } from "./scroll-area";
 import { TipoCards } from "./tipo-cards";
 
 /**
  * What each open step card holds (FUT-4475, "The screen"): today's field
  * components, mounted unchanged, in the order the approved prototype draws
- * them. `data-reveal` marks the blocks a status-strip chip scrolls to.
+ * them. `world.revealBlock` marks the blocks a status-strip chip scrolls to.
  */
 
 /** The state `total-form` cannot hold, owned by the form and passed down. */
@@ -72,11 +73,13 @@ export interface FaceWorld {
   };
   onKindChange: (kind: DiscountKind) => void;
   onRowMin: (px: number) => void;
+  /** What a block a strip chip goes to carries, from the scroll service; nothing when no chip goes anywhere. */
+  revealBlock?: (name: RevealBlockName) => RevealBlockProps;
 }
 
 function IdentityFace({ world }: { world: FaceWorld }): JSX.Element {
   return (
-    <Stack spacing={2}>
+    <Stack gap={2}>
       <Fields.TextField name="name" label={world.copy.form.name} />
       <TipoCards copy={world.copy} onKindChange={world.onKindChange} onRowMin={world.onRowMin} />
     </Stack>
@@ -96,7 +99,7 @@ function TargetsFace({ world }: { world: FaceWorld }): JSX.Element {
   const footer = errors.kind;
   const saidElsewhere = footer === copy.form.comboSlotTargetRequired || footer === copy.form.freeUnitsTargetRequired;
   return (
-    <Stack spacing={2}>
+    <Stack gap={2}>
       <ScopeField copy={copy} />
       <DiscountTargetPicker
         groups={world.groups}
@@ -123,7 +126,7 @@ function TargetsFace({ world }: { world: FaceWorld }): JSX.Element {
 
 function PriceFace({ world }: { world: FaceWorld }): JSX.Element {
   return (
-    <Stack spacing={2}>
+    <Stack gap={2}>
       <RewardFields copy={world.copy} currencyField={world.currencyField} />
       <ComboCapField copy={world.copy} />
     </Stack>
@@ -132,13 +135,14 @@ function PriceFace({ world }: { world: FaceWorld }): JSX.Element {
 
 function RulesFace({ world }: { world: FaceWorld }): JSX.Element {
   const { copy, extra } = world;
+  const block = (name: RevealBlockName): RevealBlockProps => world.revealBlock?.(name) ?? {};
   return (
-    <Stack spacing={2}>
+    <Stack gap={2}>
       <Text variant="caption">{copy.steps.rulesIntro}</Text>
-      <Box data-reveal="activation">
+      <Box {...block("activation")}>
         <TriggerFields copy={copy} />
       </Box>
-      <Box data-reveal="window">
+      <Box {...block("window")}>
         <WindowFields
           copy={copy}
           {...world.window}
@@ -148,14 +152,14 @@ function RulesFace({ world }: { world: FaceWorld }): JSX.Element {
           onScheduleEnabledChange={extra.setScheduleEnabled}
         />
       </Box>
-      <Stack spacing={1.5} data-reveal="limits">
+      <Stack gap={1.5} {...block("limits")}>
         <Text variant="heading">{copy.steps.limitsTitle}</Text>
         <LimitFields copy={copy} currencyField={world.currencyField} />
       </Stack>
-      <Box data-reveal="firstOrder">
+      <Box {...block("firstOrder")}>
         <FirstOrderField copy={copy} checked={extra.firstOrderOnly} onChange={extra.setFirstOrderOnly} />
       </Box>
-      <Box data-reveal="switches">
+      <Box {...block("switches")}>
         <DiscountSwitches
           copy={copy}
           active={extra.active}
@@ -191,11 +195,12 @@ export function StepNav({
   const why = useId();
   // The mock's 16 px from the last field: its own 14 px bottom margin plus 2.
   return (
-    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.25, mt: 0.25 }}>
-      <Box sx={{ flexShrink: 0, "& > button": { whiteSpace: "nowrap" } }}>
+    <Box direction="row" wrap align="center" gap={1.25} mt={0.25}>
+      <Box shrink={0}>
         <Button
           variant="solid"
           type="button"
+          noWrap
           disabled={missing !== ""}
           aria-describedby={why}
           onClick={onNext}
@@ -214,8 +219,8 @@ export function StepNav({
 /** The "Resumo" card of the side column: the sentence and the rule chips. */
 export function ResumoCard({ copy, sentence, chips }: { copy: CompleteDiscountsWebCopy; sentence: string; chips: readonly string[] }): JSX.Element {
   return (
-    <Box data-testid="discount-resumo" sx={{ border: 1, borderColor: "divider", borderRadius: 1.5, p: 2.25, bgcolor: "background.paper" }}>
-      <Stack spacing={1.25}>
+    <Box dataTestId="discount-resumo" bordered borderColor="divider" radius="1.5x" p={2.25} bg="paper">
+      <Stack gap={1.25}>
         <Text as="p" variant="caption" weight="semibold" style={{ textTransform: "uppercase" }}>
           {copy.steps.resumo}
         </Text>
@@ -224,7 +229,7 @@ export function ResumoCard({ copy, sentence, chips }: { copy: CompleteDiscountsW
             {sentence}
           </Text>
         )}
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }} data-testid="discount-resumo-chips">
+        <Box direction="row" wrap gap={0.75} dataTestId="discount-resumo-chips">
           {chips.map((chip, index) => (
             <Chip key={`${chip}-${index}`} size="sm" variant="soft" color="neutral" label={chip} />
           ))}
@@ -241,22 +246,19 @@ export function ResumoCard({ copy, sentence, chips }: { copy: CompleteDiscountsW
  */
 export function SubmitBar({
   bar,
-  reach,
-  edge,
-  paint,
+  area,
+  revealKey,
   copy,
   error,
   narrowSentence,
   hold,
   label,
 }: {
-  bar: RefObject<HTMLDivElement | null>;
-  /** The space between the form and the area's bottom edge, which the bar reaches across (measured). */
-  reach: number;
-  /** The area's own bottom padding: sticky offsets count from inside it (measured). */
-  edge: number;
-  /** The dialog surface's own paint, so the bar is that surface (measured). */
-  paint: Record<string, string>;
+  bar: RefObject<FrameNode | null>;
+  /** The scroll area as measured: how far the bar reaches to its bottom edge, and the surface it wears. */
+  area: ScrollArea;
+  /** A device's key that brings the bar into view (the scroll service's `barProps`). */
+  revealKey?: number;
   copy: CompleteDiscountsWebCopy;
   error: string | null;
   narrowSentence: string | null;
@@ -266,49 +268,24 @@ export function SubmitBar({
   const narrow = narrowSentence !== null;
   const holdId = useId();
   return (
-    <Box
-      ref={bar}
-      data-testid="discount-submit-bar"
-      sx={{
-        // Pulled down across the space under the form to the area's bottom
-        // edge, and sticky at that edge: it rests where it sticks, never moves.
-        position: "sticky",
-        bottom: -edge,
-        mb: `${-reach}px`,
-        zIndex: 1,
-        ...paint,
-        borderTop: 1,
-        borderColor: "divider",
-        pt: 1.5,
-        pb: 2,
-        mt: 2,
-      }}
-    >
+    <StickyFoot holder={bar} area={area} {...(revealKey === undefined ? {} : { revealKey })}>
       {error && (
-        <Box sx={{ mb: 1 }}>
+        <Box mb={1}>
           <Alert variant="danger" title={copy.form.saveFailed} description={error} data-testid="discount-form-error" />
         </Box>
       )}
-      <Box
-        sx={{
-          display: "flex",
-          gap: narrow ? 0.75 : 1.5,
-          flexDirection: narrow ? "column" : "row",
-          alignItems: narrow ? "stretch" : "center",
-          justifyContent: "flex-end",
-          "& > div > button": narrow ? { width: "100%" } : {},
-        }}
-      >
+      <Box direction={narrow ? "column" : "row"} gap={narrow ? 0.75 : 1.5} align={narrow ? "stretch" : "center"} justify="end">
         {narrow && narrowSentence !== "" && <Text variant="caption" data-testid="discount-submit-sentence">{narrowSentence}</Text>}
         <Text as="span" variant="caption" id={holdId} data-testid="discount-submit-hold">
           {hold ?? ""}
         </Text>
-        <Box>
+        {/* Narrow, the submit spans the bar: a column stretches what it holds. */}
+        <Box {...(narrow ? { direction: "column" as const } : {})}>
           <SubmitButton dataTestId="discount-form-submit" disabled={hold !== null} {...(hold !== null ? { describedBy: holdId } : {})}>
             {label}
           </SubmitButton>
         </Box>
       </Box>
-    </Box>
+    </StickyFoot>
   );
 }
