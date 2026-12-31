@@ -2,7 +2,7 @@ import { NavigationProvider } from '@12-apps/ui/navigation/Link';
 import { UiProvider } from '@12-apps/ui/provider';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { forwardRef } from 'react';
-import * as ReactNative from 'react-native';
+import type { ComponentType, Ref } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SurfaceLink } from '../surface-link';
@@ -17,6 +17,19 @@ import type { ResolvedWebConfig } from '../web-config';
  */
 
 const CONFIG = { LinkComponent: undefined } as ResolvedWebConfig;
+
+type Placed = Record<string, unknown>;
+type ViewProps = { collapsable?: boolean; style?: unknown };
+/**
+ * The parts of `react-native` this file reads, written here: its own types declare a second `fetch`, and
+ * this package's web type check reads every test, so importing them breaks the tests that stub `fetch`.
+ */
+interface Native {
+  Platform: { OS: string };
+  View: ComponentType<ViewProps & { ref?: Ref<unknown> }>;
+  StyleSheet: { flatten: (style: unknown) => Placed | undefined };
+}
+const ReactNative = await vi.importActual<Native>('react-native');
 const realOs = ReactNative.Platform.OS;
 
 afterEach(() => {
@@ -25,19 +38,19 @@ afterEach(() => {
   cleanup();
 });
 
-type Told = ReactNative.ViewProps & { placed: ReactNative.ViewStyle };
+type Told = ViewProps & { placed: Placed };
 
 /** The link drawn on the platform named: every `View` it draws with what it was told, and the router. */
-function drawOn(os: typeof ReactNative.Platform.OS, size: 'sm' | 'md') {
+function drawOn(os: 'android' | 'ios', size: 'sm' | 'md') {
   ReactNative.Platform.OS = os;
   const RealView = ReactNative.View;
   const views: Told[] = [];
   // react-native-web's `View` takes no `collapsable`: it is read here and kept from the page.
-  const Recording = forwardRef<ReactNative.View, ReactNative.ViewProps>(({ collapsable, ...props }, ref) => {
+  const Recording = forwardRef<unknown, ViewProps>(({ collapsable, ...props }, ref) => {
     views.push({ ...props, collapsable, placed: ReactNative.StyleSheet.flatten(props.style) ?? {} });
     return <RealView ref={ref} {...props} />;
   });
-  vi.spyOn(ReactNative, 'View', 'get').mockReturnValue(Recording as unknown as typeof ReactNative.View);
+  vi.spyOn(ReactNative, 'View', 'get').mockReturnValue(Recording as unknown as Native['View']);
   const navigate = vi.fn();
   const binding = {
     useNavigate: () => navigate,
