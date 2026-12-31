@@ -22,11 +22,16 @@ export const containerPaint = ({ palette: { background, divider } }: StrengthThe
 /** The meter's own paper as a paint, which lets a fill around it through. */
 export const meterPaints = (theme: StrengthTheme): Paints => [containerPaint(theme).stops.map(glassOf)];
 
-/** The ink of a tip: a role's word on the meter's own paper, so it is held at the number of a text whatever fill comes through. */
-export const tipInk = (theme: StrengthTheme & { palette: { warning: PaintedRole } }): string => {
-  const { warning } = theme.palette;
-  return isAsTyped(theme) ? inkOnPaint(theme, { ink: roleWord(warning), paints: meterPaints(theme), typed: warning.main, as: 'text' }) : roleWord(warning);
-};
+/** A word on the meter's own paper, held at the number of a text whatever fill comes through. On the page it is returned as it is. */
+const wordOnPaper = (theme: StrengthTheme, ink: string, typed?: string): string =>
+  isAsTyped(theme) ? inkOnPaint(theme, { ink, paints: meterPaints(theme), typed, as: 'text' }) : ink;
+
+/** The ink of a heading: the theme's quiet word. */
+export const headingInk = (theme: StrengthTheme): string => wordOnPaper(theme, theme.palette.text.secondary);
+
+/** The ink of a tip: a role's word. */
+export const tipInk = (theme: StrengthTheme & { palette: { warning: PaintedRole } }): string =>
+  wordOnPaper(theme, roleWord(theme.palette.warning), theme.palette.warning.main);
 
 /** The part of a meter still empty. */
 const track = ({ palette }: StrengthTheme, share: number): string => glassOf({ color: palette.action.disabled, share });

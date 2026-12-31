@@ -13,7 +13,7 @@ import type { FC} from 'react';
 import React, { useMemo } from 'react';
 
 import { getStrengthIcon, SuggestionsList } from './PasswordStrength.helpers';
-import { barPaint, containerPaint, dialPaint, pillPaint, requirementGround, requirementMark, stepPaint } from './PasswordStrength.look';
+import { barPaint, containerPaint, dialPaint, headingInk, pillPaint, requirementGround, requirementMark, stepPaint } from './PasswordStrength.look';
 import {
   BAR,
   CONTAINER,
@@ -232,7 +232,7 @@ const StrengthHeading: React.FC<{
   animated: boolean;
 }> = ({ copy, strength, hasValue, animated }) => (
   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-    <Typography variant="body2" color="text.secondary">
+    <Typography variant="body2" sx={{ color: headingInk }}>
       {copy.strengthHeading}
     </Typography>
     {hasValue && (
@@ -266,7 +266,7 @@ const RequirementsList = React.forwardRef<
   }
 >(({ copy, requirements, checks, animated }, ref) => (
   <Stack ref={ref} spacing={1}>
-    <Typography variant="caption" color="text.secondary" fontWeight="medium">
+    <Typography variant="caption" sx={{ color: headingInk }} fontWeight="medium">
       {copy.requirementsHeading}
     </Typography>
     {requirementRows(requirements, copy.requirements).map(({ check, label }) => (

@@ -23,7 +23,7 @@ const CASES = (['light', 'dark'] as const).flatMap((mode) =>
 const edgeOf = (fieldset: Element): string =>
   Array.from(document.styleSheets)
     .flatMap((sheet) => Array.from(sheet.cssRules))
-    .filter((rule): rule is CSSStyleRule => 'selectorText' in rule && rule.selectorText.endsWith(' fieldset') && fieldset.matches(rule.selectorText))
+    .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.selectorText.endsWith(' fieldset') && fieldset.matches(rule.selectorText))
     .reduce((drawn, { style }) => style.getPropertyValue('border-color') || drawn, '');
 
 /** The least ratio of each part of a field drawn in a filled `Box`. */

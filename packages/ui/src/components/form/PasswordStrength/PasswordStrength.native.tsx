@@ -10,7 +10,7 @@ import {
   getStrengthLabel,
   requirementRows,
 } from './PasswordStrength.scoring';
-import { containerPaint, pillPaint, requirementGround, requirementMark, tipInk } from './PasswordStrength.look';
+import { containerPaint, headingInk, pillPaint, requirementGround, requirementMark, tipInk } from './PasswordStrength.look';
 import { GradientFill, StrengthMeter, tonePalette } from './PasswordStrength.meter.native';
 import { MOTION, PILL, REQUIREMENT, strengthGlyph, strengthTone } from './PasswordStrength.metrics';
 import type { PasswordStrengthProps } from './PasswordStrength.types.native';
@@ -107,7 +107,7 @@ function StrengthHeading({
   }
   return (
     <View style={[styles.heading, { gap: theme.spacing(1) }]}>
-      <Text style={[muiTypeStyle(theme, 'body2'), styles.shrink, { color: theme.palette.text.secondary }]}>{heading}</Text>
+      <Text style={[muiTypeStyle(theme, 'body2'), styles.shrink, { color: headingInk(theme) }]}>{heading}</Text>
       <View role="status" aria-live="polite" testID="strength-status" style={styles.status}>
         {word ? <StrengthPill word={word} {...pill} /> : null}
       </View>
@@ -121,7 +121,7 @@ function ListHeading({ children }: { children: string }): React.JSX.Element {
     <Text
       style={[
         muiTypeStyle(theme, 'caption'),
-        { fontWeight: `${MUI_FONT_WEIGHT_MEDIUM}`, color: theme.palette.text.secondary },
+        { fontWeight: `${MUI_FONT_WEIGHT_MEDIUM}`, color: headingInk(theme) },
       ]}
     >
       {children}
