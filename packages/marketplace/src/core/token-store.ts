@@ -94,7 +94,12 @@ function storeLine({ tokenStore: store, logger }: TokenPorts) {
   /** Remove `key`: whether it was. A store that removes may still take nothing new, so this ends no outage. */
   const removed = async (key: string): Promise<boolean> => (await tried("write", () => store.remove(key))) !== null;
 
-  return { asked, removed };
+  /** After an outage of writes with nothing left to write again: ask for a turn nobody waits for, so the end is heard. */
+  async function noticeReturn(key: string): Promise<void> {
+    if (lost.has("write")) await asked("write", () => store.claim(`${key}:back`, 1_000));
+  }
+
+  return { asked, removed, noticeReturn };
 }
 
 /** The token text in the store: how one is written, and what one says. */
@@ -122,7 +127,7 @@ function sealedTokens({ secrets, logger }: TokenPorts) {
  */
 export function sharedTokenCache(ports: TokenPorts): AdapterTokenCache {
   const { tokenStore: store, clock } = ports;
-  const { asked, removed } = storeLine(ports);
+  const { asked, removed, noticeReturn } = storeLine(ports);
   const { sealed, opened } = sealedTokens(ports);
   /** What this process last saw: read only while the store does not answer. */
   const lastSeen = new Map<string, CachedToken>();
@@ -163,6 +168,7 @@ export function sharedTokenCache(ports: TokenPorts): AdapterTokenCache {
         return mine.held;
       }
       owed.delete(key);
+      await noticeReturn(key);
       if (stored === null) {
         lastSeen.delete(key);
         return undefined;

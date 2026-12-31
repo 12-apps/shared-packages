@@ -277,6 +277,71 @@ describe("a store that comes back in two steps", () => {
   });
 });
 
+const START = "error marketplace.tokens: the shared store does not answer, each process keeps its own tokens: out of memory";
+const END = "info marketplace.tokens: the shared store answers again";
+type Host = ReturnType<typeof host>;
+
+/** Each leaves the process with a refused write or turn behind it, and nothing owed. */
+const outages: [string, (on: Host, asking: ReturnType<Host["process"]>) => Promise<void>][] = [
+  [
+    "another process changed the key later",
+    async (on, asking) => {
+      const other = on.process();
+      on.state.full = true;
+      await asking.set(KEY, { token: "web's", expiresAt: T0 + 60_000 });
+      on.state.full = false;
+      on.clock.at += 1_000;
+      await other.set(KEY, { token: "worker's", expiresAt: T0 + 60_000 });
+    },
+  ],
+  [
+    "the turn was refused and so was the purchase",
+    async (on, asking) => {
+      on.state.full = true;
+      await cachedToken({ tokens: asking, now: on.now() }, KEY, async () => ({ kind: "refused", status: 401, message: "bad app" }));
+      on.state.full = false;
+    },
+  ],
+  [
+    "only giving the turn back failed",
+    async (on, asking) => {
+      const { remove } = on.store;
+      on.store.remove = async () => Promise.reject(new Error("out of memory"));
+      await cachedToken({ tokens: asking, now: on.now() }, KEY, on.buy());
+      on.store.remove = remove;
+    },
+  ],
+];
+
+describe("an outage that leaves nothing to write again", () => {
+  it.each(outages)("%s: its end is said at the next read, and so is a second outage", async (_name, outage) => {
+    const on = host();
+    const asking = on.process();
+    await outage(on, asking);
+    expect(on.logged).toEqual([START]);
+
+    const held = await asking.get(KEY);
+    expect(on.logged).toEqual([START, END]);
+    expect(await asking.get(KEY)).toEqual(held);
+
+    on.state.full = true;
+    await asking.set(KEY, { token: "later", expiresAt: T0 + 60_000 });
+    expect(on.logged).toEqual([START, END, START]);
+  });
+
+  it("is not over while the store still takes nothing, and a healthy store is asked for no turn", async () => {
+    const h = host();
+    const web = h.process();
+    await web.get(KEY);
+    expect(h.claims.size).toBe(0);
+
+    h.state.full = true;
+    await web.set(KEY, { token: "token-1", expiresAt: T0 + 60_000 });
+    await web.get("RAPPI:PRODUCTION:app");
+    expect(h.logged).toEqual([START]);
+  });
+});
+
 describe("a change made while the store was out", () => {
   /** Two processes that saw `token-1`; then the store goes out and a second passes. */
   async function outage() {
