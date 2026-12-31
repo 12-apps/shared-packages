@@ -115,6 +115,13 @@ describe('AppFrame (web)', () => {
     expect(base).toContain('--app-frame-end-gutter:0px;');
   });
 
+  it('pads its end by the gutter it publishes below its first breakpoint, so a bleed there stays inside (FUT-9273)', () => {
+    render(<AppFrame.Main p={{ md: 3 }} endRoom={40} dataTestId="room-from-md" />);
+    const base = ownRules('room-from-md').split('@media')[0];
+    expect(base).toContain('--app-frame-end-gutter:2.5rem;');
+    expect(base).toContain('padding-inline-end:2.5rem;');
+  });
+
   it('writes no end rule for a breakpoint its gutter leaves unset (FUT-9273)', () => {
     render(<AppFrame.Main p={{ xs: 2, sm: undefined, lg: 4 }} endRoom={40} dataTestId="skips" />);
     const rules = ownRules('skips');
