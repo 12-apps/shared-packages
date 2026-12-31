@@ -268,8 +268,8 @@ describe('Input warning tone (native)', () => {
   it('paints the border, label and helper in the warning colour with no aria-invalid', () => {
     render(<Input dataTestId="w" label="CEP" tone="warning" helperText="Em dúvida" />);
     expect(fieldOf('w')).toHaveStyle({ borderTopColor: theme.palette.warning.main });
-    expect(screen.getByText('Em dúvida')).toHaveStyle({ color: theme.palette.warning.main });
-    expect(screen.getByText('CEP')).toHaveStyle({ color: theme.palette.warning.main });
+    expect(screen.getByText('Em dúvida')).toHaveStyle({ color: theme.palette.warning.ink });
+    expect(screen.getByText('CEP')).toHaveStyle({ color: theme.palette.warning.ink });
     expect(screen.getByTestId('w')).not.toHaveAttribute('aria-invalid', 'true');
   });
 

@@ -7,7 +7,6 @@
  */
 import FormControl from '@mui/material/FormControl/index.js';
 import FormHelperText from '@mui/material/FormHelperText/index.js';
-import InputLabel from '@mui/material/InputLabel/index.js';
 import { styled } from '@mui/material/styles/index.js';
 import type { FilledInputProps } from '@mui/material/FilledInput/index.js';
 import type { FormControlProps } from '@mui/material/FormControl/index.js';
@@ -19,6 +18,7 @@ import type { OutlinedInputProps } from '@mui/material/OutlinedInput/index.js';
 import React from 'react';
 
 import { withDefaults } from '../../../utils/withDefaults';
+import { FieldLabel } from '../FieldLabel';
 
 /** MUI's three input variants, by the name `TextField` gives them. */
 export type MuiFieldVariant = 'standard' | 'filled' | 'outlined';
@@ -231,9 +231,9 @@ export function createTextFieldSlim(inputFor: InputForVariant): TextFieldSlimCom
           {...rootPropsOf(props)}
         >
           {label !== null && label !== undefined && label !== '' ? (
-            <InputLabel htmlFor={ids.id} id={ids.inputLabelId} {...props.InputLabelProps}>
+            <FieldLabel htmlFor={ids.id} id={ids.inputLabelId} {...props.InputLabelProps}>
               {label}
-            </InputLabel>
+            </FieldLabel>
           ) : null}
           <InputComponent {...fieldPropsOf(props, ids)} />
           {helperText ? (

@@ -6,7 +6,10 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { BoxInput, type BoxInputProps } from './index.native';
 import type { TextChangeEvent } from '../../../platform/text-change.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { exactSeen } from '../../../tokens/__tests__/measure';
 import { createUiTheme } from '../../../tokens/theme';
+import { Box } from '../Box/Box.native';
+import { Card } from '../Card/Card.native';
 
 describe('BoxInput (native)', () => {
   afterEach(() => vi.useRealTimers());
@@ -49,6 +52,30 @@ describe('BoxInput (native)', () => {
       </UiProvider>,
     );
     expect(screen.getByTestId('dark')).toHaveStyle({ color: theme.palette.text.primary, '--placeholderTextColor': theme.palette.text.secondary });
+  });
+
+  // R5-ui-27: on a paper of its own the field wrote the ink of the fill around it, 1.27:1 in the dark gradient Card.
+  it.each(['light', 'dark'] as const)('reads on its own paper and on the fill around, in %s', (mode) => {
+    const { palette } = createUiTheme({ mode });
+    const inks = (id: string) => {
+      const { style } = screen.getByTestId(id);
+      return [style.color, style.getPropertyValue('--placeholderTextColor')];
+    };
+    render(
+      <UiProvider theme={{ mode }}>
+        <Card variant="gradient">
+          <BoxInput testID="in-card" bg="paper" />
+        </Card>
+        <Box bg="primary">
+          <BoxInput testID="paper" bg="paper" />
+          <BoxInput testID="bare" />
+          <BoxInput testID="off" disabled />
+        </Box>
+      </UiProvider>,
+    );
+    for (const ink of [...inks('in-card'), ...inks('paper')]) expect(exactSeen(ink, palette.background.paper)).toBeGreaterThanOrEqual(4.5);
+    for (const ink of inks('bare')) expect(exactSeen(ink, palette.primary.main)).toBeGreaterThanOrEqual(4.5);
+    expect(screen.getByTestId('off')).toHaveStyle({ color: palette.text.primary });
   });
 
   it('cannot be typed in while disabled or inert, and says so', () => {

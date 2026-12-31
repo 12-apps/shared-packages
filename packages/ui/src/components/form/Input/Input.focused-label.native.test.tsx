@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { labelStyle, type FieldState } from './Input.look.native';
+import { roleWord } from '../../../tokens/role-paint';
 import { createUiTheme } from '../../../tokens/theme';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 
@@ -22,7 +23,7 @@ describe.each(['light', 'dark'] as const)('the focused label of a native field, 
     const theme = createUiTheme({ mode });
     const { text, danger, warning } = theme.palette;
     expect(inkOf(theme, { disabled: true })).toBe(text.disabled);
-    expect(inkOf(theme, { error: true })).toBe(danger.main);
-    expect(inkOf(theme, { warning: true })).toBe(warning.main);
+    expect(inkOf(theme, { error: true })).toBe(roleWord(danger));
+    expect(inkOf(theme, { warning: true })).toBe(roleWord(warning));
   });
 });

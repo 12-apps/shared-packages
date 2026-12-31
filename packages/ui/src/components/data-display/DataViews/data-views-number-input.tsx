@@ -38,7 +38,7 @@
 import Box from '@mui/material/Box/index.js';
 import TextField from '@mui/material/TextField/index.js';
 import type React from 'react';
-import { focusedLabelStyles } from '../../form/focused-label';
+import { FIELD_LABEL_SLOTS } from '../../form/FieldLabel';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
 import {
@@ -67,6 +67,7 @@ export function NumberBoundInput({
 
   return (
     <TextField
+      slots={FIELD_LABEL_SLOTS}
       size="small"
       type="text"
       label={label}
@@ -90,7 +91,7 @@ export function NumberBoundInput({
           : undefined
       }
       fullWidth={fill}
-      sx={[{ width: fill ? '100%' : sxRem(140) }, fieldTextFieldStyles, (theme) => focusedLabelStyles(theme)]}
+      sx={[{ width: fill ? '100%' : sxRem(140) }, fieldTextFieldStyles]}
     />
   );
 }

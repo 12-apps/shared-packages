@@ -111,6 +111,14 @@ describe('Calendar (native): the month', () => {
     // From Monday, 28 February leads and 28 March follows.
     const [february, march] = screen.getAllByTestId('calendar-date-28');
     expect(february).toHaveAttribute('aria-label', '28 de fevereiro de 2026');
+    expect(within(must(february)).getByText('28')).toHaveStyle({ color: theme.palette.text.secondary });
+    expect(within(must(march)).getByText('28')).toHaveStyle({ color: theme.palette.text.primary });
+    expect(february).not.toHaveStyle({ opacity: DAY_SIZE.outsideOpacity });
+  });
+
+  it('fades a day of the neighbouring month that cannot be picked', () => {
+    render(<Single value={MARCH_14} firstDayOfWeek={1} isDateDisabled={() => true} />);
+    const [february, march] = screen.getAllByTestId('calendar-date-28');
     expect(february).toHaveStyle({ opacity: DAY_SIZE.outsideOpacity });
     expect(march).not.toHaveStyle({ opacity: DAY_SIZE.outsideOpacity });
   });

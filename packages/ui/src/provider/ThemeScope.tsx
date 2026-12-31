@@ -1,5 +1,5 @@
 import { ThemeContext } from '@emotion/react';
-import { createTheme, ThemeProvider, type Theme } from '@mui/material/styles/index.js';
+import { createTheme, ThemeProvider, useTheme, type Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { muiThemeOptionsFrom } from './mui-bridge';
@@ -51,9 +51,14 @@ function useHasOuterTheme(): boolean {
  * - the subtree's inherited CSS ink and font are the scope's own
  *   (`text.primary`, `typography.fontFamily`), set on a `display: contents`
  *   wrapper, so plain text a host draws inside does not take the page's colour.
+ *
+ * A `theme` function takes the theme around and gives back the scope's, so what
+ * it spreads (overrides, the host's keys) goes on, by its own choice.
  */
 export function ThemeScope({ theme, children }: ThemeScopeProps): React.JSX.Element {
-  const mui = React.useMemo(() => muiThemeOf(theme), [theme]);
+  const around = useTheme();
+  const own = React.useMemo(() => (typeof theme === 'function' ? theme(around) : theme), [theme, around]);
+  const mui = React.useMemo(() => muiThemeOf(own), [own]);
   React.useEffect(() => warnOnCssVariables(mui), [mui]);
   const hasOuter = useHasOuterTheme();
   const replace = React.useCallback((outer: Theme) => carryFill(mui, outer), [mui]);

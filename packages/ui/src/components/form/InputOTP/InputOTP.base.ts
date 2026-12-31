@@ -75,7 +75,7 @@ export interface InputOTPBaseProps {
   glass?: boolean;
   
   /**
-   * Whether the input should have gradient effects
+   * Taken and not drawn: the box looks the same with and without it
    */
   gradient?: boolean;
   

@@ -1,7 +1,7 @@
 export { UiProvider } from './UiProvider';
 export type { UiProviderProps } from './UiProvider.types';
 export { ThemeScope } from './ThemeScope';
-export type { ThemeScopeProps, ThemeScopeTheme } from './ThemeScope.types';
+export type { ThemeScopeOuter, ThemeScopeProps, ThemeScopeTheme } from './ThemeScope.types';
 export { useUiTheme } from './use-ui-theme';
 export { useUiColor } from './use-ui-color';
 export type { UiColorKey } from './ui-color';

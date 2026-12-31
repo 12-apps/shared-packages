@@ -4,12 +4,14 @@ import { AccessibilityInfo, Animated, Platform, StyleSheet } from 'react-native'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PasswordStrength } from './PasswordStrength.native';
+import { pillPaint } from './PasswordStrength.look';
 import type { PasswordStrengthProps } from './PasswordStrength.types.native';
 import { EN_US_PASSWORD_STRENGTH_COPY } from '../../../en-US.form';
 import { PT_BR_PASSWORD_STRENGTH_COPY as copy } from '../../../pt-BR.form';
 import { CSS_EASE, easeEachHalf } from '../../../platform/entrance.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
+import { roleMark } from '../../../tokens/role-paint';
 import { drop } from '../../../tokens/shadow';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -154,7 +156,7 @@ describe('PasswordStrength (native): the meter', () => {
     const whole = 2 * Math.PI * drawn(arc, 'r');
     expect(drawn(arc, 'stroke-dasharray')).toBeCloseTo(whole, 2);
     expect(drawn(arc, 'stroke-dashoffset')).toBeCloseTo(whole * (1 - score / 100), 1);
-    expect(arc?.getAttribute('stroke')).toBe(theme.palette.success.main);
+    expect(arc?.getAttribute('stroke')).toBe(roleMark(theme, theme.palette.success));
     // From the top, clockwise.
     expect(screen.getByTestId('strength-arc').style.transform).toBe('rotate(-90deg)');
   });
@@ -171,20 +173,19 @@ describe('PasswordStrength (native): the meter', () => {
   });
 
   it.each([
-    ['', 0, theme.palette.danger.main],
-    [VERY_WEAK, 19, theme.palette.danger.main],
-    [WEAK, 35, theme.palette.warning.main],
-    [FAIR, 54, theme.palette.info.main],
-    [GOOD, 79, theme.palette.success.light],
-    [STRONG, 94, theme.palette.success.main],
-  ])('fills the bar as far as %j scores, in the colour of its band', async (value, score, color) => {
+    ['', 0, theme.palette.danger],
+    [VERY_WEAK, 19, theme.palette.danger],
+    [WEAK, 35, theme.palette.warning],
+    [FAIR, 54, theme.palette.info],
+    [GOOD, 79, theme.palette.success],
+    [STRONG, 94, theme.palette.success],
+  ])('fills the bar as far as %j scores, in the colour of its band', async (value, score, tone) => {
     await draw({ value });
     const fill = screen.getByTestId('strength-bar-fill');
     expect(parseFloat(fill.style.left)).toBeCloseTo(score - 100);
     expect(fill.style.width).toBe('100%');
-    const stops = [...fill.querySelectorAll('stop')];
-    expect(stops.map((stop) => stop.getAttribute('stop-color'))).toEqual([color, color]);
-    expect(stops.map((stop) => stop.getAttribute('stop-opacity'))).toEqual(['1', '0.8']);
+    // Flat up to its end, which is what tells the score.
+    expect(styleOf('strength-bar-fill').backgroundColor).toBe(roleMark(theme, tone));
   });
 
   it('moves the bar when the password changes', async () => {
@@ -215,26 +216,24 @@ describe('PasswordStrength (native): the meter', () => {
 
   it('paints each step for what it says', async () => {
     await draw({ variant: 'steps', value: FAIR });
-    const stops = (state: string) =>
-      [...(screen.getAllByTestId(`strength-step-${state}`)[0]?.querySelectorAll('stop') ?? [])].map((stop) => stop.getAttribute('stop-color'));
     const { success, warning, action } = theme.palette;
-    expect(stops('completed')).toEqual([success.main, success.light]);
-    expect(stops('active')).toEqual([warning.main, warning.light]);
-    expect(stops('idle')).toEqual([]);
+    expect(styleOf('strength-step-completed').backgroundColor).toBe(roleMark(theme, success));
+    expect(styleOf('strength-step-active').backgroundColor).toBe(roleMark(theme, warning));
     expect(styleOf('strength-step-completed').boxShadow).toEqual(drop(2, 8, alpha(success.main, 0.3)));
     expect(styleOf('strength-step-active').boxShadow).toBeUndefined();
     expect(styleOf('strength-step-idle').backgroundColor).toBe(alpha(action.disabled, 0.2));
   });
 
   it.each([
-    [VERY_WEAK, theme.palette.danger.main],
-    [WEAK, theme.palette.warning.main],
-    [FAIR, theme.palette.info.main],
-    [GOOD, theme.palette.success.main],
-  ])('names the band of %s in its tone', async (value, ink) => {
+    [VERY_WEAK, theme.palette.danger],
+    [WEAK, theme.palette.warning],
+    [FAIR, theme.palette.info],
+    [GOOD, theme.palette.success],
+  ])('names the band of %s in its tone', async (value, tone) => {
     await draw({ value });
-    expect(styleOf('strength-pill')).toMatchObject({ backgroundColor: alpha(ink, 0.1), borderColor: alpha(ink, 0.3) });
-    expect(within(screen.getByTestId('strength-pill')).getByText(String(words()[0])).style.color).toBe(paint(ink));
+    expect(styleOf('strength-pill').borderColor).toBe(alpha(tone.main, 0.3));
+    expect(styleOf('strength-pill-tint').backgroundColor).toBe(alpha(tone.main, 0.1));
+    expect(within(screen.getByTestId('strength-pill')).getByText(String(words()[0])).style.color).toBe(paint(pillPaint(theme, tone).word));
   });
 
   describe('grows with the reader’s text size', () => {
@@ -450,7 +449,7 @@ describe('PasswordStrength (native): motion', () => {
     expect(last?.stop).toHaveBeenCalled();
   });
 
-  it('breathes the band down to 0.7 and back', async () => {
+  it('breathes the tint of the band down to 0.7 and back, and never its word', async () => {
     moveLess(false);
     // Held where it is, so the lap can be put at any point.
     vi.mocked(Animated.loop).mockReturnValue({ start: vi.fn(), stop: vi.fn(), reset: vi.fn() });
@@ -458,9 +457,10 @@ describe('PasswordStrength (native): motion', () => {
     const lap = vi.mocked(Animated.timing).mock.calls.find(([, config]) => config.easing === easeEachHalf)?.[0] as Animated.Value;
     const at = (point: number): string => {
       act(() => lap.setValue(point));
-      return screen.getByTestId('strength-pill').style.opacity;
+      return screen.getByTestId('strength-pill-tint').style.opacity;
     };
     expect([0, 0.5, 1].map(at)).toEqual(['1', '0.7', '1']);
+    expect(screen.getByTestId('strength-pill').style.opacity).toBe('');
   });
 
   it.each([

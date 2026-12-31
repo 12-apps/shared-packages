@@ -8,6 +8,7 @@ import { useAnnouncement } from '../../../platform/announce.native';
 import { webAria } from '../../../platform/aria';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { roleWordOnPaint, wordOnPaint } from '../../../tokens/painted-ground';
 import { Progress } from '../../data-display/Progress/Progress.native';
 import { VISUALLY_HIDDEN_NATIVE_STYLE } from '../../utility/VisuallyHidden/VisuallyHidden.native';
 
@@ -27,18 +28,18 @@ export function UploadFeedback({ copy, derived, helperText }: UploadFeedbackProp
       {isUploading && progress > 0 ? (
         <View style={{ marginTop: theme.spacing(UPLOAD_FEEDBACK.barGapUnits) }}>
           <Progress accessible size="sm" value={progress} aria-label={copy.uploading} />
-          <RNText style={[line, { color: theme.palette.text.primary }]}>
+          <RNText style={[line, { color: wordOnPaint(theme, theme.palette.text.primary, []) }]}>
             {copy.percentUploaded(Math.round(progress))}
           </RNText>
         </View>
       ) : null}
       {helperText && !error ? (
-        <RNText nativeID={helperId} style={[line, { color: theme.palette.text.secondary }]}>
+        <RNText nativeID={helperId} style={[line, { color: wordOnPaint(theme, theme.palette.text.secondary, []) }]}>
           {helperText}
         </RNText>
       ) : null}
       {error ? (
-        <RNText nativeID={errorId} role="alert" style={[line, { color: theme.palette.danger.main }]}>
+        <RNText nativeID={errorId} role="alert" style={[line, { color: roleWordOnPaint(theme, theme.palette.danger) }]}>
           {error}
         </RNText>
       ) : null}

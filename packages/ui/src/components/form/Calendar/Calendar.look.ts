@@ -4,6 +4,9 @@ import type { DayRenderArgs } from './Calendar.types';
 export const isEndpoint = (day: DayRenderArgs): boolean =>
   day.selected || day.rangeStart || day.rangeEnd;
 
+/** Whether the whole cell is drawn faded: a day outside the month that cannot be picked. One that can keeps its ink whole. */
+export const isFaded = (day: DayRenderArgs): boolean => day.disabled && !day.inCurrentMonth;
+
 /** The palette path of a day's ink. The web hands it to `sx`; native looks it up. */
 export type DayInk =
   | 'primary.contrastText'
@@ -24,7 +27,8 @@ export const colorFor = (day: DayRenderArgs, visible: boolean, locked: boolean):
   // Outside days that are switched off still occupy the grid, they just have
   // nothing to show.
   if (!visible) return 'transparent';
-  return 'text.primary';
+  // A day of the month beside this one can be picked, so it reads as text: the secondary ink, never a faded one (FUT-8042).
+  return day.inCurrentMonth ? 'text.primary' : 'text.secondary';
 };
 
 /**

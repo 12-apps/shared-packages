@@ -1,10 +1,11 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
-import { TOUCH, type PressState, accent, focusOutline, px, reachPast, ring, tightLine, type } from './CategorySelect.look.native';
-import { accentInk } from './accent-ink';
+import { TOUCH, type PressState, focusOutline, px, reachPast, ring, tightLine, type } from './CategorySelect.look.native';
+import { accentWash, triggerAccentEdge, triggerAccentInk, triggerClearWash, triggerEdgeHeld } from './accent-ink';
 import { ACCENT_ALPHA, TRIGGER, TRIGGER_CHEVRON, TRIGGER_CLEAR, TRIGGER_COUNT } from './CategorySelect.metrics';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
+import { roleLine } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -27,14 +28,13 @@ export const triggerBoxStyle = ({ fullWidth, disabled }: TriggerState): ViewStyl
 });
 
 export const triggerInk = (theme: UiTheme, selected: boolean): string =>
-  selected ? accentInk(theme.palette) : theme.palette.text.primary;
+  selected ? triggerAccentInk(theme) : theme.palette.text.primary;
 
 function triggerEdge(theme: UiTheme, { error, selected, open, focused, pressed }: TriggerState): string {
-  const { primary, text, divider, background, danger } = theme.palette;
+  const { text, divider, background, danger } = theme.palette;
   // The colour says the error, as on `Input`; the focus still has its ring.
-  if (error) return danger.main;
-  if (focused) return primary.main;
-  if (open || selected) return accent(theme, ACCENT_ALPHA.edge);
+  if (error) return triggerEdgeHeld(theme, selected, roleLine(theme, danger), danger.main);
+  if (focused || open || selected) return triggerAccentEdge(theme, selected);
   return pressed ? text.disabled : resolveFieldEdge(divider, background.paper);
 }
 
@@ -54,7 +54,7 @@ export const triggerStyle = (theme: UiTheme, state: TriggerState): ViewStyle => 
   borderStyle: 'solid',
   borderColor: triggerEdge(theme, state),
   borderRadius: theme.radius.field,
-  backgroundColor: state.selected ? accent(theme, ACCENT_ALPHA.soft) : theme.palette.background.paper,
+  backgroundColor: state.selected ? accentWash(theme) : theme.palette.background.paper,
   outlineStyle: 'solid',
   outlineWidth: 0,
   ...triggerRing(theme, state),
@@ -90,13 +90,13 @@ export const countTextStyle = (theme: UiTheme): TextStyle => ({
 const caretSize = (theme: UiTheme): number => px(theme, TRIGGER_CHEVRON.size);
 export const caretGlyphSize = (theme: UiTheme): number => caretSize(theme) * 1.25;
 
-export const caretStyle = (theme: UiTheme, open: boolean): ViewStyle => ({
+export const caretStyle = (theme: UiTheme, { open, disabled }: Pick<TriggerState, 'open' | 'disabled'>): ViewStyle => ({
   width: caretSize(theme),
   height: caretSize(theme),
   flexShrink: 0,
   alignItems: 'center',
   justifyContent: 'center',
-  opacity: TRIGGER_CHEVRON.opacity,
+  opacity: disabled ? TRIGGER_CHEVRON.disabledOpacity : 1,
   transform: [{ rotate: open ? `${TRIGGER_CHEVRON.openRotateDeg}deg` : '0deg' }],
 });
 
@@ -126,7 +126,6 @@ export const triggerClearPictureStyle = (theme: UiTheme, state: PressState): Vie
   alignItems: 'center',
   justifyContent: 'center',
   borderRadius: px(theme, TRIGGER_CLEAR.radius),
-  backgroundColor: state.pressed ? theme.palette.action.hover : 'transparent',
-  opacity: state.pressed || state.focused ? 1 : TRIGGER_CLEAR.opacity,
+  backgroundColor: state.pressed ? triggerClearWash(theme) : 'transparent',
   ...focusOutline(theme, state.focused),
 });

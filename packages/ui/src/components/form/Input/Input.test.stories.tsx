@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { expect, fn,userEvent, waitFor, within } from 'storybook/test';
 
 import { Input } from './Input';
+import { Box } from '../../layout/Box/Box';
 
 const meta: Meta<typeof Input> = {
   title: 'Form/Input/Tests',
@@ -427,23 +428,20 @@ export const FocusManagement: Story = {
                 top: '50%',
                 left: '50%',
                 transform: 'translate(-50%, -50%)',
-                background: 'white',
-                padding: '20px',
-                border: '1px solid #ccc',
-                borderRadius: '8px',
-                boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
               }}
               data-testid="modal"
             >
-              <Input
-                label="Modal Input"
-                placeholder="Focus trapped here"
-                data-testid="modal-input"
-                autoFocus
-              />
-              <button onClick={() => setShowModal(false)} data-testid="close-modal">
-                Close
-              </button>
+              <Box bg="paper" p={2.5} radius="md" bordered>
+                <Input
+                  label="Modal Input"
+                  placeholder="Focus trapped here"
+                  data-testid="modal-input"
+                  autoFocus
+                />
+                <button onClick={() => setShowModal(false)} data-testid="close-modal">
+                  Close
+                </button>
+              </Box>
             </div>
           )}
         </div>

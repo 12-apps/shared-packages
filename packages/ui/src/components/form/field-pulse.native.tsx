@@ -15,12 +15,13 @@ import { INPUT_PULSE } from './Input/Input.metrics';
  * React Native has no box-shadow spread, so the ring is a scale on the bar.
  */
 export function FieldPulse({
-  color,
+  fill,
   radius,
   height,
   testID,
 }: {
-  color: string;
+  /** The role's exact fill: the bar holds no word. */
+  fill: string;
   radius: number;
   /** The field's own height, so the bar sits exactly behind it. */
   height: number;
@@ -50,7 +51,7 @@ export function FieldPulse({
         {
           height,
           borderRadius: radius,
-          backgroundColor: color,
+          backgroundColor: fill,
           opacity: progress.interpolate({
             inputRange: [0, 0.7, 1],
             outputRange: [INPUT_PULSE.opacity, 0, 0],

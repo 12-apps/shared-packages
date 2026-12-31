@@ -1,24 +1,27 @@
 import FormControl, { type FormControlProps } from '@mui/material/FormControl/index.js';
-import { alpha, type CSSObject, keyframes, styled, type Theme } from '@mui/material/styles/index.js';
+import { type CSSObject, keyframes, styled, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import {
-  SELECT_BORDER,
   SELECT_GLASS,
   SELECT_GLOW,
-  SELECT_GRADIENT,
   SELECT_PULSE,
   selectInputSize,
 } from './Select.metrics';
 import type { SelectProps } from './Select.types';
-import { focusedLabelStyles } from '../focused-label';
+import { LabelledFieldContext } from '../FieldLabel';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldControlStyles, fieldHeight } from '../../../tokens/field-height';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { fieldRadius } from '../../../tokens/field-radius';
-import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
+import { edgeOnPaint, fillOf, iconOnPaint, type Paints } from '../../../tokens/painted-ground';
+import { roleHalo, roleTyped } from '../../../tokens/role-paint';
+import { disabledGround } from '../Input/Input.metrics';
+import { activeEdge, disabledTint, disabledWordStyles, errorWordStyles, fieldPaints, fieldTints, gradientStyles, outlinedStyles, outlineOnFill, placeholderStyles } from '../Input/Input.styles';
+import { gradientOnPaper } from '../Input/gradient-fill';
+import { gradientLabelStyles, ON_PAPER } from '../Input/gradient-on-paper';
 
 /**
  * THE FIELD CHROME BOTH WEB SELECTS WEAR — the menu `Select` and the searchable
@@ -46,9 +49,9 @@ const pulseAnimation = (theme: Theme) => keyframes`
 /** Glow ring on the outlined input, keyed off the `glow` prop. */
 const glowStyles = (theme: Theme): CSSObject => ({
   '& .MuiOutlinedInput-root': {
-    boxShadow: `0 0 ${rem(theme, SELECT_GLOW.rest.blur)} ${alpha(theme.palette.primary.main, SELECT_GLOW.rest.alpha)}`,
+    boxShadow: `0 0 ${rem(theme, SELECT_GLOW.rest.blur)} ${roleHalo(theme.palette.primary, SELECT_GLOW.rest.alpha)}`,
     '&.Mui-focused': {
-      boxShadow: `0 0 ${rem(theme, SELECT_GLOW.focused.blur)} ${alpha(theme.palette.primary.main, SELECT_GLOW.focused.alpha)}`,
+      boxShadow: `0 0 ${rem(theme, SELECT_GLOW.focused.blur)} ${roleHalo(theme.palette.primary, SELECT_GLOW.focused.alpha)}`,
     },
   },
 });
@@ -74,71 +77,51 @@ const pulseStyles = (theme: Theme, size: SizeValue): CSSObject => ({
 
 /** `glass` variant: translucent, blurred background. */
 const glassVariant = (theme: Theme): CSSObject => ({
-  backgroundColor: alpha(theme.palette.background.paper, SELECT_GLASS.background.rest),
+  backgroundColor: fieldTints(theme, 'glass', 'rest')[0],
   backdropFilter: `blur(${rem(theme, SELECT_GLASS.blur)})`,
-  // `SELECT_BORDER.rest` is the field hairline.
-  border: `${FIELD_BORDER_WIDTH}px solid ${fieldEdge(theme)}`,
+  // The field hairline.
+  border: `${FIELD_BORDER_WIDTH}px solid ${edgeOnPaint(theme, fieldEdge(theme), [fieldTints(theme, 'glass', 'rest')])}`,
   '& fieldset': { border: 'none' },
   '&:hover': {
-    backgroundColor: alpha(theme.palette.background.paper, SELECT_GLASS.background.hover),
-    borderColor: alpha(theme.palette.primary.main, SELECT_GLASS.hoverBorderAlpha),
+    backgroundColor: fieldTints(theme, 'glass', 'hover')[0],
+    borderColor: edgeOnPaint(theme, roleHalo(theme.palette.primary, SELECT_GLASS.hoverBorderAlpha), [fieldTints(theme, 'glass', 'hover')], roleTyped(theme.palette.primary, SELECT_GLASS.hoverBorderAlpha)),
   },
   '&.Mui-focused': {
-    backgroundColor: alpha(theme.palette.background.paper, SELECT_GLASS.background.focused),
-    borderColor: theme.palette.primary.main,
-    boxShadow: `0 0 0 ${rem(theme, SELECT_GLASS.focusRing.width)} ${alpha(theme.palette.primary.main, SELECT_GLASS.focusRing.alpha)}`,
+    backgroundColor: fieldTints(theme, 'glass', 'focused')[0],
+    borderColor: activeEdge(theme, [fieldTints(theme, 'glass', 'focused')]),
+    boxShadow: `0 0 0 ${rem(theme, SELECT_GLASS.focusRing.width)} ${roleHalo(theme.palette.primary, SELECT_GLASS.focusRing.alpha)}`,
   },
+  ...disabledTint(theme, 'glass'),
 });
 
-/** `gradient` variant: gradient fill with a masked gradient border. */
-const gradientFill = (theme: Theme, strength: number): string =>
-  `linear-gradient(${SELECT_GRADIENT.angleDeg}deg, ${alpha(theme.palette.primary.main, strength)}, ${alpha(theme.palette.secondary.main, strength)})`;
+/** The outline of the gradient `Input`, for a paper, which hides the ring. A disabled field keeps none. */
+const outlineOnPaper = (theme: Theme): CSSObject => ({
+  ...gradientOnPaper(theme),
+  ...outlinedStyles(theme, 'gradient'),
+  '&:not(.Mui-disabled) .MuiOutlinedInput-notchedOutline': { borderStyle: 'solid' },
+});
 
+/** `gradient` variant: the fill and the ring of the gradient `Input`, and its outline where nothing shows the ring: inside a filled `Box` and on a paper. */
 const gradientVariant = (theme: Theme): CSSObject => ({
-  background: gradientFill(theme, SELECT_GRADIENT.fill.rest),
-  border: `${rem(theme, SELECT_GRADIENT.borderWidth)} solid transparent`,
-  backgroundOrigin: 'border-box',
-  backgroundClip: 'padding-box, border-box',
-  position: 'relative',
-  '& fieldset': { border: 'none' },
-  '&::before': {
-    content: '""',
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderRadius: 'inherit',
-    background: `linear-gradient(${SELECT_GRADIENT.angleDeg}deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-    mask: `linear-gradient(${absoluteInk(theme).white} 0 0) content-box, linear-gradient(${absoluteInk(theme).white} 0 0)`,
-    maskComposite: 'exclude',
-    padding: rem(theme, SELECT_GRADIENT.borderWidth),
-    zIndex: -1,
-  },
-  '&:hover': {
-    background: gradientFill(theme, SELECT_GRADIENT.fill.hover),
-  },
-  '&.Mui-focused': {
-    background: gradientFill(theme, SELECT_GRADIENT.fill.focused),
-    '&::before': {
-      background: `linear-gradient(${SELECT_GRADIENT.angleDeg}deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`,
-    },
-  },
-});
-
-/** `default` variant: standard outlined borders with hover/focus/error states. */
-const defaultVariant = (theme: Theme): CSSObject => ({
-  '& fieldset': { borderColor: fieldEdge(theme) },
-  '&:hover fieldset': { borderColor: theme.palette.primary.main },
-  '&.Mui-focused fieldset': { borderColor: theme.palette.primary.main, borderWidth: rem(theme, SELECT_BORDER.focused) },
-  '&.Mui-error fieldset': { borderColor: theme.palette.error.main },
+  ...gradientStyles(theme),
+  ...(fillOf(theme) ? outlineOnFill(theme, 'gradient') : { '& fieldset': { borderStyle: 'none' }, [ON_PAPER]: outlineOnPaper(theme) }),
 });
 
 /** Pick the variant style block for the outlined input. */
 const variantStyles = (theme: Theme, variant: SelectProps['variant']): CSSObject => {
   if (variant === 'glass') return glassVariant(theme);
   if (variant === 'gradient') return gradientVariant(theme);
-  return defaultVariant(theme);
+  return outlinedStyles(theme);
+};
+
+/** What the field paints under its words; the `default` one paints nothing. */
+const paintsOf = (theme: Theme, variant: SelectProps['variant']): Paints => (variant === 'default' ? [] : fieldPaints(theme, variant));
+
+/** The arrow, on what the field paints inside a filled `Box`. Anywhere else, and disabled, it keeps MUI's ink. */
+const arrowStyles = (theme: Theme, paints: Paints): CSSObject => {
+  const { active } = theme.palette.action;
+  const color = iconOnPaint(theme, active, paints);
+  return color === active ? {} : { '& .MuiSelect-icon:not(.Mui-disabled), & .MuiAutocomplete-popupIndicator:not(.Mui-disabled)': { color } };
 };
 
 const StyledFormControl = styled(FormControl, {
@@ -153,7 +136,11 @@ const StyledFormControl = styled(FormControl, {
   position: 'relative',
   // The theme's field height for this size — the height `Input` draws for it.
   ...fieldControlStyles(theme, fieldSize),
-  ...focusedLabelStyles(theme, customVariant),
+  ...placeholderStyles(theme, paintsOf(theme, customVariant)),
+  ...errorWordStyles(theme, paintsOf(theme, customVariant)),
+  ...(customVariant === 'gradient' ? gradientLabelStyles(theme, paintsOf(theme, customVariant)) : {}),
+  ...arrowStyles(theme, paintsOf(theme, customVariant)),
+  ...disabledWordStyles(theme, disabledGround(theme, customVariant === 'default' ? undefined : customVariant)),
   ...(glow ? glowStyles(theme) : {}),
   ...(pulse ? pulseStyles(theme, fieldSize) : {}),
   '& .MuiOutlinedInput-root': {
@@ -178,7 +165,11 @@ export interface SelectFieldControlProps extends FormControlProps {
  * declaration build refuses to write (TS2742).
  */
 export const SelectFieldControl = React.forwardRef<HTMLDivElement, SelectFieldControlProps>(
-  (props, ref) => <StyledFormControl ref={ref} {...props} />,
+  (props, ref) => (
+    <LabelledFieldContext.Provider value={{ variant: props.customVariant }}>
+      <StyledFormControl ref={ref} {...props} />
+    </LabelledFieldContext.Provider>
+  ),
 );
 
 SelectFieldControl.displayName = 'SelectFieldControl';
