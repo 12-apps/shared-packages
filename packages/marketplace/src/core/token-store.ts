@@ -61,8 +61,12 @@ const reasonOf = (error: unknown): string => (error instanceof Error ? error.mes
 /** What a store can stop doing by itself: a full one still reads and removes, and takes nothing new. */
 type Ability = "read" | "write";
 
-/** The host's store behind one place that hears it fail, and says once when that starts and once when it ends. */
-function storeLine({ tokenStore: store, logger }: TokenPorts) {
+/**
+ * The host's store behind one place that hears it fail, and says once when that
+ * starts and once when it ends. While a change is owed, writes are still lost,
+ * whatever else the store takes.
+ */
+function storeLine({ tokenStore: store, logger }: TokenPorts, owes: () => boolean) {
   const lost = new Set<Ability>();
 
   function failed(ability: Ability, error: unknown): void {
@@ -71,6 +75,7 @@ function storeLine({ tokenStore: store, logger }: TokenPorts) {
   }
 
   function works(ability: Ability): void {
+    if (ability === "write" && owes()) return;
     if (lost.delete(ability) && lost.size === 0) logger.info("marketplace.tokens: the shared store answers again");
   }
 
@@ -94,12 +99,7 @@ function storeLine({ tokenStore: store, logger }: TokenPorts) {
   /** Remove `key`: whether it was. A store that removes may still take nothing new, so this ends no outage. */
   const removed = async (key: string): Promise<boolean> => (await tried("write", () => store.remove(key))) !== null;
 
-  /** After an outage of writes with nothing left to write again: ask for a turn nobody waits for, so the end is heard. */
-  async function noticeReturn(key: string): Promise<void> {
-    if (lost.has("write")) await asked("write", () => store.claim(`${key}:back`, 1_000));
-  }
-
-  return { asked, removed, noticeReturn };
+  return { asked, tried, removed, works, writesLost: () => lost.has("write") };
 }
 
 /** The token text in the store: how one is written, and what one says. */
@@ -127,16 +127,16 @@ function sealedTokens({ secrets, logger }: TokenPorts) {
  */
 export function sharedTokenCache(ports: TokenPorts): AdapterTokenCache {
   const { tokenStore: store, clock } = ports;
-  const { asked, removed, noticeReturn } = storeLine(ports);
   const { sealed, opened } = sealedTokens(ports);
   /** What this process last saw: read only while the store does not answer. */
   const lastSeen = new Map<string, CachedToken>();
   /** The changes the store did not take. */
   const owed = new Map<string, Change>();
+  const { asked, tried, removed, works, writesLost } = storeLine(ports, () => owed.size > 0);
 
   async function written(key: string, at: number, held: CachedToken): Promise<boolean> {
     const ttlMs = Math.max(0, held.expiresAt - clock.now().getTime()) + KEPT_AFTER_EXPIRY_MS;
-    return (await asked("write", () => store.write(key, sealed(held, at), ttlMs))) !== null;
+    return (await tried("write", () => store.write(key, sealed(held, at), ttlMs))) !== null;
   }
 
   /** Make `change` in the store. One it does not take stays owed. */
@@ -144,6 +144,7 @@ export function sharedTokenCache(ports: TokenPorts): AdapterTokenCache {
     owed.set(key, change);
     const made = change.held ? await written(key, change.at, change.held) : await removed(key);
     if (made && owed.get(key) === change) owed.delete(key);
+    if (made && change.held) works("write");
   }
 
   const wait = (ms: number): Promise<void> => clock.sleep?.(ms) ?? new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -157,25 +158,34 @@ export function sharedTokenCache(ports: TokenPorts): AdapterTokenCache {
     }
   }
 
+  /**
+   * `key` has nothing to write, so its read cannot hear writes come back. Hear it
+   * from a change another key owes or, with none, from a turn nobody takes.
+   */
+  async function hearWrites(key: string): Promise<void> {
+    const [other] = owed.keys();
+    if (other !== undefined) await get(other);
+    else await asked("write", () => store.claim(`${key}:back`, 1_000));
+  }
+
+  async function get(key: string): Promise<CachedToken | undefined> {
+    const read = await asked("read", () => store.read(key));
+    if (read === null) return lastSeen.get(key);
+    const stored = read.answer === null ? null : opened(key, read.answer);
+    const mine = owed.get(key);
+    if (mine && (stored === null || stored.at <= mine.at)) {
+      await make(key, mine);
+      return mine.held;
+    }
+    owed.delete(key);
+    if (stored === null) lastSeen.delete(key);
+    else lastSeen.set(key, stored.held);
+    if (writesLost()) await hearWrites(key);
+    return stored?.held;
+  }
+
   return {
-    async get(key) {
-      const read = await asked("read", () => store.read(key));
-      if (read === null) return lastSeen.get(key);
-      const stored = read.answer === null ? null : opened(key, read.answer);
-      const mine = owed.get(key);
-      if (mine && (stored === null || stored.at <= mine.at)) {
-        await make(key, mine);
-        return mine.held;
-      }
-      owed.delete(key);
-      await noticeReturn(key);
-      if (stored === null) {
-        lastSeen.delete(key);
-        return undefined;
-      }
-      lastSeen.set(key, stored.held);
-      return stored.held;
-    },
+    get,
     async set(key, held) {
       lastSeen.set(key, held);
       await make(key, { at: clock.now().getTime(), held });

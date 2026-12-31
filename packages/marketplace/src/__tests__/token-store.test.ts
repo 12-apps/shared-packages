@@ -329,6 +329,43 @@ describe("an outage that leaves nothing to write again", () => {
     expect(on.logged).toEqual([START, END, START]);
   });
 
+  const OTHER = "RAPPI:PRODUCTION:app";
+
+  /** `web` with a token the store refuses under `KEY` alone, whatever else it takes. */
+  async function oneKeyRefused() {
+    const on = host();
+    const asking = on.process();
+    const { write } = on.store;
+    on.store.write = async (key, text, ttlMs) => (key === KEY ? Promise.reject(new Error("out of memory")) : write(key, text, ttlMs));
+    await asking.set(KEY, { token: "token-1", expiresAt: T0 + 60_000 });
+    return { h: on, web: asking, mend: () => void (on.store.write = write) };
+  }
+
+  it("goes on while one key's token is refused, whatever else the store takes: one line", async () => {
+    const { h, web } = await oneKeyRefused();
+    for (let round = 0; round < 3; round += 1) {
+      await web.get(OTHER);
+      await web.set(OTHER, { token: "other", expiresAt: T0 + 60_000 });
+      await web.inTurn!(OTHER, async () => undefined);
+      expect(await web.get(KEY)).toMatchObject({ token: "token-1" });
+    }
+    expect(h.logged).toEqual([START]);
+  });
+
+  it("is over at another key's read, which puts the refused token in", async () => {
+    const { h, web, mend } = await oneKeyRefused();
+    mend();
+    expect(await web.get(OTHER)).toBeUndefined();
+    expect(h.logged).toEqual([START, END]);
+    expect(await h.process().get(KEY)).toMatchObject({ token: "token-1" });
+  });
+
+  it("is not over because a full store removes the refused token", async () => {
+    const { h, web } = await oneKeyRefused();
+    await web.delete(KEY);
+    expect(h.logged).toEqual([START]);
+  });
+
   it("is not over while the store still takes nothing, and a healthy store is asked for no turn", async () => {
     const h = host();
     const web = h.process();
@@ -337,7 +374,7 @@ describe("an outage that leaves nothing to write again", () => {
 
     h.state.full = true;
     await web.set(KEY, { token: "token-1", expiresAt: T0 + 60_000 });
-    await web.get("RAPPI:PRODUCTION:app");
+    await web.get(OTHER);
     expect(h.logged).toEqual([START]);
   });
 });
