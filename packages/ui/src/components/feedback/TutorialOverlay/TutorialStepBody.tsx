@@ -45,6 +45,20 @@ const StepDot = styled(Box, {
   ...(active && {
     transform: `scale(${M.activeDotScale})` }) }));
 
+/** The button that ends the tour. */
+const FinishButton: React.FC<{ label: string; onClick: () => void }> = ({ label, onClick }) => (
+  <Button
+    variant="contained"
+    size="small"
+    endIcon={<CompleteIcon />}
+    onClick={onClick}
+    sx={(theme) => celebrated(theme, 'mint')}
+    data-testid="tutorial-finish-button"
+  >
+    {label}
+  </Button>
+);
+
 // Title, body copy, the step dots and the navigation row.
 
 // The step's controls: skip/restart on the left, previous/next on the right.
@@ -129,16 +143,7 @@ const TutorialStepNav: React.FC<{
                 {copy.next}
               </Button>
             ) : (
-              <Button
-                variant="contained"
-                size="small"
-                endIcon={<CompleteIcon />}
-                onClick={onNext}
-                sx={(theme) => celebrated(theme, 'mint')}
-                data-testid="tutorial-finish-button"
-              >
-                {stepCount === 1 ? copy.complete : copy.finish}
-              </Button>
+              <FinishButton onClick={onNext} label={stepCount === 1 ? copy.complete : copy.finish} />
             )}
           </Stack>
         </Stack>
