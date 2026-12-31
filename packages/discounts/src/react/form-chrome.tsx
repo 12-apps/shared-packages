@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type JSX } from "react";
+import { useId, useRef, useState, type JSX } from "react";
 
 import { Chip } from "@12-apps/ui/data-display/Chip";
 import { Button } from "@12-apps/ui/form/Button";
@@ -10,6 +10,7 @@ import { useMeasure } from "@12-apps/ui/layout/WidthQuery";
 
 import { fill, type CompleteDiscountsWebCopy } from "./copy";
 import { IssuesPanel, StatusStrip, TextAction } from "./form-pieces";
+import type { StripCarry } from "./form-pieces.types";
 import type { FrameNode } from "./scroll-area";
 import type { Pendencia, StripChip } from "./step-keys";
 
@@ -84,7 +85,9 @@ export function FormChrome({
   const { measureProps: frame, width: frameWidth } = useMeasure<FrameNode>();
   const { measureProps: room, width: roomWidth } = useMeasure<FrameNode>();
   const below = stripIsBelow(editing, frameWidth, roomWidth);
-  const statusStrip = <StatusStrip copy={copy} chips={strip} onChip={onChip} />;
+  // The strip is drawn anew when it changes place; this hands its chip on.
+  const carry = useRef<StripCarry["current"]>(null);
+  const statusStrip = <StatusStrip copy={copy} chips={strip} onChip={onChip} carry={carry} />;
   const { chrome } = copy.steps;
   const count = fill(issues.length === 1 ? chrome.issuesOne : chrome.issuesOther, { count: issues.length });
   return (

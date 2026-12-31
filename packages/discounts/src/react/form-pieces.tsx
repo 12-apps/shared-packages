@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type JSX, type KeyboardEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent } from "react";
 
 import { Button } from "@12-apps/ui/form/Button";
 import { FormControl, FormLabel } from "@12-apps/ui/form/Form";
@@ -62,12 +62,28 @@ export function IssuesPanel({ id, copy, issues, onIssue }: IssuesPanelProps): JS
 }
 
 /** Toolbar keyboard model: one Tab stop, then ←/→, Home, End (the product editor's strip). */
-export function StatusStrip({ copy, chips, onChip }: StatusStripProps): JSX.Element {
+export function StatusStrip({ copy, chips, onChip, carry }: StatusStripProps): JSX.Element {
   const [chosen, setActive] = useState(0);
   // The chip count changes with the kind (a combo has no first-purchase chip):
   // clamped, so the toolbar always keeps exactly one Tab stop.
   const active = Math.min(chosen, chips.length - 1);
   const bar = useRef<HTMLDivElement>(null);
+  const tabStop = useRef(active);
+  tabStop.current = active;
+  // The chrome draws the strip in its row or under it, and a strip that changes
+  // place is drawn anew: the one taken away leaves its chip, and whether that
+  // chip had the keyboard, and the one drawn takes both up.
+  useLayoutEffect(() => {
+    const strip = bar.current;
+    const left = carry?.current;
+    if (left) {
+      setActive(left.active);
+      if (left.focused) strip?.querySelectorAll<HTMLElement>("button")[left.active]?.focus({ preventScroll: true });
+    }
+    return () => {
+      if (carry) carry.current = { active: tabStop.current, focused: strip?.contains(document.activeElement) ?? false };
+    };
+  }, [carry]);
   const move = (event: KeyboardEvent<HTMLDivElement>): void => {
     const last = chips.length - 1;
     const keys: Record<string, number> = { ArrowRight: Math.min(last, active + 1), ArrowLeft: Math.max(0, active - 1), Home: 0, End: last };

@@ -24,6 +24,17 @@ export interface StatusStripProps {
   copy: CompleteDiscountsWebCopy;
   chips: readonly StripChip[];
   onChip: (chip: StripChip) => void;
+  /**
+   * Where the strip leaves which chip it was on when the chrome draws it in
+   * another place (in the row, or under it), and where the strip drawn there
+   * picks it up: the chip that had the keyboard keeps it.
+   */
+  carry?: StripCarry;
+}
+
+/** The chip a strip was on when it was taken off the screen, and whether that chip had the focus. */
+export interface StripCarry {
+  current: { active: number; focused: boolean } | null;
 }
 
 /** A line of words that acts as a button, on the chrome's row. */
