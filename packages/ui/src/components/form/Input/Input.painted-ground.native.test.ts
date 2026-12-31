@@ -65,3 +65,20 @@ it('keeps the see-through tint of a disabled gradient field, which its disabled 
   const before = seen(fieldLook(main, 'gradient', 'md', { focused: false, error: false, disabled: false }).box.backgroundColor);
   expect(exactSeen(page.palette.text.disabled, seen(look(true).box.backgroundColor))).toBeGreaterThanOrEqual(exactSeen(page.palette.text.disabled, before) - 0.005);
 });
+
+describe.each(['page', 'success Box'] as const)('the edge of a focused native gradient field on the %s', (place) => {
+  const themes = (['light', 'dark'] as const).flatMap((mode) =>
+    ['#1B263B', '#2F8F83', '#00C853', '#FFD600'].flatMap((primary) =>
+      [4.5, 7].map((text) => ({ mode, primary, text, page: createUiTheme({ brandPalette: solveBrandPalette({ primary, mode, contrast: { text } }), contrast: { text } }) })),
+    ),
+  );
+
+  it.each(themes)('stands out from the fill the field draws: $primary, $mode, $text', ({ page }) => {
+    const { background, success } = page.palette;
+    const [fill = ''] = paintedOver([success.main], [background.paper]);
+    const [theme, ground] = place === 'page' ? [page, background.paper] : [wordsAsTyped(page, fill), fill];
+    const { box } = fieldLook(theme, 'gradient', 'md', { focused: true, error: false, disabled: false });
+    const [inside = ''] = paintedOver([String(box.backgroundColor)], [ground]);
+    expect(exactSeen(String(box.borderColor), inside)).toBeGreaterThanOrEqual(2.995);
+  });
+});
