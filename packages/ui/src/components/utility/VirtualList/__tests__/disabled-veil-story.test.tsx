@@ -1,4 +1,4 @@
-/** The stories of a list that is off: the veil is the theme's paper, and its caption reads on it in the range the theme declares for a label that is off (FUT-8238). */
+/** The stories of a list that is off: the veil is the theme's paper edged with its mark, and its caption reads on it in the range the theme declares for a label that is off (FUT-8238). */
 import { composeStory } from '@storybook/react-vite';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -27,13 +27,17 @@ describe.each(CASES)('the veil of $story, $mode', ({ mode, story }) => {
     return createTheme(muiThemeOptionsFrom(createUiTheme({ mode, brandPalette: solveBrandPalette({ primary, secondary, mode }) })));
   });
 
-  it('is the paper of the theme, and its caption a label that is off on that paper', () => {
+  it('is the paper of the theme with the mark for an edge, and its caption a label that is off on that paper', () => {
     for (const theme of themes) {
       const { paper } = theme.palette.background;
       const { min, max } = resolveContrast(theme.contrast).disabledLabel;
       render(<ThemeProvider theme={theme}><Story /></ThemeProvider>);
       const veil = getComputedStyle(screen.getByTestId('disabled-veil'));
       expect(veil.backgroundColor).toBe(getComputedStyle(Object.assign(document.createElement('i'), { style: `color: ${alpha(paper, 0.7)}` })).color);
+      const edge = inkOn(veil.borderTopColor, paper);
+      expect(rgbaValues(edge)).toEqual(rgbaValues(inkOn(theme.palette.action.disabled, paper)));
+      expect(veil.borderTopStyle).toBe('solid');
+      for (const ground of [paper, theme.palette.background.default]) expect(getContrastRatio(edge, ground)).toBeGreaterThanOrEqual(resolveContrast(theme.contrast).nonText);
       const caption = getComputedStyle(screen.getByText('List Disabled')).color;
       expect(rgbaValues(caption)).toEqual(rgbaValues(disabledInk(theme, { on: [paper] })));
       const ratio = getContrastRatio(inkOn(caption, paper), paper);

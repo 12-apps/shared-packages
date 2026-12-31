@@ -39,7 +39,7 @@ interface VirtualListItemData {
   avatar: string;
 }
 
-/** The veil over a list that is off: the theme's paper, see-through, and on it the ink of a label that is off, calculated on that paper. */
+/** The veil over a list that is off: the theme's paper, see-through, edged with the theme's mark so it is told from the page by night, and on it the ink of a label that is off, calculated on that paper. */
 const DisabledVeil = ({ top }: { top: number }) => (
   <Box
     data-testid="disabled-veil"
@@ -50,6 +50,8 @@ const DisabledVeil = ({ top }: { top: number }) => (
       right: 0,
       bottom: 0,
       bgcolor: (theme: Theme) => alpha(theme.palette.background.paper, 0.7),
+      border: '1px solid',
+      borderColor: 'action.disabled',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
