@@ -51,12 +51,12 @@ interface SeeAll {
 const STRIP_MIN_ROOM_PX = 120;
 
 /**
- * Whether the strip leaves the row. The room is what the row has left for it,
+ * Whether the strip leaves the row; only an existing discount has one. The room is what the row has left for it,
  * measured on a holder that is drawn either way, so moving the strip never
  * changes the measure. Before the first measure it stays in the row.
  */
-function stripIsBelow(row: number | null, room: number | null): boolean {
-  if (row === null || row <= 0 || room === null) return false;
+function stripIsBelow(editing: boolean, row: number | null, room: number | null): boolean {
+  if (!editing || row === null || row <= 0 || room === null) return false;
   return room < STRIP_MIN_ROOM_PX;
 }
 
@@ -83,7 +83,7 @@ export function FormChrome({
   const panelId = useId();
   const { measureProps: frame, width: frameWidth } = useMeasure<FrameNode>();
   const { measureProps: room, width: roomWidth } = useMeasure<FrameNode>();
-  const below = stripIsBelow(frameWidth, roomWidth);
+  const below = stripIsBelow(editing, frameWidth, roomWidth);
   const statusStrip = <StatusStrip copy={copy} chips={strip} onChip={onChip} />;
   const { chrome } = copy.steps;
   const count = fill(issues.length === 1 ? chrome.issuesOne : chrome.issuesOther, { count: issues.length });
@@ -119,7 +119,7 @@ export function FormChrome({
           </Box>
         )}
       </Box>
-      {editing && below && statusStrip}
+      {below && statusStrip}
       {open && issues.length > 0 && (
         <IssuesPanel
           id={panelId}
