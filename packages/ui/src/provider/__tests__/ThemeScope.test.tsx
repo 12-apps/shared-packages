@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { softSignal, surfaces } from '../../tokens/surfaces';
 import { createUiTheme } from '../../tokens/theme';
 import { ThemeScope } from '../ThemeScope';
+import type { ThemeScopeOuter } from '../ThemeScope.types';
 import { UiProvider } from '../UiProvider';
 import { useUiTheme } from '../use-ui-theme';
 
@@ -183,5 +184,69 @@ describe('ThemeScope (web)', () => {
       </ThemeProvider>,
     );
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('cssVariables'));
+  });
+
+  describe('a function of the theme around', () => {
+    const tinted = (outer: ThemeScopeOuter): ThemeScopeOuter => ({
+      ...outer,
+      palette: { ...outer.palette, primary: { ...outer.palette.primary, main: '#ff7043' } },
+    });
+
+    it('changes the role it names and keeps the host\'s keys and component overrides', () => {
+      const outer = createTheme(page, { components: { MuiButton: { styleOverrides: { root: { letterSpacing: '5px' } } } } });
+      render(
+        <ThemeProvider theme={outer}>
+          <ThemeScope theme={tinted}>
+            <Probe id="tinted" />
+            <Button data-testid="scoped-button">Pronto</Button>
+          </ThemeScope>
+          <Probe id="after" />
+        </ThemeProvider>,
+      );
+      expect(screen.getByTestId('tinted')).toHaveTextContent('light:#ff7043:#fafafa:#fafafa-soft');
+      expect(screen.getByTestId('after')).toHaveTextContent('light:#1565c0:#fafafa:#fafafa-soft');
+      expect(screen.getByTestId('scoped-button')).toHaveStyle({ letterSpacing: '5px' });
+    });
+
+    it('is handed the nearest scope\'s theme, and follows the theme around when it changes', () => {
+      const tree = (theme: Theme): React.JSX.Element => (
+        <ThemeProvider theme={page}>
+          <ThemeScope theme={theme}>
+            <ThemeScope theme={tinted}>
+              <Probe id="tinted" />
+            </ThemeScope>
+          </ThemeScope>
+        </ThemeProvider>
+      );
+      const { rerender } = render(tree(tv));
+      expect(screen.getByTestId('tinted')).toHaveTextContent('dark:#ff7043:#2b2b2b');
+      rerender(tree(page));
+      expect(screen.getByTestId('tinted')).toHaveTextContent('light:#ff7043:#fafafa');
+    });
+
+    it('is not run again by a render that changes neither, so its subtree keeps one theme', () => {
+      const derive = vi.fn(tinted);
+      const report = vi.fn<(theme: Theme) => void>();
+      const tree = (): React.JSX.Element => (
+        <ThemeProvider theme={page}>
+          <ThemeScope theme={derive}>
+            <ThemeReport report={report} />
+          </ThemeScope>
+        </ThemeProvider>
+      );
+      const { rerender } = render(tree());
+      rerender(tree());
+      expect(derive).toHaveBeenCalledTimes(1);
+      expect(report.mock.lastCall?.[0]).toBe(report.mock.calls[0]?.[0]);
+    });
+
+    it('starts from MUI\'s own theme with none above it', () => {
+      render(
+        <ThemeScope theme={tinted}>
+          <Probe id="root" />
+        </ThemeScope>,
+      );
+      expect(screen.getByTestId('root')).toHaveTextContent('light:#ff7043:');
+    });
   });
 });

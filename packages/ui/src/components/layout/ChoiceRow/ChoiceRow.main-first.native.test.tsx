@@ -66,6 +66,31 @@ describe('ChoiceRow mainFirst (native)', () => {
     expect(screen.getByTestId('main')).toBe(main);
   });
 
+  it('keeps the written order of a plain row on one line', async () => {
+    render(
+      <ChoiceRow dataTestId="row">
+        <Button dataTestId="main">Main</Button>
+        <Button dataTestId="other">Other</Button>
+      </ChoiceRow>,
+    );
+    await measured(600, { main: 200, other: 80 });
+    expect(row()).toHaveStyle({ flexDirection: 'row' });
+    expect(order()).toEqual(['main', 'other']);
+  });
+
+  it('puts three options on one line with the main one last', async () => {
+    render(
+      <ChoiceRow dataTestId="row" mainFirst>
+        <Button dataTestId="main">Main</Button>
+        <Button dataTestId="b">B</Button>
+        <Button dataTestId="c">C</Button>
+      </ChoiceRow>,
+    );
+    await measured(600, { main: 200, b: 80, c: 80 });
+    expect(row()).toHaveAttribute('data-layout', 'line');
+    expect(order()).toEqual(['c', 'b', 'main']);
+  });
+
   it('takes the rounding of every report from the room', () => {
     expect(decide(289.5, [200, 80], 8, 2, true)).toBe('columns');
     expect(decide(289.4, [200, 80], 8, 2, true)).toBe('stacked');
