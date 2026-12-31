@@ -10,7 +10,8 @@ import type { UploadButtonCopy } from '@12-apps/ui/copy';
 import { UploadButton } from '@12-apps/ui/form/UploadButton';
 
 import { ACCEPTED_CONTENT_TYPES } from '../content-types';
-import { pickerOf, previewOf, type DevicePicker, type PickedImage } from './picked-file';
+import type { DevicePicker, PickedImage } from './device';
+import { pickerOf, previewOf } from './picked-file';
 import type { UploadDriver, UploadOptions } from './use-upload';
 
 /**

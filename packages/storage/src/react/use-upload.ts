@@ -9,7 +9,8 @@ import {
   type WebStorageMessages,
 } from './failures';
 import type { ImageProfile } from './image-profile';
-import { shrinks, shrunk, unshrunk, type DeviceShrink, type PickedImage, type ReadyImage } from './picked-file';
+import type { DeviceShrink, PickedImage, ReadyImage } from './device';
+import { shrinks, shrunk, unshrunk } from './picked-file';
 import {
   createSendMeter,
   defaultPrepareMs,

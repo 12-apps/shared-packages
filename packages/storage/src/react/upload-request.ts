@@ -1,5 +1,6 @@
 import { STORAGE_PATHS } from '../paths';
-import { bodyOf, UPLOAD_REPORTS_END, type ReadyImage } from './picked-file';
+import type { ReadyImage } from './device';
+import { UPLOAD_REPORTS_END } from './picked-file';
 
 /**
  * The one request an upload makes, sent two ways.
@@ -81,7 +82,7 @@ export function sendWithXhr(
     xhr.onerror = () => resolve({ kind: 'transport' });
     xhr.ontimeout = () => resolve({ kind: 'transport' });
     xhr.onabort = () => resolve({ kind: 'aborted' });
-    xhr.send(bodyOf(file));
+    xhr.send(file.body);
   });
 }
 
@@ -99,7 +100,7 @@ export async function sendWithFetch(
       // straight off the stream against its own cap, and the type it stores the
       // object as is this header.
       headers: { 'content-type': file.type },
-      body: bodyOf(file),
+      body: file.body,
       signal,
     });
     return { kind: 'response', response };

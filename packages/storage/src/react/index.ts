@@ -23,7 +23,7 @@ export { ImageField, type BoundImageFieldProps, type ImageFieldProps } from './i
  * browser gives nothing, a React Native app its picker and, if it has one,
  * its photo shrinking.
  */
-export type { DevicePicker, DeviceShrink, PickedImage } from './picked-file';
+export type { DevicePicker, DeviceShrink, PickedImage, ShrinkImage } from './device';
 
 export {
   useUpload,

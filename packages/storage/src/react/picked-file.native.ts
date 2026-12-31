@@ -1,61 +1,25 @@
-import type { PickedFile, PickFiles } from '@12-apps/ui/form/UploadButton';
-
+import type { DevicePicker, DeviceShrink, PickedImage, PickedPreview, ReadyImage } from './device';
 import type { ImageProfile } from './image-profile';
-import { optimizeImage, type ShrinkImage } from './optimize-image';
+import { optimizeImage } from './optimize-image';
 
 /**
- * What a picked image IS on a device, and the four things done to it that
- * differ from a browser: showing it before it is stored, shrinking it, reading
- * its bytes and handing them to the request.
+ * What is done with a picked image on a device: showing it before it is
+ * stored, shrinking it and reading its bytes.
  *
  * A device's picker hands over a `uri`, a name and, when the system knows
  * them, a type and a size. The bytes are read from the `uri` once, right
  * before the checks, so a refusal names the size that would really be sent.
- * `./picked-file` is the browser's. Everything else about an upload (the
- * request, the progress, the refusals) is one set of files that reads these.
+ * `./picked-file` is the browser's, with the same names and types
+ * (`./device`). Everything else about an upload (the request, the progress,
+ * the refusals) is one set of files that reads these.
  */
-
-/** What the picker hands over. */
-export type PickedImage = PickedFile;
-
-/** A picked image whose bytes, size and type are known: what is checked and sent. */
-export interface ReadyImage {
-  /** The type the picker named, else the one the bytes were read with; `''` when neither is known. */
-  type: string;
-  size: number;
-  body: Blob;
-}
-
-/** What a device's picker needs from its host. */
-export interface DevicePicker {
-  /**
-   * Opens the device's photo library or camera and answers with what was
-   * picked; `null` when the person closed it (see `@12-apps/ui/form/UploadButton`).
-   */
-  pickFiles: PickFiles;
-}
-
-/** What a device's shrinking needs from its host. */
-export interface DeviceShrink {
-  /**
-   * Shrinks a picked photo before it is sent. Optional: with none, or when it
-   * fails, the photo goes up as it was picked.
-   */
-  shrinkImage?: ShrinkImage;
-}
 
 /**
  * A device's request reports the bytes sent and never that the body ended
  * (React Native fires `progress` on `upload`, and no `load`), so the last byte
  * reported is the end.
  */
-export const UPLOAD_REPORTS_END = false;
-
-/** A picked image on screen before it is stored, and how to let go of it. */
-interface PickedPreview {
-  url: string;
-  release: () => void;
-}
+export const UPLOAD_REPORTS_END: boolean = false;
 
 /** The host's picker, as the upload button takes it. */
 export function pickerOf(device: DevicePicker): DevicePicker {
@@ -92,9 +56,4 @@ export async function shrunk(file: PickedImage, config: { profile?: ImageProfile
 /** The image as picked, ready to send. */
 export function unshrunk(file: PickedImage): ReadyImage | Promise<ReadyImage> {
   return read(file);
-}
-
-/** What the request sends. */
-export function bodyOf(file: ReadyImage): Blob {
-  return file.body;
 }

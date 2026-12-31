@@ -7,7 +7,8 @@ import { DEFAULT_MAX_UPLOAD_BYTES, megabytes } from '../limits';
 import type { WebStorageMessageContext, WebStorageMessages } from './failures';
 import { ImageField, type ImageFieldProps } from './image-field';
 import type { ImageProfile } from './image-profile';
-import { pickerOf, shrinkOf, type DevicePicker, type DeviceShrink } from './picked-file';
+import type { DevicePicker, DeviceShrink } from './device';
+import { pickerOf, shrinkOf } from './picked-file';
 import { useUpload, type UploadState, type UseUploadConfig } from './use-upload';
 
 /**
