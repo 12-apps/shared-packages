@@ -192,7 +192,7 @@ function RowName({ copy, node, open, hasGroups, compact, onToggle, onOpen }: Omi
 function Row(props: RowProps): JSX.Element {
   const { copy, node, depth, compact, columns, values, hasGroups } = props;
   const size = compact ? 'compact' : 'wide';
-  const line = rowLine(hasGroups || opensRow(node), columns.length, FIGURE_CELL[size]);
+  const line = rowLine(hasGroups || opensRow(node), columns.length, FIGURE_CELL);
   return (
     <List.Item bordered="bottom" py={1} dataTestId={`tenant-overview-row-${node.place.id}`}>
       {/* A table line (FUT-9280): the name beside its figures and level with them, a long one wrapping between words
@@ -211,7 +211,7 @@ function Row(props: RowProps): JSX.Element {
           <RowName {...props} />
           <Box direction="row" gap={1} shrink={0} ml="auto" {...FIGURES_LINE}>
             {columns.map((figure) => (
-              <Box key={figure.key} {...figureCell(FIGURE_CELL[size])} shrink={0}>
+              <Box key={figure.key} {...figureCell(FIGURE_CELL)} shrink={0}>
                 <Text align="end" tabularNums dataTestId={`tenant-overview-cell-${node.place.id}-${figure.key}`}>
                   {cellText(node, values, figure, copy.noFigure)}
                 </Text>
@@ -277,7 +277,7 @@ export function OverviewTable(props: TableProps): JSX.Element {
             </Text>
           </Box>
           {columns.map((figure) => (
-            <Box key={figure.key} width={FIGURE_CELL[compact ? 'compact' : 'wide']} shrink={0}>
+            <Box key={figure.key} width={FIGURE_CELL} shrink={0}>
               <Text color="secondary" size="sm" weight="medium" align="end">
                 {figure.column}
               </Text>

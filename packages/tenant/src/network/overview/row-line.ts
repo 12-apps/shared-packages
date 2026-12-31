@@ -5,10 +5,14 @@
 import { TEXT_OUTGROWS_PX } from './platform';
 
 /**
- * A figure's cell width in the table, in px: wide, then on a phone, where two
- * 112 cells beside a nested unit left its name about 20 px (390 wide).
+ * A figure's cell width in the table, in px, on a phone and on a wide window
+ * alike: what a currency figure of seven digits ("R$ 9.999.999", about 98)
+ * takes on one line. A phone's cell was 80 to leave a nested name room beside
+ * two of them, and broke that figure after its "R$" (FUT-9635); the name's
+ * room is kept by {@link rowLine}, which sends the figures under a name that
+ * has less than its floor beside them.
  */
-export const FIGURE_CELL = { wide: 112, compact: 80 } as const;
+export const FIGURE_CELL = 112;
 /**
  * A figure's cell in a row: the column's width. Where a text can outgrow it,
  * that width is its floor, so a figure stays whole at the reader's largest

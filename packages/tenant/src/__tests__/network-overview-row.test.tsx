@@ -6,12 +6,15 @@
  * name wraps inside its own cell, and the name sits level with its figures,
  * never above them. Only a row too narrow to leave that cell 9.5rem wraps, the
  * figures then on their own line at the end (round 1: a nested name was 68 px).
+ * A figure's cell holds a currency figure of seven digits on one line, on a
+ * phone too, where an 80 px one broke "R$ 1.234.567" after the "R$" (FUT-9635).
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createWebTenantOverview, type TenantOverviewRead } from '../network/overview/react';
-import { PLACES, VALUES, config } from './network-overview-fixtures';
+import type { TenantOverviewValues } from '../network/overview/model';
+import { FIGURES, PLACES, VALUES, config } from './network-overview-fixtures';
 
 afterEach(() => {
   cleanup();
@@ -20,15 +23,15 @@ afterEach(() => {
 
 const READ: TenantOverviewRead = { state: 'ready', places: PLACES, values: VALUES, notices: [] };
 
-function draw(compact: boolean): void {
+function draw(compact: boolean, values: TenantOverviewValues = VALUES, figures = FIGURES): void {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: compact,
     media: query,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }));
-  const { NetworkOverview } = createWebTenantOverview(config());
-  render(<NetworkOverview read={READ} onOpenPlace={vi.fn()} onOpenUnit={vi.fn()} onSeeNotice={vi.fn()} />);
+  const { NetworkOverview } = createWebTenantOverview(config({ figures }));
+  render(<NetworkOverview read={{ ...READ, values }} onOpenPlace={vi.fn()} onOpenUnit={vi.fn()} onSeeNotice={vi.fn()} />);
 }
 
 /** Each drawn row's id, its line, its name's button, its name and its figures' box. */
@@ -87,7 +90,7 @@ function containerRules(className: string): { width: number; body: string }[] {
 }
 
 describe.each([
-  ['on a phone', true, 80],
+  ['on a phone', true, 112],
   ['on a wide window', false, 112],
 ])('a long name %s', (_, compact, cell) => {
   it('keeps a cell of 9.5rem or more beside its figures, and drops the figures under it only below that', () => {
@@ -105,6 +108,40 @@ describe.each([
       expect(room).toBeGreaterThanOrEqual(9.5 * 16);
       // Under that width the figures take their own line, at the end, under the header's columns.
       expect(getComputedStyle(figures).marginLeft).toBe('auto');
+    }
+  });
+});
+
+/** A length the frame wrote in px or in rem, in px. */
+const px = (length: string): number => Number.parseFloat(length) * (length.endsWith('rem') ? 16 : 1);
+/** The largest figure a cell holds whole. */
+const SEVEN_DIGITS = 'R$ 9.999.999';
+/**
+ * What that figure takes on one line at the row's text size: 97.9 px in a
+ * browser (Roboto; 96.1 in Arial), measured, as jsdom lays out no text.
+ */
+const SEVEN_DIGITS_PX = 98;
+const CURRENCY = FIGURES.map((figure) => (figure.key === 'sales' ? { ...figure, format: (total: number) => `R$ ${total.toLocaleString('pt-BR')}` } : figure));
+
+describe.each([
+  ['on a phone', true],
+  ['on a wide window', false],
+])('a currency figure of seven digits %s', (_, compact) => {
+  it('has a cell it fits on one line, in a unit row and a group row, under a header cell of the same width', () => {
+    draw(compact, { ...VALUES, u2: { ...VALUES.u2, sales: 9_999_999 }, u1: {} }, CURRENCY);
+    const drawn = rows();
+    const texts = drawn.map(({ id }) => screen.getByTestId(`tenant-overview-cell-${id}-sales`).textContent);
+    // The unit's own number, and the sum of the group it is in.
+    expect(texts.filter((text) => text === SEVEN_DIGITS).length).toBeGreaterThanOrEqual(2);
+    const header = screen.getByText('«Sales col»').parentElement!;
+    expect(getComputedStyle(header).flexShrink).toBe('0');
+    for (const { figures } of drawn) {
+      for (const cell of figures.children) {
+        expect(px(getComputedStyle(cell).width)).toBeGreaterThanOrEqual(SEVEN_DIGITS_PX);
+        // A cell that shrinks, or one narrower or wider than its header's, leaves the header's column.
+        expect(getComputedStyle(cell).flexShrink).toBe('0');
+        expect(getComputedStyle(cell).width).toBe(getComputedStyle(header).width);
+      }
     }
   });
 });
