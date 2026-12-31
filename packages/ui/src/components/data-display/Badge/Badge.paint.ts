@@ -39,7 +39,7 @@ export const badgeColours = (theme: ChipTheme, variant: BadgeVariant | undefined
   const look: ChipLook = { variant: chip, color: SIGNAL[variant as BadgeVariant] ?? color };
   const { ground, words, mark, edge }: ChipColours = chipColours(theme, look, 'rest', grey);
   const under = fillOf(theme)?.[0] ?? theme.palette.background.paper;
-  if (chip === 'outlined') return { ground: under, words, line: edge ?? mark };
+  if (chip === 'outlined') return { ground: under, words, line: mark };
   const [opaque = under] = paintedOver([ground ?? under], [under]);
   if (chip === 'soft') return { ground: opaque, words, line: edge ?? mark };
   const run = variant === 'gradient' ? chipColours(theme, look, 'pressed', grey) : undefined;

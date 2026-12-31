@@ -82,6 +82,21 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
     }
   });
 
+  it('keeps the outline the theme gives a fill the page swallows, and draws none round any other', () => {
+    const lines = new Set<string | undefined>();
+    for (const [name, theme] of THEMES) {
+      for (const [place, here] of placed(theme)) {
+        for (const color of COLOURS) {
+          const { line } = colours(here, 'default', color);
+          expect(line, `${name}, ${place}, ${color}`).toBe(chipColours(here, { variant: 'filled', color }, 'rest', { ...theme.palette.neutral, ink: undefined }).edge);
+          lines.add(line);
+        }
+      }
+    }
+    expect(lines.has(undefined)).toBe(true);
+    expect(lines.size).toBeGreaterThan(1);
+  });
+
   it('gives an outline badge the card for its ground, and the fill of the Box it is in', () => {
     for (const color of COLOURS) {
       const { ground, line } = colours(plain, 'outline', color);
