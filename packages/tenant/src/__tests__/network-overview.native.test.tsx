@@ -77,7 +77,7 @@ describe('the network overview on a device', () => {
     expect(getComputedStyle(name.parentElement!).flexShrink).toBe('1');
     const cell = getComputedStyle(screen.getByTestId('tenant-overview-cell-u4-sales').parentElement!);
     // The column's width is the cell's floor, not its size: a text the reader made larger takes the room it needs.
-    expect(cell.minWidth).toBe('112px');
-    expect(cell.width).not.toBe('112px');
+    expect(cell.minWidth).toBe('124px');
+    expect(cell.width).not.toBe('124px');
   });
 });

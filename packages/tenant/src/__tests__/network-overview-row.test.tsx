@@ -6,8 +6,9 @@
  * name wraps inside its own cell, and the name sits level with its figures,
  * never above them. Only a row too narrow to leave that cell 9.5rem wraps, the
  * figures then on their own line at the end (round 1: a nested name was 68 px).
- * A figure's cell holds a currency figure of seven digits on one line, on a
- * phone too, where an 80 px one broke "R$ 1.234.567" after the "R$" (FUT-9635).
+ * A figure's cell holds a currency figure of seven digits on one line, with
+ * its cents or without, on a phone too, where an 80 px one broke
+ * "R$ 1.234.567" after the "R$" (FUT-9635).
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -89,8 +90,8 @@ function containerRules(className: string): { width: number; body: string }[] {
 }
 
 describe.each([
-  ['on a phone', true, 112],
-  ['on a wide window', false, 112],
+  ['on a phone', true, 124],
+  ['on a wide window', false, 124],
 ])('a long name %s', (_, compact, cell) => {
   it('keeps a cell of 9.5rem or more beside its figures, and drops the figures under it only below that', () => {
     draw(compact);
@@ -113,30 +114,39 @@ describe.each([
 
 /** A length the frame wrote in px or in rem, in px. */
 const px = (length: string): number => Number.parseFloat(length) * (length.endsWith('rem') ? 16 : 1);
-/** The largest figure a cell holds whole. */
-const SEVEN_DIGITS = 'R$ 9.999.999';
 /**
- * What that figure takes on one line at the row's text size: 97.9 px in a
- * browser (Roboto; 96.1 in Arial), measured, as jsdom lays out no text.
+ * The largest figure a cell holds whole, as a host writes it with and without
+ * cents, and what each takes on one line at the row's text size: 97.9 px and
+ * 120.6 px in a browser (Roboto), measured, as jsdom lays out no text.
  */
-const SEVEN_DIGITS_PX = 98;
-const CURRENCY = FIGURES.map((figure) => (figure.key === 'sales' ? { ...figure, format: (total: number) => `R$ ${total.toLocaleString('pt-BR')}` } : figure));
+const SEVEN_DIGITS = [
+  ['R$ 9.999.999', 98, 0],
+  ['R$ 9.999.999,00', 121, 2],
+] as const;
+const currency = (cents: number) =>
+  FIGURES.map((figure) =>
+    figure.key === 'sales'
+      ? { ...figure, format: (total: number) => `R$ ${total.toLocaleString('pt-BR', { minimumFractionDigits: cents })}` }
+      : figure,
+  );
 
-describe.each([
-  ['on a phone', true],
-  ['on a wide window', false],
-])('a currency figure of seven digits %s', (_, compact) => {
+describe.each(
+  SEVEN_DIGITS.flatMap(([text, width, cents]) => [
+    [text, 'on a phone', true, width, cents] as const,
+    [text, 'on a wide window', false, width, cents] as const,
+  ]),
+)('a currency figure of seven digits, %s, %s', (text, _, compact, width, cents) => {
   it('has a cell it fits on one line, in a unit row and a group row, under a header cell of the same width', () => {
-    draw(compact, { ...VALUES, u2: { ...VALUES.u2, sales: 9_999_999 }, u1: {} }, CURRENCY);
+    draw(compact, { ...VALUES, u2: { ...VALUES.u2, sales: 9_999_999 }, u1: {} }, currency(cents));
     const drawn = rows();
     const texts = drawn.map(({ id }) => screen.getByTestId(`tenant-overview-cell-${id}-sales`).textContent);
     // The unit's own number, and the sum of the group it is in.
-    expect(texts.filter((text) => text === SEVEN_DIGITS).length).toBeGreaterThanOrEqual(2);
+    expect(texts.filter((drawnText) => drawnText === text).length).toBeGreaterThanOrEqual(2);
     const header = screen.getByText('«Sales col»').parentElement!;
     expect(getComputedStyle(header).flexShrink).toBe('0');
     for (const { figures } of drawn) {
       for (const cell of figures.children) {
-        expect(px(getComputedStyle(cell).width)).toBeGreaterThanOrEqual(SEVEN_DIGITS_PX);
+        expect(px(getComputedStyle(cell).width)).toBeGreaterThanOrEqual(width);
         // A cell that shrinks, or one narrower or wider than its header's, leaves the header's column.
         expect(getComputedStyle(cell).flexShrink).toBe('0');
         expect(getComputedStyle(cell).width).toBe(getComputedStyle(header).width);
