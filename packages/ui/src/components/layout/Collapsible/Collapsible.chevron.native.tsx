@@ -5,6 +5,7 @@ import type { CollapsibleChevronProps } from './Collapsible.base';
 import { COLLAPSIBLE_CHEVRON_MS } from './Collapsible.metrics';
 import { GlyphIcon } from '../../../icons/GlyphIcon.native';
 import ExpandMore from '../../../icons/glyphs/ExpandMore';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 
 /** The native chevron of a toggle the caller draws, as the web's. */
@@ -23,3 +24,5 @@ export function CollapsibleChevron({ open, size = 'sm', color = 'neutral', ...re
     </Animated.View>
   );
 }
+
+(CollapsibleChevron as InlineLevel).inlineLevel = true;
