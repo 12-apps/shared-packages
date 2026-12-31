@@ -157,6 +157,11 @@ describe('a word on a tint over a mid-tone box', () => {
     expect(least(word, [lit])).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('reads on the pixel of a chosen glass card, which two washes make', () => {
+    const { word } = radioCard(theme, { ...controlRole(theme, 'primary'), selected: true, glass: true });
+    expect(getContrastRatio(word, 'rgb(13, 157, 140)')).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('reads on the pixel a chosen row is painted in, not only on the blend', () => {
     const { on } = radioRow(theme, controlRole(theme, 'warning'), true);
     expect(getContrastRatio(on.word, pixel)).toBeGreaterThanOrEqual(4.5);

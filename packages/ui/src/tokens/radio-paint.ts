@@ -49,19 +49,20 @@ const isRead = (theme: RadioTheme, ink: string, grounds: readonly string[]): boo
   return worstRatio(ink, grounds, text) >= text;
 };
 
-/** `colour` moved one 8-bit step on every channel. */
-const oneStep = (colour: string, step: 1 | -1): string => {
+/** `colour` moved so many 8-bit steps on every channel. */
+const stepped = (colour: string, step: number): string => {
   const [r = 0, g = 0, b = 0] = rgbaValues(colour).map((value) => Math.min(255, Math.max(0, Math.round(value) + step)));
   return `rgb(${r}, ${g}, ${b})`;
 };
 
 /**
  * `grounds`, and the two pixels beside each one a wash made. A renderer keeps a wash's share and what it makes in whole
- * 8-bit steps, so an ink that stops at just its number on the blend reads under it on the pixel.
+ * 8-bit steps, so an ink that stops at just its number on the blend reads under it on the pixel. Each of the `layers` laid
+ * one over another adds a step.
  */
-const asPixels = (theme: RadioTheme, grounds: readonly string[]): string[] => {
+const asPixels = (theme: RadioTheme, grounds: readonly string[], layers = 1): string[] => {
   const plain = new Set([...surroundings(theme), ...cardSurfaces(backOnPage(theme)), theme.palette.background.paper]);
-  return grounds.flatMap((ground) => (plain.has(ground) || !isReadable(ground) ? [ground] : [ground, oneStep(ground, -1), oneStep(ground, 1)]));
+  return grounds.flatMap((ground) => (plain.has(ground) || !isReadable(ground) ? [ground] : [ground, stepped(ground, -layers), stepped(ground, layers)]));
 };
 
 const inksOn = (theme: RadioTheme, grounds: readonly string[]) => ({
@@ -70,16 +71,19 @@ const inksOn = (theme: RadioTheme, grounds: readonly string[]) => ({
 });
 
 /** The ink of a word on a tint: held on its pixels where an ink reads on all of them, else on the blends. */
-const wordOn = (theme: RadioTheme, ink: string, grounds: readonly string[]): string => {
-  const pixels = asPixels(theme, grounds);
+const wordOn = (theme: RadioTheme, ink: string, grounds: readonly string[], layers?: number): string => {
+  const pixels = asPixels(theme, grounds, layers);
   const held = inksOn(theme, pixels).text(ink);
   return isRead(theme, held, pixels) ? held : inksOn(theme, grounds).text(ink);
 };
 
+/** A card's own wash, and the one that grows over it. */
+const CARD_LAYERS = 2;
+
 /** One ink for a part at rest and under a pointer. Where none reads on both, as on a ground between light and dark, it is held where the part rests. */
 const settled = (theme: RadioTheme, ink: string, all: readonly string[], rest: readonly string[]): string => {
-  const onAll = wordOn(theme, ink, all);
-  return isRead(theme, onAll, all) ? onAll : wordOn(theme, ink, rest);
+  const onAll = wordOn(theme, ink, all, CARD_LAYERS);
+  return isRead(theme, onAll, all) ? onAll : wordOn(theme, ink, rest, CARD_LAYERS);
 };
 
 /** The colour of a group of roomy cards, and whether the chosen one glows; or (`pill`) of a group of pills. */
@@ -95,7 +99,7 @@ export interface BesideCard extends ControlRole {
 const underPointer = (theme: RadioTheme, ink: string, hovered: readonly string[], own?: string): { ink: string; press: string } => {
   if (own) {
     const pressed = washed(hovered, own);
-    const onBoth = inksOn(theme, pressed).text(ink);
+    const onBoth = wordOn(theme, ink, pressed, 2);
     if (isRead(theme, onBoth, pressed)) return { ink: onBoth, press: own };
   }
   const held = inksOn(theme, hovered).text(ink);
@@ -130,7 +134,9 @@ export interface WordPlace {
 export const radioWord = (theme: RadioTheme, word: ControlWord, { glass, card }: WordPlace = {}): string => {
   const place = (around?: readonly string[]) => (glass ? radioPane(theme, around).grounds : around);
   const beside = place(card && besideCard(theme, card));
-  const ink = controlWord(theme, word, beside);
+  const pixels = beside && asPixels(theme, beside);
+  const onPixels = controlWord(theme, word, pixels);
+  const ink = !pixels || isRead(theme, onPixels, pixels) ? onPixels : controlWord(theme, word, beside);
   // Light that glows is there at rest, a pointer's is not.
   return !beside || card?.glow || isRead(theme, ink, beside) ? ink : controlWord(theme, word, place());
 };
