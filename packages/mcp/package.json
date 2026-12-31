@@ -75,6 +75,7 @@
     "hono": ">=4.0.0",
     "playwright-bdd": ">=8.3.0",
     "react": ">=19.0.0",
+    "react-native": ">=0.79.0",
     "zod": ">=4.0.0"
   },
   "peerDependenciesMeta": {
@@ -90,6 +91,9 @@
     "playwright-bdd": {
       "optional": true
     },
+    "react-native": {
+      "optional": true
+    },
     "zod": {
       "optional": true
     }
@@ -101,6 +105,7 @@
     "@12-apps/wiring": "workspace:*",
     "@playwright/test": "^1.61.1",
     "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "^14.6.1",
     "@types/node": "^22.15.3",
     "@types/react": "19.2.2",
     "eslint": "^9.39.1",
@@ -109,6 +114,8 @@
     "jsdom": "^25.0.1",
     "playwright-bdd": "^9.2.0",
     "react-dom": "^19.2.0",
+    "react-native": "0.83.1",
+    "react-native-web": "0.20.0",
     "tsup": "^8.0.0",
     "typescript": "^5.8.2",
     "vitest": "^3.2.4",

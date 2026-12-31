@@ -19,6 +19,7 @@ import type { AiHostGuide } from "../guide";
 import { HostBrandAvatar } from "./ai-icons";
 import { LIST_WRITES_NUMBERS } from "./device";
 import { McpEndpointUrl } from "./mcp-endpoint-url";
+import { openPage } from "./open-page";
 
 const copyIcon = (copied: boolean): React.JSX.Element => (
   <GlyphIcon glyph={copied ? Check : ContentCopyOutlined} size="px(18)" />
@@ -26,7 +27,7 @@ const copyIcon = (copied: boolean): React.JSX.Element => (
 
 /**
  * A button that opens a page of the assistant's own: a new tab, or the
- * device's browser. `onOpen` fires on the press, before the page opens.
+ * app the system picks. `onOpen` fires on every press, once the page was asked for.
  */
 export function OpenPageButton({
   url,
@@ -42,18 +43,18 @@ export function OpenPageButton({
   return (
     // A column caps the button at its own width, so on a phone a long label wraps; a row would let it run off.
     <Box direction="column" align="start">
-      <Link
-        external
-        to={url}
-        appearance="button"
+      <Button
         wrapLabel
         icon={<GlyphIcon glyph={OpenInNew} size="px(16)" />}
         iconPosition="right"
-        onClick={() => onOpen?.()}
+        onClick={() => {
+          openPage(url);
+          onOpen?.();
+        }}
         dataTestId={dataTestId}
       >
         {label}
-      </Link>
+      </Button>
     </Box>
   );
 }

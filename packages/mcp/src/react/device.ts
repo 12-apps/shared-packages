@@ -10,3 +10,8 @@ export const defaultRetest: (() => void) | undefined = () => {
 
 /** The browser writes a numbered list's numbers itself. */
 export const LIST_WRITES_NUMBERS: boolean = true;
+
+/** Open an address in a new tab that cannot reach back into this page. */
+export const openAddress = (url: string): void => {
+  window.open(url, "_blank", "noopener,noreferrer");
+};

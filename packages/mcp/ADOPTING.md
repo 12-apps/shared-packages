@@ -452,6 +452,10 @@ import { PT_BR_MCP_AI_COPY } from "@12-apps/mcp/react";
 Nothing changes on screen if you adopt them — they are the same sentences,
 now chosen in a diff.
 
+The buttons that open an assistant's page (`link`, `configureStages[].link`,
+`pluginUrl`) take a web address or an app's own scheme (`cursor://…`);
+`javascript:`, `data:` and `file:` open nothing.
+
 ### On a device
 
 The screens are the web's, drawn with `@12-apps/ui` alone, so an app installs what

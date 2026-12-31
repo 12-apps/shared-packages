@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CLAUDE, connectFlow, connectionTo, copied, COPY, ENDPOINT, PROMPT, saved, stubClipboard } from "./connect.fixtures";
+import { connectFlow, connectionTo, copied, COPY, ENDPOINT, hostOf, PROMPT, REFUSED, saved, stubClipboard } from "./connect.fixtures";
 
 /** The connect flow in a browser, over the pieces of `@12-apps/ui` it draws with. */
 
@@ -12,6 +13,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   Reflect.deleteProperty(navigator, "clipboard");
 });
 
@@ -26,17 +28,37 @@ describe("the connect flow in a browser", () => {
     expect(copied()).toEqual([[ENDPOINT]]);
   });
 
-  it("opens the host's page in a new tab, and only then lets the owner go on", async () => {
-    render(connectFlow({ initialState: saved("configure", "claude") }));
-    const next = screen.getByTestId<HTMLButtonElement>("ai-configure-next");
-    const link = screen.getByTestId("ai-host-link-claude");
-    expect(next.disabled).toBe(true);
-    expect(link.getAttribute("href")).toBe(CLAUDE.link?.url);
-    expect(link.getAttribute("target")).toBe("_blank");
-    expect(link.getAttribute("rel")).toContain("noopener");
+  it.each([
+    ["configure", "ai-host-link-claude", "ai-configure-next", "https://claude.example/new"],
+    ["enable", "ai-stage-link-enable", "ai-stage-next-enable", "https://chat.example/settings"],
+    ["install", "ai-install-open", "ai-install-done", "https://plugins.example/shop"],
+    ["install", "ai-install-open", "ai-install-done", "cursor://assistant/mcp/install"],
+  ])("opens the page of %s in a new tab by click, Enter and Space (%s), and only then goes on", async (step, button, nextButton, url) => {
+    const user = userEvent.setup();
+    for (const press of ["click", "{Enter}", " "]) {
+      const open = vi.spyOn(window, "open").mockReturnValue(null);
+      render(connectFlow({ initialState: saved(step, "claude"), hosts: [hostOf(step, url)] }));
+      const next = screen.getByTestId<HTMLButtonElement>(nextButton);
+      const link = screen.getByTestId(button);
+      expect(next.disabled).toBe(true);
+      if (press === "click") await user.click(link);
+      else {
+        act(() => link.focus());
+        await user.keyboard(press);
+      }
+      expect(open.mock.calls, press).toEqual([[url, "_blank", "noopener,noreferrer"]]);
+      expect(next.disabled, press).toBe(false);
+      open.mockRestore();
+      cleanup();
+    }
+  });
 
-    fireEvent.click(link);
-    expect(next.disabled).toBe(false);
+  it.each(REFUSED)("opens nothing for %j, and still lets the owner go on", (url) => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    render(connectFlow({ initialState: saved("install", "claude"), hosts: [hostOf("install", url)] }));
+    fireEvent.click(screen.getByTestId("ai-install-open"));
+    expect(open).not.toHaveBeenCalled();
+    expect(screen.getByTestId<HTMLButtonElement>("ai-install-done").disabled).toBe(false);
   });
 
   it("numbers the second half of the steps from where the first stopped", () => {

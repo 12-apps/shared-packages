@@ -31,6 +31,16 @@ const PLUGIN_HOST: AiHostGuide = {
   pluginUrl: "https://plugins.example/shop",
 };
 
+/** The first host with `url` behind the button of `step`: its settings, a stage of its own, or its plugin. */
+export const hostOf = (step: string, url: string): AiHostGuide => {
+  if (step === "install") return { ...CLAUDE, pluginUrl: url };
+  const link = { label: "Open Claude", url };
+  return step === "configure" ? { ...CLAUDE, link } : { ...CLAUDE, configureStages: [{ id: step, label: "Enable", link, steps: ["Turn it on"] }] };
+};
+
+/** Addresses that open nothing, as written and as a browser would still read them. */
+export const REFUSED = ["javascript:alert(1)", "java\tscript:alert(1)", " JavaScript:alert(1)", "data:text/html,x", "file:///etc/hosts"];
+
 export const connectionTo = (host: AiConnection["host"]): AiConnection => ({
   clientName: "Claude",
   host,

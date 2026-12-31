@@ -1,9 +1,10 @@
 import { UiProvider } from "@12-apps/ui/provider";
 import { PortalHost } from "@12-apps/ui/utility/Portal";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Linking } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { connectFlow, connectionTo, copied, COPY, ENDPOINT, saved, stubClipboard } from "./connect.fixtures";
+import { connectFlow, connectionTo, copied, COPY, ENDPOINT, hostOf, REFUSED, saved, stubClipboard } from "./connect.fixtures";
 
 /** The connect flow in a React Native app: the native half of `@12-apps/ui`, and the device's own answers. */
 
@@ -45,6 +46,20 @@ describe("the connect flow on a device", () => {
     expect(vi.mocked(window.open).mock.calls.map(([to]) => String(to))).toEqual([url]);
     fireEvent.click(screen.getByTestId(next));
     expect(await screen.findByTestId(after)).toBeTruthy();
+  });
+
+  it("hands an app's own address to the system, goes on when no app opens it, and hands over no script", async () => {
+    const openURL = vi.spyOn(Linking, "openURL").mockRejectedValue(new Error("no app"));
+    const press = (url: string): void => {
+      render(onDevice({ initialState: saved("install", "claude"), hosts: [hostOf("install", url)] }));
+      fireEvent.click(screen.getByTestId("ai-install-open"));
+      expect(screen.getByTestId("ai-install-done").getAttribute("aria-disabled")).not.toBe("true");
+      cleanup();
+    };
+    press("cursor://assistant/mcp/install");
+    expect(openURL.mock.calls).toEqual([["cursor://assistant/mcp/install"]]);
+    REFUSED.forEach(press);
+    expect(openURL).toHaveBeenCalledTimes(1);
   });
 
   it("writes the numbers of the steps itself, from where the first half stopped", () => {
