@@ -86,6 +86,13 @@ const useTooltipPlacement = ({
   return { tooltipRef, tooltipPosition, actualPlacement };
 };
 
+function handlesOwnArrows(target: EventTarget | null) {
+  if (!(target instanceof Element)) return false;
+  return Boolean(target.closest(
+    'input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="listbox"], [role="grid"]',
+  ));
+}
+
 // Arrow keys step through the tour, Escape skips it.
 const useTutorialKeyboard = ({
   enabled,
@@ -94,7 +101,7 @@ const useTutorialKeyboard = ({
   onSkip,
 }: {
   enabled: boolean;
-  onNext: () => void;
+  onNext?: () => void;
   onPrev: () => void;
   onSkip: () => void;
 }) => {
@@ -102,12 +109,14 @@ const useTutorialKeyboard = ({
     if (!enabled) return;
 
     const handleKeyPress = (e: globalThis.KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing) return;
+      if (e.key !== 'Escape' && handlesOwnArrows(e.target)) return;
       switch (e.key) {
         case 'ArrowLeft':
           onPrev();
           break;
         case 'ArrowRight':
-          onNext();
+          onNext?.();
           break;
         case 'Escape':
           onSkip();
@@ -158,7 +167,7 @@ export const useTutorialOverlay = ({
 
   useTutorialKeyboard({
     enabled: allowKeyboardNavigation && active,
-    onNext: handleNext,
+    onNext: currentStepData?.requiresAction && !isLastStep ? undefined : handleNext,
     onPrev: handlePrev,
     onSkip: handleSkip,
   });
