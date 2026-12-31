@@ -1,3 +1,5 @@
+import LanguageOutlined from '@mui/icons-material/LanguageOutlined';
+import PlaceOutlined from '@mui/icons-material/PlaceOutlined';
 import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useLayoutEffect, useRef, useState } from 'react';
@@ -263,6 +265,154 @@ export const SituationMarkers: Story = {
       await expect(
         canvas.getByRole('button', { name: /Domínio e app.*Incluído no plano Pro/ }),
       ).toBeVisible();
+    });
+  },
+};
+
+/**
+ * The row width, in css px, at which a host's rail first broke "Domínios" inside the word beside
+ * "Fora do ar" (FUT-9688): what is left for the label is a few px under the word's own width.
+ */
+const NARROW_ROW_WIDTH = 222;
+
+/** A one-word label and a two-word one, each beside a status word, with an icon as a host's rail draws them. */
+const WORDED: SettingsNavGroup[] = [
+  {
+    id: 'company',
+    label: 'Empresa',
+    items: [
+      {
+        id: 'address',
+        label: 'Endereço e contato',
+        icon: <PlaceOutlined fontSize="small" />,
+        status: 'attention',
+        statusText: 'Pendente',
+        statusLabel: 'Pendente: falta o telefone',
+      },
+      {
+        id: 'domains',
+        label: 'Domínios',
+        icon: <LanguageOutlined fontSize="small" />,
+        status: 'down',
+        statusText: 'Fora do ar',
+        statusLabel: 'Fora do ar: o domínio não responde',
+      },
+    ],
+  },
+];
+
+/** The label's typography element inside a rail row. */
+function rowLabel(row: HTMLElement): HTMLElement {
+  const label = row.querySelector('.MuiListItemText-primary');
+  if (!(label instanceof HTMLElement)) throw new Error('the row has no label');
+  return label;
+}
+
+/** The top of each character of the label, in reading order, as the browser laid it out. */
+function characterTops(label: HTMLElement): { char: string; top: number }[] {
+  const text = label.firstChild;
+  if (!(text instanceof Text)) throw new Error('the label is not plain text');
+  const range = document.createRange();
+  return Array.from(text.data, (char, index) => {
+    range.setStart(text, index);
+    range.setEnd(text, index + 1);
+    // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the row's width is pinned by the story's wrapper; where each letter landed IS the subject
+    return { char, top: Math.round(range.getBoundingClientRect().top) };
+  });
+}
+
+/** The pairs of letters a line break fell between: none when every break is at a space. */
+function breaksInsideAWord(label: HTMLElement): string[] {
+  const tops = characterTops(label);
+  return tops.flatMap((current, index) => {
+    const previous = tops[index - 1];
+    if (!previous || current.top === previous.top) return [];
+    return /\s/u.test(previous.char) || /\s/u.test(current.char) ? [] : [`${previous.char}|${current.char}`];
+  });
+}
+
+/** How many lines the label takes. */
+function lineCount(label: HTMLElement): number {
+  return new Set(characterTops(label).map(({ top }) => top)).size;
+}
+
+function expectInsideRow(part: HTMLElement, row: HTMLElement): void {
+  /* eslint-disable test-flakiness/no-viewport-dependent -- the row's width is pinned by the story's wrapper; the boxes are the subject */
+  const box = part.getBoundingClientRect();
+  const around = row.getBoundingClientRect();
+  /* eslint-enable test-flakiness/no-viewport-dependent */
+  expect(box.width).toBeGreaterThan(0);
+  expect(box.left).toBeGreaterThanOrEqual(around.left - HALF_PIXEL);
+  expect(box.right).toBeLessThanOrEqual(around.right + HALF_PIXEL);
+  expect(box.top).toBeGreaterThanOrEqual(around.top - HALF_PIXEL);
+  expect(box.bottom).toBeLessThanOrEqual(around.bottom + HALF_PIXEL);
+}
+
+/** The label never breaks inside a word, and the word and the dot are whole, on both rows of `canvasElement`. */
+async function expectWholeWords(canvasElement: HTMLElement): Promise<void> {
+  const canvas = within(canvasElement);
+  await document.fonts.ready;
+  for (const id of ['domains', 'address']) {
+    const row = canvas.getByTestId(`settings-item-${id}`);
+    expect(breaksInsideAWord(rowLabel(row))).toEqual([]);
+    expectInsideRow(canvas.getByTestId(`settings-status-text-${id}`), row);
+    expectInsideRow(canvas.getByTestId(`settings-status-${id}`), row);
+  }
+  expect(lineCount(rowLabel(canvas.getByTestId('settings-item-domains')))).toBe(1);
+}
+
+export const StatusWordNeverBreaksTheLabelInsideAWord: Story = {
+  name: '↩️ Status Word Wraps Under The Label Test',
+  // Measures the web row's boxes: the native row wraps the word the same way through
+  // `labelledStyle`, checked in SettingsLayout.native.test.tsx.
+  tags: ['native-skip'],
+  render: () => (
+    // `railBreakpoint` past any viewport: the stacked rail is as wide as its
+    // wrapper, so the row's width is the wrapper's whatever the runner opens.
+    // Stacked, the rail is folded behind its disclosure, which the play opens.
+    <div style={{ width: NARROW_ROW_WIDTH }}>
+      <SettingsLayout
+        title="Configuração"
+        groups={WORDED}
+        activeItemId="domains"
+        searchable={false}
+        railBreakpoint={100000}
+      >
+        {panel}
+      </SettingsLayout>
+    </div>
+  ),
+  play: async ({ canvasElement, step }) => {
+    await step('The folded rail opens', async () => {
+      await userEvent.click(within(canvasElement).getByTestId('settings-toggle'));
+      await expect(within(canvasElement).getByTestId('settings-item-domains')).toBeVisible();
+    });
+
+    await step('The active "Domínios" stays one line beside "Fora do ar", and no label breaks inside a word', async () => {
+      await expectWholeWords(canvasElement);
+    });
+  },
+};
+
+export const StatusWordNeverBreaksTheLabelOnTheCardRail: Story = {
+  name: '↩️ Status Word Wraps Under The Label On The Card Rail Test',
+  tags: ['native-skip'],
+  render: () => (
+    // The card rail's own 200px column, drawn at every width by a breakpoint of 0.
+    <SettingsLayout
+      title="Configuração"
+      groups={WORDED}
+      activeItemId="domains"
+      searchable={false}
+      railVariant="card"
+      railBreakpoint={0}
+    >
+      {panel}
+    </SettingsLayout>
+  ),
+  play: async ({ canvasElement, step }) => {
+    await step('On the 200px card rail the labels keep their words whole too', async () => {
+      await expectWholeWords(canvasElement);
     });
   },
 };

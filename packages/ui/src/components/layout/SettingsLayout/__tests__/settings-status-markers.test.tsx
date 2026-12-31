@@ -401,4 +401,36 @@ describe('the label beside a word', () => {
       expect(styleTextOf(labelOf(id))).toContain('white-space:nowrap');
     }
   });
+
+  it('shares a wrapping box with the word, so the word drops under it before a word of the label is cut', () => {
+    renderRail();
+    const box = screen.getByTestId('settings-item-address').querySelector('[data-labelled]');
+    if (!box) throw new Error('no wrapping box inside the worded row');
+    // The label and the word are the box's two children, in that order: the word is what wraps.
+    expect(Array.from(box.children)).toEqual([
+      labelOf('address').closest('.MuiListItemText-root'),
+      screen.getByTestId('settings-status-text-address'),
+    ]);
+    const css = styleTextOf(box);
+    for (const rule of ['display:flex', 'flex-wrap:wrap', 'align-items:center', 'column-gap:12px', 'flex:11auto', 'min-width:0']) {
+      expect(css).toContain(rule);
+    }
+    // The dot stays the row's last child, outside the box: it never wraps away.
+    expect(box.contains(markOf('settings-item-address'))).toBe(false);
+  });
+
+  it('keeps the break inside a word only as the last resort of a label wider than the row', () => {
+    renderRail();
+    const css = styleTextOf(labelOf('address'));
+    expect(css).toContain('overflow-wrap:anywhere');
+    expect(css).toContain('overflow:hidden');
+    expect(styleTextOf(screen.getByTestId('settings-status-text-address'))).toContain('white-space:nowrap');
+  });
+
+  it('puts no wrapping box in a row without a word', () => {
+    renderRail();
+    for (const id of ['profile', 'hours', 'fiscal', 'domain']) {
+      expect(screen.getByTestId(`settings-item-${id}`).querySelectorAll('[data-labelled]')).toHaveLength(0);
+    }
+  });
 });
