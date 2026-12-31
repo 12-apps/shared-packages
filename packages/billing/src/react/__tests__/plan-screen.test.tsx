@@ -139,19 +139,25 @@ describe("the change steps of the ready screen", () => {
   });
 
   it("asks a month paid by Pix for a card first, then marks the change with no failure shown", async () => {
-    const { props } = renderScreen({
+    const attempt = deferred();
+    const onScheduleChange = vi.fn(() => attempt.promise);
+    renderScreen({
       view: ready({ plan: { id: "legacy", name: "Legacy", interval: "MONTH" }, payment: { method: "pix" } }),
+      onScheduleChange,
     });
     fireEvent.click(screen.getByTestId("billing-change-plan"));
     fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
     fireEvent.click(screen.getAllByRole("radio")[0] as HTMLElement);
+    expect(screen.getByTestId("billing-change-dialog")).toBeDefined();
     fireEvent.click(screen.getByTestId("billing-confirm-change"));
-    expect(screen.queryByTestId("billing-change-dialog")).toBeNull();
-    expect(props.onScheduleChange).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByTestId("billing-change-dialog")).toBeNull());
+    expect(onScheduleChange).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByTestId("billing-card-panel")).getByText("save card"));
-    await waitFor(() => expect(props.onScheduleChange).toHaveBeenCalledWith({ kind: "PLAN", plan: "max", interval: "MONTH" }));
-    await new Promise((settle) => setTimeout(settle, 0));
-    expect(screen.queryByText(words.changeFailed)).toBeNull();
+    expect(onScheduleChange).toHaveBeenCalledWith({ kind: "PLAN", plan: "max", interval: "MONTH" });
+    await waitFor(() => expect(disabled("billing-change-plan")).toBe(true));
+    attempt.resolve();
+    await waitFor(() => expect(disabled("billing-change-plan")).toBe(false));
+    await waitFor(() => expect(screen.queryByText(words.changeFailed)).toBeNull());
   });
 });
 

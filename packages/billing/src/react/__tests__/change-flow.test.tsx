@@ -285,6 +285,6 @@ describe("from a refusal that asks for a card", () => {
     fireEvent.click(screen.getByText("save card"));
     await gone("billing-card-panel");
     expect(props.onScheduleChange).not.toHaveBeenCalled();
-    expect(screen.queryByText(words.changeFailed)).toBeNull();
+    await waitFor(() => expect(screen.queryByText(words.changeFailed)).toBeNull());
   });
 });
