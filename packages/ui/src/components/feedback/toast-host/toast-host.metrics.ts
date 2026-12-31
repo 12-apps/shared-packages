@@ -14,6 +14,5 @@ export const TOAST_HOST = {
 export const TOAST_CLOSE = {
   padding: 5,
   icon: 20,
-  washAlpha: 0.08,
   hitSlop: { top: 7, bottom: 7, left: 4, right: 10 },
 } as const;

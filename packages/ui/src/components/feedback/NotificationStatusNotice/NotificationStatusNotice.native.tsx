@@ -23,7 +23,6 @@ import type {
 import { webAria } from '../../../platform/aria';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { Alert } from '../../data-display/Alert/Alert.native';
@@ -62,13 +61,13 @@ interface NoticeInk {
 function useNoticeInk(status: NotificationStatusNoticeProps['status']): NoticeInk {
   const theme = useUiTheme();
   return React.useMemo(() => {
-    const look = alertLook(theme, { variant: NOTICE_VARIANT[status], color: undefined, glow: false, pulse: false });
+    const { notice } = alertLook(theme, { variant: NOTICE_VARIANT[status], color: undefined, glow: false, pulse: false });
     return {
-      ink: look.ink,
+      ink: notice.inks.rest.word,
       buttonEdge: {
         marginTop: theme.spacing(MESSAGE_BUTTON.marginTopUnits),
         borderWidth: 1,
-        borderColor: alpha(look.palette.main, MESSAGE_BUTTON.borderAlpha),
+        borderColor: notice.line,
         // A web button is as wide as its label up to the message's width, then
         // its label wraps; a native one keeps its label's width unless capped,
         // and its `wrapLabel` breaks the label into lines at that cap.

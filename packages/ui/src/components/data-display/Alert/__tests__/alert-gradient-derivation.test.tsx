@@ -11,28 +11,31 @@ import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { decomposeColor, lighten } from '../../../../tokens/color';
 import { createUiTheme } from '../../../../tokens/theme';
 import { Alert } from '../Alert';
-import {
-  clearGradientCache,
-  gradientDerivationCount,
-  GRADIENT_POINTER_CONTRAST,
-  GRADIENT_TARGET_CONTRAST,
-  gradientBasisOf,
-  gradientLook,
-  gradientWorstContrast,
-  holdsInEveryState,
-  setGradientCacheLimit,
-  stepStopForInk,
-  sweepHolds,
-  type GradientBasis,
-} from '../Alert.gradient';
+import { ABSOLUTE_INK } from '../../../../tokens/absolute-ink.core';
+import { gradientModel } from '../../../../tokens/notice';
+import * as sweep from '../../../../tokens/notice-gradient';
 import { getColorFromTheme } from '../Alert.styles';
 
+const { clearGradientCache, gradientDerivationCount, setGradientCacheLimit } = sweep;
+type GradientBasis = sweep.GradientBasis;
 type Mode = 'light' | 'dark';
 const themeOf = (mode: Mode) => createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
 const rgb = (c: string) => decomposeColor(c.startsWith('#') ? c : c).values.slice(0, 3);
 const hex = (n: string) => [1, 3, 5].map((i) => parseInt(n.slice(i, i + 2), 16));
 
+/** The default palette's numbers, at the 4.5 its theme declares. */
+const MODEL = gradientModel(createUiTheme());
+const REST = MODEL.least + sweep.GRADIENT_REST_MARGIN;
+const POINTER = MODEL.least + sweep.GRADIENT_POINTER_MARGIN;
+const gradientBasisOf = ({ palette }: ReturnType<typeof themeOf>): GradientBasis =>
+  sweep.gradientBasis(palette.mode, { paper: palette.background.paper, textPrimary: palette.text.primary, ...ABSOLUTE_INK });
 const basisOf = (mode: Mode): GradientBasis => gradientBasisOf(themeOf(mode));
+const gradientWorstContrast = (stop: string, basis: GradientBasis, state: sweep.GradientState) => sweep.gradientWorstContrast(stop, basis, MODEL, state);
+const holdsInEveryState = (stop: string, basis: GradientBasis) => sweep.holdsInEveryState(stop, basis, MODEL);
+const stepStopForInk = (stop: string, basis: GradientBasis) => sweep.stepStopForInk(stop, basis, MODEL);
+const sweepHolds = (from: string, to: string, basis: GradientBasis) => sweep.sweepHolds(from, to, basis, MODEL);
+const gradientLook = (theme: ReturnType<typeof themeOf>, { main, light = main, dark = main }: { main: string; light?: string; dark?: string }) =>
+  sweep.deriveGradient(gradientBasisOf(theme), MODEL, light, dark);
 
 /**
  * The prototype's REST-only sweeps (the approved option B frames), default
@@ -51,9 +54,9 @@ describe.each(['light', 'dark'] as const)('Given the %s-mode default palette', (
   it.each(['info', 'success', 'warning', 'danger'] as const)('derives a %s sweep that holds at rest, hover and press', (severity) => {
     const look = gradientLook(theme, getColorFromTheme(theme, severity));
     for (const end of [look.from, look.to]) {
-      expect(gradientWorstContrast(end, basis, 'rest')).toBeGreaterThanOrEqual(GRADIENT_TARGET_CONTRAST);
-      expect(gradientWorstContrast(end, basis, 'hover')).toBeGreaterThanOrEqual(GRADIENT_POINTER_CONTRAST);
-      expect(gradientWorstContrast(end, basis, 'press')).toBeGreaterThanOrEqual(GRADIENT_POINTER_CONTRAST);
+      expect(gradientWorstContrast(end, basis, 'rest')).toBeGreaterThanOrEqual(REST);
+      expect(gradientWorstContrast(end, basis, 'hover')).toBeGreaterThanOrEqual(POINTER);
+      expect(gradientWorstContrast(end, basis, 'press')).toBeGreaterThanOrEqual(POINTER);
     }
   });
 
@@ -90,12 +93,20 @@ describe.each(['light', 'dark'] as const)('Given the %s-mode default palette', (
   });
 });
 
+describe('Given a theme that declares another number', () => {
+  it('judges the sweep at that number', () => {
+    const strict = gradientModel(createUiTheme({ contrast: { text: 7 } }));
+    const basis = basisOf('light');
+    expect(sweep.gradientWorstContrast(sweep.stepStopForInk('#01579b', basis, strict), basis, strict, 'rest')).toBeGreaterThanOrEqual(7);
+  });
+});
+
 describe('Given a stop and an ink', () => {
   it('moves a failing stop until it holds in every state, and no further than the next 1%', () => {
     const basis = basisOf('light');
     const out = stepStopForInk('#03a9f4', basis);
-    expect(gradientWorstContrast(out, basis, 'press')).toBeGreaterThanOrEqual(GRADIENT_POINTER_CONTRAST);
-    expect(gradientWorstContrast('#03a9f4', basis, 'rest')).toBeLessThan(GRADIENT_TARGET_CONTRAST + 2);
+    expect(gradientWorstContrast(out, basis, 'press')).toBeGreaterThanOrEqual(POINTER);
+    expect(gradientWorstContrast('#03a9f4', basis, 'rest')).toBeLessThan(REST + 2);
   });
 
   it.each(['#01579b', '#1b5e20', '#c62828', '#e65100'])('stops at the FIRST passing 1% mix of %s: one step less fails', (stop) => {

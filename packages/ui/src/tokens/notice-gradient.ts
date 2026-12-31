@@ -1,26 +1,25 @@
-import { blend, darken, decomposeColor, getContrastRatio, lighten } from '../../../tokens/color';
+import { blend, darken, decomposeColor, getContrastRatio, lighten } from './color';
 
 /**
  * THE GRADIENT'S DERIVATION, RENDERER-FREE (FUT-4516).
  *
- * Pure arithmetic over plain colours and a {@link GradientModel}, so the web
- * (`Alert.gradient.ts`, a MUI theme) and native (`gradientSurface` in
- * `Alert.metrics.ts`, a `UiTheme`) derive the SAME ends and ink from the same
- * code. It imports no theme and no metrics: the numbers it judges with arrive
- * as the model, which keeps `Alert.metrics.ts` free to call it.
+ * Pure arithmetic over plain colours and a {@link GradientModel}, so the web and
+ * native derive the SAME ends and ink from the same code (`./notice.ts` calls it
+ * for both). It imports no theme: the numbers it judges with arrive as the
+ * model, the contrast the theme declares among them.
  *
  * What is judged, per end and across the sweep: the title (opacity 1) and the
  * description (its own opacity) over the stop painted at its alpha on the paper,
  * with and without the shimmer's white wash UNDER the words (the web paints the
  * words above the `::before`, see `gradientStyles`), at rest, hovered and
- * pressed. Rest keeps a margin over AA, and so does the pointer floor, because
+ * pressed. Rest keeps a margin over the theme's number, and so does the pointer floor, because
  * the sweep's interior is not its ends.
  */
 
-/** AA is 4.5:1; the extra tenth is the margin the 1% steps and the colour parser's rounding eat. */
-export const GRADIENT_TARGET_CONTRAST = 4.6;
-/** What hover and press must hold: AA with a small margin, since the interior of the sweep dips below its ends. */
-export const GRADIENT_POINTER_CONTRAST = 4.55;
+/** Over the theme's number at rest: the margin the 1% steps and the colour parser's rounding eat. */
+export const GRADIENT_REST_MARGIN = 0.1;
+/** Over the theme's number hovered and pressed: a small margin, since the interior of the sweep dips below its ends. */
+export const GRADIENT_POINTER_MARGIN = 0.05;
 /** How many equal parts of the sweep are judged: t = 0, 0.05 … 1. */
 const SWEEP_PARTS = 20;
 /** How finely an end is mixed toward its absolute: 1% per try. */
@@ -28,8 +27,10 @@ const MIX_STEP = 0.01;
 
 export type GradientState = 'rest' | 'hover' | 'press';
 
-/** The numbers the derivation judges with; `Alert.metrics.ts` owns them (`GRADIENT_MODEL`). */
+/** The numbers the derivation judges with. */
 export interface GradientModel {
+  /** The contrast the theme declares for words. */
+  least: number;
   stopAlpha: number;
   shimmerAlpha: number;
   descriptionOpacity: number;
@@ -98,8 +99,8 @@ export function gradientWorstContrast(stop: string, basis: GradientBasis, model:
 /** Whether `stop` holds in every state: the target at rest, the margin floor under the pointer. */
 export function holdsInEveryState(stop: string, basis: GradientBasis, model: GradientModel): boolean {
   return (
-    gradientWorstContrast(stop, basis, model, 'rest') >= GRADIENT_TARGET_CONTRAST &&
-    (['hover', 'press'] as const).every((state) => gradientWorstContrast(stop, basis, model, state) >= GRADIENT_POINTER_CONTRAST)
+    gradientWorstContrast(stop, basis, model, 'rest') >= model.least + GRADIENT_REST_MARGIN &&
+    (['hover', 'press'] as const).every((state) => gradientWorstContrast(stop, basis, model, state) >= model.least + GRADIENT_POINTER_MARGIN)
   );
 }
 
@@ -125,7 +126,7 @@ export function sweepPoints(from: string, to: string): string[] {
 export function sweepHolds(from: string, to: string, basis: GradientBasis, model: GradientModel): boolean {
   return sweepPoints(from, to).every((point) =>
     (['rest', 'hover', 'press'] as const).every(
-      (state) => gradientWorstContrast(point, basis, model, state) >= GRADIENT_POINTER_CONTRAST,
+      (state) => gradientWorstContrast(point, basis, model, state) >= model.least + GRADIENT_POINTER_MARGIN,
     ),
   );
 }
@@ -160,7 +161,7 @@ export const setGradientCacheLimit = (limit: number = DEFAULT_CACHE_LIMIT): void
 const keyOf = (basis: GradientBasis, model: GradientModel, light: string, dark: string): string =>
   [
     light, dark, basis.paper, basis.white, basis.ink, basis.tint, basis.absolute, basis.side, basis.toward,
-    model.stopAlpha, model.shimmerAlpha, model.descriptionOpacity,
+    model.least, model.stopAlpha, model.shimmerAlpha, model.descriptionOpacity,
     model.states.hover.tintAlpha, model.states.hover.inkStep.black, model.states.hover.inkStep.white,
     model.states.press.tintAlpha, model.states.press.inkStep.black, model.states.press.inkStep.white,
   ].join('|');

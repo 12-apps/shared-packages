@@ -9,33 +9,42 @@ import CircularProgress from '@mui/material/CircularProgress/index.js';
 import Collapse from '@mui/material/Collapse/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, useTheme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 import { asPage } from '../../../platform/as-page';
 
 import { shadowInk } from '../../../tokens/ink';
+import { labelOnNotice, type Notice, solidOnNotice, sonnerNotice } from '../../../tokens/notice';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import { plainButtonStates } from '../../form/Button/Button.styles';
 import { TOAST_HOST } from '../toast-host/toast-host.metrics';
 
 import { sonnerAnnouncement } from './Sonner.core';
 import { SONNER, SONNER_ACTIONS, SONNER_GLASS, SONNER_MINIMAL, SONNER_TEXT } from './Sonner.metrics';
 import type { SonnerItem, SonnerProps } from './Sonner.types';
 
-const renderToastIcon = (theme: Theme, icon: SonnerProps['icon'], type: SonnerProps['type']) => {
+/** The palette role a type's mark is drawn in: the brand's for the spinner, and where there is no mark. */
+const roleOf = ({ palette }: Theme, type: NonNullable<SonnerProps['type']>) => {
+  const { success, error, warning, info, primary } = palette;
+  return { success, error, warning, info, loading: primary, default: primary }[type];
+};
+
+const renderToastIcon = (theme: Theme, icon: SonnerProps['icon'], type: SonnerProps['type'], { inks }: Notice) => {
   if (icon) return icon;
+  const glyph = { fontSize: sxRem(SONNER.icon), color: inks.rest.mark };
 
   switch (type) {
     case 'success':
-      return <SuccessIcon sx={{ fontSize: sxRem(SONNER.icon), color: 'success.main' }} />;
+      return <SuccessIcon sx={glyph} />;
     case 'error':
-      return <ErrorIcon sx={{ fontSize: sxRem(SONNER.icon), color: 'error.main' }} />;
+      return <ErrorIcon sx={glyph} />;
     case 'warning':
-      return <WarningIcon sx={{ fontSize: sxRem(SONNER.icon), color: 'warning.main' }} />;
+      return <WarningIcon sx={glyph} />;
     case 'info':
-      return <InfoIcon sx={{ fontSize: sxRem(SONNER.icon), color: 'info.main' }} />;
+      return <InfoIcon sx={glyph} />;
     case 'loading':
-      return <CircularProgress size={rem(theme, SONNER.spinner)} />;
+      return <CircularProgress color="inherit" size={rem(theme, SONNER.spinner)} sx={{ color: inks.rest.mark }} />;
     default:
       return null;
   }
@@ -45,12 +54,13 @@ const buildToastStyles = (
   theme: Theme,
   variant: SonnerProps['variant'],
   visible: boolean,
+  { ground, edge }: Notice,
 ): CSSObject => {
   const { shadow } = SONNER_GLASS;
   const baseStyles: CSSObject = {
     borderRadius: theme.spacing(SONNER.radiusUnits),
-    border: `1px solid ${theme.palette.divider}`,
-    backgroundColor: theme.palette.background.paper,
+    border: `1px solid ${edge}`,
+    backgroundColor: ground,
     boxShadow: theme.shadows[4],
     transition: theme.transitions.create(['all', 'transform', 'opacity'], {
       duration: theme.transitions.duration.short,
@@ -63,16 +73,13 @@ const buildToastStyles = (
     case 'glass':
       return {
         ...baseStyles,
-        backgroundColor: alpha(theme.palette.background.paper, SONNER_GLASS.paperAlpha),
         backdropFilter: `blur(${rem(theme, SONNER_GLASS.blur)})`,
-        border: `1px solid ${alpha(theme.palette.primary.main, SONNER_GLASS.borderAlpha)}`,
         boxShadow: `${rems(theme, 0, shadow.offsetY, shadow.blur)} ${shadowInk(theme, shadow.alpha)}`,
       };
 
     case 'minimal':
       return {
         ...baseStyles,
-        backgroundColor: theme.palette.background.default,
         border: 'none',
         boxShadow: 'none',
         borderLeft: `${rem(theme, SONNER_MINIMAL.barWidth)} solid ${theme.palette.primary.main}`,
@@ -92,14 +99,15 @@ const ToastContent: React.FC<{
   important: boolean;
   action?: SonnerProps['action'];
   cancel?: SonnerProps['cancel'];
-}> = ({ title, description, important, action, cancel }) => (
+  notice: Notice;
+}> = ({ title, description, important, action, cancel, notice }) => (
   <Box sx={{ flex: 1, minWidth: 0 }}>
     {title && (
       <Typography
         variant="body2"
         sx={{
           fontWeight: important ? SONNER_TEXT.importantWeight : SONNER_TEXT.titleWeight,
-          color: 'text.primary',
+          color: notice.inks.rest.word,
           mb: description ? SONNER_TEXT.titleGapUnits : 0,
         }}
       >
@@ -108,7 +116,7 @@ const ToastContent: React.FC<{
     )}
 
     {description && (
-      <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: sxRem(SONNER_TEXT.descriptionSize) }}>
+      <Typography variant="body2" sx={{ color: notice.inks.rest.quiet, fontSize: sxRem(SONNER_TEXT.descriptionSize) }}>
         {description}
       </Typography>
     )}
@@ -116,27 +124,40 @@ const ToastContent: React.FC<{
     {(action || cancel) && (
       <Box sx={{ display: 'flex', gap: SONNER_ACTIONS.gapUnits, mt: SONNER_ACTIONS.marginTopUnits }}>
         {action && (
-          <ToastActionButton action={action} buttonVariant="contained" />
+          <ToastActionButton action={action} buttonVariant="contained" notice={notice} />
         )}
-        {cancel && <ToastActionButton action={cancel} buttonVariant="outlined" />}
+        {cancel && <ToastActionButton action={cancel} buttonVariant="outlined" notice={notice} />}
       </Box>
     )}
   </Box>
 );
 
+/** The brand's own pair, or its label and hairline held on the toast. */
+const buttonPaint = (theme: Theme, buttonVariant: 'contained' | 'outlined', notice: Notice): CSSObject => {
+  if (buttonVariant === 'contained') {
+    const { fill, ink, hover } = solidOnNotice(theme, theme.palette.primary);
+    return { backgroundColor: fill, color: ink, '&:hover': { backgroundColor: hover }, ...plainButtonStates(theme, 'solid', { backgroundColor: fill, color: ink }) };
+  }
+  const { ink, wash, border } = labelOnNotice(theme, theme.palette.primary.main, notice);
+  return { color: ink, borderColor: border, '&:hover': { backgroundColor: wash }, ...plainButtonStates(theme, 'outline', { backgroundColor: 'transparent', color: ink }) };
+};
+
 const ToastActionButton: React.FC<{
   action: NonNullable<SonnerProps['action']>;
   buttonVariant: 'contained' | 'outlined';
-}> = ({ action, buttonVariant }) => (
+  notice: Notice;
+}> = ({ action, buttonVariant, notice }) => (
   <Button
     size="small"
+    disableFocusRipple
     onClick={action.onClick}
     variant={buttonVariant}
-    sx={{
-      fontSize: sxRem(SONNER_ACTIONS.fontSize),
+    sx={(theme) => ({
+      fontSize: rem(theme, SONNER_ACTIONS.fontSize),
       py: SONNER_ACTIONS.paddingVerticalUnits,
       px: SONNER_ACTIONS.paddingHorizontalUnits,
-    }}
+      ...buttonPaint(theme, buttonVariant, notice),
+    })}
   >
     {action.label}
   </Button>
@@ -158,6 +179,7 @@ export const SonnerToast = asPage(function SonnerToast({
   onDismiss,
 }: SonnerItem & { onDismiss: (id: string) => void }) {
   const theme = useTheme();
+  const notice = sonnerNotice(theme, variant, roleOf(theme, type));
   const announcement = sonnerAnnouncement(important, type);
 
   const handleDismiss = () => {
@@ -171,7 +193,7 @@ export const SonnerToast = asPage(function SonnerToast({
         aria-live={announcement.live}
         aria-atomic="true"
         sx={{
-          ...buildToastStyles(theme, variant, visible),
+          ...buildToastStyles(theme, variant, visible, notice),
           p: SONNER.paddingUnits,
           mb: 1,
           // 356–400 on desktop; on a phone, the viewport less the toaster's 16px
@@ -183,7 +205,7 @@ export const SonnerToast = asPage(function SonnerToast({
           gap: SONNER.gapUnits,
         }}
       >
-        {renderToastIcon(theme, icon, type)}
+        {renderToastIcon(theme, icon, type, notice)}
 
         <ToastContent
           title={title}
@@ -191,6 +213,7 @@ export const SonnerToast = asPage(function SonnerToast({
           important={important}
           action={action}
           cancel={cancel}
+          notice={notice}
         />
 
         {closable && (
@@ -200,9 +223,10 @@ export const SonnerToast = asPage(function SonnerToast({
             aria-label={dismissLabel}
             sx={{
               ml: 'auto',
-              color: 'text.secondary',
+              color: notice.inks.rest.close,
               '&:hover': {
-                backgroundColor: 'action.hover',
+                color: notice.inks.rest.control,
+                backgroundColor: notice.controlWash,
               },
             }}
           >

@@ -12,7 +12,7 @@ import * as React from 'react';
 
 import { ToastGlyph, type ToastGlyphName } from './toast-glyphs';
 import { InverseTheme, moving, toastSurfaceSx } from './toast-inverse';
-import { signalMark } from './toast-inverse.core';
+import { signalMark } from '../../../tokens/inverse';
 import {
   TOAST_BUTTON_MIN,
   TOAST_BUTTON_ROOM,
@@ -49,7 +49,7 @@ const ICONS: Partial<Record<ToastCardSeverity, ToastGlyphName>> = {
  * theme, so its mode and its paper ARE the card's ground.
  */
 export function signalOnInverse(theme: Theme, severity: ToastCardSignal): string {
-  return signalMark(theme.palette[severity], theme.palette);
+  return signalMark(theme, theme.palette[severity]);
 }
 
 const spin = keyframes({ to: { transform: 'rotate(360deg)' } });

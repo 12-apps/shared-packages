@@ -24,6 +24,8 @@ interface PaintedGrounds {
   as?: 'brand' | 'text';
   /** What a fill whose words stay as typed is painted in (a gradient's stops): only a control's label is calculated on it. */
   under?: readonly string[];
+  /** The part that painted {@link fill} knows every colour of it: each word there is calculated on it, not only one named for a fill. */
+  known?: boolean;
 }
 
 export interface Surfaced {
@@ -159,6 +161,8 @@ export interface PartPaint {
   fill?: boolean;
   /** What that {@link fill} is painted in (a gradient's stops), for the label of a control on it. */
   stops?: readonly string[];
+  /** Every opaque colour it paints under its words, where it knows them all, whatever lies around: each word, and a control's label, is calculated on them. */
+  own?: readonly string[];
   /** The see-through colour a part that is {@link off} lays there, for the label of a control on it: every other word keeps its ink. */
   wash?: string;
 }
@@ -176,6 +180,10 @@ const mixedOver = (theme: Glazed, ground: readonly string[], layers: Layers): re
 /** `theme` for what stands on see-through `layers` over the `fill` around: the inks as typed, and that mix to calculate on. */
 const onGlass = <T extends Glazed>(theme: T, fill: readonly string[], layers: Layers): T =>
   underGlass(layers.map((layer) => layer.join()).join('|'), () => ({ ...backOnPage(theme), paintedOn: { ...UNDESCRIBED, fill: mixedOver(theme, fill, layers), as: theme.paintedOn?.as } }), theme) as T;
+
+/** `theme` for what stands on the `own` colours of a part: every ink is calculated on those colours. */
+const onOwnGround = <T extends Glazed>(theme: T, own: readonly string[]): T =>
+  ownFills(`own ${own.join('|')}`, () => ({ ...backOnPage(theme), paintedOn: { ...UNDESCRIBED, fill: own, known: true } }), theme) as T;
 
 /** What a part lets a fill through: the layers it states, or its see-through paper. */
 const seeThrough = (theme: Glazed, { paper, layers }: PartPaint): PartPaint['layers'] =>
@@ -195,7 +203,8 @@ const throughToFill = <T extends Glazed>(theme: T, paint: PartPaint): T | undefi
 
 /** `theme` for the words of a part that paints `paint`: the one place that says what a part's own ground does to an ink. */
 export const paintedBy = <T extends Glazed>(theme: T, paint: PartPaint): T => {
-  const { off, veil, fill, stops, wash } = paint;
+  const { off, veil, fill, stops, wash, own } = paint;
+  if (own) return onOwnGround(theme, own);
   if (fill) return onOwnFill(theme, stops);
   const overFill = throughToFill(theme, paint);
   if (overFill) return overFill;
@@ -220,6 +229,6 @@ export const surfaceAround = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surf
   return theme.paintedOn?.grounds.length ? theme.paintedOn : undefined;
 };
 
-/** What a word is held on: the surface around, or the paper of a part back on the page inside one; nothing at all where it stays as typed. */
+/** What a word is held on: the surface around, the paper of a part back on the page inside one, or the colours a part knows it paints; nothing at all where it stays as typed. */
 export const wordGrounds = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfaced }): readonly string[] | undefined =>
-  isAsTyped(theme) ? [] : ((pageAround(theme) && (theme.grounds ?? theme.paintedOn?.grounds)) ?? theme.backOn);
+  isAsTyped(theme) ? ((theme.paintedOn?.known && theme.paintedOn.fill) || []) : ((pageAround(theme) && (theme.grounds ?? theme.paintedOn?.grounds)) ?? theme.backOn);
