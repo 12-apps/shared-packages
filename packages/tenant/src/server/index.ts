@@ -67,10 +67,13 @@ export {
   validateDomains,
   type ApiTenantDomains,
   type TenantDomainAnswer,
+  type TenantDomainCheckOutcome,
   type TenantDomainContext,
   type TenantDomainDnsChecks,
   type TenantDomainDnsChecksConfig,
+  type TenantDomainDnsChecksWithOwnership,
   type TenantDomainOutcome,
+  type TenantDomainOwnership,
   type TenantDomainPort,
   type TenantDomainQuota,
   type TenantDomainResolver,
@@ -81,6 +84,7 @@ export {
   type TenantDomainTls,
   type TenantDomainTlsAnswer,
   type TenantDomainTlsConfig,
+  type TxtPresence,
 } from '../domains/server';
 
 /** Slug resolution's config: the host's slug port and its kept memory. */

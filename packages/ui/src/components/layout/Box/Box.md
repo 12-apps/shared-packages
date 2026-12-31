@@ -87,7 +87,8 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `hidden` | `boolean` | not drawn and out of the accessibility tree, and still mounted, so what it holds keeps its state for when it shows again (the other half of a choice). Web: the `hidden` attribute and `display: none`; native: `display: 'none'`, `aria-hidden`, `importantForAccessibility` and `accessibilityElementsHidden`. In a grid a hidden item takes no cell |
 | `focusable` | `boolean` | a place the screen moves the focus to from code (`ref.current.focus()`), such as a refused save's message: never a Tab stop and no focus ring, since it is a place to land, not a control. Web: `tabIndex={-1}` and no outline on `:focus`; native: `tabIndex={-1}`, not `accessible`, so the controls it holds stay their own screen-reader elements |
 | `scrollMarginTop` | `number` | how far below the scroller's top edge a box brought into view from code (`revealKey`, or the web's `ref.current.scrollIntoView()`) stops, in spacing units like `mt`, such as a refused write's message at the top of a dialog. Web: `scroll-margin-top`; native: what `revealKey` keeps over the box |
-| `revealKey` | `string \| number` | brings the box into view in the scroller around it when it is first drawn with a key and each time the key changes, by only as much as it needs: a refused write's message at the top of a scrolled dialog. The same key moves nothing, so pass a count of the attempts, not the words. A box fully in view, or with no scroller round it, moves nothing; the focus stays where it is. Web: the browser's `scrollIntoView({ block: 'nearest' })`, at once; native: the reveal a refused form uses for its fields, clear of the keyboard |
+| `revealKey` | `string \| number` `{ key, align? }` | brings the box into view in the scroller around it when it is first drawn with a key and each time the key changes, by only as much as it needs: a refused write's message at the top of a scrolled dialog. The same key moves nothing, so pass a count of the attempts, not the words. A box fully in view, or with no scroller round it, moves nothing; the focus stays where it is. Web: the browser's `scrollIntoView({ block: 'nearest' })`, at once; native: the reveal a refused form uses for its fields, clear of the keyboard. `{ key, align: 'start' }` puts the box's top at the scroller's top edge instead (`scrollMarginTop` below it), in view or not: a row the screen comes back to, whose content has to be seen and not only its head. A new `align` with the same key moves nothing |
+| `scrollMarginBottom` | `number` | the same room under the box, for one that stands above a bar over the scroller's foot: it stops that far above the bottom edge, and a box closer to it than that is moved. Web: `scroll-margin-bottom`; native: what `revealKey` keeps under the box |
 | `controlsScrollMargin` | `{ top?, bottom? }` | the same room for every control INSIDE the box, when the focus brings one into view: [under a bar that sticks](#under-a-bar-that-sticks), Tab never stops on a button behind it. Each side in spacing units or a CSS expression; a control's own `scrollMarginTop` wins. Native: nothing |
 | `testID` / `dataTestId` | `string` | either spelling; rendered as `data-testid` on the web |
 
@@ -394,8 +395,13 @@ A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
 - A `Text` that states `lines` or `preserveLines` ignores the box's `noWrap`.
 - A bare string is not a `Text`: `text` does not reach it. Write the words in a
   `Text`.
+- **`wrapAnywhere` is the exception.** The web box also writes it as its own
+  `overflow-wrap`, which CSS hands down to everything inside: a bare string, a widget
+  the screen is given, a part of this package. A `Text`, a `Paragraph` or a box inside
+  that states `wrapAnywhere={false}` keeps its words whole, inside a part of this
+  package too. Native breaks a long word anywhere already.
 
-**It reaches your own words, never the inside of a part of this package.** The label
+**It reaches your own words, never the inside of a part of this package** (but for `wrapAnywhere`, above). The label
 of a `Button`, the message of an `Alert`, a dialog opened from inside the box: each
 draws as it does anywhere else. A `Text` you hand to a part follows the part:
 

@@ -28,6 +28,7 @@ A beautiful and versatile Alert component with multiple variants, animations, an
 | `children` | `ReactNode` | - | Custom content within alert |
 | `icon` | `ReactNode` | - | Custom icon for the alert |
 | `showIcon` | `boolean` | `true` | Whether to show the default icon |
+| `action` | `ReactNode` | - | What stands at the end, where `closable` draws its X and in its place; a bare string is drawn as text |
 | `closable` | `boolean` | `false` | Whether the alert can be dismissed |
 | `onClose` | `() => void` | - | Callback for dismissible alerts |
 | `glow` | `boolean` | `false` | Add a glowing shadow effect |
@@ -106,6 +107,18 @@ import Star from '@mui/icons-material/Star';
   variant="glass" 
   title="Glass Effect"
   description="This alert uses glassmorphism design with backdrop blur."
+/>
+```
+
+### With one action at the end
+
+`action` takes the place of the `closable` X on the web and on a device: the words beside it wrap, and it keeps its own size.
+
+```tsx
+<Alert
+  variant="warning"
+  description="Too many tries. Wait a little."
+  action={<Button variant="text" size="sm" tapSize="px(40)" icon={<Icon name="Close" size="xs" />} aria-label="Close" onClick={close} />}
 />
 ```
 

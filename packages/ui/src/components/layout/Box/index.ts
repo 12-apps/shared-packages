@@ -33,6 +33,7 @@ export type {
   BoxPx,
   BoxProps,
   BoxRadius,
+  BoxReveal,
   BoxScrollMargin,
   BoxShadow,
   BoxSpacingProps,

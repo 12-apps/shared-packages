@@ -102,6 +102,10 @@ export interface UiPalette extends Partial<PaletteExtras> {
     selected: string;
     disabled: string;
     disabledBackground: string;
+    /** The label of a control that is off, on `disabledBackground`: a host may state it, else `./disabled-ink` calculates it when it is first read. */
+    disabledOnFill?: string;
+    /** The same label on the bare page, its papers and its raised and sunken surfaces. */
+    disabledOnPage?: string;
     focus: string;
   };
   grey: Record<UiGreyStep, string> & Partial<Record<PaletteGreyAccent, string>>;
@@ -325,7 +329,7 @@ function basisOf({ brandPalette: solved, palette, ...options }: UiThemeOptions):
   const from: Partial<SolvedBrandColors> = solved ?? {};
   const mode = options.mode ?? from.mode ?? 'light';
   const contrast = resolveContrast(options.contrast ?? from.contrast);
-  if (solved && (palette?.background || mode !== solved.mode || String(Object.values(contrast)) !== String(Object.values(solved.contrast)))) {
+  if (solved && (palette?.background || mode !== solved.mode || JSON.stringify(contrast) !== JSON.stringify(resolveContrast(solved.contrast)))) {
     throw new RangeError('@12-apps/ui: `brandPalette` was solved for another mode, contrast or background.');
   }
   return { mode, contrast };

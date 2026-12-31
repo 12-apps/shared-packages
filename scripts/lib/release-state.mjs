@@ -390,3 +390,8 @@ export function newestPublished(versions) {
 export function handedOver(variable, env = process.env) {
   return new Set((env[variable] ?? "").split(/\s+/).filter(Boolean));
 }
+
+
+// The age guard's two halves live in ./orphan-age.mjs (this file is at the size
+// ceiling) and are re-exported here, so every caller reads the one module.
+export { ageMinutes, orphanMinAge } from "./orphan-age.mjs";
