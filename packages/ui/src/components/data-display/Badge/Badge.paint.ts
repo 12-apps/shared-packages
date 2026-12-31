@@ -35,13 +35,26 @@ const SIGNAL: Partial<Record<BadgeVariant, ChipLook['color']>> = { destructive: 
  */
 export const badgeColours = (theme: ChipTheme, variant: BadgeVariant | undefined, color: ChipLook['color'], shades: ChipRole): BadgeColours => {
   const grey: ChipRole = { ...shades, ink: undefined };
-  const chip = CHIP[variant as BadgeVariant] ?? 'filled';
-  const look: ChipLook = { variant: chip, color: SIGNAL[variant as BadgeVariant] ?? color };
+  const look = chipOf(variant, color);
   const { ground, words, mark, edge }: ChipColours = chipColours(theme, look, 'rest', grey);
-  const under = fillOf(theme)?.[0] ?? theme.palette.background.paper;
-  if (chip === 'outlined') return { ground: under, words, line: mark };
+  const under = groundUnder(theme);
+  if (look.variant === 'outlined') return { ground: under, words, line: mark };
   const [opaque = under] = paintedOver([ground ?? under], [under]);
-  if (chip === 'soft') return { ground: opaque, words, line: edge ?? mark };
-  const run = variant === 'gradient' ? chipColours(theme, look, 'pressed', grey) : undefined;
-  return { ground: opaque, words, line: edge, end: run?.words === words ? run.ground : undefined };
+  if (look.variant === 'soft') return { ground: opaque, words, line: edge ?? mark };
+  return { ground: opaque, words, line: edge, end: variant === 'gradient' ? runEnd(theme, look, grey, words) : undefined };
+};
+
+/** The chip a badge is, in the colour it is painted in. */
+const chipOf = (variant: BadgeVariant | undefined, color: ChipLook['color']): ChipLook => ({
+  variant: CHIP[variant as BadgeVariant] ?? 'filled',
+  color: SIGNAL[variant as BadgeVariant] ?? color,
+});
+
+/** What a badge is laid over: the fill of the `Box` around, or the card. */
+const groundUnder = (theme: ChipTheme): string => fillOf(theme)?.[0] ?? theme.palette.background.paper;
+
+/** Where a `gradient` runs to: the pressed chip's ground, only where it holds the same words. */
+const runEnd = (theme: ChipTheme, look: ChipLook, grey: ChipRole, words: string): string | undefined => {
+  const run = chipColours(theme, look, 'pressed', grey);
+  return run.words === words ? run.ground : undefined;
 };
