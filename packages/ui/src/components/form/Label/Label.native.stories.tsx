@@ -63,6 +63,8 @@ export const NamesAndFocusesItsField: Story = {
   render: () => <Fields />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    // A field answers its label once its effects have run, after the first paint: it has the label's name by then.
+    await canvas.findByRole('textbox', { name: 'CEP *' });
     for (const id of ['cep', 'pessoas', 'nome']) {
       await userEvent.click(canvas.getByTestId(`${id}-label`));
       await waitFor(() => expect(canvas.getByTestId(id)).toHaveFocus());
