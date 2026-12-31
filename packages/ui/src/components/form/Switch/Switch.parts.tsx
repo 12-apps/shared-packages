@@ -6,14 +6,13 @@ import { styled, useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { LABEL_GAP_UNITS, SWITCH_ICON_SIZES, TAP_TARGET_MIN } from './Switch.metrics';
-import { onTrackInk, switchSx } from './Switch.styles';
+import { switchSx, trackInk } from './Switch.styles';
 import type { SwitchFlags } from './Switch.styles';
 import { useTapArea } from './Switch.tap-load';
 import type { SwitchProps } from './Switch.types';
 import { sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
-import { wordHere } from '../../../tokens/words-on-fill';
-import { helperInkSx } from '../../../tokens/helper-ink';
+import { controlWord } from '../../../tokens/control-word';
 
 const StyledSwitch = styled(MuiSwitch, {
   shouldForwardProp: (prop) =>
@@ -51,7 +50,7 @@ const StyledLabelContainer = styled(Box, {
       labelPosition === 'top' ? 'column' : labelPosition === 'bottom' ? 'column-reverse' : 'row',
     gap: theme.spacing(stacked ? LABEL_GAP_UNITS.stacked : LABEL_GAP_UNITS.beside),
     width: '100%',
-    ...(error && { '& .MuiTypography-root': { color: theme.palette.error.main } }),
+    ...(error && { '& .MuiTypography-root': { color: controlWord(theme, 'error') } }),
   };
 });
 
@@ -76,8 +75,8 @@ export interface SwitchIconProps {
   animated: boolean;
   size: string;
   side: 'on' | 'off';
-  /** The ink for the ON icon, which sits on the brand-filled track (FUT-1924). */
-  onInk: string;
+  /** The ink that reads on the track in the state this icon is shown in. */
+  ink: string;
 }
 
 /**
@@ -91,10 +90,11 @@ export const SwitchIcon: React.FC<SwitchIconProps> = ({
   animated,
   size,
   side,
-  onInk,
+  ink,
 }) => {
   const isOn = side === 'on';
-  const translate = isOn ? 'translate(-50%, -50%)' : 'translate(50%, -50%)';
+  // Centred while hidden; shown, the whole of it lies on the track its ink is held on, none past the edge.
+  const across = shown ? '0' : isOn ? '-50%' : '50%';
 
   return (
     <Box
@@ -104,10 +104,10 @@ export const SwitchIcon: React.FC<SwitchIconProps> = ({
         ...(isOn ? { left: shown ? sxRem(4) : '50%' } : { right: shown ? sxRem(4) : '50%' }),
         transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
         opacity: shown ? 1 : 0,
-        transform: `${translate} scale(${shown && animated ? 1 : 0.8})`,
+        transform: `translate(${across}, -50%) scale(${shown && animated ? 1 : 0.8})`,
         pointerEvents: 'none',
         zIndex: 2,
-        color: isOn ? onInk : 'text.secondary',
+        color: ink,
         fontSize: sxRem(SWITCH_ICON_SIZES[size as SizeValue] ?? SWITCH_ICON_SIZES.md),
       }}
     >
@@ -152,8 +152,8 @@ export const SwitchControl: React.FC<SwitchControlProps> = ({
 }) => {
   const props = rest as Record<string, unknown> & { disabled?: boolean };
   const theme = useTheme();
-  const onInk = onTrackInk(theme, flags);
-  const tapArea = useTapArea({ tapSize: flags.tapSize, inputId, inert: Boolean(flags.loading || props.disabled), dataTestId });
+  const disabled = Boolean(flags.loading || props.disabled);
+  const tapArea = useTapArea({ tapSize: flags.tapSize, inputId, inert: disabled, dataTestId });
 
   return (
     <Box sx={{ position: 'relative', display: 'inline-flex' }}>
@@ -164,7 +164,7 @@ export const SwitchControl: React.FC<SwitchControlProps> = ({
         tapSize={tapArea ? flags.tapSize : undefined}
         checked={checked}
         onChange={onChange}
-        disabled={Boolean(flags.loading) || props.disabled}
+        disabled={disabled}
         {...props}
         /*
           AFTER `props`, not before it (FUT-1905). `inputProps` used to be
@@ -199,7 +199,7 @@ export const SwitchControl: React.FC<SwitchControlProps> = ({
           animated={animated}
           size={size}
           side="on"
-          onInk={onInk}
+          ink={trackInk(theme, flags, { checked: true, disabled })}
         />
       )}
       {offIcon && (
@@ -209,7 +209,7 @@ export const SwitchControl: React.FC<SwitchControlProps> = ({
           animated={animated}
           size={size}
           side="off"
-          onInk={onInk}
+          ink={trackInk(theme, flags, { checked: false, disabled })}
         />
       )}
     </Box>
@@ -234,7 +234,7 @@ export const SwitchHelper: React.FC<{
     <FormHelperText
       id={id}
       error={error}
-      sx={[{ mt: 1 }, helperInkSx]}
+      sx={{ mt: 1, '&&': { color: (theme) => controlWord(theme, error ? 'error' : 'secondary') } }}
       data-testid={dataTestId ? `${dataTestId}-helper` : 'switch-helper'}
     >
       {helperText}
@@ -279,7 +279,7 @@ const SwitchLabel: React.FC<{
       variant="body2"
       fontWeight={500}
       sx={{
-        color: (theme) => (error ? theme.palette.error.main : wordHere(theme, 'primary')),
+        color: (theme) => controlWord(theme, error ? 'error' : 'primary'),
         display: 'flex',
         alignItems: 'center',
         // The floor applies to the row the label shares with the control. A
@@ -298,7 +298,7 @@ const SwitchLabel: React.FC<{
       <Typography
         id={descriptionId}
         variant="caption"
-        sx={{ color: (theme) => (error ? theme.palette.error.main : wordHere(theme, 'secondary')), display: 'block', mt: 0.5 }}
+        sx={{ color: (theme) => controlWord(theme, error ? 'error' : 'secondary'), display: 'block', mt: 0.5 }}
       >
         {description}
       </Typography>

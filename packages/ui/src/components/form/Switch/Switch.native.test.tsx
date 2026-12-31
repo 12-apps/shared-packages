@@ -188,6 +188,9 @@ describe('Switch (native)', () => {
     render(<Switch dataTestId="s" variant="label" onText="ON" offText="OFF" />);
     expect(screen.getByTestId('s')).toHaveTextContent('ON');
     expect(screen.getByTestId('s')).toHaveTextContent('OFF');
+    // Only the word of the state is seen.
+    expect(screen.getByText('ON')).toHaveStyle({ opacity: '0' });
+    expect(screen.getByText('OFF')).toHaveStyle({ opacity: '1' });
   });
 
   it('sets the label in MUI body2 at 500, and the error hue when it errs', () => {

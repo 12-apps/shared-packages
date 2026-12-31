@@ -63,7 +63,7 @@ export interface ToggleColours {
 export const chosenSolid = (theme: ToggleTheme, color: string, role: ToggleRequest['role']): SolidPaint => controlPaint(theme, color, role, () => solidOnNotice(theme, role));
 
 /** The pale end of a chosen gradient, moved until the ink of the fill reads on it. */
-const paleEnd = (theme: ToggleTheme, color: string, role: ToggleRequest['role'], ink: string): string =>
+export const paleEnd = (theme: ToggleTheme, color: string, role: ToggleRequest['role'], ink: string): string =>
   isBrand(color) ? brandRamp(theme, color, role).light : holdContrast(role.light, [ink], resolveContrast(theme.contrast).text, ABSOLUTE_INK);
 
 const NOTHING = 'transparent';

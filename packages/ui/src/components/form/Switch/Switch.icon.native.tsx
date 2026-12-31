@@ -8,8 +8,8 @@ import { renderTextChildren } from '../../../platform/text-children';
  * One of the two icons overlaid on the track.
  *
  * The web centres a hidden icon on the track and pins a shown one to `left: 4`
- * (or `right: 4`) with a `translate(∓50%)` — which puts half of it outside the
- * track. Same arithmetic here, in px.
+ * (or `right: 4`), the whole of it on the track its ink is held on. Same
+ * arithmetic here, in px.
  */
 export function SwitchIcon({
   icon,
@@ -21,7 +21,7 @@ export function SwitchIcon({
   ink,
 }: {
   icon: React.ReactNode;
-  /** A text icon's colour: the web's, the checked ink on the filled track, `text.secondary` off it. */
+  /** A text icon's colour: the web's, the one that reads on the track in the state it is shown in. */
   ink: string;
   shown: boolean;
   animated: boolean;
@@ -30,7 +30,7 @@ export function SwitchIcon({
   width: number;
 }): React.JSX.Element {
   const half = size / 2;
-  const offset = shown ? SWITCH_ICON.inset - half : width / 2 - half;
+  const offset = shown ? SWITCH_ICON.inset : width / 2 - half;
   return (
     <View
       style={[

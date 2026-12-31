@@ -6,7 +6,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import React, { forwardRef } from 'react';
 
 import { paintSx, selectedSx } from './ToggleGroup.chosen';
-import { coloursOf, roleOf } from './ToggleGroup.colours';
+import { coloursOf } from './ToggleGroup.colours';
 import { FRAMED_CONTENT_SX, FRAMED_LABEL_SX, framedDisabledSx, framedPartSx, framedRestSx } from './ToggleGroup.framed';
 import { framedVariants } from './ToggleGroup.framed-variants';
 import { useKeepFocus } from './ToggleGroup.keep-focus';
@@ -15,6 +15,7 @@ import { splitLook } from './ToggleGroup.segmented';
 import type { ToggleGroupProps } from './ToggleGroup.types';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
+import { controlRole } from '../../../tokens/control-role';
 import { rem, remPx } from '../../../tokens/relative';
 import { cssLengthToPx } from '../../../tokens/css-units';
 import { type GroupColours, standsOf } from '../../../tokens/toggle-group-paint';
@@ -93,7 +94,7 @@ function partPaintSx(theme: Theme, colours: GroupColours, { selection, look = 'g
 
 /** What a tint draws over the parts: the grouped look's alone. */
 function tintSx(theme: Theme, { color, look = 'grouped', selection }: Pick<ToggleGroupProps, 'color' | 'look' | 'selection'>): object {
-  return typeof selection === 'function' && look === 'grouped' ? selection(theme, roleOf(theme, color).role) : {};
+  return typeof selection === 'function' && look === 'grouped' ? selection(theme, controlRole(theme, color).role) : {};
 }
 
 const FramedLabel = ({ sx, children }: { sx: object; children: React.ReactNode }): React.JSX.Element => (

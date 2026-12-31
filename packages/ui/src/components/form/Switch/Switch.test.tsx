@@ -26,8 +26,10 @@ import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Switch } from './Switch';
-import { IOS_THUMB_SHADOW, TAP_TARGET_MIN, iosTrackShadow } from './Switch.metrics';
-import { onTrackInk, switchSx } from './Switch.styles';
+import { TAP_TARGET_MIN, iosThumbShadow, iosTrackShadow } from './Switch.metrics';
+import { switchSx, trackInk } from './Switch.styles';
+import { getContrastRatio } from '../../../tokens/color';
+import { inkOn } from '../../../tokens/hold-contrast';
 
 /** A real seeded tenant's brand: 1.76:1 against white, which is the whole point. */
 const PALE_BRAND = '#7ED957';
@@ -37,6 +39,8 @@ const DARK_BRAND = '#1A237E';
 const DARK_INK = 'rgba(0, 0, 0, 0.87)';
 
 const themed = (main: string): Theme => createTheme({ palette: { primary: { main } } });
+
+const onTrackInk = (theme: Theme, flags: Parameters<typeof switchSx>[1]): string => trackInk(theme, flags, { checked: true, disabled: false });
 
 /** Every rule emotion has put in the document, as one string. */
 function emittedCss(): string {
@@ -378,18 +382,18 @@ describe('the ink on a tenant-coloured track (FUT-1924)', () => {
   });
 
   it('reads the whole gradient BAR, not the colour at the middle of it', () => {
-    /*
-      `gradient` paints the track `light → main → dark`, so the thumb travels
-      over all three. Judged by `main` alone this teal takes dark ink, at
-      4.86:1 — and the bar's own dark end is `rgb(0, 95, 86)`, where that same
-      ink is 2.78:1 and the white it replaced was 7.55:1. Over the whole bar
-      white is the better worst case, so the flat track's answer is the wrong
-      one to copy onto a gradient.
-    */
+    // The bar runs through three stops and the thumb travels over all of them: the brand's own
+    // colour stays, and the two ends are the ones its ink reads on.
     const teal = themed('#00897b');
+    const ink = onTrackInk(teal, { gradient: true });
+    const checked = switchSx(teal, { gradient: true })['& .MuiSwitch-switchBase'] as Record<string, Record<string, CSSObject>>;
+    const image = String(checked['&.Mui-checked']?.['& + .MuiSwitch-track']?.backgroundImage);
+    const stops = image.match(/#[\da-f]{3,6}|rgba?\([^)]*\)/gu) ?? [];
 
-    expect(onTrackInk(teal, {})).toBe(DARK_INK);
-    expect(onTrackInk(teal, { gradient: true })).toBe('#fff');
+    expect(ink).toBe(onTrackInk(teal, {}));
+    expect(stops).toHaveLength(3);
+    expect(stops[1]).toBe('#00897b');
+    for (const stop of stops) expect(getContrastRatio(inkOn(ink, stop), stop), stop).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keeps the RESTING thumb white, over a track no tenant picked', () => {
@@ -410,6 +414,19 @@ describe('the ink on a tenant-coloured track (FUT-1924)', () => {
     // tenant chooses — so this one was never the defect, and a fix that
     // repainted it would be a redesign wearing a bug fix's clothes.
     expect(thumbFill(rules, 'resting')).toBe('#fff');
+  });
+});
+
+describe('the words of the `label` variant (FUT-8235)', () => {
+  it('draws only the word of the state, in the ink of the track it lies on', () => {
+    const flags = { customVariant: 'label', onText: 'ON', offText: 'OFF' } as const;
+    const theme = themed(PALE_BRAND);
+    const sx = switchSx(theme, flags) as Record<string, Record<string, Record<string, CSSObject>>>;
+    const checked = sx['& .MuiSwitch-switchBase']?.['&.Mui-checked']?.['& + .MuiSwitch-track'] as Record<string, CSSObject>;
+
+    expect(sx['& .MuiSwitch-track']?.['&::before']).toMatchObject({ opacity: 0 });
+    expect(checked['&::before, &::after']).toEqual({ color: onTrackInk(theme, flags) });
+    expect([checked['&::before'], checked['&::after']]).toEqual([{ opacity: 1 }, { opacity: 0 }]);
   });
 });
 
@@ -441,7 +458,7 @@ describe('the iOS shadows scale with the type like every other length (FUT-2598)
   it('renders the px native draws, at MUI defaults', () => {
     const { thumb, track } = iosShadows(createTheme());
 
-    expect(asPx(thumb)).toBe(IOS_THUMB_SHADOW);
-    expect(asPx(track)).toBe(iosTrackShadow());
+    expect(asPx(thumb)).toBe(iosThumbShadow(['rgba(0, 0, 0, 0.04)', 'rgba(0, 0, 0, 0.12)', 'rgba(0, 0, 0, 0.08)']));
+    expect(asPx(track)).toBe(iosTrackShadow(['rgba(0, 0, 0, 0.1)', 'rgba(0, 0, 0, 0.12)']));
   });
 });

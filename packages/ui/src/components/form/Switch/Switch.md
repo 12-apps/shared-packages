@@ -436,12 +436,14 @@ import Close from '@mui/icons-material/Close';
 
 ## Ink on the track
 
-The thumb, the `on` wording of the `label` variant and the on-icon all take
-their colour from the palette, NOT from a stated white. The checked track is
+The thumb, both words of the `label` variant and the icons all take the ink
+that reads on the track, at the ratio the theme declares, NOT a stated white. The checked track is
 `palette.main` — the one surface a white-labelled host picks — so a pale brand
 gets dark ink and reads as ON, where a white knob on a pale bar reads as OFF.
-Under `gradient` the whole bar (`light → main → dark`) is considered, not just
-the colour in the middle of it.
+Under `gradient` the whole bar is considered, not just the colour in the middle
+of it: a brand's own colour stays, and the two ends move until the ink reads on
+them. A disabled switch keeps its words quiet and still read
+(`contrast.disabledLabel`).
 
 The RESTING thumb stays white by design: that track is `action.disabled` washed
 over the page, which no tenant chooses.

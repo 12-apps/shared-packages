@@ -1,7 +1,6 @@
 import type { SwitchVariant } from './Switch.base';
-import { alpha } from '../../../tokens/color';
-import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/absolute-ink.core';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
+import { DISABLED_TRACK } from '../../../tokens/switch-paint';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
 /**
@@ -10,15 +9,12 @@ import type { SizeValue } from '../../../tokens/vocabulary';
  * `Switch.styles.ts` (web, emotion over MUI's `Switch`) and
  * `Switch.native.tsx` (React Native, drawing the track and thumb itself) read
  * this one table: the geometry per size, the four looks' radii and shadows,
- * the resting track colours, and the type the label, the description and the
+ * and the type the label, the description and the
  * helper are set in.
  *
  * Spacing is in SPACING UNITS where the web writes `theme.spacing(n)`;
- * everything else is px, a ratio or an alpha.
+ * everything else is px or a ratio. Every colour is `tokens/switch-paint`'s.
  */
-
-/** MUI's `palette.common.black`, which `UiTheme` does not carry. */
-export const SWITCH_BLACK = ABSOLUTE_INK.black;
 
 export interface SwitchGeometry {
   width: number;
@@ -98,33 +94,13 @@ export type ShadowLength = (px: number) => string;
 /** A length written as the px it was drawn at — what native reads. */
 export const AS_PX: ShadowLength = (value) => `${value}px`;
 
-/**
- * The iOS thumb's own three-layer shadow. `black` is the shadow's ink: the web
- * passes its theme's `palette.common.black`, native keeps {@link SWITCH_BLACK}.
- */
-export const iosThumbShadow = (length: ShadowLength = AS_PX, black: string = SWITCH_BLACK): string =>
-  `0 ${length(3)} ${length(1)} 0 ${alpha(black, 0.04)}, 0 ${length(3)} ${length(8)} 0 ${alpha(black, 0.12)}, 0 ${length(1)} 0 0 ${alpha(black, 0.08)}`;
-
-/** {@link iosThumbShadow} in px, as native draws it. */
-export const IOS_THUMB_SHADOW = iosThumbShadow();
+/** The iOS thumb's own three-layer shadow, in the three colours `switchColours` gives it. */
+export const iosThumbShadow = ([low, wide, edge]: readonly string[], length: ShadowLength = AS_PX): string =>
+  `0 ${length(3)} ${length(1)} 0 ${low}, 0 ${length(3)} ${length(8)} 0 ${wide}, 0 ${length(1)} 0 0 ${edge}`;
 
 /** The iOS track's inset hairline and inner shade. */
-export const iosTrackShadow = (length: ShadowLength = AS_PX, black: string = SWITCH_BLACK): string =>
-  `inset 0 0 0 ${length(0.5)} ${alpha(black, 0.1)}, inset 0 ${length(2)} ${length(3)} ${alpha(black, 0.12)}`;
-
-/** The resting track: a black wash on iOS, the disabled ink elsewhere. */
-export const TRACK_ALPHA = { ios: 0.1, android: 0.2, other: 0.3 } as const;
-
-/**
- * `black` is MUI's `palette.common.black` on the web and {@link SWITCH_BLACK}
- * on native, whose theme has no `common` — the same `#000` either way, passed
- * in rather than assumed so a host that themes it still moves the web.
- */
-export const trackColor = (ink: { black: string; disabled: string }, look: SwitchLook): string => {
-  if (look === 'ios') return alpha(ink.black, TRACK_ALPHA.ios);
-  const strength = look === 'android' ? TRACK_ALPHA.android : TRACK_ALPHA.other;
-  return alpha(ink.disabled, strength);
-};
+export const iosTrackShadow = ([line, shade]: readonly string[], length: ShadowLength = AS_PX): string =>
+  `inset 0 0 0 ${length(0.5)} ${line}, inset 0 ${length(2)} ${length(3)} ${shade}`;
 
 /** How far the thumb travels, and where it starts. iOS insets differently. */
 export const thumbTravel = (look: SwitchLook, geometry: SwitchGeometry): { rest: number; travel: number } => {
@@ -143,30 +119,23 @@ export const IOS_TRAVEL_INSET = 4;
 export const SWITCH_TRANSITION = { ms: 300, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' } as const;
 
 /** The disabled treatment: the thumb greys and the track fades. */
-export const DISABLED = { trackOpacity: 0.3, checkedTrackOpacity: 0.5, thumbGrey: 100 } as const;
+export const DISABLED = { trackOpacity: DISABLED_TRACK.rest, checkedTrackOpacity: DISABLED_TRACK.checked } as const;
 
 /** `glass`: a paper wash under a blur, inside a faint divider hairline. */
 export const SWITCH_GLASS = {
-  trackAlpha: 0.1,
-  thumbAlpha: 0.9,
-  borderAlpha: 0.2,
   trackBlur: 20,
   thumbBlur: 10,
 } as const;
 
 /** `gradient`: the checked track runs light → main → dark; the resting one is fainter. */
-export const SWITCH_GRADIENT = {
-  checked: { angleDeg: 90, stops: [0, 50, 100] },
-  resting: { angleDeg: 135, lightAlpha: 0.3, mainAlpha: 0.2 },
-  shimmerMs: 3000,
-} as const;
+export const SWITCH_GRADIENT = { shimmerMs: 3000 } as const;
 
 /** `glow`: a halo of the hue around the checked track, breathing every two seconds. */
-export const SWITCH_GLOW = { blur: 10, alpha: 0.6, insetBlur: 10, insetAlpha: 0.2, ms: 2000 } as const;
+export const SWITCH_GLOW = { blur: 10, insetBlur: 10, ms: 2000 } as const;
 
 /** `pulse`: the thumb breathes; `ripple`: a wash of the hue expands under the pointer. */
 export const SWITCH_PULSE = { ms: 2000, minOpacity: 0.7, minScale: 0.95 } as const;
-export const SWITCH_RIPPLE = { alpha: 0.2, ms: 600, scale: 2 } as const;
+export const SWITCH_RIPPLE = { ms: 600, scale: 2 } as const;
 
 /** `loading`: a 2px ring inside the thumb, turning once a second. */
 export const SWITCH_SPINNER = { sizeRatio: 0.6, borderWidth: 2, ms: 1000 } as const;
@@ -196,36 +165,11 @@ export const LABEL_GAP_UNITS = { beside: 2, stacked: 1 } as const;
  */
 export { TAP_FLOOR_PX as TAP_TARGET_MIN } from '../../../platform/tap-reach';
 
-/**
- * `neutral`'s three greys, and the literals the web falls back to for a theme
- * whose grey ramp omits a step. Same three steps `Button` draws its neutral
- * from.
- */
-export const NEUTRAL_GREY = { main: 700, dark: 800, light: 500 } as const;
-export const NEUTRAL_FALLBACK = {
-  main: NEUTRAL_RAMP[NEUTRAL_GREY.main],
-  dark: NEUTRAL_RAMP[NEUTRAL_GREY.dark],
-  light: NEUTRAL_RAMP[NEUTRAL_GREY.light],
-} as const;
-export const NEUTRAL_CONTRAST = ABSOLUTE_INK.white;
-
-/**
- * The RESTING thumb — the knob while the switch is off (FUT-1924).
- *
- * It stays white, and the reason is worth stating because the checked thumb no
- * longer is: the resting track is `theme.palette.action.disabled` washed over
- * the page, which no tenant picks, and a white knob on it is the conventional
- * look in both modes. The CHECKED track is `palette.main`, a colour the tenant
- * does pick, and that is where a stated white was a defect. See `checkedInk`
- * in `Switch.styles.ts` and its native twin.
- */
-export const RESTING_THUMB = ABSOLUTE_INK.white;
-
 /** Hover: the thumb lifts a shade and takes a halo of the hue. */
-export const SWITCH_HOVER = { thumbScale: 1.05, elevation: 4, blur: 12, alpha: 0.2 } as const;
+export const SWITCH_HOVER = { thumbScale: 1.05, elevation: 4, blur: 12 } as const;
 
 /** Focus: MUI rings the thumb rather than moving it. */
-export const SWITCH_FOCUS_RING = { width: 6, alpha: 0.2 } as const;
+export const SWITCH_FOCUS_RING = { width: 6 } as const;
 
 /** A duration as the CSS the web has always emitted: `2000` → `2s`. */
 export const seconds = (ms: number): string => `${ms / 1000}s`;

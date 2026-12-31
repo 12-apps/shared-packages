@@ -18,10 +18,11 @@ import {
   descriptionTextStyle,
   helperTextStyle,
   labelTextStyle,
-  checkedInk,
-  switchPalette,
+  spinnerInk,
+  switchLook,
   switchTapSlop,
   thumbStyle,
+  trackInk,
   trackStyle,
   type SwitchPaint,
   type SwitchState,
@@ -103,12 +104,16 @@ function TrackLabels({
   theme,
   onText,
   offText,
-  contrastText,
+  ink,
+  checked,
 }: {
   theme: UiTheme;
   onText?: string;
   offText?: string;
-  contrastText: string;
+  /** The two words lie on the one track. */
+  ink: string;
+  /** Only the word of the state is drawn; the other lies under the thumb. */
+  checked: boolean;
 }): React.JSX.Element {
   const inset = theme.spacing(TRACK_LABEL.insetUnits);
   const base = {
@@ -118,8 +123,8 @@ function TrackLabels({
   };
   return (
     <View style={styles.trackLabels}>
-      <RNText style={[base, { color: contrastText, marginLeft: inset }]}>{onText ?? ''}</RNText>
-      <RNText style={[base, { color: theme.palette.text.secondary, marginRight: inset }]}>
+      <RNText style={[base, { color: ink, marginLeft: inset, opacity: checked ? 1 : 0 }]}>{onText ?? ''}</RNText>
+      <RNText style={[base, { color: ink, marginRight: inset, opacity: checked ? 0 : 1 }]}>
         {offText ?? ''}
       </RNText>
     </View>
@@ -152,7 +157,7 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, controlPress
   const pressedRef = useControlPressOn(controlRef, controlPress, onToggle);
   const geometry: SwitchGeometry = geometryOf(size, props.trackWidth, props.trackHeight);
   const look = lookOf(variant);
-  const palette = switchPalette(theme, color);
+  const colours = switchLook(theme, { ...props, color }, look);
   const state: SwitchState = { checked, disabled: inactive };
   const paint: SwitchPaint = props;
   const { rest: restX, travel } = thumbTravel(look, geometry);
@@ -179,27 +184,22 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, controlPress
     >
       <View
         style={[
-          trackStyle(theme, paint, palette, geometry, look, state),
+          trackStyle(colours, paint, geometry, look, state),
           restingTrackPaint(restingTrack, checked),
         ]}
       />
       {showsTrackLabels(variant, onText, offText) ? (
-        <TrackLabels
-          theme={theme}
-          onText={onText}
-          offText={offText}
-          contrastText={checkedInk(theme, paint, palette)}
-        />
+        <TrackLabels theme={theme} onText={onText} offText={offText} ink={trackInk(colours, state)} checked={checked} />
       ) : null}
       {onIcon == null ? null : (
-        <SwitchIcon icon={onIcon} shown={checked} animated={animated} size={iconSize} side="on" width={geometry.width} ink={checkedInk(theme, paint, palette)} />
+        <SwitchIcon icon={onIcon} shown={checked} animated={animated} size={iconSize} side="on" width={geometry.width} ink={trackInk(colours, { ...state, checked: true })} />
       )}
       {offIcon == null ? null : (
-        <SwitchIcon icon={offIcon} shown={!checked} animated={animated} size={iconSize} side="off" width={geometry.width} ink={theme.palette.text.secondary} />
+        <SwitchIcon icon={offIcon} shown={!checked} animated={animated} size={iconSize} side="off" width={geometry.width} ink={trackInk(colours, { ...state, checked: false })} />
       )}
       <Animated.View
         style={[
-          thumbStyle(theme, paint, palette, geometry, look, state),
+          thumbStyle(colours, paint, geometry, look, state),
           { top: geometry.padding, left: restX, opacity: pulse.opacity },
           { transform: [
             { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, travel] }) },
@@ -210,7 +210,7 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, controlPress
         {loading ? (
           <ActivityIndicator
             size={geometry.thumbSize * SWITCH_SPINNER.sizeRatio}
-            color={palette.main}
+            color={spinnerInk(colours, checked)}
             accessibilityLabel={props.loadingLabel ?? EN_US_COMMON_LABELS.loading}
           />
         ) : null}

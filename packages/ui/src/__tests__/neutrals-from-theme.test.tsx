@@ -26,7 +26,7 @@ import { Avatar } from '../components/data-display/Avatar';
 import { pulse as breadcrumbsPulse } from '../components/navigation/Breadcrumbs/Breadcrumbs.styles';
 import { buttonVariantStyles } from '../components/form/Button/Button.styles';
 import { Checkbox } from '../components/form/Checkbox';
-import { onTrackInk, switchSx } from '../components/form/Switch/Switch.styles';
+import { switchSx, trackInk } from '../components/form/Switch/Switch.styles';
 import { Card } from '../components/layout/Card';
 import { cardStyles } from '../components/layout/Card/Card.styles';
 import { Heading } from '../components/typography/Heading';
@@ -64,6 +64,7 @@ const renderIn = (theme: Theme, ui: React.ReactElement): void => {
 };
 
 type Flags = Parameters<typeof switchSx>[1];
+const onTrackInk = (theme: Theme, flags: Flags): string => trackInk(theme, flags, { checked: true, disabled: false });
 const part = (theme: Theme, flags: Flags, key: string): Record<string, unknown> =>
   (switchSx(theme, flags) as Record<string, Record<string, unknown>>)[key] ?? {};
 const thumb = (theme: Theme, flags: Flags = {}) => part(theme, flags, '& .MuiSwitch-thumb');

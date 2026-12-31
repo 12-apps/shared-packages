@@ -10,7 +10,7 @@ import { barLook } from '../../components/form/Menubar/Menubar.look.native';
 import type { MenubarProps } from '../../components/form/Menubar/Menubar.types.native';
 import { wordsAsTyped } from '../../components/layout/Box/box-colors';
 import { bubbleStyle, bubbleTextStyle, sliderLook } from '../../components/form/Slider/Slider.look.native';
-import { checkedInk, switchPalette, trackStyle } from '../../components/form/Switch/Switch.look.native';
+import { switchLook, trackInk, trackStyle } from '../../components/form/Switch/Switch.look.native';
 import { geometryOf } from '../../components/form/Switch/Switch.metrics';
 import { togglePaint } from '../../components/form/Toggle/Toggle.look.native';
 import { itemInk, itemStyle } from '../../components/navigation/Pagination/Pagination.look.native';
@@ -61,9 +61,9 @@ brandInkGroundCases(
       ...(fill ? [] : command(theme, color)),
       ...FLAGS.flatMap((glass) => FLAGS.map((gradient) => slider(theme, color, gradient, glass))),
       ...[{}, { glass: true }, { gradient: true }].map((paint) => {
-        const palette = switchPalette(theme, color);
-        const track = trackStyle(theme, paint, palette, geometryOf('md'), 'default', { checked: true, disabled: false });
-        return drawn(`Switch ${color} ${JSON.stringify(paint)}`, checkedInk(theme, paint, palette), track.backgroundColor);
+        const colours = switchLook(theme, { ...paint, color }, 'default');
+        const on = { checked: true, disabled: false };
+        return drawn(`Switch ${color} ${JSON.stringify(paint)}`, trackInk(colours, on), trackStyle(colours, paint, geometryOf('md'), 'default', on).backgroundColor);
       }),
       ...(['default', 'outline'] as const).map((variant) => {
         const { frame, ink } = togglePaint(theme, { variant, color, selected: true, disabled: false });

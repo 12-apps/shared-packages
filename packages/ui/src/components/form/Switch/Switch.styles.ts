@@ -1,4 +1,3 @@
-import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import {
@@ -32,59 +31,19 @@ import {
   lookOf,
   seconds,
   showsTrackLabels,
-  trackColor,
   type SwitchGeometry,
   type SwitchLook,
 } from './Switch.metrics';
 import { TAP_THROUGH } from './Switch.tap-through';
 import type { SwitchVariant } from './Switch.base';
 
-import { absoluteInk, controlNeutral, inkPair, neutralTones } from '../../../tokens/ink';
+import { controlRole } from '../../../tokens/control-role';
 import { rem } from '../../../tokens/relative';
-import { inkOver } from '../../../tokens/theme';
+import { type SwitchColours, switchColours, type SwitchState } from '../../../tokens/switch-paint';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 
-// Every number below comes from `./Switch.metrics`, which the native renderer
-// reads too — see its header. The palette and the shadows stay on the MUI
-// theme so a host that re-themes either keeps moving the web.
-interface ColorPalette {
-  main: string;
-  dark?: string;
-  light?: string;
-  contrastText?: string;
-}
-
-/** `neutral` is not a MUI palette entry, so it is the controls' neutral tone. */
-const neutralPalette = (theme: Theme): ColorPalette => controlNeutral(theme);
-
-/**
- * Resolves a colour name to a full palette, filling any step the theme leaves
- * out from `main` and then from the primary palette. `danger` is this
- * component's name for the error palette; the rest map straight through.
- */
-const getColorFromTheme = (theme: Theme, color: string): ColorPalette => {
-  if (color === 'neutral') {
-    return neutralPalette(theme);
-  }
-
-  const colorMap: Record<string, ColorPalette | undefined> = {
-    primary: theme.palette.primary,
-    secondary: theme.palette.secondary,
-    success: theme.palette.success,
-    warning: theme.palette.warning,
-    info: theme.palette.info,
-    danger: theme.palette.error,
-  };
-  const palette = colorMap[color] ?? theme.palette.primary;
-  const { primary } = theme.palette;
-
-  return {
-    main: palette.main || primary.main,
-    dark: palette.dark || palette.main || primary.dark,
-    light: palette.light || palette.main || primary.light,
-    contrastText: palette.contrastText || absoluteInk(theme).white,
-  };
-};
+// Every number below comes from `./Switch.metrics` and every colour from `tokens/switch-paint`, which the native
+// renderer reads too. The elevations stay on the MUI theme so a host that re-themes them keeps moving the web.
 
 export interface SwitchFlags {
   customVariant?: SwitchVariant;
@@ -104,17 +63,22 @@ export interface SwitchFlags {
   tapSize?: number;
 }
 
+const hasWords = ({ customVariant, onText, offText }: SwitchFlags): boolean => showsTrackLabels(customVariant, onText, offText);
+
+const coloursOf = (theme: Theme, { customColor, customVariant, glass, gradient }: SwitchFlags): SwitchColours =>
+  switchColours(theme, { ...controlRole(theme, customColor), look: lookOf(customVariant), glass, gradient });
+
 /** A metrics radius on the web: its px through the type scale, a percentage as-is. */
 const lengthOrPercent = (theme: Theme, value: number | string): string =>
   typeof value === 'number' ? rem(theme, value) : value;
 
-const thumbShadow = (theme: Theme, look: SwitchLook): string =>
+const thumbShadow = (theme: Theme, { iosThumb }: SwitchColours, look: SwitchLook): string =>
   look === 'ios'
-    ? iosThumbShadow((px) => rem(theme, px), absoluteInk(theme).black)
+    ? iosThumbShadow(iosThumb, (px) => rem(theme, px))
     : (theme.shadows[THUMB_ELEVATION[look]] ?? 'none');
 
 /** The ripple that expands from the thumb on hover. */
-const rippleOverlay = (palette: ColorPalette): CSSObject => ({
+const rippleOverlay = ({ ripple }: SwitchColours): CSSObject => ({
   content: '""',
   position: 'absolute',
   top: '50%',
@@ -122,65 +86,50 @@ const rippleOverlay = (palette: ColorPalette): CSSObject => ({
   width: '100%',
   height: '100%',
   borderRadius: '50%',
-  background: alpha(palette.main, SWITCH_RIPPLE.alpha),
+  background: ripple,
   animation: `${rippleAnimation} ${seconds(SWITCH_RIPPLE.ms)} ease-out`,
   transform: 'translate(-50%, -50%)',
   pointerEvents: 'none',
 });
 
-/**
- * The ink on the CHECKED track — the thumb, the `on` wording and any on-icon
- * (FUT-1924).
- *
- * All three stated `#fff`, and the checked track is `palette.main`: the one
- * surface in this component the TENANT picks. A store with a pale brand got a
- * white thumb on a pale green bar, which does not read as a knob at all — the
- * switch looks OFF while it is on, so this is a state a user misreads rather
- * than a colour they dislike.
- *
- * The `gradient` flag paints the track `light → main → dark`, so the fills the
- * thumb travels over are handed over together and {@link inkOver} takes the
- * worst of them.
- *
- * The RESTING track is not here on purpose: it is `theme.palette.action.disabled`
- * washed over the page, which no tenant chooses, and a white thumb on it is the
- * conventional look in both modes.
- */
-const checkedInk = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): string => {
-  const fills = flags.gradient
-    ? [palette.light || palette.main, palette.main, palette.dark || palette.main]
-    : [palette.main];
+/** A track's paint: its gradient where it has one, with nothing under it to show through, else its flat colour. */
+const trackPaint = ({ track, image }: Pick<SwitchState, 'track' | 'image'>): CSSObject => (image ? { backgroundColor: 'transparent', backgroundImage: image } : { backgroundColor: track });
 
-  return inkOver(fills, palette.contrastText || absoluteInk(theme).white, inkPair(theme));
-};
+/** The colour of both words of the `label` variant, which lie on the one track. */
+const wordsIn = (ink: string): CSSObject => ({ '&::before, &::after': { color: ink } });
 
 /** The checked track: the filled bar behind the thumb once the switch is on. */
-const checkedTrack = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): CSSObject => ({
-  backgroundColor: palette.main,
+const checkedTrack = (theme: Theme, flags: SwitchFlags, { checked, halo }: SwitchColours): CSSObject => ({
   opacity: 1,
   border: 0,
   position: 'relative',
   overflow: 'hidden',
   ...(flags.glow && {
     animation: `${glowAnimation(theme)} ${seconds(SWITCH_GLOW.ms)} ease-in-out infinite`,
-    boxShadow: `0 0 ${rem(theme, SWITCH_GLOW.blur)} ${alpha(palette.main, SWITCH_GLOW.alpha)}, inset 0 0 ${rem(theme, SWITCH_GLOW.insetBlur)} ${alpha(palette.main, SWITCH_GLOW.insetAlpha)}`,
+    boxShadow: `0 0 ${rem(theme, SWITCH_GLOW.blur)} ${halo.glow}, inset 0 0 ${rem(theme, SWITCH_GLOW.insetBlur)} ${halo.inset}`,
   }),
-  ...(flags.gradient && {
-    background: `linear-gradient(${SWITCH_GRADIENT.checked.angleDeg}deg, ${palette.light || palette.main} ${SWITCH_GRADIENT.checked.stops[0]}%, ${palette.main} ${SWITCH_GRADIENT.checked.stops[1]}%, ${palette.dark || palette.main} ${SWITCH_GRADIENT.checked.stops[2]}%)`,
+  ...trackPaint(checked),
+  ...(checked.image && {
     backgroundSize: '200% 100%',
     animation: `${shimmerAnimation} ${seconds(SWITCH_GRADIENT.shimmerMs)} ease infinite`,
   }),
+  ...(hasWords(flags) && { ...wordsIn(checked.ink), '&::before': { opacity: 1 }, '&::after': { opacity: 0 } }),
 });
+
+/** A disabled track fades. One that carries words is painted in the faded colour instead: an opacity would take the words with it. */
+const disabledTrack = (flags: SwitchFlags, { off }: SwitchState, opacity: number): CSSObject =>
+  hasWords(flags) ? { ...trackPaint(off), opacity: 1, animation: 'none', boxShadow: 'none', ...wordsIn(off.ink) } : { opacity };
 
 const switchBaseSx = (
   theme: Theme,
   flags: SwitchFlags,
-  palette: ColorPalette,
+  colours: SwitchColours,
   geometry: SwitchGeometry,
   look: SwitchLook,
 ): CSSObject => {
   const { width, thumbSize, padding } = geometry;
   const isIos = look === 'ios';
+  const { rest, checked, halo } = colours;
 
   return {
     padding: rem(theme, padding),
@@ -191,15 +140,15 @@ const switchBaseSx = (
     '&:hover': {
       '& .MuiSwitch-thumb': {
         transform: flags.loading ? 'none' : `scale(${SWITCH_HOVER.thumbScale})`,
-        boxShadow: `${theme.shadows[SWITCH_HOVER.elevation]}, 0 0 ${rem(theme, SWITCH_HOVER.blur)} ${alpha(palette.main, SWITCH_HOVER.alpha)}`,
+        boxShadow: `${theme.shadows[SWITCH_HOVER.elevation]}, 0 0 ${rem(theme, SWITCH_HOVER.blur)} ${halo.hover}`,
       },
-      ...(flags.ripple && { '&::after': rippleOverlay(palette) }),
+      ...(flags.ripple && { '&::after': rippleOverlay(colours) }),
     },
     '&.Mui-checked': {
       // The thumb travels the track minus its own width and both paddings; the
       // iOS look insets differently, so it gets its own distance.
       transform: `translateX(${rem(theme, width - thumbSize - padding * 2)})`,
-      color: checkedInk(theme, flags, palette),
+      color: checked.ink,
       '& .MuiSwitch-thumb': {
         animation: flags.loading ? 'none' : `${bounceAnimation} ${seconds(SWITCH_TRANSITION.ms)} ease-out`,
         /*
@@ -210,7 +159,7 @@ const switchBaseSx = (
           it opaque would be repainting the variant rather than fixing it. The
           first half of that is still true and this still does not touch the
           fill. The second half was doing more work than the number supports:
-          `SWITCH_GLASS.thumbAlpha` is **0.9**, so nine parts in ten of the knob
+          the glass thumb keeps **0.9** of its paper, so nine parts in ten of the knob
           are `background.paper` and one part is the track. On a pale brand that
           composites to within about 1.1:1 of the bar it is sitting on — the
           same "reads as OFF while it is on" state FUT-1924 exists for, in the
@@ -218,56 +167,58 @@ const switchBaseSx = (
           surface.
 
           So the separation moves to the EDGE, which is the thing a glass
-          surface is allowed to have. The colour is {@link checkedInk} — the
+          surface is allowed to have. The colour is the checked track's ink — the
           same derivation the opaque thumb gets, so there is one rule for "what
           reads on this track" rather than two — at full strength rather than
-          the `divider` hairline at `borderAlpha` 0.2 the resting thumb wears,
+          the faint `divider` hairline the resting thumb wears,
           which on a pale track is not an outline at all.
 
           Checked only. The resting track is `action.disabled` washed over the
           page, which no tenant chooses, so the quiet hairline stays right
-          there — the same split {@link checkedInk}'s own docblock makes.
+          there.
         */
         ...(flags.glass
-          ? { borderColor: checkedInk(theme, flags, palette) }
-          : { backgroundColor: checkedInk(theme, flags, palette) }),
+          ? { borderColor: checked.ink }
+          : { backgroundColor: checked.thumb }),
+        ...(flags.loading && { '&::after': spinnerLine(theme, checked.spinner) }),
       },
-      '& + .MuiSwitch-track': checkedTrack(theme, flags, palette),
-      '&.Mui-disabled + .MuiSwitch-track': { opacity: DISABLED.checkedTrackOpacity },
+      '& + .MuiSwitch-track': checkedTrack(theme, flags, colours),
+      '&.Mui-disabled + .MuiSwitch-track': disabledTrack(flags, checked, DISABLED.checkedTrackOpacity),
       ...(isIos && { transform: `translateX(${rem(theme, width - thumbSize - IOS_TRAVEL_INSET)})` }),
     },
-    '&.Mui-focusVisible .MuiSwitch-thumb': {
-      color: palette.main,
-      border: `${rem(theme, SWITCH_FOCUS_RING.width)} solid ${alpha(palette.main, SWITCH_FOCUS_RING.alpha)}`,
-    },
-    '&.Mui-disabled .MuiSwitch-thumb': { color: neutralTones(theme).surface },
-    '&.Mui-disabled + .MuiSwitch-track': { opacity: DISABLED.trackOpacity },
+    '&.Mui-focusVisible .MuiSwitch-thumb': { border: `${rem(theme, SWITCH_FOCUS_RING.width)} solid ${rest.ring}` },
+    '&.Mui-checked.Mui-focusVisible .MuiSwitch-thumb': { borderColor: checked.ring },
+    '&.Mui-disabled + .MuiSwitch-track': disabledTrack(flags, rest, DISABLED.trackOpacity),
   };
+};
+
+/** The turning ring's three painted quarters. */
+const spinnerLine = (theme: Theme, ink: string): CSSObject => {
+  const line = `${rem(theme, SWITCH_SPINNER.borderWidth)} solid`;
+  return { border: `${line} ${ink}`, borderTop: `${line} transparent` };
 };
 
 const thumbSx = (
   theme: Theme,
   flags: SwitchFlags,
-  palette: ColorPalette,
+  colours: SwitchColours,
   thumbSize: number,
   look: SwitchLook,
 ): CSSObject => ({
   width: rem(theme, thumbSize),
   height: rem(theme, thumbSize),
   borderRadius: lengthOrPercent(theme, THUMB_RADIUS[look](thumbSize)),
-  // `.Mui-checked` above replaces this for the brand-filled track; see
-  // `RESTING_THUMB` in `Switch.metrics.ts` for why the resting one stays white.
-  backgroundColor: absoluteInk(theme).white,
-  boxShadow: thumbShadow(theme, look),
+  // `.Mui-checked` above replaces this for the brand-filled track.
+  backgroundColor: colours.rest.thumb,
+  boxShadow: thumbShadow(theme, colours, look),
   transition: `all ${seconds(SWITCH_TRANSITION.ms)} ${SWITCH_TRANSITION.easing}`,
   position: 'relative',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   ...(flags.glass && {
-    backgroundColor: alpha(theme.palette.background.paper, SWITCH_GLASS.thumbAlpha),
     backdropFilter: `blur(${rem(theme, SWITCH_GLASS.thumbBlur)})`,
-    border: `1px solid ${alpha(theme.palette.divider, SWITCH_GLASS.borderAlpha)}`,
+    border: `1px solid ${colours.pane}`,
   }),
   ...(flags.pulse && { animation: `${pulseAnimation} ${seconds(SWITCH_PULSE.ms)} ease-in-out infinite` }),
   ...(flags.loading && {
@@ -277,35 +228,15 @@ const thumbSx = (
       position: 'absolute',
       width: rem(theme, thumbSize * SWITCH_SPINNER.sizeRatio),
       height: rem(theme, thumbSize * SWITCH_SPINNER.sizeRatio),
-      border: `${rem(theme, SWITCH_SPINNER.borderWidth)} solid ${palette.main}`,
-      borderTop: `${rem(theme, SWITCH_SPINNER.borderWidth)} solid transparent`,
+      ...spinnerLine(theme, colours.rest.spinner),
       borderRadius: '50%',
       animation: `${spinAnimation} ${seconds(SWITCH_SPINNER.ms)} linear infinite`,
-    },
-  }),
-  ...(look === 'material' && {
-    '&::before': {
-      content: '""',
-      position: 'absolute',
-      width: '100%',
-      height: '100%',
-      borderRadius: 'inherit',
-      backgroundColor: palette.main,
-      opacity: 0,
-      transform: 'scale(0)',
-      transition: 'all 0.3s ease',
     },
   }),
 });
 
 /** The on/off wording the `label` variant prints inside the track. */
-const trackLabels = (
-  theme: Theme,
-  flags: SwitchFlags,
-  palette: ColorPalette,
-  onText?: string,
-  offText?: string,
-): CSSObject => ({
+const trackLabels = (theme: Theme, ink: string, { onText, offText }: SwitchFlags): CSSObject => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
@@ -313,9 +244,10 @@ const trackLabels = (
   paddingRight: theme.spacing(TRACK_LABEL.insetUnits),
   fontSize: rem(theme, TRACK_LABEL.fontSize),
   fontWeight: TRACK_LABEL.fontWeight,
-  color: theme.palette.text.secondary,
+  color: ink,
   '&::before, &::after': {
     content: '""',
+    color: ink,
     position: 'absolute',
     fontSize: rem(theme, TRACK_LABEL.fontSize),
     fontWeight: TRACK_LABEL.fontWeight,
@@ -327,16 +259,14 @@ const trackLabels = (
     '&::before': {
       content: `"${onText}"`,
       left: theme.spacing(TRACK_LABEL.insetUnits),
-      // The `on` word sits at the end the thumb travels TO, which is the
-      // filled half of the track once checked.
-      color: checkedInk(theme, flags, palette),
+      // Under the thumb while off, and on a short track over the other word: only the word of the state is drawn.
+      opacity: 0,
     },
   }),
   ...(offText && {
     '&::after': {
       content: `"${offText}"`,
       right: theme.spacing(TRACK_LABEL.insetUnits),
-      color: theme.palette.text.secondary,
     },
   }),
 });
@@ -344,46 +274,33 @@ const trackLabels = (
 const trackSx = (
   theme: Theme,
   flags: SwitchFlags,
-  palette: ColorPalette,
+  { rest, pane, iosTrack }: SwitchColours,
   height: number,
   look: SwitchLook,
 ): CSSObject => {
-  const { glass, gradient, onText, offText, customVariant } = flags;
-
   return {
     borderRadius: rem(theme, TRACK_RADIUS[look](height)),
-    backgroundColor: trackColor(
-      { black: absoluteInk(theme).black, disabled: theme.palette.action.disabled },
-      look,
-    ),
+    ...trackPaint(rest),
     opacity: 1,
     transition: `all ${seconds(SWITCH_TRANSITION.ms)} ${SWITCH_TRANSITION.easing}`,
     position: 'relative',
-    boxShadow: look === 'ios' ? iosTrackShadow((px) => rem(theme, px), absoluteInk(theme).black) : 'none',
-    ...(glass && {
-      backgroundColor: alpha(theme.palette.background.paper, SWITCH_GLASS.trackAlpha),
+    boxShadow: look === 'ios' ? iosTrackShadow(iosTrack, (px) => rem(theme, px)) : 'none',
+    ...(flags.glass && {
       backdropFilter: `blur(${rem(theme, SWITCH_GLASS.trackBlur)})`,
-      border: `1px solid ${alpha(theme.palette.divider, SWITCH_GLASS.borderAlpha)}`,
+      border: `1px solid ${pane}`,
     }),
-    ...(gradient &&
-      !glass && {
-        background: `linear-gradient(${SWITCH_GRADIENT.resting.angleDeg}deg, ${alpha(palette.light || palette.main, SWITCH_GRADIENT.resting.lightAlpha)}, ${alpha(palette.main, SWITCH_GRADIENT.resting.mainAlpha)})`,
-      }),
-    ...(showsTrackLabels(customVariant, onText, offText) &&
-      trackLabels(theme, flags, palette, onText, offText)),
+    ...(hasWords(flags) && trackLabels(theme, rest.ink, flags)),
   };
 };
 
-/**
- * The same checked-track ink, for the two ICONS the control overlays on the
- * track — which are drawn as components rather than styles, so they cannot
- * reach {@link checkedInk} directly.
- */
-export const onTrackInk = (theme: Theme, flags: SwitchFlags): string =>
-  checkedInk(theme, flags, getColorFromTheme(theme, flags.customColor ?? 'primary'));
+/** The ink of the ICON the control overlays on the track, which is drawn as a component rather than a style. */
+export const trackInk = (theme: Theme, flags: SwitchFlags, { checked, disabled }: { checked: boolean; disabled: boolean }): string => {
+  const state = coloursOf(theme, flags)[checked ? 'checked' : 'rest'];
+  return disabled ? state.off.ink : state.ink;
+};
 
 export const switchSx = (theme: Theme, flags: SwitchFlags): CSSObject => {
-  const palette = getColorFromTheme(theme, flags.customColor ?? 'primary');
+  const colours = coloursOf(theme, flags);
   const geometry = geometryOf(flags.customSize, flags.trackWidth, flags.trackHeight);
   const look = lookOf(flags.customVariant);
 
@@ -393,8 +310,8 @@ export const switchSx = (theme: Theme, flags: SwitchFlags): CSSObject => {
     padding: 0,
     overflow: 'visible',
     ...(flags.tapSize !== undefined && TAP_THROUGH),
-    '& .MuiSwitch-switchBase': switchBaseSx(theme, flags, palette, geometry, look),
-    '& .MuiSwitch-thumb': thumbSx(theme, flags, palette, geometry.thumbSize, look),
-    '& .MuiSwitch-track': trackSx(theme, flags, palette, geometry.height, look),
+    '& .MuiSwitch-switchBase': switchBaseSx(theme, flags, colours, geometry, look),
+    '& .MuiSwitch-thumb': thumbSx(theme, flags, colours, geometry.thumbSize, look),
+    '& .MuiSwitch-track': trackSx(theme, flags, colours, geometry.height, look),
   };
 };

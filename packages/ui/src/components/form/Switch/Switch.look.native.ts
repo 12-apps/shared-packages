@@ -3,34 +3,26 @@ import type { Insets, TextStyle, ViewStyle } from 'react-native';
 import type { SwitchBaseProps } from './Switch.base';
 import {
   DISABLED,
-  IOS_THUMB_SHADOW,
   MUI_SHADOWS,
-  NEUTRAL_CONTRAST,
-  RESTING_THUMB,
-  NEUTRAL_FALLBACK,
-  NEUTRAL_GREY,
-  SWITCH_BLACK,
   SWITCH_DESCRIPTION,
-  SWITCH_GLASS,
   SWITCH_GLOW,
-  SWITCH_GRADIENT,
   SWITCH_HELPER,
   SWITCH_LABEL,
   THUMB_ELEVATION,
   TRACK_RADIUS,
+  iosThumbShadow,
   thumbRadius,
-  trackColor,
   type SwitchGeometry,
   type SwitchLook,
 } from './Switch.metrics';
 import { tapReach } from '../../../platform/tap-reach';
-import { alpha } from '../../../tokens/color';
-import { type Glass, glassOf, inkOnGlass } from '../../../tokens/glass';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
-import { inkOver } from '../../../tokens/theme';
+import type { ControlRole } from '../../../tokens/control-role';
+import { controlWord } from '../../../tokens/control-word';
+import { neutralTones } from '../../../tokens/neutral-tones';
+import { type SwitchColours, switchColours } from '../../../tokens/switch-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
-import { wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A NATIVE `Switch` PAINTS.
@@ -39,35 +31,16 @@ import { wordHere } from '../../../tokens/words-on-fill';
  * thumb; React Native has no such control at this size, so the native half
  * draws both itself — from this file, off the same table.
  */
-export interface SwitchPalette {
-  main: string;
-  dark: string;
-  light: string;
-  contrastText: string;
-}
-
 export interface SwitchState {
   checked: boolean;
   disabled: boolean;
 }
 
-/** The web's `getColorFromTheme`: `danger` is the error palette, `neutral` three greys. */
-export function switchPalette(theme: UiTheme, color: ColorValue): SwitchPalette {
-  if (color === 'neutral') {
-    return {
-      main: theme.palette.grey[NEUTRAL_GREY.main] || NEUTRAL_FALLBACK.main,
-      dark: theme.palette.grey[NEUTRAL_GREY.dark] || NEUTRAL_FALLBACK.dark,
-      light: theme.palette.grey[NEUTRAL_GREY.light] || NEUTRAL_FALLBACK.light,
-      contrastText: NEUTRAL_CONTRAST,
-    };
-  }
-  const palette = theme.palette[color];
-  return {
-    main: palette.main,
-    dark: palette.dark,
-    light: palette.light,
-    contrastText: palette.contrastText || NEUTRAL_CONTRAST,
-  };
+/** `neutral` is the controls' greys, and a name the theme does not know its `primary`. */
+function roleOf({ palette }: UiTheme, color: ColorValue): ControlRole {
+  if (color !== 'neutral') return palette[color] ? { color, role: palette[color] } : { color: 'primary', role: palette.primary };
+  const { grey } = palette;
+  return { color, role: { main: grey[700], dark: grey[800], light: grey[500], contrastText: ABSOLUTE_INK.white } };
 }
 
 /** `tapSize` on native: the press area reaches it round a smaller control, on each side; the control is drawn as is. */
@@ -82,8 +55,20 @@ export function switchTapSlop({ width, height }: SwitchGeometry, tapSize: number
 export type SwitchFlagKeys = 'glow' | 'glass' | 'gradient' | 'loading' | 'pulse';
 export type SwitchPaint = Pick<SwitchBaseProps, SwitchFlagKeys>;
 
-/** The paper a glass track lays over what is behind it. */
-const trackGlass = (theme: UiTheme): Glass => ({ color: theme.palette.background.paper, share: SWITCH_GLASS.trackAlpha });
+/** Every colour of the switch, off and on: `gradient` is its first stop flat, and `glass` keeps no brand under its paper. */
+export const switchLook = (theme: UiTheme, { glass, gradient, color }: SwitchPaint & { color: ColorValue }, look: SwitchLook): SwitchColours =>
+  switchColours(theme, { ...roleOf(theme, color), look, glass, gradient: gradient && !glass, flat: { offThumb: neutralTones(theme).surface } });
+
+/** The ink of every word and icon on the track. */
+export const trackInk = (colours: SwitchColours, { checked, disabled }: SwitchState): string => {
+  const { ink, off } = stateIn(colours, checked);
+  return disabled ? off.ink : ink;
+};
+
+/** What the turning ring inside the thumb is drawn in. */
+export const spinnerInk = (colours: SwitchColours, checked: boolean): string => stateIn(colours, checked).spinner;
+
+const stateIn = (colours: SwitchColours, checked: boolean): SwitchColours['rest'] => (checked ? colours.checked : colours.rest);
 
 /**
  * The bar behind the thumb.
@@ -91,74 +76,20 @@ const trackGlass = (theme: UiTheme): Glass => ({ color: theme.palette.background
  * `gradient` paints the gradient's FIRST stop flat — React Native core has no
  * gradient fill — and `glass` its paper wash without the blur.
  */
-export function trackStyle(
-  theme: UiTheme,
-  paint: SwitchPaint,
-  palette: SwitchPalette,
-  geometry: SwitchGeometry,
-  look: SwitchLook,
-  state: SwitchState,
-): ViewStyle {
+export function trackStyle(colours: SwitchColours, paint: SwitchPaint, geometry: SwitchGeometry, look: SwitchLook, state: SwitchState): ViewStyle {
+  const { pane, halo } = colours;
   const base: ViewStyle = {
     ...StyleSheetAbsoluteFill,
     borderRadius: TRACK_RADIUS[look](geometry.height),
-    backgroundColor: state.checked
-      ? palette.main
-      : trackColor({ black: SWITCH_BLACK, disabled: theme.palette.action.disabled }, look),
+    backgroundColor: stateIn(colours, state.checked).track,
     opacity: disabledTrackOpacity(state),
   };
 
-  if (paint.glass) {
-    return {
-      ...base,
-      backgroundColor: glassOf(trackGlass(theme)),
-      borderWidth: 1,
-      borderColor: alpha(theme.palette.divider, SWITCH_GLASS.borderAlpha),
-    };
-  }
-  if (paint.gradient) {
-    return { ...base, backgroundColor: gradientFirstStop(palette, state.checked) };
-  }
-  if (paint.glow && state.checked) {
-    return {
-      ...base,
-      boxShadow: `0 0 ${SWITCH_GLOW.blur}px ${alpha(palette.main, SWITCH_GLOW.alpha)}, inset 0 0 ${SWITCH_GLOW.insetBlur}px ${alpha(palette.main, SWITCH_GLOW.insetAlpha)}`,
-    };
+  if (paint.glass) return { ...base, borderWidth: 1, borderColor: pane };
+  if (paint.glow && !paint.gradient && state.checked) {
+    return { ...base, boxShadow: `0 0 ${SWITCH_GLOW.blur}px ${halo.glow}, inset 0 0 ${SWITCH_GLOW.insetBlur}px ${halo.inset}` };
   }
   return base;
-}
-
-/**
- * The ink on the CHECKED track — the thumb, and the `on` wording (FUT-1924).
- *
- * Both halves of the component had a stated `#fff` here, and the checked track
- * is the one surface a tenant chooses: a pale brand got a white knob on a pale
- * bar, which reads as OFF while it is on.
- *
- * **The fills are THIS renderer's, not the web's, and they differ.** The web
- * paints a real three-stop gradient and hands `checkedInk` all three
- * (`Switch.styles.ts`); React Native has no gradient without a dependency, so
- * `trackStyle` shows `gradientFirstStop` — `palette.light`, FLAT — and
- * `NATIVE-NOTES.md` records that as a known divergence. Passing the web's set
- * here would judge the ink against two fills native never draws, and the two
- * renderers then disagree on the same palette: measured on `#00897b`, the web
- * answers white and this answered dark ink, because `main` and `dark` were in
- * the list and only `light` is on screen.
- *
- * So the gradient case is ONE fill, which is the one it paints. `glass` paints no brand at all, only a
- * wash of the paper, so what is written on it is in the ink of the page, held on what shows through the wash.
- */
-export function checkedInk(theme: UiTheme, paint: SwitchPaint, palette: SwitchPalette): string {
-  if (paint.glass) return inkOnGlass(theme, theme.palette.text.primary, trackGlass(theme), ABSOLUTE_INK);
-  const fills = [paint.gradient ? palette.light || palette.main : palette.main];
-
-  return inkOver(fills, palette.contrastText || NEUTRAL_CONTRAST);
-}
-
-/** The web's two gradients, at the stop a flat fill can show. */
-function gradientFirstStop(palette: SwitchPalette, checked: boolean): string {
-  if (checked) return palette.light || palette.main;
-  return alpha(palette.light || palette.main, SWITCH_GRADIENT.resting.lightAlpha);
 }
 
 const disabledTrackOpacity = (state: SwitchState): number => {
@@ -169,54 +100,30 @@ const disabledTrackOpacity = (state: SwitchState): number => {
 /** `StyleSheet.absoluteFill`, written out: this file only imports types from React Native. */
 const StyleSheetAbsoluteFill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
-/** Disabled greys out; checked takes the track's ink; resting stays white. */
-function thumbFill(
-  paint: SwitchPaint,
-  palette: SwitchPalette,
-  state: SwitchState,
-  theme: UiTheme,
-): string {
-  if (state.disabled) return theme.palette.grey[DISABLED.thumbGrey] ?? RESTING_THUMB;
-  return state.checked ? checkedInk(theme, paint, palette) : RESTING_THUMB;
-}
-
 /**
- * The knob: round for iOS and the default, squarer for Android and Material.
- * White while resting, the checked track's own ink once on — see
- * {@link RESTING_THUMB} and {@link checkedInk}.
+ * The knob: round for iOS and the default, squarer for Android and Material. White while off, the checked track's own
+ * ink once on, grey while disabled.
  */
-export function thumbStyle(
-  theme: UiTheme,
-  paint: SwitchPaint,
-  palette: SwitchPalette,
-  geometry: SwitchGeometry,
-  look: SwitchLook,
-  state: SwitchState,
-): ViewStyle {
+export function thumbStyle(colours: SwitchColours, paint: SwitchPaint, geometry: SwitchGeometry, look: SwitchLook, state: SwitchState): ViewStyle {
+  const { thumb, off } = stateIn(colours, state.checked);
   const base: ViewStyle = {
     position: 'absolute',
     width: geometry.thumbSize,
     height: geometry.thumbSize,
     borderRadius: thumbRadius(look, geometry.thumbSize),
-    backgroundColor: thumbFill(paint, palette, state, theme),
-    boxShadow: look === 'ios' ? IOS_THUMB_SHADOW : (MUI_SHADOWS[THUMB_ELEVATION[look]] ?? 'none'),
+    backgroundColor: state.disabled ? off.thumb : thumb,
+    boxShadow: look === 'ios' ? iosThumbShadow(colours.iosThumb) : (MUI_SHADOWS[THUMB_ELEVATION[look]] ?? 'none'),
     alignItems: 'center',
     justifyContent: 'center',
   };
 
-  if (!paint.glass) return base;
-  return {
-    ...base,
-    backgroundColor: alpha(theme.palette.background.paper, SWITCH_GLASS.thumbAlpha),
-    borderWidth: 1,
-    borderColor: alpha(theme.palette.divider, SWITCH_GLASS.borderAlpha),
-  };
+  return paint.glass ? { ...base, borderWidth: 1, borderColor: colours.pane } : base;
 }
 
 /** MUI's `body2` at 500, in the error hue when the row is in error. */
 export function labelTextStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : wordHere(theme, 'primary'),
+    color: controlWord(theme, error ? 'error' : 'primary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: SWITCH_LABEL.fontSize,
     lineHeight: SWITCH_LABEL.fontSize * SWITCH_LABEL.lineHeight,
@@ -227,7 +134,7 @@ export function labelTextStyle(theme: UiTheme, error: boolean): TextStyle {
 /** MUI's `caption`, 4px under the label. */
 export function descriptionTextStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : wordHere(theme, 'secondary'),
+    color: controlWord(theme, error ? 'error' : 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: SWITCH_DESCRIPTION.fontSize,
     lineHeight: SWITCH_DESCRIPTION.fontSize * SWITCH_DESCRIPTION.lineHeight,
@@ -238,7 +145,7 @@ export function descriptionTextStyle(theme: UiTheme, error: boolean): TextStyle 
 /** `FormHelperText`, 8px under the whole control. */
 export function helperTextStyle(theme: UiTheme, error: boolean): TextStyle {
   return {
-    color: error ? theme.palette.danger.main : wordHere(theme, 'secondary'),
+    color: controlWord(theme, error ? 'error' : 'secondary'),
     fontFamily: theme.typography.fontFamily,
     fontSize: SWITCH_HELPER.fontSize,
     lineHeight: SWITCH_HELPER.fontSize * SWITCH_HELPER.lineHeight,
