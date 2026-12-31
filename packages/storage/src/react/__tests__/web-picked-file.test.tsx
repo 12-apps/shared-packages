@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWebStorage } from '../create-web-storage';
 import { pickerOf, previewOf, shrinkOf, shrinks } from '../picked-file';
 import { PT_BR_WEB_STORAGE_MESSAGES } from '../pt-BR';
+import { sendWithFetch } from '../upload-request';
 
 /**
  * What a browser does with a picked file, at the seam the device build
@@ -54,6 +55,17 @@ describe('a picked file in a browser', () => {
     await waitFor(() => expect(keys).toEqual([KEY]));
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toBe(file);
+  });
+
+  it('hands the bytes, not their description, to a host fetch', async () => {
+    const file = png();
+    const request = vi.fn<typeof fetch>(() => Promise.resolve(new Response('{}', { status: 200 })));
+
+    const outcome = await sendWithFetch(request, '/api/storage/upload', { type: file.type, size: file.size, body: file }, new AbortController().signal);
+
+    expect(outcome.kind).toBe('response');
+    expect(request.mock.calls[0]?.[1]?.body).toBe(file);
+    expect(new Headers(request.mock.calls[0]?.[1]?.headers).get('content-type')).toBe('image/png');
   });
 
   it('draws the picked photo whole, inside a square box', async () => {
