@@ -43,7 +43,8 @@ export interface BoxSpacingProps {
    * content back by that much, so nothing in it rests under the room. The
    * amount is the larger of that Main's own gutter (its `p`, per breakpoint)
    * and its end room. It wins over `mr` and `pr`. With no room it is the plain
-   * gutter; outside a `Main` it is nothing, web and native.
+   * gutter; outside a `Main`, or in a dialog, sheet or other layer opened from
+   * one, it is nothing, web and native.
    */
   bleed?: 'end';
 }

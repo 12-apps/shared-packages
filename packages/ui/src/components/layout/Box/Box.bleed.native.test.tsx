@@ -4,6 +4,38 @@ import { describe, expect, it } from 'vitest';
 
 import { Box } from './Box.native';
 import { AppFrame } from '../AppFrame/AppFrame.native';
+import { Dialog } from '../../feedback/Dialog/Dialog.native';
+import { Modal } from '../../feedback/Modal/Modal.native';
+import { StackedModal } from '../../feedback/StackedModal/StackedModal.native';
+import { UsableModal } from '../../feedback/UsableModal/UsableModal.native';
+import { TopLayer } from '../../utility/TopLayer/TopLayer.native';
+import { HostlessModal } from '../../../platform/hostless-modal.native';
+
+const noop = (): void => undefined;
+
+/** Every native layer a box can be drawn in over the Main, each holding one `bleed="end"` box. */
+const LAYERS: ReadonlyArray<[string, (box: React.ReactElement) => React.ReactElement]> = [
+  ['Dialog', (box) => <Dialog open onClose={noop}>{box}</Dialog>],
+  ['Modal', (box) => <Modal open>{box}</Modal>],
+  [
+    'StackedModal',
+    (box) => (
+      <StackedModal open onClose={noop} navigationTitle="Cadastro" backLabel="Voltar" closeLabel="Fechar">
+        {box}
+      </StackedModal>
+    ),
+  ],
+  [
+    'UsableModal',
+    (box) => (
+      <UsableModal open layout="sheet" onClose={noop} title="Detalhe" backLabel="Voltar" closeLabel="Fechar">
+        {box}
+      </UsableModal>
+    ),
+  ],
+  ['TopLayer', (box) => <TopLayer open onClose={noop} label="Câmera">{box}</TopLayer>],
+  ['HostlessModal', (box) => <HostlessModal visible transparent>{box}</HostlessModal>],
+];
 
 /** `bleed="end"` on native: out through the Main's end gutter it sits in, and padded back (FUT-9273). */
 describe('Box bleed="end" (native)', () => {
@@ -36,5 +68,11 @@ describe('Box bleed="end" (native)', () => {
     render(<Box bleed="end" dataTestId="loose" />);
     expect(screen.getByTestId('loose').style.marginRight).toBe('');
     expect(screen.getByTestId('loose').style.paddingRight).toBe('');
+  });
+
+  it.each(LAYERS)('bleeds nothing inside a %s opened from a Main', (_name, layer) => {
+    render(<AppFrame.Main endRoom={40}>{layer(<Box bleed="end" dataTestId="in-layer" />)}</AppFrame.Main>);
+    expect(screen.getByTestId('in-layer').style.marginRight).toBe('');
+    expect(screen.getByTestId('in-layer').style.paddingRight).toBe('');
   });
 });
