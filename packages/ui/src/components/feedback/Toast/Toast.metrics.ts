@@ -7,8 +7,6 @@ export const TOAST = {
 } as const;
 
 export const TOAST_GLASS = {
-  paperAlpha: 0.1,
-  borderAlpha: 0.2,
   borderWidth: 1,
   blur: 20,
 } as const;
@@ -20,16 +18,12 @@ export const TOAST_GLASS = {
 export const TOAST_ALERT = {
   paddingVertical: 6,
   paddingHorizontal: 16,
-  /** The severity's `light`, toward the page for the fill and away from it for the words. */
-  fillShift: 0.9,
-  inkShift: 0.6,
   icon: {
     size: 24,
     /** The outlined glyph MUI falls back to when a variant brings none. */
     fallbackSize: 22,
     marginRight: 12,
     paddingVertical: 7,
-    opacity: 0.9,
   },
   message: { paddingVertical: 8 },
   action: { paddingTop: 4, paddingLeft: 16, marginRight: -8 },
@@ -43,7 +37,6 @@ export const TOAST_BUTTON = {
   fontSize: 13,
   lineHeight: 1.75,
   letterSpacingEm: 0.02857,
-  washAlpha: 0.08,
   /** Brings both buttons to a 44px touch; the halves that face each other meet in the gap. */
   hitSlop: { top: 7, bottom: 7, left: 7, right: 4 },
 } as const;

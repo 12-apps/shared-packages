@@ -6,7 +6,6 @@ import { hexOf, inkOfText, lowest, over, SCHEMES, style, type Mode, type Part, t
 import { FormHoldProvider, useFormHold } from '../../form/FormHold/FormHold';
 import { holdContrast, solidLook } from '../../form/Button/Button.hover';
 import { ACCORDION_GLASS } from '../../layout/Accordion/Accordion.metrics';
-import { GLASS } from '../../data-display/Alert/Alert.metrics';
 import { CARD_GLASS, CARD_SECTION_ALPHA } from '../../layout/Card/Card.metrics';
 import { GLASS_PAPER } from '../../layout/Sidebar/Sidebar.metrics';
 import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
@@ -16,6 +15,7 @@ import { alpha } from '../../../tokens/color';
 import { inkOn } from '../../../tokens/hold-contrast';
 import { quieter } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
+import { NOTICE } from '../../../tokens/notice';
 
 const MODES = ['light', 'dark'] as const;
 const ROLES = ['primary', 'success', 'warning', 'danger', 'info'] as const;
@@ -115,7 +115,7 @@ export function onGroundCases({ parts, themed, Respread, fresh, overlays, papers
     ['glass Card', (words) => <Card variant="glass">{words}</Card>, paper(CARD_GLASS.backgroundAlpha)],
     ['section Card', (words) => <Card variant="section">{words}</Card>, (mode) => Object.values(CARD_SECTION_ALPHA[mode]).map((share) => alpha(ABSOLUTE_INK.black, share))],
     ['glass Sidebar', (words) => <Sidebar variant="glass">{words}</Sidebar>, paper(GLASS_PAPER)],
-    ['glass Alert', (words) => <Alert variant="glass">{words}</Alert>, paper([GLASS.backgroundAlpha])],
+    ['glass Alert', (words) => <Alert variant="glass">{words}</Alert>, paper([NOTICE.glass.backgroundAlpha])],
     ['glass Accordion', (words) => <Accordion variant="glass" defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>, paper(ACCORDION_GLASS.background)],
     ['disabled Accordion', (words) => <Accordion variant="bordered" disabled defaultExpanded><AccordionSummary>s</AccordionSummary><AccordionDetails>{words}</AccordionDetails></Accordion>, (_mode, { action }) => [action.disabledBackground]],
     ...glazed,

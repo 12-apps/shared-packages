@@ -3,9 +3,7 @@ import { Pressable, StyleSheet, Text as RNText, useWindowDimensions, View, type 
 
 import type { BannerAction, BannerProps, BannerVariant } from './Banner.types.native';
 import {
-  BANNER_BORDER_ALPHA,
   BANNER_CLOSE_ICON_SIZE,
-  BANNER_CLOSE_OPACITY,
   BANNER_CONTROL_MIN,
   BANNER_GAP_UNITS,
   BANNER_ICON_SIZE,
@@ -16,22 +14,17 @@ import {
   BANNER_STACK_BELOW,
   BANNER_STACKED_GAP_UNITS,
   BANNER_TITLE,
-  BANNER_WASH_ALPHA,
   bannerAnnouncement,
   bannerTestId,
 } from './Banner.metrics';
-import { SEMANTIC_SURFACE } from '../Alert/Alert.metrics';
 import { Icon } from '../../../icons/Icon.native';
 import type { IconName } from '../../../icons/paths.generated';
 import { webAria } from '../../../platform/aria';
 import { OnPage } from '../../../platform/on-page.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha, darken, lighten } from '../../../tokens/color';
-import { paneOf } from '../../../tokens/glass';
-import { fillAround, type SurfaceKeys } from '../../../tokens/page-around';
+import { bannerNotice, type Notice, type NoticeInks } from '../../../tokens/notice';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
-import { heldOnFill } from '../../../tokens/words-on-fill';
 import { Button } from '../../form/Button/Button.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -49,17 +42,8 @@ export function bannerHue(theme: UiTheme, variant: BannerVariant): UiPaletteColo
   return map[variant];
 }
 
-/** The words' ink: the hue pulled toward the mode's absolute, the web's `bannerInk`. */
-export function bannerInk(theme: UiTheme, main: string): string {
-  return theme.palette.mode === 'dark' ? lighten(main, SEMANTIC_SURFACE.ink) : darken(main, SEMANTIC_SURFACE.ink);
-}
-
-/** The hue laid under the words, and under a finger on the close control. */
-const bannerWash = (hue: UiPaletteColor): string => alpha(hue.main, BANNER_WASH_ALPHA);
-
-/** The surface: the hue's 10% wash in a 20% hairline, on the web's padding and radius. Below 600px it stacks. */
-export function bannerSurface(theme: UiTheme, variant: BannerVariant, stacked: boolean): ViewStyle {
-  const hue = bannerHue(theme, variant);
+/** The surface: the hue's wash in its hairline, on the web's padding and radius. Below 600px it stacks. */
+export function bannerSurface(theme: UiTheme, { ground, edge }: Pick<Notice, 'ground' | 'edge'>, stacked: boolean): ViewStyle {
   return {
     flexDirection: stacked ? 'column' : 'row',
     alignItems: stacked ? 'stretch' : 'flex-start',
@@ -68,8 +52,8 @@ export function bannerSurface(theme: UiTheme, variant: BannerVariant, stacked: b
     paddingHorizontal: theme.spacing(BANNER_PADDING_X_UNITS),
     borderRadius: theme.spacing(BANNER_RADIUS_UNITS),
     borderWidth: 1,
-    borderColor: alpha(hue.main, BANNER_BORDER_ALPHA),
-    backgroundColor: bannerWash(hue),
+    borderColor: edge,
+    backgroundColor: ground,
   };
 }
 
@@ -82,19 +66,15 @@ function titleStyle(ink: string): TextStyle {
   };
 }
 
-function messageStyle(ink: string, onFill: boolean): TextStyle {
+function messageStyle(ink: string): TextStyle {
   return {
     fontSize: BANNER_MESSAGE.fontSize,
     lineHeight: BANNER_MESSAGE.fontSize * BANNER_MESSAGE.lineHeight,
-    // No fade on a fill: the ink is held there at the number itself.
-    opacity: onFill ? 1 : BANNER_MESSAGE.opacity,
     color: ink,
   };
 }
 
 function ActionButton({ action, variant, testID }: { action: BannerAction; variant: BannerVariant; testID: string }): React.JSX.Element {
-  const theme = useUiTheme();
-  const hue = bannerHue(theme, variant);
   const primary = action.variant === 'primary';
   return (
     <Button
@@ -103,26 +83,22 @@ function ActionButton({ action, variant, testID }: { action: BannerAction; varia
       size="sm"
       onClick={action.onClick}
       testID={testID}
-      style={{
-        minHeight: BANNER_CONTROL_MIN,
-        ...(primary ? {} : { borderColor: hue.main }),
-      }}
+      style={{ minHeight: BANNER_CONTROL_MIN }}
     >
       {action.label}
     </Button>
   );
 }
 
-type TextProps = Pick<BannerProps, 'title' | 'description' | 'children'> & { ink: string; testId: string };
+type TextProps = Pick<BannerProps, 'title' | 'description' | 'children'> & { inks: NoticeInks; testId: string };
 
 /** The sentence: the title, the description, and any child content. */
-function BannerText({ title, description, children, ink, testId }: TextProps): React.JSX.Element {
-  const theme: UiTheme & SurfaceKeys = useUiTheme();
-  const message = messageStyle(ink, fillAround(theme) !== undefined);
+function BannerText({ title, description, children, inks, testId }: TextProps): React.JSX.Element {
+  const message = messageStyle(inks.quiet);
   return (
     <View style={styles.content}>
       {title ? (
-        <RNText testID={bannerTestId(testId, 'title')} style={titleStyle(ink)}>
+        <RNText testID={bannerTestId(testId, 'title')} style={titleStyle(inks.word)}>
           {title}
         </RNText>
       ) : null}
@@ -143,14 +119,14 @@ interface TrailingProps {
   onDismiss: () => void;
   variant: BannerVariant;
   stacked: boolean;
-  ink: string;
+  notice: Notice;
   testId: string;
 }
 
 /** The actions, then the X; below 600px a full-width row with the X at its end. */
-function BannerTrailing({ actions, dismissible, dismissLabel, onDismiss, variant, stacked, ink, testId }: TrailingProps): React.JSX.Element {
+function BannerTrailing({ actions, dismissible, dismissLabel, onDismiss, variant, stacked, notice, testId }: TrailingProps): React.JSX.Element {
   const theme = useUiTheme();
-  const hue = bannerHue(theme, variant);
+  const inks = notice.inks.rest;
   return (
     <View style={[styles.trailing, stacked ? styles.trailingStacked : null, { gap: theme.spacing(1) }]}>
       {actions.length > 0 ? (
@@ -168,11 +144,11 @@ function BannerTrailing({ actions, dismissible, dismissLabel, onDismiss, variant
           testID={bannerTestId(testId, 'close')}
           style={({ pressed }) => [
             styles.close,
-            { opacity: pressed ? 1 : BANNER_CLOSE_OPACITY, borderRadius: BANNER_CONTROL_MIN / 2 },
-            pressed ? { backgroundColor: bannerWash(hue) } : null,
+            { borderRadius: BANNER_CONTROL_MIN / 2 },
+            pressed ? { backgroundColor: notice.controlWash } : null,
           ]}
         >
-          <Icon name="Close" size={BANNER_CLOSE_ICON_SIZE} color={ink} />
+          {({ pressed }) => <Icon name="Close" size={BANNER_CLOSE_ICON_SIZE} color={pressed ? inks.control : inks.close} />}
         </Pressable>
       ) : null}
     </View>
@@ -205,8 +181,8 @@ export function Banner({
 
   const stacked = width < BANNER_STACK_BELOW;
   const testId = resolveTestId(ids) ?? 'banner';
-  const hue = bannerHue(theme, variant);
-  const ink = heldOnFill(theme, bannerInk(theme, hue.main), paneOf(hue.main, BANNER_WASH_ALPHA));
+  const notice = bannerNotice(theme, bannerHue(theme, variant));
+  const inks = notice.inks.rest;
   const { role, live } = bannerAnnouncement(variant);
   const dismiss = () => {
     setVisible(false);
@@ -222,14 +198,14 @@ export function Banner({
       // A tab stop, as the web banner is (`tabIndex={0}`), so a keyboard reaches the message first.
       tabIndex={0}
       testID={testId}
-      style={bannerSurface(theme, variant, stacked)}
+      style={bannerSurface(theme, notice, stacked)}
     >
-      <OnPage letsThrough off wash={bannerWash(hue)}>
+      <OnPage letsThrough own={notice.standsAtRest}>
         <View style={styles.main}>
           <View aria-hidden testID={bannerTestId(testId, 'icon')} style={styles.icon}>
-            {icon == null ? <Icon name={VARIANT_ICON[variant]} size={BANNER_ICON_SIZE} color={hue.main} /> : renderTextChildren(icon, { color: hue.main })}
+            {icon == null ? <Icon name={VARIANT_ICON[variant]} size={BANNER_ICON_SIZE} color={inks.mark} /> : renderTextChildren(icon, { color: inks.mark })}
           </View>
-          <BannerText title={title} description={description} ink={ink} testId={testId}>
+          <BannerText title={title} description={description} inks={inks} testId={testId}>
             {children}
           </BannerText>
         </View>
@@ -241,7 +217,7 @@ export function Banner({
             onDismiss={dismiss}
             variant={variant}
             stacked={stacked}
-            ink={ink}
+            notice={notice}
             testId={testId}
           />
         ) : null}

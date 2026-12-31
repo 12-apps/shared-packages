@@ -1,8 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import * as React from 'react';
 
 import { ToastCard, ToastNote, ToastSurface } from './ToastCard';
-import { ToastFrame, ToastLane, ToastLayer } from './ToastLayer';
-import type { ToastCardProps } from './ToastLayer.types';
+import { InverseTheme } from './toast-inverse';
+import { ToastFrame, ToastLane, ToastLayer, ToastSlot, ToastSlotContent } from './ToastLayer';
+import type { ToastCardProps, ToastSlotHandle } from './ToastLayer.types';
+import { Button } from '../../form/Button';
 import { Box } from '../../layout/Box';
 import { Text } from '../../typography/Text';
 
@@ -91,5 +94,39 @@ export const OwnBody: Story = {
         </Box>
       </ToastSurface>
     </ToastLayer>
+  ),
+};
+
+/** A slot in the lane, filled from outside the layer. */
+const Filled = () => {
+  const [slot, setSlot] = React.useState<ToastSlotHandle | null>(null);
+  return (
+    <>
+      <ToastLayer>
+        <ToastLane>
+          <ToastSlot onReady={setSlot} testId="toast-slot" />
+        </ToastLane>
+      </ToastLayer>
+      {slot ? (
+        <ToastSlotContent into={slot}>
+          <Notice severity="info" message="Novo pedido na fila" />
+        </ToastSlotContent>
+      ) : null}
+    </>
+  );
+};
+
+export const Slot: Story = { render: () => <Filled /> };
+
+/** The inverse palette with no card: every word and button inside reads on the turned ground. */
+export const Inverse: Story = {
+  render: () => (
+    <InverseTheme>
+      <Box p={2} bgcolor="background.default">
+        <Text weight="bold">Mesa 12 chamou</Text>
+        <Text variant="caption">há 2 minutos</Text>
+        <Button variant="outline">Ver mesa</Button>
+      </Box>
+    </InverseTheme>
   ),
 };

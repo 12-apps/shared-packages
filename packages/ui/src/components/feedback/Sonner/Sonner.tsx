@@ -17,6 +17,7 @@ import {
 } from './Sonner.core';
 import { createSonnerInstance } from './Sonner.instance';
 import { SONNER_MORE } from './Sonner.metrics';
+import { sonnerNotice } from '../../../tokens/notice';
 import type { SonnerContextType, SonnerItem,SonnerProps } from './Sonner.types';
 import { SonnerToast } from './SonnerToast';
 
@@ -138,7 +139,7 @@ const SonnerToaster: React.FC<{
               mb: SONNER_MORE.marginBottomUnits,
               textAlign: 'center',
               fontSize: sxRem(SONNER_MORE.fontSize),
-              color: 'text.secondary',
+              color: (theme) => sonnerNotice(theme, 'minimal', theme.palette.primary).inks.rest.quiet,
               pointerEvents: 'none' }}
           >
             {hiddenCountLabel(hiddenCount)}

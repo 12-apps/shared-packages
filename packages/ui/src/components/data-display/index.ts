@@ -3,7 +3,7 @@ export * from './AlertDialog';
 export * from './AsyncStateContainer';
 export * from './Avatar/Avatar';
 export * from './Badge/Badge';
-export * from './Banner/Banner';
+export { Banner } from './Banner/Banner';
 export * from './Carousel';
 export * from './Chart';
 export * from './Chip/Chip';

@@ -6,7 +6,6 @@ import { NotificationStatusNotice } from './NotificationStatusNotice.native';
 import { alertLook } from '../../data-display/Alert/Alert.look.native';
 import { MESSAGE_BUTTON } from '../../data-display/Alert/Alert.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -76,9 +75,9 @@ describe('NotificationStatusNotice (native)', () => {
     render(<NotificationStatusNotice status="disabled" title="x" enableLabel="Ligar" onEnable={vi.fn()} />);
     const action = screen.getByTestId('notification-status-notice-enable');
     const theme = createUiTheme();
-    const main = alertLook(theme, { variant: 'warning', color: undefined, glow: false, pulse: false }).palette.main;
+    const line = alertLook(theme, { variant: 'warning', color: undefined, glow: false, pulse: false }).notice.line;
     expect(action.style.borderTopWidth).toBe('1px');
-    expect(action.style.borderTopColor).toBe(toRgb(alpha(main, MESSAGE_BUTTON.borderAlpha)));
+    expect(action.style.borderTopColor).toBe(toRgb(line));
     expect(action.style.marginTop).toBe(`${theme.spacing(MESSAGE_BUTTON.marginTopUnits)}px`);
     // Capped at the message's width, where a long label breaks into lines.
     expect(action.style.maxWidth).toBe('100%');
@@ -149,7 +148,7 @@ describe('NotificationStatusNotice (native)', () => {
         />
       </UiProvider>,
     );
-    const ink = alertLook(dark, { variant: 'warning', color: undefined, glow: false, pulse: false }).ink;
+    const ink = alertLook(dark, { variant: 'warning', color: undefined, glow: false, pulse: false }).notice.inks.rest.word;
     const step = screen.getByText(STEPS[0]);
     expect(step.style.color).toBe(toRgb(ink));
     expect(step.style.fontSize).toBe('14px');

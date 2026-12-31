@@ -12,11 +12,13 @@ import IconButton from '@mui/material/IconButton/index.js';
 import Portal from '@mui/material/Portal/index.js';
 import Slide from '@mui/material/Slide/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, useTheme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import React, { createContext, useCallback,useContext, useState } from 'react';
 
 import { EN_US_COMMON_LABELS } from '../../../copy/en-US.common';
 import { rem } from '../../../tokens/relative';
+
+import { toastNotice, type Notice } from '../../../tokens/notice';
 
 import type { PromiseToastOptions, ToastItem } from './Toast.base';
 import { TOAST_MAX, toastLifetime, toastSeverity, toToastItem, trackPromiseWithToasts } from './Toast.core';
@@ -82,7 +84,7 @@ export const useToast = (): ToastContextType => {
   return context;
 };
 
-const renderVariantIcon = (theme: Theme, variant: ToastProps['variant']) => {
+const renderVariantIcon = (theme: Theme, variant: ToastProps['variant'], notice: Notice) => {
   switch (variant) {
     case 'success':
       return <SuccessIcon />;
@@ -93,14 +95,20 @@ const renderVariantIcon = (theme: Theme, variant: ToastProps['variant']) => {
     case 'info':
       return <InfoIcon />;
     case 'promise':
-      return <CircularProgress size={rem(theme, TOAST.spinner)} />;
+      return <CircularProgress color="inherit" size={rem(theme, TOAST.spinner)} sx={{ color: notice.inks.rest.mark }} />;
     default:
       return null;
   }
 };
 
-const buildToastStyles = (theme: Theme, glass: boolean) => {
+const buildToastStyles = (theme: Theme, glass: boolean, { ground, edge, inks, controlWash }: Notice) => {
   const baseStyles = {
+    backgroundColor: ground,
+    color: inks.rest.word,
+    // MUI fades the slot to 0.9. The fade is in the mark's own colour, where the theme's number is asked of it.
+    '& > .MuiAlert-icon': { color: inks.rest.mark, opacity: 1 },
+    // The two controls: the words' ink, held under its own wash too.
+    '& .MuiButtonBase-root': { color: inks.rest.control, '&:hover': { backgroundColor: controlWash } },
     borderRadius: theme.spacing(TOAST.radiusUnits),
     transition: theme.transitions.create(['background-color', 'backdrop-filter'], {
       duration: theme.transitions.duration.standard,
@@ -110,14 +118,17 @@ const buildToastStyles = (theme: Theme, glass: boolean) => {
   if (glass) {
     return {
       ...baseStyles,
-      backgroundColor: alpha(theme.palette.background.paper, TOAST_GLASS.paperAlpha),
       backdropFilter: `blur(${rem(theme, TOAST_GLASS.blur)})`,
-      border: `1px solid ${alpha(theme.palette.primary.main, TOAST_GLASS.borderAlpha)}`,
+      border: `1px solid ${edge}`,
     };
   }
 
   return baseStyles;
 };
+
+/** Its colours: a spinner draws the brand's colour, any other mark its severity's. */
+const noticeOf = (theme: Theme, variant: NonNullable<ToastProps['variant']>, glass: boolean): Notice =>
+  toastNotice(theme, theme.palette[toastSeverity(variant)], glass && 'blurred', variant === 'promise' ? theme.palette.primary.main : undefined);
 
 export const Toast: React.FC<ToastProps> = ({
   id = '',
@@ -131,6 +142,7 @@ export const Toast: React.FC<ToastProps> = ({
   dataTestId = 'toast',
 }) => {
   const theme = useTheme();
+  const notice = noticeOf(theme, variant, glass);
 
   const handleClose = () => {
     if (onClose && id) {
@@ -141,7 +153,7 @@ export const Toast: React.FC<ToastProps> = ({
   return (
     <Alert
       data-testid={dataTestId}
-      icon={renderVariantIcon(theme, variant)}
+      icon={renderVariantIcon(theme, variant, notice)}
       severity={toastSeverity(variant)}
       onClose={closable ? handleClose : undefined}
       action={
@@ -169,7 +181,7 @@ export const Toast: React.FC<ToastProps> = ({
           )}
         </Box>
       }
-      sx={buildToastStyles(theme, glass)}
+      sx={buildToastStyles(theme, glass, notice)}
     >
       <Typography data-testid={`${dataTestId}-message`} variant="body2">{message}</Typography>
     </Alert>

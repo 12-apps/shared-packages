@@ -2,7 +2,7 @@ import * as React from 'react';
 import { ActivityIndicator, Animated, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { InverseTheme } from './toast-inverse.native';
-import { inverseColors, signalMark } from './toast-inverse.core';
+import { inverseColors, signalMark } from '../../../tokens/inverse';
 import {
   TOAST_BUTTON_MIN,
   TOAST_BUTTON_ROOM,
@@ -29,8 +29,7 @@ import { CSS_EASINGS } from '../../../platform/css-easing.native';
 import { useEntrance } from '../../../platform/entrance.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
-import { BLACK, drop } from '../../../tokens/shadow';
+import { drop, shadowAt } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { flexAlign } from '../../layout/Box/box-align';
@@ -48,7 +47,7 @@ const dp = (theme: UiTheme, design: number): number => design * theme.density.fa
 
 /** A signal's colour that reads on the card. `theme` is the card's own (inverse) theme, as on the web. */
 export function signalOnInverse(theme: UiTheme, severity: ToastCardSignal): string {
-  return signalMark(theme.palette[severity === 'error' ? 'danger' : severity], theme.palette);
+  return signalMark(theme, theme.palette[severity === 'error' ? 'danger' : severity]);
 }
 
 /** Decorative, both of them: the words say it. */
@@ -86,7 +85,7 @@ function Surface({ children, testId, style }: Omit<ToastSurfaceProps, 'alignSelf
         {
           backgroundColor: inverseColors(theme).ground,
           borderRadius: dp(theme, radius),
-          boxShadow: drop(dp(theme, shadow.y), dp(theme, shadow.blur), alpha(BLACK, shadow.alpha)),
+          boxShadow: drop(dp(theme, shadow.y), dp(theme, shadow.blur), shadowAt(shadow.alpha)),
           opacity: entered,
           transform: [{ translateY }],
         },
