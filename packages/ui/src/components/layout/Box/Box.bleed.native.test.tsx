@@ -64,10 +64,20 @@ describe('Box bleed="end" (native)', () => {
     expect(screen.getByTestId('plain').style.paddingRight).toBe('');
   });
 
-  it('bleeds nothing outside a Main', () => {
-    render(<Box bleed="end" dataTestId="loose" />);
-    expect(screen.getByTestId('loose').style.marginRight).toBe('');
-    expect(screen.getByTestId('loose').style.paddingRight).toBe('');
+  it('keeps its own mr and pr outside a Main', () => {
+    render(<Box bleed="end" pr={1} mr={1} dataTestId="loose" />);
+    expect(screen.getByTestId('loose')).toHaveStyle({ marginRight: '8px', paddingRight: '8px' });
+  });
+
+  it('keeps its own mr and pr in a Dialog opened from a Main', () => {
+    render(
+      <AppFrame.Main endRoom={40}>
+        <Dialog open onClose={noop}>
+          <Box bleed="end" pr={1} mr={1} dataTestId="in-dialog" />
+        </Dialog>
+      </AppFrame.Main>,
+    );
+    expect(screen.getByTestId('in-dialog')).toHaveStyle({ marginRight: '8px', paddingRight: '8px' });
   });
 
   it.each(LAYERS)('bleeds nothing inside a %s opened from a Main', (_name, layer) => {

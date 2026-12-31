@@ -123,7 +123,8 @@ function noRoomOf({ position, height }: BoxBaseProps, marginBottom: BoxLayout['m
 
 /**
  * `bleed="end"`: out through the end gutter of the `AppFrame.Main` it sits in,
- * to Main's very edge under its end room, and padded back; nothing outside a Main.
+ * to Main's very edge under its end room, and padded back; outside a Main, and
+ * in a layer portaled out of one, the box keeps its own `mr` and `pr`.
  */
 const bleedSx = (bleed: BoxBaseProps['bleed']) => (bleed === 'end' ? appFrameMainEndBleed() : null);
 

@@ -3,7 +3,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import type { AppFrameBarSlot, AppFrameBottomBar, AppFrameBreakpoint, AppFrameSpacing } from './AppFrame.base';
-import { APP_FRAME_BAR_LAYER, APP_FRAME_END_GUTTER_VAR, APP_FRAME_END_ROOM_VAR, APP_FRAME_GUTTER, APP_FRAME_XXS } from './AppFrame.metrics';
+import { APP_FRAME_BAR_LAYER, APP_FRAME_END_GUTTER_VAR, APP_FRAME_END_ROOM_VAR, APP_FRAME_GUTTER, APP_FRAME_MAIN_ATTR, APP_FRAME_XXS } from './AppFrame.metrics';
 import type { AppFrameColumnProps, AppFrameMainProps, AppFrameProps, AppFrameRowProps } from './AppFrame.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { rem } from '../../../tokens/relative';
@@ -175,6 +175,7 @@ const AppFrameMain = React.forwardRef<HTMLElement, AppFrameMainProps>(
       ref={ref}
       component={as}
       data-testid={resolveTestId(ids)}
+      {...{ [APP_FRAME_MAIN_ATTR]: '' }}
       sx={[{ position: 'relative', zIndex: 0, flex: 1, minHeight: 0, overflowY: 'auto', p }, endPadding(p, endRoom)]}
     >
       {children}

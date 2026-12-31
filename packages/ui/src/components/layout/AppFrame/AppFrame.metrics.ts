@@ -75,12 +75,17 @@ export function appFrameEndBleedUnder(gutter: string): { mr: string; pr: string 
  */
 export const APP_FRAME_END_GUTTER_VAR = '--app-frame-end-gutter';
 
+/** The attribute web `AppFrame.Main` carries, so a box can tell it sits in one (a portaled layer never does). */
+export const APP_FRAME_MAIN_ATTR = 'data-app-frame-main';
+
 /**
  * `Box`'s `bleed="end"` on web: out by the end gutter of the Main it sits in
  * (`APP_FRAME_END_GUTTER_VAR`), to Main's very edge under its end room, and
- * padded back by as much; nothing outside a Main, where the property is unset.
+ * padded back by as much. The rule holds only under a Main's element, so
+ * outside one, and in a layer portaled out of it, the box keeps its own `mr`
+ * and `pr`, as on native (FUT-9273).
  */
-export function appFrameMainEndBleed(): { mr: string; pr: string } {
+export function appFrameMainEndBleed(): Record<string, { mr: string; pr: string }> {
   const end = `var(${APP_FRAME_END_GUTTER_VAR}, 0px)`;
-  return { mr: `calc(-1 * ${end})`, pr: end };
+  return { [`[${APP_FRAME_MAIN_ATTR}] &`]: { mr: `calc(-1 * ${end})`, pr: end } };
 }

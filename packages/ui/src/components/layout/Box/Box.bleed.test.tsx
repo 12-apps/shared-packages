@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Box } from './Box';
 import { Stack } from '../Stack/Stack';
 import { AppFrame } from '../AppFrame/AppFrame';
+import { Dialog } from '../../feedback/Dialog/Dialog';
 
 /** `bleed="end"`: a band runs to `AppFrame.Main`'s very edge, under its end room, and pads its content back (FUT-9273). */
 
@@ -33,6 +34,10 @@ describe('Box bleed="end" (web)', () => {
       </AppFrame.Main>,
     );
     expect(rulesOf('band')).toContain(END);
+    // The bleed holds only under a Main's element, which carries the attribute it is scoped to.
+    const own = Array.from(screen.getByTestId('band').classList).find((name) => name.startsWith('css-'));
+    expect(allCss()).toContain(`[data-app-frame-main].${own}{${END}`);
+    expect(screen.getByTestId('main').hasAttribute('data-app-frame-main')).toBe(true);
     const main = rulesOf('main');
     expect(main).toMatch(/@media\(min-width:0px\)\{\.[\w-]+\{--app-frame-end-gutter:max\(16px,var\(--tab-room,0px\)\);[^}]*padding-inline-end:max\(16px,var\(--tab-room,0px\)\);/);
     expect(main).toMatch(/@media\(min-width:900px\)\{\.[\w-]+\{--app-frame-end-gutter:max\(24px,var\(--tab-room,0px\)\);/);
@@ -57,11 +62,20 @@ describe('Box bleed="end" (web)', () => {
     expect(roomless).toMatch(/@media\(min-width:1200px\)\{\.[\w-]+\{--app-frame-end-gutter:32px;/);
   });
 
-  it('bleeds nothing outside a Main: no length of its own, only the gutter no Main publishes there', () => {
-    render(<Box bleed="end" dataTestId="loose" />);
-    const rules = rulesOf('loose');
-    expect(rules).toContain(END);
-    expect(rules.replaceAll('0px', '')).not.toMatch(/\d+(px|rem)/);
+  it('keeps its own mr and pr outside a Main, where no Main gutter is in scope', () => {
+    render(<Box bleed="end" pr={1} mr={1} dataTestId="loose" />);
+    expect(screen.getByTestId('loose')).toHaveStyle({ marginRight: '8px', paddingRight: '8px' });
+  });
+
+  it('keeps its own mr and pr in a Dialog opened from a Main: the portal takes no Main gutter', () => {
+    render(
+      <AppFrame.Main endRoom={40}>
+        <Dialog open>
+          <Box bleed="end" pr={1} mr={1} dataTestId="in-dialog" />
+        </Dialog>
+      </AppFrame.Main>,
+    );
+    expect(screen.getByTestId('in-dialog')).toHaveStyle({ marginRight: '8px', paddingRight: '8px' });
   });
 
   it('wins over mr and pr, and Stack takes it too', () => {
