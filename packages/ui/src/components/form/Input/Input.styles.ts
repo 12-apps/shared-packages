@@ -191,7 +191,7 @@ export const inputBaseStyles = (theme: Theme, variant?: InputVariant, warning?: 
 
 /** The tint of a disabled gradient field ({@link disabledGround}). Written after the tint of every other state, and in the same box: the `background` shorthand would paint it under the border too. */
 export const disabledGradient = (theme: Theme): CSSObject => ({
-  '&.Mui-disabled': { backgroundImage: roleGradient(INPUT_GRADIENT.angleDeg, ...disabledFieldTints(theme, disabledGround(theme, 'gradient'))) },
+  '&.Mui-disabled': { backgroundImage: roleGradient(INPUT_GRADIENT.angleDeg, ...disabledFieldTints(theme, disabledGround(theme, 'gradient'))), backgroundClip: 'padding-box' },
 });
 
 /** The 135° fill between the two brand hues, in one state. */
@@ -200,8 +200,8 @@ export const gradientFill = (theme: Theme, state: FieldTint, share?: number): st
 /** What a `gradient` field paints otherwise on a paper: its ring stays behind, unseen, and its fill deepens less. */
 export const gradientOnPaper = (theme: Theme): CSSObject => ({
   isolation: 'auto',
-  '&:hover': { backgroundImage: gradientFill(theme, 'hover', INPUT_GRADIENT.fillOnPaper.hover) },
-  '&.Mui-focused': { backgroundImage: gradientFill(theme, 'focused', INPUT_GRADIENT.fillOnPaper.focused) },
+  '&:hover': { backgroundImage: gradientFill(theme, 'hover', INPUT_GRADIENT.fillOnPaper.hover), backgroundClip: 'padding-box' },
+  '&.Mui-focused': { backgroundImage: gradientFill(theme, 'focused', INPUT_GRADIENT.fillOnPaper.focused), backgroundClip: 'padding-box' },
   ...disabledGradient(theme),
 });
 
@@ -212,6 +212,7 @@ const insideBorder = (theme: Theme): string => `calc(${fieldRadius(theme)}px - $
  * `gradient`, for the `Input` and the `Select`. Its border is a gradient on a layer of its own masked to a 2px ring, since CSS
  * cannot put one on `border-color`. The fill can be solid, so on the page the field is a stacking context and the ring lies
  * over it. On a paper and in a filled `Box` the ring stays behind, unseen, and the floating label crosses no strong line.
+ * Under the pointer and focused, the fill on the page also shows round the ring.
  */
 export const gradientStyles = (theme: Theme): CSSObject => ({
   background: gradientFill(theme, 'rest'),
@@ -237,9 +238,11 @@ export const gradientStyles = (theme: Theme): CSSObject => ({
   },
   '&:hover': {
     backgroundImage: gradientFill(theme, 'hover'),
+    ...(fillOf(theme) ? {} : { backgroundClip: 'border-box' }),
   },
   '&.Mui-focused': {
     backgroundImage: gradientFill(theme, 'focused'),
+    ...(fillOf(theme) ? {} : { backgroundClip: 'border-box' }),
     '&::before': {
       background: roleGradient(INPUT_GRADIENT.angleDeg, theme.palette.primary.dark, theme.palette.secondary.dark),
     },

@@ -12,10 +12,14 @@ import { exactSeen } from '../../../tokens/__tests__/measure';
 import { solveBrandPalette } from '../../../tokens/brand-palette';
 import { paintedOver, rgbaValues } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
+import { disabledFieldTints } from '../../../tokens/disabled-field';
+import { Box } from '../../layout/Box/Box';
+import { wordsAsTyped } from '../../layout/Box/box-colors';
 import { Card } from '../../layout/Card/Card';
 import { Dialog } from '../../feedback/Dialog/Dialog';
 import { Drawer } from '../../layout/Drawer/Drawer';
 import { Input } from '../Input/Input';
+import { disabledGround, gradientStops } from '../Input/Input.metrics';
 import { fieldTints } from '../Input/Input.styles';
 import { MenuSelect } from '../Select/Select.menu';
 
@@ -98,12 +102,13 @@ describe.each<Field>(['Input', 'Select'])('a gradient %s on a paper', (field) =>
   });
 });
 
-/** What the field writes on its root for `part` of it: nothing, `:hover`, `.Mui-focused`, `.Mui-focused::before`. The last of equals. */
-const written = (part: string, property: string): string | undefined =>
+/** What the field writes on its root for `part` of it: nothing, `:hover`, `.Mui-focused`, `.Mui-focused::before`. The heaviest, the last of equals. */
+const written = (part: string, property: string, holding = 'gradient'): string | undefined =>
   Array.from(document.styleSheets)
     .flatMap((sheet) => Array.from(sheet.cssRules))
     .filter((rule): rule is CSSStyleRule => 'selectorText' in rule)
-    .filter(({ selectorText: rule, style }) => /-root$/.test(rule.slice(0, rule.length - part.length)) && rule.endsWith(part) && style.getPropertyValue(property).includes('gradient') && root().matches(rule.slice(0, rule.length - part.length)))
+    .filter(({ selectorText: rule, style }) => /-root$/.test(rule.slice(0, rule.length - part.length)) && rule.endsWith(part) && style.getPropertyValue(property).includes(holding) && root().matches(rule.slice(0, rule.length - part.length)))
+    .sort((a, b) => a.selectorText.split('.').length - b.selectorText.split('.').length)
     .at(-1)
     ?.style.getPropertyValue(property);
 const levelsApart = (a: string, b: string): number => Math.max(...[0, 1, 2].map((i) => Math.abs((rgbaValues(a)[i] ?? 0) - (rgbaValues(b)[i] ?? 0))));
@@ -119,14 +124,33 @@ describe.each<Field>(['Input', 'Select'])('a gradient %s answers the pointer and
     const { paper } = theme.palette.background;
     const [rest, hover, focused] = [colours(written('', 'background')), colours(written(':hover', 'background-image')), colours(written('.Mui-focused', 'background-image'))].map((stops) => {
       expect(stops).toHaveLength(2);
-      return paintedOver(stops, [paper]).map((stop) => levelsApart(stop, paper));
+      // On a paper the outline tells the state, and half a step of a dark colour is less than one level: there the shares are compared.
+      return place === 'dialog' ? stops.map((stop) => rgbaValues(stop)[3] ?? 1) : paintedOver(stops, [paper]).map((stop) => levelsApart(stop, paper));
     });
     for (const stop of [0, 1]) {
       expect(hover?.[stop], 'under the pointer').toBeGreaterThan(rest?.[stop] ?? Infinity);
       expect(focused?.[stop], 'focused').toBeGreaterThan(hover?.[stop] ?? Infinity);
     }
     expect(colours(written('.Mui-focused::before', 'background'))).not.toEqual(colours(written('::before', 'background')));
+    // On the page the fill also shows round the ring then; a paper has no ring to show it round.
+    const box = place === 'dialog' ? 'padding-box' : 'border-box';
+    expect([written(':hover', 'background-clip', 'box'), written('.Mui-focused', 'background-clip', 'box')]).toEqual([box, box]);
   });
+
+  it('but not while disabled', () => {
+    render(<ThemeProvider theme={themeOf('light')}>{drawField(field, { disabled: true })}</ThemeProvider>);
+    expect(drawnValue(root(), 'background-clip')).toBe('padding-box');
+  });
+});
+
+it.each<Field>(['Input', 'Select'])('a disabled gradient %s inside a filled Box carries the tint of a disabled field', (field) => {
+  const theme = themeOf('light');
+  render(<ThemeProvider theme={theme}><Box bg="success">{drawField(field, { disabled: true })}</Box></ThemeProvider>);
+  const inside = wordsAsTyped(theme, theme.palette.success.main);
+  const [disabled, rest] = [disabledFieldTints(inside, disabledGround(inside, 'gradient')), gradientStops(inside, 'rest')];
+  expect(disabled).not.toEqual(rest);
+  const drawn = colours(drawnValue(root(), 'background-image')).map((stop) => rgbaValues(stop));
+  expect(drawn).toEqual(disabled.map((stop) => rgbaValues(stop)));
 });
 
 it('a disabled gradient Select on a paper keeps no outline', () => {
