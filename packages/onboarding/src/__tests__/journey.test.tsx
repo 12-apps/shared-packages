@@ -121,6 +121,22 @@ describe('tutorial journeys', () => {
     expect(db.rows()).toHaveLength(0);
   });
 
+  it('lets the host receive input only for an interactive step', async () => {
+    const { client } = mount();
+    const props = buttonProps();
+    const interactive = props.steps.map(step => ({ ...step, requiresAction: true }));
+    const view = (steps: typeof props.steps) => (
+      <Box dataTestId="anchor"><TutorialJourney {...props} steps={steps} client={client} /></Box>
+    );
+    const page = render(view(interactive));
+    fireEvent.click(await screen.findByText('Start'));
+    const overlay = await screen.findByTestId('tutorial-overlay');
+    await waitFor(() => expect(getComputedStyle(overlay).pointerEvents).toBe('none'));
+    page.rerender(view(props.steps));
+    await waitFor(() => expect(getComputedStyle(overlay).pointerEvents).toBe('auto'));
+    await waitFor(() => expect(overlay.contains(document.activeElement)).toBe(true));
+  });
+
   it('recovers when a visible target disappears during acknowledgement', async () => {
     const { client } = mount();
     const props = buttonProps();

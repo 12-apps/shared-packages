@@ -265,10 +265,13 @@ export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: T
   // Handle empty steps array
   if (steps.length === 0) return null;
 
+  // A step asking the user to interact must let its target receive both pointer and keyboard input.
+  const interactive = allowClickThrough || Boolean(currentStepData.requiresAction);
+
   return (
     <Portal>
-      <FocusTrap open={isVisible && !allowClickThrough}>
-      <Overlay tabIndex={-1} allowClickThrough={allowClickThrough} data-testid="tutorial-overlay">
+      <FocusTrap open={isVisible && !interactive}>
+      <Overlay tabIndex={-1} allowClickThrough={interactive} data-testid="tutorial-overlay">
         {showProgress && <ProgressBar variant="determinate" value={progress} />}
 
         <TutorialLayers
