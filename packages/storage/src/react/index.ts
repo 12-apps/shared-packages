@@ -18,6 +18,13 @@ export {
 
 export { ImageField, type BoundImageFieldProps, type ImageFieldProps } from './image-field';
 
+/**
+ * What a picked image is in this build, and what the device's host gives: a
+ * browser gives nothing, a React Native app its picker and, if it has one,
+ * its photo shrinking.
+ */
+export type { DevicePicker, DeviceShrink, PickedImage, ShrinkImage } from './device';
+
 export {
   useUpload,
   type UploadOptions,
@@ -50,6 +57,6 @@ export {
   type WebStorageMessageContext,
   type WebStorageMessages,
 } from './failures';
-export { PT_BR_WEB_STORAGE_MESSAGES } from './pt-BR';
-export { EN_US_WEB_STORAGE_MESSAGES } from './en-US';
-export { WEB_STORAGE_MESSAGES } from './locales';
+export { PT_BR_DEVICE_STORAGE_MESSAGES, PT_BR_WEB_STORAGE_MESSAGES } from './pt-BR';
+export { EN_US_DEVICE_STORAGE_MESSAGES, EN_US_WEB_STORAGE_MESSAGES } from './en-US';
+export { DEVICE_STORAGE_MESSAGES, WEB_STORAGE_MESSAGES } from './locales';

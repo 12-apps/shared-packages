@@ -47,3 +47,18 @@ export function EN_US_WEB_STORAGE_MESSAGES(
     },
   };
 }
+
+/**
+ * The en-US pack for a React Native host: the browser's pack with the two
+ * lines that are only true in a browser reworded (see the pt-BR pack).
+ */
+export function EN_US_DEVICE_STORAGE_MESSAGES(
+  context: WebStorageMessageContext,
+): WebStorageMessages {
+  const browser = EN_US_WEB_STORAGE_MESSAGES(context);
+  return {
+    ...browser,
+    fieldHelper: 'The image is checked on the device before it is sent.',
+    field: { ...browser.field, dropzoneHint: 'Tap to choose an image' },
+  };
+}

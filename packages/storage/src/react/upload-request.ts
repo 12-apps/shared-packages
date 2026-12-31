@@ -1,4 +1,6 @@
 import { STORAGE_PATHS } from '../paths';
+import type { ReadyImage } from './device';
+import { UPLOAD_REPORTS_END } from './picked-file';
 
 /**
  * The one request an upload makes, sent two ways.
@@ -53,7 +55,7 @@ function responseOf(xhr: XMLHttpRequest): Response | null {
 export function sendWithXhr(
   xhr: XMLHttpRequest,
   url: string,
-  file: File,
+  file: ReadyImage,
   hooks: XhrSendHooks,
 ): Promise<SendOutcome> {
   return new Promise((resolve) => {
@@ -61,10 +63,18 @@ export function sendWithXhr(
     xhr.setRequestHeader('content-type', file.type);
     // A total the browser cannot compute is reported as 0: the fraction is
     // then `null` (the spinner), never a bar stuck at a determinate 0 %.
+    let sent = false;
+    const markSent = (): void => {
+      if (sent) return;
+      sent = true;
+      hooks.onSent();
+    };
     xhr.upload.onprogress = (event) => {
       hooks.onProgress(event.loaded, event.lengthComputable ? event.total : 0);
+      // Where the body's end is never announced, its last byte is the end.
+      if (!UPLOAD_REPORTS_END && event.lengthComputable && event.loaded >= event.total) markSent();
     };
-    xhr.upload.onload = () => hooks.onSent();
+    xhr.upload.onload = markSent;
     xhr.onload = () => {
       const response = responseOf(xhr);
       resolve(response ? { kind: 'response', response } : { kind: 'transport' });
@@ -72,7 +82,7 @@ export function sendWithXhr(
     xhr.onerror = () => resolve({ kind: 'transport' });
     xhr.ontimeout = () => resolve({ kind: 'transport' });
     xhr.onabort = () => resolve({ kind: 'aborted' });
-    xhr.send(file);
+    xhr.send(file.body);
   });
 }
 
@@ -80,7 +90,7 @@ export function sendWithXhr(
 export async function sendWithFetch(
   request: typeof fetch,
   url: string,
-  file: File,
+  file: ReadyImage,
   signal: AbortSignal,
 ): Promise<SendOutcome> {
   try {
@@ -90,7 +100,7 @@ export async function sendWithFetch(
       // straight off the stream against its own cap, and the type it stores the
       // object as is this header.
       headers: { 'content-type': file.type },
-      body: file,
+      body: file.body,
       signal,
     });
     return { kind: 'response', response };

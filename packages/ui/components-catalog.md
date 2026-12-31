@@ -201,7 +201,7 @@ Components for displaying data, visualizations, and information to users.
 ### Image
 **Purpose**: A picture drawn the same on the web and on a device; the portable replacement for `<img>`
 **Use Cases**: Product photos, logos, avatars-as-pictures in any screen that also runs on native
-**Features**: `src`, `alt` (`""` is decorative), `width`/`height`/`aspectRatio`, `fit` (cover, contain, fill, none), `radius` steps; web `<img loading="lazy">`, native `Image` with `resizeMode`
+**Features**: `src`, `alt` (`""` is decorative), `width`/`height`/`aspectRatio`, `maxWidth`/`maxHeight` (scaled down to fit, never enlarged), `loading` (lazy, eager), `inline`, `fit` (cover, contain, fill, none), `radius` steps; web `<img loading="lazy">`, native `Image` with `resizeMode`
 **Native**: yes
 **Location**: `src/components/data-display/Image`
 **Docs**: `src/components/data-display/Image/Image.md`

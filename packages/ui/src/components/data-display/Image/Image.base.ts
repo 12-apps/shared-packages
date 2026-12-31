@@ -15,6 +15,9 @@ export type ImageFit = 'cover' | 'contain' | 'fill' | 'none';
 /** The corner radius: a theme step, a circle, or none. */
 export type ImageRadius = 'none' | 'sm' | 'md' | 'lg' | 'full';
 
+/** When the picture is fetched. */
+export type ImageLoading = 'lazy' | 'eager';
+
 export interface ImageBaseProps {
   /** The picture's URL. */
   src: string;
@@ -29,10 +32,31 @@ export interface ImageBaseProps {
   height?: number;
   /** Width over height, used when only one side is set. */
   aspectRatio?: number;
+  /**
+   * The widest the picture is drawn, in px, when no `width` is set: a picture
+   * wider than this is scaled down, keeping its shape; a narrower one keeps
+   * its own size and is never enlarged.
+   */
+  maxWidth?: number;
+  /** The tallest the picture is drawn, in px, when no `height` is set, as `maxWidth`. */
+  maxHeight?: number;
   /** How the picture fills the box. Default `cover`. */
   fit?: ImageFit;
   /** The corner radius. Default `none`. */
   radius?: ImageRadius;
+  /**
+   * When the picture is fetched. `lazy` (default) waits until it is near the
+   * screen and decodes it off the main thread; `eager` fetches it at once, for
+   * a picture whose address is short-lived (a file just picked). A device
+   * always loads when the component mounts.
+   */
+  loading?: ImageLoading;
+  /**
+   * The picture sits in a line of text, on its baseline, as a word does,
+   * instead of taking a line of its own. A device has no inline layout: it is
+   * drawn as a box either way.
+   */
+  inline?: boolean;
   /** Called once the picture has loaded. */
   onLoad?: () => void;
   /** Called when the picture failed to load. */
