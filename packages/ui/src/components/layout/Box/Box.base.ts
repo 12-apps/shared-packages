@@ -339,6 +339,13 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
    */
   androidElevation?: number;
   /**
+   * An empty box that widens the room a press takes: placed `absolute` inside a control, past its edges,
+   * so a press beside the words lands on the control. A device hands a touch only to a view it really
+   * draws, and draws none for a box that only lays out, so native keeps this one (`collapsable={false}`).
+   * The web writes nothing: an empty element takes a click as it is.
+   */
+  pressLayer?: boolean;
+  /**
    * A function kept on screen but out of reach: dimmed to the theme's disabled opacity (MUI's
    * `action.disabledOpacity`, 0.38), its text not selectable, nothing inside pressable or focusable, and
    * out of the accessibility tree: the web's `inert` and `aria-disabled`, native's `pointerEvents: 'none'`,
@@ -393,7 +400,7 @@ export const BOX_BASE_KEYS = [
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'flow', 'plain', 'text', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'corners', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
-  'overflow', 'position', 'takesNoRoom', 'bleed', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'scrollMarginBottom', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
+  'overflow', 'position', 'takesNoRoom', 'bleed', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'pressLayer', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'scrollMarginBottom', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /** An `inert` box's opacity where the theme names none (MUI's default `action.disabledOpacity`); the web reads the host theme's own. */

@@ -333,6 +333,13 @@ function useRevealed({ revealKey, scrollMarginTop, scrollMarginBottom }: BoxBase
   return useReveal(key, ref, (node) => reveal(node, null, { over: dp(scrollMarginTop), under: dp(scrollMarginBottom), toStart: align === 'start' }));
 }
 
+/**
+ * `pressLayer`: a view of its own on a device, which draws none for a box that only lays out and lands
+ * a touch on no other. react-native-web keeps every box, and takes no such prop.
+ */
+export const keptView = (pressLayer: boolean | undefined): { collapsable?: false } =>
+  pressLayer === true && Platform.OS !== 'web' ? { collapsable: false } : {};
+
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
 
 /** Development only: the condition is written out so that a bundler drops the warning whole from a production build. */
@@ -369,7 +376,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const ring = ringOf(layout, corner, resolved, testID);
   if (!layout.scroll) {
     return (
-      <View ref={ref} {...worn([resolved, raised, corner, ...extraStyle, style])} testID={testID} {...heading} {...a11y} {...hiddenA11y(hidden)} {...rest}>
+      <View ref={ref} {...worn([resolved, raised, corner, ...extraStyle, style])} testID={testID} {...keptView(layout.pressLayer)} {...heading} {...a11y} {...hiddenA11y(hidden)} {...rest}>
         {inner}{ring}
       </View>
     );
@@ -380,7 +387,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const [arranging, padded] = yieldingContent(content, padding);
   const direct = arrangedLayout === undefined;
   return (
-    <View ref={ref} {...worn([box, raised, corner, ...extraStyle, around])} testID={testID} {...heading} {...a11y} {...hiddenA11y(hidden)} {...rest}>
+    <View ref={ref} {...worn([box, raised, corner, ...extraStyle, around])} testID={testID} {...keptView(layout.pressLayer)} {...heading} {...a11y} {...hiddenA11y(hidden)} {...rest}>
       {emptyMark}
       <QueryProbe probe={probe} padding={[padded, padding]} />
       <FieldScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, direct && arranging, padded, padding]}
