@@ -90,7 +90,7 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
       onLayout={touch.onLayout}
       style={[toggleFrame(theme, size, fullWidth), paint.frame, props.style]}
     >
-      <OnPage veil fill={Boolean(selected)}>
+      <OnPage own={paint.stands}>
         {icon ? (
           <View testID={ids.icon} style={{ marginRight: children ? TOGGLE_ICON_GAP_PX : 0 }}>
             {/* React Native draws no string or number outside a `Text`. */}

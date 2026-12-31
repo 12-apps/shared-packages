@@ -1,18 +1,20 @@
-import { alpha, keyframes } from '@mui/material/styles/index.js';
-import type { CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.js';
+import { keyframes } from '@mui/material/styles/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import {
   TOGGLE_FONT_WEIGHT,
   TOGGLE_OUTLINE_BORDER_PX,
   TOGGLE_SELECTED_SHADOW,
   TOGGLE_SIZES,
-  TOGGLE_SOFT_WASH,
 } from './Toggle.metrics';
-import { brandRamp, inkHeldOn } from '../../../tokens/brand-ramp';
+import type { FillRole } from '../../../tokens/brand-fill';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
-import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
+import { controlNeutral } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { toggleColours, type ToggleColours, type ToggleRequest } from '../../../tokens/toggle-paint';
+import { heldFocusRing } from '../Button/Button.held';
+import { PRESS_RING_WIDTH, pressMark } from '../Button/Button.metrics';
 
 const glowAnimation = (theme: Theme) => keyframes`
   0% { box-shadow: 0 0 ${rem(theme, 5)} currentColor; }
@@ -25,204 +27,146 @@ const floatAnimation = (theme: Theme) => keyframes`
   50% { transform: translateY(${rem(theme, -2)}); }
 `;
 
-interface TogglePalette {
-  main: string;
-  dark: string;
-  hover?: string;
-  light: string;
-  contrastText: string;
+type ToggleRole = ToggleRequest['role'];
+
+/** The role `color` names; one the theme does not know is `primary`. A theme can be handed to us with shades missing, so each falls back to the role's own `main`. */
+const toggleRole = (theme: Theme, color: string): ToggleRole => {
+  if (color === 'neutral') return controlNeutral(theme);
+  const { palette } = theme;
+  const roles: Partial<Record<string, FillRole>> = {
+    primary: palette.primary,
+    secondary: palette.secondary,
+    success: palette.success,
+    warning: palette.warning,
+    info: palette.info,
+    danger: palette.error,
+  };
+  const role = roles[color] ?? palette.primary;
+  return { ...role, dark: role.dark ?? role.main, light: role.light ?? role.main };
+};
+
+export interface ToggleLook extends Pick<ToggleRequest, 'glass' | 'gradient' | 'glow'> {
+  variant?: string;
+  color?: string;
 }
 
-const neutralPalette = (theme: Theme): TogglePalette => controlNeutral(theme);
+const VARIANTS: ReadonlySet<string | undefined> = new Set(['outline', 'soft']);
 
-// A theme can be handed to us with shades missing, so each one falls back through
-// the palette's own main colour before reaching for primary.
-const shade = (
-  palette: PaletteColor | undefined,
-  key: 'dark' | 'light',
-  fallback: PaletteColor,
-): string => palette?.[key] || palette?.main || fallback[key];
-
-export const getColorFromTheme = (theme: Theme, color: string): TogglePalette => {
-  if (color === 'neutral') return neutralPalette(theme);
-
-  const colorMap: Record<string, PaletteColor> = {
-    primary: theme.palette.primary,
-    secondary: theme.palette.secondary,
-    success: theme.palette.success,
-    warning: theme.palette.warning,
-    info: theme.palette.info,
-    danger: theme.palette.error,
-  };
-
-  const fallback = theme.palette.primary;
-  const palette = brandRamp(theme, colorMap[color] ? color : 'primary', colorMap[color] || fallback);
-
-  return {
-    main: palette?.main || fallback.main,
-    dark: shade(palette, 'dark', fallback),
-    hover: palette?.hover,
-    light: shade(palette, 'light', fallback),
-    contrastText: palette?.contrastText || absoluteInk(theme).white,
-  };
-};
+/** Every colour of a Toggle on what lies around it. */
+export const coloursOf = (theme: Theme, { variant, color = 'primary', ...effects }: ToggleLook): ToggleColours =>
+  toggleColours(theme, { ...effects, color, role: toggleRole(theme, color), variant: VARIANTS.has(variant) ? (variant as ToggleRequest['variant']) : 'default' });
 
 const sizeStyles = (theme: Theme, customSize: string): CSSObject => {
   const size = TOGGLE_SIZES[asFieldSize(customSize)];
   return { padding: rems(theme, ...size.paddingPx), fontSize: rem(theme, size.fontPx) };
 };
 
-export const baseStyles = (
-  theme: Theme,
-  colorPalette: TogglePalette,
-  customSize: string,
-): CSSObject => ({
-  textTransform: 'none',
-  fontWeight: TOGGLE_FONT_WEIGHT,
-  borderRadius: fieldRadius(theme),
-  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-  border: fieldBorder(theme),
-  color: theme.palette.text.primary,
-  backgroundColor: 'transparent',
-  position: 'relative',
-  overflow: 'hidden',
+/** Everything a Toggle draws over its ground lies under its words: the circle, the light across a chosen one and MUI's ripple. */
+const UNDER_THE_WORDS = { zIndex: -1 } as const;
 
-  // A zero-sized circle that grows to fill the button on hover.
-  '&::before': {
-    content: '""',
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    width: 0,
-    height: 0,
-    borderRadius: '50%',
-    backgroundColor: alpha(colorPalette.main, 0.2),
-    transform: 'translate(-50%, -50%)',
-    transition: 'width 0.4s, height 0.4s',
-  },
-
-  '&:hover': {
-    backgroundColor: alpha(colorPalette.main, 0.08),
-    borderColor: colorPalette.main,
-    transform: `translateY(${rem(theme, -1)})`,
-    boxShadow: `0 ${rems(theme, 4, 8)} ${alpha(colorPalette.main, 0.15)}`,
-    animation: `${floatAnimation(theme)} 2s ease-in-out infinite`,
-
-    '&::before': {
-      width: '100%',
-      height: '100%',
-    },
-  },
-
-  '&:active': {
-    transform: 'scale(0.98)',
-  },
-
-  '&.Mui-selected': {
-    backgroundColor: colorPalette.main,
-    color: colorPalette.contrastText || absoluteInk(theme).white,
-    borderColor: colorPalette.main,
-    boxShadow: `0 ${rems(theme, TOGGLE_SELECTED_SHADOW.y, TOGGLE_SELECTED_SHADOW.blur)} ${alpha(colorPalette.main, TOGGLE_SELECTED_SHADOW.alpha)}`,
-
-    '&::after': {
-      content: '""',
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      background: `linear-gradient(135deg, transparent, ${sheen(theme, 0.1)})`,
-      pointerEvents: 'none',
-    },
-
-    '&:hover': {
-      backgroundColor: colorPalette.hover ?? colorPalette.dark,
-      transform: `translateY(${rem(theme, -2)}) scale(1.02)`,
-      boxShadow: `0 ${rems(theme, 6, 20)} ${alpha(colorPalette.main, 0.4)}`,
-    },
-  },
-
-  // Size wins over everything above it — its font and horizontal padding; the
-  // height is the theme's field height for the size.
-  ...sizeStyles(theme, customSize),
-  minHeight: fieldHeight(theme, asFieldSize(customSize)),
-  paddingTop: 0,
-  paddingBottom: 0,
-});
-
-export const variantStyles = (
-  theme: Theme,
-  customVariant: string | undefined,
-  colorPalette: TogglePalette,
-): CSSObject => {
-  switch (customVariant) {
-    case 'outline':
-      return {
-        backgroundColor: 'transparent',
-        border: `${rem(theme, TOGGLE_OUTLINE_BORDER_PX)} solid ${colorPalette.main}`,
-        color: colorPalette.main,
-
-        '&.Mui-selected': {
-          backgroundColor: colorPalette.main,
-          color: colorPalette.contrastText || absoluteInk(theme).white,
-        },
-      };
-    case 'soft':
-      return {
-        backgroundColor: alpha(colorPalette.main, TOGGLE_SOFT_WASH.rest),
-        border: 'none',
-        color: colorPalette.main,
-
-        '&.Mui-selected': {
-          backgroundColor: alpha(colorPalette.main, TOGGLE_SOFT_WASH.selected),
-          color: colorPalette.main,
-        },
-      };
-    default:
-      return {};
-  }
-};
-
-interface ToggleEffects {
-  glass?: boolean;
-  gradient?: boolean;
-  glow?: boolean;
-}
-
-// The solid's rule for `.Mui-selected`, its ink included, is replaced whole by gradient's and by glow's: each states
-// what it needs. With both on, the later spread wins, so glow's animation replaces gradient's.
-export const effectStyles = (
-  theme: Theme,
-  colorPalette: TogglePalette,
-  { glass, gradient, glow }: ToggleEffects,
-): CSSObject => {
-  const stops = [colorPalette.light, colorPalette.main, colorPalette.hover ?? colorPalette.dark];
+const chosenStyles = (theme: Theme, look: ToggleLook, colours: ToggleColours): CSSObject => {
+  const { chosen, chosenHover, sweep, chosenEdge, halo, sheen } = colours;
+  const lifted = { transform: `translateY(${rem(theme, -2)}) scale(1.02)`, boxShadow: `0 ${rems(theme, 6, 20)} ${halo.lifted}` };
+  const glow = { animation: `${glowAnimation(theme)} 2s ease-in-out infinite`, boxShadow: `0 0 ${rem(theme, 15)} ${halo.glow}` };
+  const plain = !look.gradient && !look.glow && !VARIANTS.has(look.variant);
   return {
-  ...(glass && {
-    backgroundColor: alpha(theme.palette.background.paper, 0.1),
-    backdropFilter: `blur(${rem(theme, 20)})`,
-    border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-  }),
-
-  ...(gradient && {
-    '&.Mui-selected': {
-      background: `linear-gradient(135deg, ${stops.join(', ')})`,
-      color: inkHeldOn(theme, colorPalette.contrastText, stops, absoluteInk(theme)),
+    backgroundColor: chosen.ground,
+    color: chosen.ink,
+    '&:hover': { backgroundColor: chosenHover.ground, color: chosenHover.ink, ...(plain && lifted), ...(sweep && { backgroundPosition: '100% 100%' }) },
+    '&.Mui-disabled': { color: colours.chosenOff },
+    ...(look.variant !== 'soft' && !look.glass && { borderColor: chosenEdge }),
+    ...(plain && {
+      boxShadow: `0 ${rems(theme, TOGGLE_SELECTED_SHADOW.y, TOGGLE_SELECTED_SHADOW.blur)} ${halo.chosen}`,
+      '&::after': {
+        ...UNDER_THE_WORDS,
+        content: '""',
+        position: 'absolute',
+        inset: 0,
+        backgroundImage: sheen,
+        pointerEvents: 'none',
+      },
+    }),
+    ...(sweep && {
+      backgroundImage: sweep,
       backgroundSize: '200% 200%',
       animation: `${floatAnimation(theme)} 3s ease-in-out infinite`,
       border: 'none',
+    }),
+    ...(look.glow && glow),
+  };
+};
 
-      '&:hover': {
-        backgroundPosition: '100% 100%',
+/** The line round a Toggle that is not chosen: the variant's own, or a pane's. */
+const borderOf = (theme: Theme, { variant, glass }: ToggleLook, { edge, pane }: ToggleColours): string => {
+  if (glass) return `1px solid ${pane}`;
+  if (variant === 'outline') return `${rem(theme, TOGGLE_OUTLINE_BORDER_PX)} solid ${edge}`;
+  return variant === 'soft' ? 'none' : fieldBorder(theme);
+};
+
+/**
+ * What a Toggle paints in every state. MUI marks a press and the keyboard's focus with a ripple in the label's own ink,
+ * which takes the ground towards the word: here a press is a ring inside the edge in that ink, and the focus the ring every Button draws.
+ */
+export const toggleStyles = (theme: Theme, look: ToggleLook & { size: string }): CSSObject => {
+  const colours = coloursOf(theme, look);
+  const { rest, hover, edge, circle, halo, off } = colours;
+  return {
+    textTransform: 'none',
+    fontWeight: TOGGLE_FONT_WEIGHT,
+    borderRadius: fieldRadius(theme),
+    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+    border: borderOf(theme, look, colours),
+    color: rest.ink,
+    backgroundColor: rest.ground,
+    position: 'relative',
+    overflow: 'hidden',
+    isolation: 'isolate',
+    ...(look.glass && { backdropFilter: `blur(${rem(theme, 20)})` }),
+
+    // A zero-sized circle that grows to fill the button on hover.
+    '&::before': {
+      ...UNDER_THE_WORDS,
+      content: '""',
+      position: 'absolute',
+      top: '50%',
+      left: '50%',
+      width: 0,
+      height: 0,
+      borderRadius: '50%',
+      backgroundColor: circle,
+      transform: 'translate(-50%, -50%)',
+      transition: 'width 0.4s, height 0.4s',
+    },
+
+    '&:hover': {
+      backgroundColor: hover.ground,
+      color: hover.ink,
+      borderColor: edge,
+      transform: `translateY(${rem(theme, -1)})`,
+      boxShadow: `0 ${rems(theme, 4, 8)} ${halo.hover}`,
+      animation: `${floatAnimation(theme)} 2s ease-in-out infinite`,
+
+      '&::before': {
+        width: '100%',
+        height: '100%',
       },
     },
-  }),
 
-  ...(glow && {
-    '&.Mui-selected': {
-      animation: `${glowAnimation(theme)} 2s ease-in-out infinite`,
-      boxShadow: `0 0 ${rem(theme, 15)} ${alpha(colorPalette.main, 0.6)}`,
+    '&.Mui-disabled': { color: off },
+    '&.Mui-selected': chosenStyles(theme, look, colours),
+    ...heldFocusRing(theme),
+
+    '&&:active': {
+      transform: 'scale(0.98)',
+      boxShadow: pressMark(false, rem(theme, PRESS_RING_WIDTH), 'currentColor'),
     },
-  }),
-};
+    '& .MuiTouchRipple-root': { display: 'none' },
+
+    // Size wins over everything above it — its font and horizontal padding; the
+    // height is the theme's field height for the size.
+    ...sizeStyles(theme, look.size),
+    minHeight: fieldHeight(theme, asFieldSize(look.size)),
+    paddingTop: 0,
+    paddingBottom: 0,
+  };
 };

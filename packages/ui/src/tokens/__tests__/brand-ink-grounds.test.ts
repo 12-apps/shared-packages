@@ -12,7 +12,7 @@ import { barStyles } from '../../components/form/Menubar/Menubar.styles';
 import { wordsAsTyped } from '../../components/layout/Box/box-colors';
 import { buttonRadioSx } from '../../components/form/RadioGroup/RadioGroup.styles';
 import { sliderSx } from '../../components/form/Slider/Slider.styles';
-import { baseStyles, effectStyles, getColorFromTheme, variantStyles } from '../../components/form/Toggle/Toggle.styles';
+import { type ToggleLook, toggleStyles } from '../../components/form/Toggle/Toggle.styles';
 import { paginationStyles } from '../../components/navigation/Pagination/Pagination.styles';
 import { createTheme, type Theme } from '../../mui/styles';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
@@ -23,8 +23,10 @@ type Rule = Record<string, unknown>;
 
 const COLOUR = /#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)|\btransparent\b/gi;
 
-/** The colours a rule fills with: the later of `background` and `backgroundColor`, as the cascade has it. */
+/** The colours a rule fills with: a `backgroundImage` it draws, else the later of `background` and `backgroundColor`, as the cascade has it. */
 const fillsOf = (rule: Rule): string[] | undefined => {
+  const image = String(rule.backgroundImage ?? '').match(COLOUR);
+  if (image) return image;
   const last = Object.keys(rule).filter((key) => key === 'background' || key === 'backgroundColor').at(-1);
   return last ? (String(rule[last]).match(COLOUR) ?? ['transparent']) : undefined;
 };
@@ -69,15 +71,12 @@ const command = (theme: Theme): Drawn[] =>
     return own ? [own, ...(ink ? [{ ...own, what: `${own.what} parts`, ink }] : [])] : [];
   }));
 
-/** The rule of a chosen Toggle as it is spread: a later one replaces it whole, and MUI writes in the page's ink where none is stated. */
-const chosenToggle = (theme: Theme, palette: ReturnType<typeof getColorFromTheme>, effects: Parameters<typeof effectStyles>[2]): Rule =>
-  ({ ...baseStyles(theme, palette, 'md'), ...variantStyles(theme, 'default', palette), ...effectStyles(theme, palette, effects) })['&.Mui-selected'] as Rule;
+/** The rule of a chosen Toggle. */
+const chosenToggle = (theme: Theme, look: ToggleLook): Rule => toggleStyles(theme, { size: 'md', ...look })['&.Mui-selected'] as Rule;
 
 const toggle = (theme: Theme): Drawn[] =>
-  BRANDS.flatMap((color) => FLAGS.flatMap((gradient) => FLAGS.flatMap((glass) => {
-    const palette = getColorFromTheme(theme, color);
-    return drawnIn(`Toggle ${color} ${gradient} ${glass}`, { color: theme.palette.text.primary, ...chosenToggle(theme, palette, { gradient, glass }) });
-  })));
+  BRANDS.flatMap((color) => FLAGS.flatMap((gradient) => FLAGS.flatMap((glass) =>
+    drawnIn(`Toggle ${color} ${gradient} ${glass}`, chosenToggle(theme, { color, gradient, glass })))));
 
 const others = (theme: Theme): Drawn[] => [
   ...(['default', 'rounded'] as const).flatMap((customVariant) => {
@@ -99,7 +98,7 @@ brandInkGroundCases(
     // A Command is a dialog: it stands over the page, never on the Box it is opened from.
     return [...menubar(theme), ...(fill ? [] : command(theme)), ...toggle(theme), ...others(theme)];
   },
-  ['Badge.styles.ts', 'Badge.variants.ts', 'Command.styles.ts', 'Menubar.ink.ts', 'Menubar.styles.ts', 'Pagination.styles.ts', 'RadioGroup.styles.ts', 'Slider.styles.ts', 'Toggle.styles.ts'],
+  ['Badge.styles.ts', 'Badge.variants.ts', 'Command.styles.ts', 'Menubar.ink.ts', 'Menubar.styles.ts', 'Pagination.styles.ts', 'RadioGroup.styles.ts', 'Slider.styles.ts'],
   {
     ...reads('the signals and the neutral only', ['Tabs.tsx', 'schedule-tones.base.ts']),
     ...reads('its own flat colour, never a brand', ['Progress.metrics.ts']),
@@ -145,9 +144,8 @@ describe('the screens the review measured (FUT-8028)', () => {
   });
 
   it('a gradient Toggle states its ink, and keeps the brand as typed in its middle stop', () => {
-    const palette = getColorFromTheme(dark, 'secondary');
-    expect(palette.main).toBe('#8d709c');
-    const chosen = chosenToggle(dark, palette, { gradient: true });
+    const chosen = chosenToggle(dark, { color: 'secondary', gradient: true });
+    expect(fillsOf(chosen)?.[1]).toBe('#8d709c');
     for (const stop of fillsOf(chosen) ?? []) expect(exactSeen(String(chosen.color), stop)).toBeGreaterThanOrEqual(4.5);
   });
 

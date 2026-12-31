@@ -74,7 +74,7 @@ brandInkGroundCases(
     ]),
     ...(['default', 'rounded'] as const).map((variant) => drawn(`Pagination ${variant}`, itemInk(theme, variant, ON_ITEM), itemStyle(theme, { variant, size: 'md', color: 'primary' }, ON_ITEM).backgroundColor)),
   ]),
-  ['Badge.look.native.ts', 'Command.look.native.ts', 'Menubar.look.native.ts', 'Pagination.look.native.ts', 'Slider.look.native.ts', 'Switch.look.native.ts', 'Toggle.look.native.ts'],
+  ['Badge.look.native.ts', 'Command.look.native.ts', 'Menubar.look.native.ts', 'Pagination.look.native.ts', 'Slider.look.native.ts', 'Switch.look.native.ts'],
   {
     ...reads('its own flat colour, never a brand', ['Carousel.paint.native.ts', 'InteractiveTooltip.look.native.ts', 'TimingDiagram.views.native.tsx', 'Tooltip.look.native.ts']),
     ...reads("the brand's flat colour", ['Avatar.look.native.ts', 'Card.look.native.ts', 'Chip.look.native.ts', 'EmptyState.native.tsx', 'Tabs.paint.native.ts']),

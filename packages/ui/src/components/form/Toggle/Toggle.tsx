@@ -3,12 +3,7 @@ import { styled, useTheme } from '@mui/material/styles/index.js';
 import React, { forwardRef } from 'react';
 
 import { TOGGLE_ICON_GAP_PX } from './Toggle.metrics';
-import {
-  baseStyles,
-  effectStyles,
-  getColorFromTheme,
-  variantStyles,
-} from './Toggle.styles';
+import { coloursOf, toggleStyles } from './Toggle.styles';
 import type { ToggleProps } from './Toggle.types';
 
 import { OnPage } from '../../../platform/on-page';
@@ -26,23 +21,19 @@ const StyledToggle = styled(ToggleButton, {
   glow?: boolean;
   glass?: boolean;
   gradient?: boolean;
-}>(({
-  theme,
-  customVariant,
-  customColor = 'primary',
-  customSize = 'md',
-  glow,
-  glass,
-  gradient,
-}) => {
-  const colorPalette = getColorFromTheme(theme, customColor);
+}>(({ theme, customVariant, customColor, customSize = 'md', glow, glass, gradient }) =>
+  toggleStyles(theme, { variant: customVariant, color: customColor, size: customSize, glow, glass, gradient }),
+);
 
-  return {
-    ...baseStyles(theme, colorPalette, customSize),
-    ...variantStyles(theme, customVariant, colorPalette),
-    ...effectStyles(theme, colorPalette, { glass, gradient, glow }),
-  };
-});
+/** The icon before what the caller put inside, a gap away when there is any. */
+const ToggleIcon = ({ alone, testId, children }: { alone: boolean; testId?: string; children: React.ReactNode }): React.JSX.Element => {
+  const theme = useTheme();
+  return (
+    <span style={{ marginRight: alone ? '0' : rem(theme, TOGGLE_ICON_GAP_PX) }} data-testid={testId}>
+      {children}
+    </span>
+  );
+};
 
 export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(
   (
@@ -60,7 +51,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(
     },
     ref,
   ) => {
-    const theme = useTheme();
+    const { stands } = coloursOf(useTheme(), { variant, color, glow, glass, gradient });
     const testIds = {
       container: dataTestId,
       icon: dataTestId ? `${dataTestId}-icon` : undefined,
@@ -69,6 +60,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(
     return (
       <StyledToggle
         ref={ref}
+        focusRipple={false}
         customVariant={variant}
         customColor={color}
         customSize={size}
@@ -78,15 +70,11 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(
         data-testid={testIds.container}
         {...props}
       >
-        {/* A chosen one paints a fill, and `soft` a wash that a pointer moves past what an ink at rest can hold. */}
-        <OnPage veil fill={Boolean(props.selected)}>
+        <OnPage own={props.selected ? stands.chosen : stands.rest}>
           {icon && (
-            <span
-              style={{ marginRight: children ? rem(theme, TOGGLE_ICON_GAP_PX) : '0' }}
-              data-testid={testIds.icon}
-            >
+            <ToggleIcon alone={!children} testId={testIds.icon}>
               {icon}
-            </span>
+            </ToggleIcon>
           )}
           {children}
         </OnPage>

@@ -24,11 +24,8 @@ export const TOGGLE_ICON_GAP_PX = 8;
 /** The `outline` variant's border, design px. */
 export const TOGGLE_OUTLINE_BORDER_PX = 2;
 
-/** The `soft` variant's wash of the colour, at rest and selected. */
-export const TOGGLE_SOFT_WASH = { rest: 0.1, selected: 0.2 } as const;
-
 /** The shadow under the `default` variant's selected fill. */
-export const TOGGLE_SELECTED_SHADOW = { y: 2, blur: 8, alpha: 0.3 } as const;
+export const TOGGLE_SELECTED_SHADOW = { y: 2, blur: 8 } as const;
 
 /** The least a finger is given, on both axes. */
 export const TOGGLE_TOUCH_PX = 44;

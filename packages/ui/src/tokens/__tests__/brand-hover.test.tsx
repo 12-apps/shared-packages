@@ -6,7 +6,7 @@ import { exactSeen } from './measure';
 import { commandPaperStyles } from '../../components/form/Command/Command.styles';
 import { barStyles } from '../../components/form/Menubar/Menubar.styles';
 import { buttonRadioSx } from '../../components/form/RadioGroup/RadioGroup.styles';
-import { baseStyles, effectStyles, getColorFromTheme } from '../../components/form/Toggle/Toggle.styles';
+import { toggleStyles } from '../../components/form/Toggle/Toggle.styles';
 import { ToggleGroup } from '../../components/form/ToggleGroup/ToggleGroup';
 import { cardStyles } from '../../components/layout/Card/Card.styles';
 import { paginationStyles } from '../../components/navigation/Pagination/Pagination.styles';
@@ -17,7 +17,6 @@ import { createUiTheme } from '../theme';
 
 const theme = createTheme({ palette: { primary: HOVERED } });
 const menubar = { variant: 'gradient', size: 'md', color: 'primary', glow: false, pulse: false, glass: false, gradient: true, blur: false, transparent: false, elevation: 0 } as const;
-const toggled = getColorFromTheme(theme, 'primary');
 const card = (of: typeof theme, interactive: boolean) =>
   cardStyles(of, { variant: 'gradient', interactive, glow: false, pulse: false, borderRadius: 'md' }) as Record<string, unknown> & { '&:hover': Record<string, string> };
 
@@ -29,8 +28,8 @@ describe('a solid under the ink of the theme hovers on the fill the theme states
     ['Tabs pills', () => tabsRootStyles({ theme, customVariant: 'pills' } as Parameters<typeof tabsRootStyles>[0])],
     ['RadioGroup buttons', () => buttonRadioSx(theme, { selected: true, customColor: 'primary' })],
     ['RadioGroup gradient', () => buttonRadioSx(theme, { selected: true, customColor: 'primary', gradient: true })],
-    ['Toggle', () => baseStyles(theme, toggled, 'md')],
-    ['Toggle gradient', () => effectStyles(theme, toggled, { gradient: true } as Parameters<typeof effectStyles>[2])],
+    ['Toggle', () => toggleStyles(theme, { size: 'md' })],
+    ['Toggle gradient', () => toggleStyles(theme, { size: 'md', gradient: true })],
     ['Menubar gradient', () => barStyles(theme, menubar)],
     ['Command gradient', () => commandPaperStyles(theme, { variant: 'gradient', color: 'primary', glow: false, pulse: false })],
     ['Card gradient', () => card(theme, true)['&:hover']],

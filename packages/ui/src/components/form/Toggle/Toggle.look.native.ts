@@ -1,8 +1,7 @@
 /**
  * The paint of the native `Toggle`, read from the web's styles (`Toggle.styles`)
- * as plain values. Every ink holds 4.5:1 on what it is painted over, all but
- * the primary token's own pair (white on it, or it on the bare page); the
- * differences from the web are in `NATIVE-NOTES.md`.
+ * as plain values: both read `tokens/toggle-paint`. The differences from the
+ * web are in `NATIVE-NOTES.md`.
  */
 import type { TextStyle, ViewStyle } from 'react-native';
 
@@ -11,16 +10,13 @@ import {
   TOGGLE_OUTLINE_BORDER_PX,
   TOGGLE_SELECTED_SHADOW,
   TOGGLE_SIZES,
-  TOGGLE_SOFT_WASH,
 } from './Toggle.metrics';
-import { alpha, blend } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
+import { toggleColours, type ToggleColours } from '../../../tokens/toggle-paint';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
-import { holdContrast, LABEL_MIN_CONTRAST } from '../Button/Button.hover';
-import { fieldDisabledOf } from '../ToggleGroup/ToggleGroup.tones';
 
 export interface ToggleState {
   variant: 'default' | 'outline' | 'soft';
@@ -32,6 +28,8 @@ export interface ToggleState {
 export interface TogglePaint {
   frame: ViewStyle;
   ink: string;
+  /** Every opaque colour that may lie under what the caller puts inside. */
+  stands: readonly string[];
 }
 
 /** The web's `getColorFromTheme`: `neutral` is its grey 700 under white. */
@@ -41,87 +39,35 @@ export function togglePalette(theme: UiTheme, color: ColorValue): UiPaletteColor
   return { main: grey[700], dark: grey[800], light: grey[500], contrastText: ABSOLUTE_INK.white };
 }
 
-/** `ink` where it reads on every ground, else stepped until it does; the primary token is the brand's own. */
-function readable(ink: string, grounds: readonly string[], color: ColorValue): string {
-  return color === 'primary' ? ink : holdContrast(ink, grounds, LABEL_MIN_CONTRAST, ABSOLUTE_INK);
-}
-
-/** The page and the paper a see-through toggle may stand on, each under the soft wash when there is one. */
-function seeThroughGrounds(theme: UiTheme, main: string, wash: number): string[] {
-  const { default: page, paper } = theme.palette.background;
-  return [page, paper].map((surface) => blend(surface, main, wash));
-}
-
-/** A soft ink stands on a wash the toggle paints itself, so it is held for every colour, `primary` too. */
-function softInk(theme: UiTheme, main: string, wash: number): string {
-  return holdContrast(main, seeThroughGrounds(theme, main, wash), LABEL_MIN_CONTRAST, ABSOLUTE_INK);
-}
-
-function selectedPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor): TogglePaint {
-  const { variant, color } = state;
-  if (variant === 'soft') {
-    const wash = TOGGLE_SOFT_WASH.selected;
-    return {
-      frame: { backgroundColor: alpha(tone.main, wash), borderWidth: 0 },
-      ink: softInk(theme, tone.main, wash),
-    };
-  }
-  const { y, blur, alpha: shade } = TOGGLE_SELECTED_SHADOW;
-  const lifted = variant === 'default' ? { boxShadow: `0px ${y}px ${blur}px ${alpha(tone.main, shade)}` } : {};
+function selectedFrame(variant: ToggleState['variant'], { chosen, chosenEdge, halo }: ToggleColours): ViewStyle {
+  if (variant === 'soft') return { backgroundColor: chosen.ground, borderWidth: 0 };
+  const { y, blur } = TOGGLE_SELECTED_SHADOW;
   return {
-    frame: {
-      backgroundColor: tone.main,
-      borderColor: tone.main,
-      borderWidth: variant === 'outline' ? TOGGLE_OUTLINE_BORDER_PX : FIELD_BORDER_WIDTH,
-      ...lifted,
-    },
-    ink: readable(tone.contrastText, [tone.main], color),
+    backgroundColor: chosen.ground,
+    borderColor: chosenEdge,
+    borderWidth: variant === 'outline' ? TOGGLE_OUTLINE_BORDER_PX : FIELD_BORDER_WIDTH,
+    ...(variant === 'default' ? { boxShadow: `0px ${y}px ${blur}px ${halo.chosen}` } : {}),
   };
 }
 
-function restPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor): TogglePaint {
-  const { variant, color } = state;
-  const { divider, background, text } = theme.palette;
-  const soft = variant === 'soft';
-  const backgroundColor = soft ? alpha(tone.main, TOGGLE_SOFT_WASH.rest) : 'transparent';
-  if (variant === 'default') {
-    return {
-      frame: { backgroundColor, borderWidth: FIELD_BORDER_WIDTH, borderColor: resolveFieldEdge(divider, background.paper) },
-      ink: text.primary,
-    };
-  }
-  return {
-    frame: soft
-      ? { backgroundColor, borderWidth: 0 }
-      : { backgroundColor, borderWidth: TOGGLE_OUTLINE_BORDER_PX, borderColor: tone.main },
-    ink: soft ? softInk(theme, tone.main, TOGGLE_SOFT_WASH.rest) : readable(tone.main, seeThroughGrounds(theme, tone.main, 0), color),
-  };
+function restFrame(theme: UiTheme, { variant, disabled }: ToggleState, { rest, edge }: ToggleColours): ViewStyle {
+  const { divider, background, action } = theme.palette;
+  const backgroundColor = rest.ground;
+  // Off, every variant takes MUI's hairline.
+  if (disabled) return { backgroundColor, borderWidth: FIELD_BORDER_WIDTH, borderColor: action.disabledBackground };
+  if (variant === 'soft') return { backgroundColor, borderWidth: 0 };
+  return variant === 'outline'
+    ? { backgroundColor, borderWidth: TOGGLE_OUTLINE_BORDER_PX, borderColor: edge }
+    : { backgroundColor, borderWidth: FIELD_BORDER_WIDTH, borderColor: resolveFieldEdge(divider, background.paper) };
 }
 
-/** A disabled toggle that is not selected: MUI's hairline, and a muted ink that still reads. */
-function disabledPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor): TogglePaint {
-  const soft = state.variant === 'soft';
-  const wash = soft ? TOGGLE_SOFT_WASH.rest : 0;
-  return {
-    frame: {
-      backgroundColor: soft ? alpha(tone.main, wash) : 'transparent',
-      borderWidth: FIELD_BORDER_WIDTH,
-      borderColor: theme.palette.action.disabledBackground,
-    },
-    ink: holdContrast(
-      fieldDisabledOf(theme.palette).ink,
-      seeThroughGrounds(theme, tone.main, wash),
-      LABEL_MIN_CONTRAST,
-      ABSOLUTE_INK,
-    ),
-  };
-}
-
-/** A selected toggle keeps its look while disabled, as the web's `.Mui-selected` rules win over MUI's disabled ones. */
+/** A selected toggle keeps its fill while disabled, as the web's `.Mui-selected` rules win over MUI's disabled ones; its label goes quiet. */
 export function togglePaint(theme: UiTheme, state: ToggleState): TogglePaint {
-  const tone = togglePalette(theme, state.color);
-  if (state.selected) return selectedPaint(theme, state, tone);
-  return state.disabled ? disabledPaint(theme, state, tone) : restPaint(theme, state, tone);
+  const { variant, color, selected, disabled } = state;
+  const colours = toggleColours(theme, { variant, color, role: togglePalette(theme, color) });
+  return selected
+    ? { frame: selectedFrame(variant, colours), ink: disabled ? colours.chosenOff : colours.chosen.ink, stands: colours.stands.chosen }
+    : { frame: restFrame(theme, state, colours), ink: disabled ? colours.off : colours.rest.ink, stands: colours.stands.rest };
 }
 
 export function toggleFrame(theme: UiTheme, size: SizeValue, fullWidth: boolean): ViewStyle {

@@ -6,8 +6,8 @@
 - No pressed look: nothing changes while a finger is down, where the web scales the button down.
 - A very long word with no space is drawn past the frame on both sides, where the web clips it.
 - `sx` is not read; `style` is the override. The looks the `order-composer` screens draw with `sx` (chip, grid tile, full-width row) do not exist here.
-- Contrast: the label and the icon hold 4.5:1, so a coloured ink (`outline`, `soft`) or a `contrastText` that falls short on the web is stepped toward black or white. The one exception is the `primary` token's own pair, white on it or it on the bare page (`outline`, or a selected `default` or `outline`); `soft` `primary` stands on a wash the toggle paints, so it is held too.
-- A disabled, unselected toggle reads at 4.5:1 or better, where MUI draws `action.disabled`. A selected one keeps its selected look while disabled, as on the web.
+- Contrast: both renderers read `tokens/toggle-paint`, so the ink of every variant, at rest and selected, holds the ratio the theme declares on what the toggle really stands on. A brand's fill is drawn as typed.
+- A disabled toggle's label is the theme's `disabledLabel` ink (2.8 to 3.2), selected or not. A selected one keeps its fill.
 - `selected` is `accessibilityState.selected` on a device (VoiceOver and TalkBack say "selected") and `aria-pressed` in a browser.
 - The press area reaches 44px through `hitSlop`, which a device clips at the parent's bounds; react-native-web ignores it.
 - An element child is drawn as given: it brings its own ink and type, where the web's children inherit the button's. Only strings, numbers and `icon` take the toggle's ink.

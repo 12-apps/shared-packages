@@ -11,9 +11,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { togglePaint, togglePalette, type ToggleState } from './Toggle.look.native';
 import { Toggle } from './Toggle.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { blend, getContrastRatio } from '../../../tokens/color';
+import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
+import { resolveContrast } from '../../../tokens/contrast.core';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
+import { inkFor } from '../../../tokens/ink-for';
 import { inkOn } from '../Button/Button.hover';
 
 const pressed: Array<Record<string, unknown>> = [];
@@ -270,10 +272,12 @@ describe('Toggle (native): paint', () => {
     expect(paintOf(theme, {})).toEqual({
       frame: { backgroundColor: 'transparent', borderWidth: 1, borderColor: resolveFieldEdge(divider, background.paper) },
       ink: text.primary,
+      stands: expect.any(Array),
     });
     expect(paintOf(theme, { selected: true })).toEqual({
       frame: { backgroundColor: primary.main, borderColor: primary.main, borderWidth: 1, boxShadow: expect.stringContaining('0px 2px 8px rgba(') },
       ink: primary.contrastText,
+      stands: expect.arrayContaining([primary.main]),
     });
   });
 
@@ -281,11 +285,14 @@ describe('Toggle (native): paint', () => {
     const { primary } = theme.palette;
     expect(paintOf(theme, { variant: 'outline' })).toEqual({
       frame: { backgroundColor: 'transparent', borderWidth: 2, borderColor: primary.main },
-      ink: primary.main,
+      // The brand's own word, stepped as little as reads on the page and on a card.
+      ink: inkFor(theme, { ink: primary.main }),
+      stands: expect.any(Array),
     });
     expect(paintOf(theme, { variant: 'outline', selected: true })).toEqual({
       frame: { backgroundColor: primary.main, borderColor: primary.main, borderWidth: 2 },
       ink: primary.contrastText,
+      stands: expect.arrayContaining([primary.main]),
     });
   });
 
@@ -300,12 +307,14 @@ describe('Toggle (native): paint', () => {
     expect(paintOf(theme, { color: 'danger', selected: true }).frame.backgroundColor).toBe(theme.palette.danger.main);
   });
 
-  it('turns a disabled, unselected toggle to the muted hairline, and leaves a selected one selected', () => {
+  it('turns a disabled, unselected toggle to the muted hairline, and leaves a selected one its fill under a quiet label', () => {
     for (const variant of ['default', 'outline', 'soft'] as const) {
       const off = paintOf(theme, { variant, disabled: true });
       expect(off.frame).toMatchObject({ borderWidth: 1, borderColor: theme.palette.action.disabledBackground });
       expect(off.ink).not.toBe(paintOf(theme, { variant }).ink);
-      expect(paintOf(theme, { variant, selected: true, disabled: true })).toEqual(paintOf(theme, { variant, selected: true }));
+      const [chosen, chosenOff] = [paintOf(theme, { variant, selected: true }), paintOf(theme, { variant, selected: true, disabled: true })];
+      expect(chosenOff.frame).toEqual(chosen.frame);
+      expect(chosenOff.ink).not.toBe(chosen.ink);
     }
   });
 
@@ -321,10 +330,10 @@ describe('Toggle (native): paint', () => {
   ])('reads on the %s when that is the darker ground', (_name, background) => {
     const on = createUiTheme({ palette: { background } });
     const darker = '#c4c4c4';
-    for (const disabled of [false, true]) {
-      const { ink } = paintOf(on, { variant: 'outline', color: 'success', disabled });
-      expect(getContrastRatio(inkOn(ink, darker), darker)).toBeGreaterThanOrEqual(4.5);
-    }
+    const { ink } = paintOf(on, { variant: 'outline', color: 'success' });
+    expect(getContrastRatio(ink, darker)).toBeGreaterThanOrEqual(4.5);
+    const { ink: off } = paintOf(on, { variant: 'outline', color: 'success', disabled: true });
+    expect(getContrastRatio(inkOn(off, darker), darker)).toBeGreaterThanOrEqual(2.8);
   });
 
   it.each(['glow', 'glass', 'gradient'] as const)('draws %s plain', (effect) => {
@@ -340,31 +349,28 @@ describe('Toggle (native): paint', () => {
   });
 });
 
-const COLORS = ['secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
+const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
 const VARIANTS = ['default', 'outline', 'soft'] as const;
-const THEMES = [
-  ['light', createUiTheme({ mode: 'light' })],
-  ['dark', createUiTheme({ mode: 'dark' })],
-] as const;
+const THEMES = (['light', 'dark'] as const).flatMap((mode) =>
+  [4.5, 7].map((text) => [mode, text, createUiTheme({ mode, contrast: { text } })] as const));
 
-describe.each(THEMES)('Toggle (native): 4.5:1 in %s', (_mode, on) => {
+describe.each(THEMES)('Toggle (native): every label in %s where the theme declares %s', (_mode, text, on) => {
   const { default: page, paper } = on.palette.background;
+  const { min, max } = resolveContrast(on.contrast).disabledLabel;
 
   describe.each(VARIANTS)('%s', (variant) => {
-    it.each(['primary', ...COLORS] as const)('%s, every state', (color) => {
+    it.each(COLORS)('%s, every state', (color) => {
       for (const selected of [false, true]) {
-        for (const disabled of [false, true]) {
-          // The primary token's own pair is the brand's; the washes and the muted ink are the toggle's.
-          if (color === 'primary' && variant !== 'soft' && !(disabled && !selected)) continue;
-          const { frame, ink } = togglePaint(on, { variant, color, selected, disabled });
-          const main = togglePalette(on, color).main;
-          const fill = String(frame.backgroundColor);
-          const wash = fill.startsWith('rgba') ? Number(fill.slice(fill.lastIndexOf(',') + 1, -1)) : 0;
-          const grounds = fill === main ? [main] : [page, paper].map((surface) => blend(surface, main, wash));
-          for (const ground of grounds) {
-            expect(getContrastRatio(inkOn(ink, ground), ground), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5);
-          }
-        }
+        const { frame, ink } = togglePaint(on, { variant, color, selected, disabled: false });
+        const fill = String(frame.backgroundColor);
+        const [r, g, b, a = 1] = fill === 'transparent' ? [0, 0, 0, 0] : decomposeColor(fill).values;
+        const grounds = [page, paper].map((surface) => blend(surface, `rgb(${r}, ${g}, ${b})`, a));
+        const read = (word: string): number => Math.min(...grounds.map((ground) => getContrastRatio(inkOn(word, ground), ground)));
+        const least = Math.min(text, Math.max(read('#000000'), read('#ffffff')));
+        expect(read(ink), `${ink} on ${grounds.join()}`).toBeGreaterThanOrEqual(least - 0.03);
+        const off = togglePaint(on, { variant, color, selected, disabled: true }).ink;
+        expect(read(off), `off ${off} on ${grounds.join()}`).toBeGreaterThanOrEqual(min - 0.03);
+        expect(read(off), `off ${off} on ${grounds.join()}`).toBeLessThanOrEqual(max + 0.03);
       }
     });
   });
