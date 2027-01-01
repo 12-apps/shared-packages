@@ -84,6 +84,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `inset` `top` `right` `bottom` `left` | `number` `'50%'` `'px(-16)'` | offsets, px, a percentage, or a [measured `px(N)`](#a-measured-length-pxn); a side set on its own wins over `inset`. On a `sticky` box `top` also takes a [CSS expression](#under-a-bar-that-sticks) |
 | `zIndex` | `appBar` `drawer` `modal` `snackbar` `tooltip` `stackedOverlay` or a `number` | a layer of the theme's `zIndex` scale (`stackedOverlay` clears a stack of sheets, `tokens/layers`), or a small number ordering siblings inside one positioned box |
 | `androidElevation` | `number` | Android's `elevation`, only for a box that asks for it (see below); iOS and the web draw nothing |
+| `pressLayer` | `boolean` | an empty `absolute` box that [widens a control's press room](#a-wider-press-room); native keeps it a view of its own, so a touch lands on it. Web: nothing |
 | `inert` | `boolean` | a function kept on screen but out of reach: the theme's disabled opacity (0.38), no text selection, nothing inside pressable or focusable, out of the accessibility tree. Web: the `inert` attribute and `aria-disabled`; native: `pointerEvents: 'none'`, `accessibilityState.disabled` and `aria-hidden`. An `opacity` on the same box wins over the dim: `opacity={0} inert` holds the room and draws nothing |
 | `hidden` | `boolean` | not drawn and out of the accessibility tree, and still mounted, so what it holds keeps its state for when it shows again (the other half of a choice). Web: the `hidden` attribute and `display: none`; native: `display: 'none'`, `aria-hidden`, `importantForAccessibility` and `accessibilityElementsHidden`. In a grid a hidden item takes no cell |
 | `focusable` | `boolean` | a place the screen moves the focus to from code (`ref.current.focus()`), such as a refused save's message: never a Tab stop and no focus ring, since it is a place to land, not a control. Web: `tabIndex={-1}` and no outline on `:focus`; native: `tabIndex={-1}`, not `accessible`, so the controls it holds stay their own screen-reader elements |
@@ -507,6 +508,21 @@ with `androidElevation`, which brings Android's shadow with it:
 <Box position="absolute" left={16} right={16} bottom={16} zIndex={40} androidElevation={40} bg="inverse-opaque" radius="md" p={2}>
   <Text ink="inverse">…</Text>
 </Box>
+```
+
+## A wider press room
+
+A link of one line of words is short to press. An empty `absolute` box inside
+it, reaching past its edges, takes the press for it, and leaves the focus ring
+round the words. Say `pressLayer` on that box: a device draws no view for a box
+that only lays out, and a touch lands only on a view, so without it the room is
+lost there. The web writes nothing for it.
+
+```tsx
+<BoxLink to="/plans" position="relative" underline="none">
+  <Text as="span" underline>See every plan</Text>
+  <Box pressLayer position="absolute" top="px(-8)" bottom="px(-8)" left={0} right={0} />
+</BoxLink>
 ```
 
 ## `component`
