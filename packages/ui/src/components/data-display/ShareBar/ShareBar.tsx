@@ -13,7 +13,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import React from 'react';
 
-import { inkOnData } from '../../../tokens/ink-among';
+import { figureInk } from '../HeatMap/heat-map-colors';
 import { remPx, sxRem } from '../../../tokens/relative';
 import { statedWord } from '../../../tokens/words-on-fill';
 import { useMeasuredWidth } from '../../utility/Overflow/overflow';
@@ -47,7 +47,7 @@ function Segment({
         flex: `${part.share} 1 0`,
         minWidth: 0,
         bgcolor: color,
-        color: inkOnData(theme, color, []),
+        color: figureInk(theme, color),
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

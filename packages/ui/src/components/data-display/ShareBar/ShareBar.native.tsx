@@ -9,7 +9,7 @@ import type { ShareBarProps } from './ShareBar.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { inkOnData } from '../../../tokens/ink-among';
+import { figureInk } from '../HeatMap/heat-map-colors';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import { statedWord } from '../../../tokens/words-on-fill';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
@@ -53,7 +53,7 @@ function Segment({
               fontFamily: theme.typography.fontFamily,
               fontSize: M.fontSize,
               fontWeight: `${MUI_FONT_WEIGHT_MEDIUM}`,
-              color: inkOnData(theme, color, []),
+              color: figureInk(theme, color),
             },
           ]}
           {...webData({ shareInline: '' })}

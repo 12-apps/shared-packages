@@ -1,7 +1,7 @@
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import { glassOf, paneOf } from '../../../tokens/glass';
 import { hintPaint } from '../../../tokens/hint-paint';
-import { inkOnData } from '../../../tokens/ink-among';
+import { figureInk } from '../HeatMap/heat-map-colors';
 import type { InkTheme } from '../../../tokens/ink-for';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleGradient, roleWord } from '../../../tokens/role-paint';
@@ -44,7 +44,7 @@ export const barPaint = (color: string, angle: number, share: number): string =>
 
 /** The time written on the bar. */
 export const barWord = (theme: TimingTheme, color: string, share = 1): string =>
-  statedWord(theme, inkOnData(theme, color, []), [framePanes(theme), barStops(color, share)]);
+  statedWord(theme, figureInk(theme, color), [framePanes(theme), barStops(color, share)]);
 
 /** The bubble that explains a bar, which stands over the frame. */
 export const tipPaint = (theme: TimingTheme): ReturnType<typeof hintPaint> => hintPaint(theme, [framePanes(theme)]);

@@ -2,12 +2,13 @@
  * The heat map's colours, chosen for CONTRAST in the theme they are drawn in
  * (FUT-4063). A tint is flattened onto the card's ground, and the ink is the
  * first candidate that reads on it at the number the theme declares — the role's own dark shade in a
- * light theme, its light shade in a dark one, then black or white
- * — so a host palette or night mode never leaves a figure unreadable. Both
+ * light theme, its light shade in a dark one, then the theme's contrast
+ * text, then black or white — so a host palette or night mode never leaves a figure unreadable. Both
  * renderers call it: it reads only what their two themes share.
  */
 import { inkOnData, readableInk, tintOver } from '../../../tokens/ink-among';
 import type { InkTheme } from '../../../tokens/ink-for';
+import { contrastText } from '../../../tokens/ink-over';
 import { statedMark } from '../../../tokens/words-on-fill';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import type { HeatMapTone } from './HeatMap.base';
@@ -19,6 +20,13 @@ export function roleInk(theme: RendererTheme, role: 'warning' | 'info'): string 
   const palette = theme.palette[role];
   return theme.palette.mode === 'dark' ? palette.light : palette.dark;
 }
+
+/**
+ * The ink of a figure on `ground`, a fill of the data: the first of `inks` that reads there, then the theme's own
+ * contrast text, then black or white.
+ */
+export const figureInk = (theme: RendererTheme, ground: string, inks: readonly string[] = []): string =>
+  inkOnData(theme, ground, [...inks, theme.palette.getContrastText?.(ground) ?? contrastText(ground)]);
 
 const TINTS: Record<Exclude<HeatMapTone, 'empty'>, { role: 'warning' | 'info'; amount: number }> = {
   'above-strong': { role: 'warning', amount: 0.45 },
@@ -35,11 +43,11 @@ const TINTS: Record<Exclude<HeatMapTone, 'empty'>, { role: 'warning' | 'info'; a
 export function heatMapToneColors(tone: HeatMapTone, theme: RendererTheme): { backgroundColor: string; color: string } {
   if (tone === 'empty') {
     const backgroundColor = tintOver(theme, theme.palette.action.disabledBackground, 1);
-    return { backgroundColor, color: inkOnData(theme, backgroundColor, [theme.palette.text.secondary]) };
+    return { backgroundColor, color: figureInk(theme, backgroundColor, [theme.palette.text.secondary]) };
   }
   const { role, amount } = TINTS[tone];
   const backgroundColor = tintOver(theme, theme.palette[role].main, amount);
-  return { backgroundColor, color: inkOnData(theme, backgroundColor, [roleInk(theme, role)]) };
+  return { backgroundColor, color: figureInk(theme, backgroundColor, [roleInk(theme, role)]) };
 }
 
 /** An unmeasured cell's ring, drawn on the ground of a cell with no figure. */
