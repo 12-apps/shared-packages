@@ -7,7 +7,7 @@ import { CIRCULAR_VIEWBOX, circularRadius } from './Progress.metrics';
 import { progressPaint } from './Progress.paint';
 import { getColorFromTheme, getSizeStyles } from './Progress.styles';
 import type { ProgressProps, ProgressSize, ProgressTrackColor } from './Progress.types';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { mutedHere } from '../../../tokens/words-on-fill';
 
 export type RootStyling = Pick<ProgressProps, 'className' | 'style' | 'sx'>;
 
@@ -130,7 +130,7 @@ export const DialCentre: React.FC<
       {centerContent ?? <Typography
         variant="caption"
         component="div"
-        sx={{ color: (theme) => progressPaint(theme, getColorFromTheme(theme, color)).word(wordHere(theme, 'secondary'), displayLabel), fontSize: getSizeStyles(size).fontSize, fontWeight: 600 }}
+        sx={{ color: (theme) => progressPaint(theme, getColorFromTheme(theme, color)).word(mutedHere(theme), displayLabel), fontSize: getSizeStyles(size).fontSize, fontWeight: 600 }}
         data-testid={`${dataTestId}-label`}
       >
         {displayLabel}

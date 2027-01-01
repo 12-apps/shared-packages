@@ -49,7 +49,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { mutedHere } from '../../../tokens/words-on-fill';
 
 type ValueAria = Pick<ViewProps, 'aria-valuenow' | 'aria-valuemin' | 'aria-valuemax'>;
 
@@ -112,7 +112,7 @@ function ProgressLabel({
       testID={testID}
       style={[
         labelStyle(theme, size, dial !== undefined),
-        dial ? { color: progressPaint(theme, progressPalette(theme, dial)).word(wordHere(theme, 'secondary'), label) } : null,
+        dial ? { color: progressPaint(theme, progressPalette(theme, dial)).word(mutedHere(theme), label) } : null,
         spaced ? { marginTop: theme.spacing(LABEL_MARGIN_TOP_UNITS) } : null,
       ]}
     >

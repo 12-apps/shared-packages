@@ -9,6 +9,7 @@ import type { CardFactProps, CardLedgerLine } from './CardKit.types';
 import { ownWords } from '../../../platform/words-around';
 import { sxRem } from '../../../tokens/relative';
 import { roleWord } from '../../../tokens/role-paint';
+import { mutedHere } from '../../../tokens/words-on-fill';
 
 /**
  * THE SHARED FURNITURE OF AN EXPANDED LIST-CARD BODY.
@@ -42,7 +43,7 @@ export function DetailColumns({ left, right }: { left: ReactNode; right: ReactNo
 export function Fact({ label, value }: CardFactProps): JSX.Element {
   return (
     <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, fontSize: sxRem(13), py: 0.25 }}>
-      <Box component="span" sx={{ color: 'text.secondary', flexShrink: 0 }}>
+      <Box component="span" sx={{ color: mutedHere, flexShrink: 0 }}>
         {label}
       </Box>
       <Box component="span" sx={{ minWidth: 0, textAlign: 'right', overflowWrap: 'anywhere' }}>
@@ -78,7 +79,7 @@ export function Ledger({
             display: 'flex',
             justifyContent: 'space-between',
             fontSize: sxRem(13),
-            color: ({ palette }: Theme) => (line.tone === 'info' ? roleWord(palette.info) : palette.text.secondary),
+            color: (theme: Theme) => (line.tone === 'info' ? roleWord(theme.palette.info) : mutedHere(theme)),
           }}
         >
           <Box component="span">{line.label}</Box>
@@ -155,7 +156,7 @@ export function TagList({
             py: 0.25,
             borderRadius: 1,
             bgcolor: 'action.hover',
-            color: 'text.secondary',
+            color: (theme: Theme) => mutedHere(theme, [theme.palette.action.hover]),
             fontFamily: 'monospace',
           }}
         >

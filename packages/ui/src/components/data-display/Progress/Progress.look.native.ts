@@ -14,7 +14,7 @@ import { timedTrack, type TimedFill } from './Progress.timed';
 import { MUI_TYPE } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { mutedHere, wordHere } from '../../../tokens/words-on-fill';
 
 /** `0 0 <blur>px <spread>px` in the role's glow, the string both renderers write. */
 const glowShadow = (
@@ -83,7 +83,7 @@ export function barStyle(
 /** A bar that fills by itself: a straight moving edge, in the muted ink while it is held. */
 export const timedBarStyle = (theme: UiTheme, paused: boolean | undefined): ViewStyle => ({
   borderRadius: 0,
-  ...(paused ? { backgroundColor: theme.palette.text.secondary } : {}),
+  ...(paused ? { backgroundColor: mutedHere(theme) } : {}),
 });
 
 /** One segment of the segmented variant: filled with the hue, or a tenth of it. */
@@ -122,6 +122,6 @@ export function labelStyle(theme: UiTheme, size: ProgressSize, muted = false): T
     letterSpacing: fontSize * caption.letterSpacingEm,
     fontWeight: String(LABEL_FONT_WEIGHT) as TextStyle['fontWeight'],
     textAlign: 'center',
-    color: wordHere(theme, muted ? 'secondary' : 'primary'),
+    color: muted ? mutedHere(theme) : wordHere(theme, 'primary'),
   };
 }

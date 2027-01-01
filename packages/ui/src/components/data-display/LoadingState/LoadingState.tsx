@@ -29,7 +29,7 @@ import type { LoadingStateLabels } from '../../../copy/labels';
 import { EN_US_LOADING_STATE_LABELS } from '../../../copy/en-US.loading-state';
 import { resolveTestId } from '../../../platform/test-id';
 import { rem } from '../../../tokens/relative';
-import { markHere } from '../../../tokens/words-on-fill';
+import { markHere, mutedHere } from '../../../tokens/words-on-fill';
 import { resolveLabels } from '../../../utils/resolve-labels';
 
 interface ViewProps {
@@ -50,8 +50,7 @@ const LoadingMessage: React.FC<{
   message ? (
     <Typography
       variant={SIZE_MAP[size].text}
-      color="text.secondary"
-      sx={sx}
+      sx={{ color: mutedHere, ...sx }}
       data-testid={testIds.named('message')}
     >
       {message}

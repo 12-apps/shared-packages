@@ -35,13 +35,13 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { glassOf } from '../../../tokens/glass';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { markHere } from '../../../tokens/words-on-fill';
+import { markHere, mutedHere } from '../../../tokens/words-on-fill';
 import type { UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 /** The message's type: MUI's `body2`/`body1`/`h6` per size, in the muted ink, as the web's `Typography` sets it. */
 export function messageStyle(theme: UiTheme, size: LoadingStateSize): TextStyle {
-  return { ...muiTypeStyle(theme, MESSAGE_TYPE[size]), color: theme.palette.text.secondary };
+  return { ...muiTypeStyle(theme, MESSAGE_TYPE[size]), color: mutedHere(theme) };
 }
 
 /** The skeleton rows' tint: the house `Skeleton`'s `medium` intensity. */

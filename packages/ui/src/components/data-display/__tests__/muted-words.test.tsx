@@ -1,0 +1,57 @@
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, expect, it } from 'vitest';
+
+import { MUTED, mutedWordCases } from './muted-words.cases';
+import { expectRead, THEMES } from '../../layout/__tests__/pointed-parts-contrast.cases';
+import { createTheme, ThemeProvider } from '../../../mui/styles';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { paintedBy } from '../../../tokens/page-around';
+import type { UiTheme } from '../../../tokens/theme';
+import { Box } from '../../layout/Box/Box';
+import { clearStyles, FreshStyles } from '../../layout/Box/__tests__/FreshStyles';
+import { categoryDescriptionSx, closeButtonSx, stepLabelSx } from '../../feedback/SequenceResolver/SequenceResolver.styles';
+import { Fact, Ledger, TagList } from '../CardKit/list-card-parts';
+import { EmptyState } from '../EmptyState/EmptyState';
+import { ErrorState } from '../ErrorState/ErrorState';
+import { LoadingState } from '../LoadingState/LoadingState';
+import { Progress } from '../Progress/Progress';
+import { SectionOnboarding } from '../SectionOnboarding/SectionOnboarding';
+import { deltaToneColor } from '../StatCard/stat-card-delta';
+
+afterEach(() => {
+  cleanup();
+  clearStyles();
+});
+
+mutedWordCases(
+  'web',
+  (theme, part, around) => {
+    render(
+      <FreshStyles>
+        <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
+          <Box {...around} dataTestId="around">{part}</Box>
+        </ThemeProvider>
+      </FreshStyles>,
+    );
+  },
+  {
+    LoadingState: <LoadingState message={MUTED} />,
+    'LoadingState, as a skeleton': <LoadingState variant="skeleton" message={MUTED} />,
+    EmptyState: <EmptyState title="t" description={MUTED} />,
+    ErrorState: <ErrorState title="t" message={MUTED} />,
+    'Progress, a dial': <Progress variant="circular" value={30} showLabel label={MUTED} />,
+    SectionOnboarding: <SectionOnboarding status="configured" title="t" configuredSummary={MUTED} startLabel="s" editLabel="e" collapseLabel="c" />,
+    Fact: <Fact label={MUTED} value="1" />,
+    Ledger: <Ledger lines={[{ label: 'l', value: MUTED }]} total={{ label: 't', value: '1' }} />,
+    TagList: <TagList items={[MUTED]} empty="none" />,
+  },
+);
+
+it.each(THEMES)('writes the muted words of a sequence and of a figure that did not move, %s', (_name, theme) => {
+  const page = [theme.palette.background.default, theme.palette.background.paper];
+  const inkOf = (sx: unknown): string => (sx as { color: (theme: UiTheme) => string }).color(theme);
+  for (const sx of [stepLabelSx, closeButtonSx(true), categoryDescriptionSx]) expectRead(theme, 'text', inkOf(sx), page);
+  // The figure stands on its own card, whatever lies around that.
+  for (const around of [theme, paintedBy(theme, { own: [theme.palette.danger.main] })]) expect(deltaToneColor('neutral', around)).toBe(deltaToneColor('neutral', theme));
+  expectRead(theme, 'text', deltaToneColor('neutral', theme), page);
+});

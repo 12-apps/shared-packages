@@ -28,7 +28,7 @@ import type { ErrorStateIconFrame, ErrorStateProps, ErrorStateSeverity } from '.
 import { resolveTestId } from '../../../platform/test-id';
 import { rem, sxRem } from '../../../tokens/relative';
 import { EN_US_ERROR_STATE_LABELS } from '../../../copy/en-US.error-state';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { mutedHere, wordHere } from '../../../tokens/words-on-fill';
 
 const makeTestId =
   (dataTestId?: string) =>
@@ -108,7 +108,7 @@ const ErrorText: React.FC<{
       <Typography
         id={`${titleId}-message`}
         variant="body2"
-        color={wordHere(theme, 'secondary')}
+        color={mutedHere(theme)}
         data-testid={testId('message')}
         sx={{
           maxWidth: rem(theme, ERROR_MESSAGE_MAX_WIDTH),

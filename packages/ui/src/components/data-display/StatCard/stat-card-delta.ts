@@ -4,8 +4,10 @@
  */
 import type { StatCardDelta, StatCardDeltaDirection, StatCardDeltaTone } from './StatCard.base';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
+import { backOnPage } from '../../../tokens/page-around';
 import { roleWord } from '../../../tokens/role-paint';
 import { withStepInk } from '../../../tokens/role-step';
+import { mutedHere } from '../../../tokens/words-on-fill';
 
 /** How each direction reads to a screen reader when no `ariaLabel` is given. */
 const DIRECTION_WORD: Record<StatCardDeltaDirection, string> = {
@@ -39,7 +41,7 @@ export function deltaTone(delta: StatCardDelta): StatCardDeltaTone {
 export function deltaToneColor(tone: StatCardDeltaTone, theme: RendererTheme): string {
   if (tone === 'positive') return roleWord(theme.palette.success);
   if (tone === 'negative') return statCardFallInk(theme);
-  return theme.palette.text.secondary;
+  return mutedHere(backOnPage(theme));
 }
 
 /** The screen-reader sentence for a delta: caller override, else generated. */

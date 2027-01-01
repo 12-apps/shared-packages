@@ -7,7 +7,7 @@ import { muiTypeStyle } from '../../../tokens/mui-type';
 import { roleBannerWash, roleWashWord } from '../../../tokens/role-paint';
 import { withStepInk } from '../../../tokens/role-step';
 import type { UiTheme } from '../../../tokens/theme';
-import { statedWord } from '../../../tokens/words-on-fill';
+import { mutedHere, statedWord } from '../../../tokens/words-on-fill';
 
 /*
  * The native resolver's paint, step for step with `SequenceResolver.styles.ts`
@@ -67,7 +67,7 @@ export function handleStyle(theme: UiTheme): ViewStyle {
 }
 
 export function stepLabelStyle(theme: UiTheme): TextStyle {
-  return { fontSize: M.stepLabel, lineHeight: M.stepLabel * 1.43, fontWeight: medium(theme), color: theme.palette.text.secondary };
+  return { fontSize: M.stepLabel, lineHeight: M.stepLabel * 1.43, fontWeight: medium(theme), color: mutedHere(theme) };
 }
 
 /**
@@ -90,7 +90,7 @@ export function titleStyle(theme: UiTheme, size: number, lineHeight: number): Te
 }
 
 export function secondaryTextStyle(theme: UiTheme): TextStyle {
-  return { ...muiTypeStyle(theme, 'body2'), color: theme.palette.text.secondary };
+  return { ...muiTypeStyle(theme, 'body2'), color: mutedHere(theme) };
 }
 
 export function categoryLabelStyle(theme: UiTheme): TextStyle {
@@ -98,7 +98,7 @@ export function categoryLabelStyle(theme: UiTheme): TextStyle {
 }
 
 export function categoryDescriptionStyle(theme: UiTheme): TextStyle {
-  return { ...muiTypeStyle(theme, 'body2', M.categoryDescription), color: theme.palette.text.secondary };
+  return { ...muiTypeStyle(theme, 'body2', M.categoryDescription), color: mutedHere(theme) };
 }
 
 export function introListStyle(theme: UiTheme): ViewStyle {

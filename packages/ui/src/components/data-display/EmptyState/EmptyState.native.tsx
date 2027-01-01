@@ -41,7 +41,7 @@ import { Button } from '../../form/Button/Button.native';
 import { EN_US_EMPTY_STATE_LABELS } from '../../../copy/en-US.empty-state';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { controlPaint } from '../../../tokens/brand-fill';
-import { roleWordHere, wordHere } from '../../../tokens/words-on-fill';
+import { mutedHere, roleWordHere, wordHere } from '../../../tokens/words-on-fill';
 
 /** MUI's `h6` as an `h3`, medium weight, in the body ink, wrapping at 400px. */
 export function titleStyle(theme: UiTheme): TextStyle {
@@ -59,7 +59,7 @@ export function descriptionStyle(theme: UiTheme): TextStyle {
   return {
     ...muiTypeStyle(theme, 'body2'),
     lineHeight: MUI_TYPE.body2.fontSize * DESCRIPTION_LINE_HEIGHT,
-    color: wordHere(theme, 'secondary'),
+    color: mutedHere(theme),
     maxWidth: DESCRIPTION_MAX_WIDTH,
     textAlign: 'center',
   };

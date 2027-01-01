@@ -19,7 +19,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
-import { markHere } from '../../../tokens/words-on-fill';
+import { markHere, mutedHere } from '../../../tokens/words-on-fill';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { EmptyState } from '../EmptyState/EmptyState.native';
@@ -40,7 +40,7 @@ export function summaryTitleStyle(theme: UiTheme): TextStyle {
 
 /** The web's `body2` in the muted ink: the configured summary's line. */
 export function summaryLineStyle(theme: UiTheme): TextStyle {
-  return { ...muiTypeStyle(theme, 'body2'), color: theme.palette.text.secondary };
+  return { ...muiTypeStyle(theme, 'body2'), color: mutedHere(theme) };
 }
 
 /** The configured card: a 1px divider edge, the theme's small radius, 16px padding. */

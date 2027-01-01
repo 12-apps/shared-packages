@@ -1,0 +1,42 @@
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, expect, it } from 'vitest';
+
+import { MUTED, mutedWordCases } from './muted-words.cases';
+import { expectRead, THEMES } from '../../layout/__tests__/pointed-parts-contrast.cases';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { Box } from '../../layout/Box/Box.native';
+import { categoryDescriptionStyle, secondaryTextStyle, stepLabelStyle } from '../../feedback/SequenceResolver/SequenceResolver.look.native';
+import { EmptyState } from '../EmptyState/EmptyState.native';
+import { ErrorState } from '../ErrorState/ErrorState.native';
+import { LoadingState } from '../LoadingState/LoadingState.native';
+import { Progress } from '../Progress/Progress.native';
+import { timedBarStyle } from '../Progress/Progress.look.native';
+import { SectionOnboarding } from '../SectionOnboarding/SectionOnboarding.native';
+
+afterEach(cleanup);
+
+mutedWordCases(
+  'native',
+  (theme, part, around) => {
+    render(
+      <UiProvider theme={theme}>
+        <Box {...around} testID="around">{part}</Box>
+      </UiProvider>,
+    );
+  },
+  {
+    LoadingState: <LoadingState message={MUTED} />,
+    'LoadingState, as a skeleton': <LoadingState variant="skeleton" message={MUTED} />,
+    EmptyState: <EmptyState title="t" description={MUTED} />,
+    ErrorState: <ErrorState title="t" message={MUTED} />,
+    'Progress, a dial': <Progress variant="circular" value={30} showLabel label={MUTED} />,
+    SectionOnboarding: <SectionOnboarding status="configured" title="t" configuredSummary={MUTED} startLabel="s" editLabel="e" collapseLabel="c" />,
+  },
+);
+
+it.each(THEMES)('writes the muted words of a sequence, and draws a bar while it is held, %s', (_name, theme) => {
+  const page = [theme.palette.background.default, theme.palette.background.paper];
+  for (const style of [stepLabelStyle, secondaryTextStyle, categoryDescriptionStyle]) expectRead(theme, 'text', String(style(theme).color), page);
+  expect(timedBarStyle(theme, false)).not.toHaveProperty('backgroundColor');
+  expectRead(theme, 'nonText', String(timedBarStyle(theme, true).backgroundColor), page);
+});

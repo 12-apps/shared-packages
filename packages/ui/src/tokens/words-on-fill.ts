@@ -19,6 +19,7 @@ export const numberOn = (palette: InkTheme['palette'], painted: string): Contras
 
 /** The two inks a plain word is written in. */
 type WordInk = 'primary' | 'secondary';
+type WordTheme = InkTheme & { palette: { text: Record<WordInk, string> } };
 
 /** `ink` for a plain word inside a filled `Box`: itself where it reads on the fill (under the see-through `wash` a part paints there, as one colour or as a {@link Glass}), else the nearest one that does. Anywhere else it is `ink`. */
 export const heldOnFill = (theme: InkTheme, ink: string, wash?: string | Glass, as: ContrastLevel | undefined = theme.paintedOn?.as): string => {
@@ -77,6 +78,9 @@ export const statedMark = (theme: InkTheme, ink: string, over: readonly InkLayer
 /** `ink` as a word on the layers `over` what lies around the part, held at the theme's `text` there. */
 export const statedWord = (theme: InkTheme, ink: string, over: readonly InkLayer[] = []): string => inkFor(theme, { ink, on: [...layersHere(theme), ...over] });
 
+/** The muted ink as a word (a description, a caption) written straight on what lies around the part, and on the layers `over` it: held at the theme's `text` there, the page included. */
+export const mutedHere = (theme: WordTheme, over?: readonly InkLayer[]): string => statedWord(theme, theme.palette.text.secondary, over);
+
 /** `ink` for a word that lies partly on a `mark` beside it (the label of a dial, on its arc): held on both where a shade is, without leaving the theme's number on what lies around. */
 export const wordBeside = (theme: InkTheme, ink: string, mark: string): string => {
   const both = statedWord(theme, ink, [maybeOver(mark)]);
@@ -130,16 +134,16 @@ export const markOnPaper = (theme: InkTheme & Parameters<typeof hoverOver>[0], i
  * around ({@link heldOnFill}). The `Box` hands every ink down as the theme typed it, so a part with a ground of its own
  * reads `palette.text` and keeps its words; only one that paints nothing, or a see-through `wash`, asks here.
  */
-export const wordHere = (theme: InkTheme & { palette: { text: { primary: string; secondary: string } } }, ink: WordInk, wash?: string | Glass): string =>
+export const wordHere = (theme: WordTheme, ink: WordInk, wash?: string | Glass): string =>
   heldOnFill(theme, theme.palette.text[ink], wash);
 
 /** The ink of the words that name none, inside a part that paints `paint`: they inherit the one held on what lies around it. Nothing where the part changes no ground. */
-export const wordInside = <T extends Parameters<typeof wordHere>[0] & Parameters<typeof paintedBy>[0]>(theme: T, paint: PartPaint): string | undefined => {
+export const wordInside = <T extends WordTheme & Parameters<typeof paintedBy>[0]>(theme: T, paint: PartPaint): string | undefined => {
   const inside = paintedBy(theme, paint);
   return inside === theme ? undefined : wordHere(inside, 'primary');
 };
 
-type WashedTheme = Parameters<typeof wordHere>[0] & { palette: { action: { hover: string } } };
+type WashedTheme = WordTheme & { palette: { action: { hover: string } } };
 
 /**
  * The ground of a row under the pointer: the theme's hover wash. Where the row's words were calculated on a fill or on a

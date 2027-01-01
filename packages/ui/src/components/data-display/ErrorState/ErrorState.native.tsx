@@ -23,7 +23,7 @@ import { webAria } from '../../../platform/aria';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, MUI_TYPE, muiTypeStyle } from '../../../tokens/mui-type';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { mutedHere, wordHere } from '../../../tokens/words-on-fill';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { EN_US_ERROR_STATE_LABELS } from '../../../copy/en-US.error-state';
@@ -50,7 +50,7 @@ export function messageStyle(theme: UiTheme): TextStyle {
   return {
     ...muiTypeStyle(theme, 'body2'),
     lineHeight: MUI_TYPE.body2.fontSize * ERROR_MESSAGE_LINE_HEIGHT,
-    color: wordHere(theme, 'secondary'),
+    color: mutedHere(theme),
     maxWidth: ERROR_MESSAGE_MAX_WIDTH,
     textAlign: 'center',
   };

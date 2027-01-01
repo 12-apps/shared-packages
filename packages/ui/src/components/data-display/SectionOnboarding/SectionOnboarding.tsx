@@ -7,7 +7,7 @@ import Collapse from '@mui/material/Collapse/index.js';
 import Stack from '@mui/material/Stack/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
-import { markHere } from '../../../tokens/words-on-fill';
+import { markHere, mutedHere } from '../../../tokens/words-on-fill';
 import React from 'react';
 
 import { EmptyState } from '../EmptyState/EmptyState';
@@ -71,7 +71,7 @@ const ConfiguredSummary: React.FC<
           {configuredTitle ?? title}
         </Typography>
         {configuredSummary && (
-          <Typography variant="body2" color="text.secondary" component="div">
+          <Typography variant="body2" color={mutedHere(theme)} component="div">
             {configuredSummary}
           </Typography>
         )}

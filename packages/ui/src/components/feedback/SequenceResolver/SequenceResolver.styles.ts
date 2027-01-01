@@ -4,7 +4,7 @@ import { rem, sxRem } from '../../../tokens/relative';
 import { roleBannerWash, roleWashWord } from '../../../tokens/role-paint';
 import { withStepInk } from '../../../tokens/role-step';
 import { softSignal } from '../../../tokens/surfaces';
-import { markHere, statedWord } from '../../../tokens/words-on-fill';
+import { markHere, mutedHere, statedWord } from '../../../tokens/words-on-fill';
 import { SEQUENCE_METRICS } from './SequenceResolver.metrics';
 
 /**
@@ -113,13 +113,13 @@ export const headerStartSx: SxProps<Theme> = {
 export const stepLabelSx: SxProps<Theme> = {
   fontSize: sxRem(SEQUENCE_METRICS.stepLabel),
   fontWeight: 500,
-  color: 'text.secondary',
+  color: mutedHere,
   minWidth: 0,
 };
 
 export function closeButtonSx(touch: boolean): SxProps<Theme> {
   const size = touch ? SEQUENCE_METRICS.closeSize.touch : SEQUENCE_METRICS.closeSize.pointer;
-  return { width: sxRem(size), height: sxRem(size), color: 'text.secondary', flex: 'none' };
+  return { width: sxRem(size), height: sxRem(size), color: mutedHere, flex: 'none' };
 }
 
 export function backButtonSx(touch: boolean): SxProps<Theme> {
@@ -191,7 +191,7 @@ export const categoryTextSx: SxProps<Theme> = {
 
 export const categoryDescriptionSx: SxProps<Theme> = {
   fontSize: sxRem(SEQUENCE_METRICS.categoryDescription),
-  color: 'text.secondary',
+  color: mutedHere,
 };
 
 /**
