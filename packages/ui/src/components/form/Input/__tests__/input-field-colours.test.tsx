@@ -10,6 +10,7 @@ import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { solveBrandPalette } from '../../../../tokens/brand-palette';
 import { createUiTheme } from '../../../../tokens/theme';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
+import { clearStyles, FreshStyles } from '../../../layout/Box/__tests__/FreshStyles';
 import { Select } from '../../Select/Select';
 import { drawnColor } from '../../__tests__/drawn-color';
 import { Input } from '../Input';
@@ -42,6 +43,9 @@ const placeholderRule = (): CSSStyleDeclaration => {
   return found.style;
 };
 
+/** Each case starts on an empty page: a rule left by an earlier one is read again by every later one. */
+afterEach(clearStyles);
+
 /** The worker answers the runner between tests; without a turn of its own it is reported as hung. */
 afterEach(() => new Promise((done) => setTimeout(done)));
 
@@ -51,7 +55,7 @@ describe.each(Object.entries(FIELDS))('%s', (name, field) => {
     const { palette } = theme;
     const mui = createTheme(muiThemeOptionsFrom(theme));
     const show = (tone: object) => <ThemeProvider theme={mui}>{field(tone)}</ThemeProvider>;
-    const { rerender } = render(show({}));
+    const { rerender } = render(show({}), { wrapper: FreshStyles });
     const reads = (ink: string, role: string): void => {
       expect(ink).toBe(rgbToHex(role).toLowerCase());
       for (const ground of [palette.background.paper, palette.background.default]) expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(text);
@@ -71,6 +75,6 @@ describe.each(Object.entries(FIELDS))('%s', (name, field) => {
 
 it('leaves the words of a disabled field to MUI', () => {
   const theme = createTheme(muiThemeOptionsFrom(createUiTheme()));
-  render(<ThemeProvider theme={theme}><Input label="Street" helperText="Hint" disabled error /></ThemeProvider>);
+  render(<ThemeProvider theme={theme}><Input label="Street" helperText="Hint" disabled error /></ThemeProvider>, { wrapper: FreshStyles });
   for (const word of words()) expect(drawnColor(word)).toBe(rgbToHex(theme.palette.error.main).toLowerCase());
 });

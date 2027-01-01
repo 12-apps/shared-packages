@@ -14,6 +14,7 @@ import { paintedOver, rgbaValues } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 import { disabledFieldTints } from '../../../tokens/disabled-field';
 import { Box } from '../../layout/Box/Box';
+import { clearStyles, FreshStyles } from '../../layout/Box/__tests__/FreshStyles';
 import { wordsAsTyped } from '../../layout/Box/box-colors';
 import { Card } from '../../layout/Card/Card';
 import { Dialog } from '../../feedback/Dialog/Dialog';
@@ -30,6 +31,8 @@ const themeOf = (mode: 'light' | 'dark', text = 4.5): Theme => {
   const brandPalette = solveBrandPalette({ primary: '#1B263B', secondary: '#0F766E', mode, contrast });
   return Object.assign(createTheme(muiThemeOptionsFrom({ ...createUiTheme({ brandPalette }), contrast })), { contrast });
 };
+
+const draw = (drawn: React.ReactElement) => render(drawn, { wrapper: FreshStyles });
 
 type Field = 'Input' | 'Select';
 const drawField = (field: Field, state = {}): React.ReactElement =>
@@ -57,6 +60,9 @@ function labelReads(theme: Theme, state: 'rest' | 'focused'): number {
 
 const inABox = (field: React.ReactElement): React.ReactElement => <Box bg="success">{field}</Box>;
 
+/** Each case starts on an empty page: a rule left by an earlier one is read again by every later one. */
+afterEach(clearStyles);
+
 /** The worker answers the runner between tests; without a turn of its own it is reported as hung. */
 afterEach(() => new Promise((done) => setTimeout(done)));
 
@@ -65,7 +71,7 @@ describe.each<Field>(['Input', 'Select'])('a gradient %s on a paper', (field) =>
 
   it.each(cases)('keeps its floating label readable at rest, typed in and focused: $paper, $mode, $text', ({ paper, mode, text }) => {
     const theme = themeOf(mode, text);
-    render(<ThemeProvider theme={theme}>{onPaper(paper, drawField(field))}</ThemeProvider>);
+    draw(<ThemeProvider theme={theme}>{onPaper(paper, drawField(field))}</ThemeProvider>);
     expect(labelReads(theme, 'rest'), 'typed in').toBeGreaterThanOrEqual(4.5);
     fireEvent.focusIn(part(field === 'Input' ? 'input' : '[role="combobox"]'));
     expect(root().classList).toContain('Mui-focused');
@@ -74,18 +80,18 @@ describe.each<Field>(['Input', 'Select'])('a gradient %s on a paper', (field) =>
 
   it.each(cases)('keeps its label readable in error: $paper, $mode, $text', ({ paper, mode, text }) => {
     const theme = themeOf(mode, text);
-    render(<ThemeProvider theme={theme}>{onPaper(paper, drawField(field, { error: true }))}</ThemeProvider>);
+    draw(<ThemeProvider theme={theme}>{onPaper(paper, drawField(field, { error: true }))}</ThemeProvider>);
     expect(Math.min(labelReads(theme, 'rest'), labelReads(theme, 'focused'))).toBeGreaterThanOrEqual(text - 0.005);
   });
 
   it.each(['dialog', 'card'] as const)('is edged by its outline, since the ring is unseen: %s', (paper) => {
-    render(<ThemeProvider theme={themeOf('dark')}>{onPaper(paper, drawField(field))}</ThemeProvider>);
+    draw(<ThemeProvider theme={themeOf('dark')}>{onPaper(paper, drawField(field))}</ThemeProvider>);
     expect(outline()).toBe('solid');
   });
 
   it.each(cases)('has an outline that stands out from the paper, at rest and focused: $paper, $mode, $text', ({ paper, mode, text }) => {
     const theme = themeOf(mode, text);
-    render(<ThemeProvider theme={theme}>{onPaper(paper, drawField(field))}</ThemeProvider>);
+    draw(<ThemeProvider theme={theme}>{onPaper(paper, drawField(field))}</ThemeProvider>);
     const edge = (): number => exactSeen(drawnColor(part('.MuiOutlinedInput-notchedOutline'), 'border-color'), theme.palette.background.paper);
     expect(edge(), 'at rest').toBeGreaterThanOrEqual(3);
     fireEvent.focusIn(part(field === 'Input' ? 'input' : '[role="combobox"]'));
@@ -93,7 +99,7 @@ describe.each<Field>(['Input', 'Select'])('a gradient %s on a paper', (field) =>
   });
 
   it('keeps its ring in a drawer, as on the page', () => {
-    render(
+    draw(
       <ThemeProvider theme={themeOf('light')}>
         <Drawer open onClose={() => undefined}>
           {drawField(field)}
@@ -124,7 +130,7 @@ describe.each<Field>(['Input', 'Select'])('a gradient %s answers the pointer and
 
   it.each(cases)('with a fill that deepens at each step, and a ring of a darker shade focused: $place, $mode', ({ place, mode }) => {
     const theme = themeOf(mode);
-    render(<ThemeProvider theme={theme}>{places[place](drawField(field))}</ThemeProvider>);
+    draw(<ThemeProvider theme={theme}>{places[place](drawField(field))}</ThemeProvider>);
     const { paper } = theme.palette.background;
     const [rest, hover, focused] = [colours(written('', 'background')), colours(written(':hover', 'background-image')), colours(written('.Mui-focused', 'background-image'))].map((stops) => {
       expect(stops).toHaveLength(2);
@@ -143,7 +149,7 @@ describe.each<Field>(['Input', 'Select'])('a gradient %s answers the pointer and
 
   it('with a focused ring that stands out more on a dark page than its darker shade alone would', () => {
     const theme = themeOf('dark');
-    render(<ThemeProvider theme={theme}>{drawField(field)}</ThemeProvider>);
+    draw(<ThemeProvider theme={theme}>{drawField(field)}</ThemeProvider>);
     const { primary, secondary, background } = theme.palette;
     const [fillFrom = '', fillTo = '', ringFrom = '', ringTo = ''] = colours(written('.Mui-focused::before', 'background'));
     for (const [fill, ring, shade] of [[fillFrom, ringFrom, primary.dark], [fillTo, ringTo, secondary.dark]] as const) {
@@ -157,14 +163,14 @@ describe.each<Field>(['Input', 'Select'])('a gradient %s answers the pointer and
     { place: 'a filled Box', mode: 'light' },
     { place: 'a filled Box', mode: 'dark' },
   ] as const)('with a focused ring of its darker shade alone in $place, $mode', ({ place, mode }) => {
-    render(<ThemeProvider theme={themeOf(mode)}>{place === 'the page' ? drawField(field) : inABox(drawField(field))}</ThemeProvider>);
+    draw(<ThemeProvider theme={themeOf(mode)}>{place === 'the page' ? drawField(field) : inABox(drawField(field))}</ThemeProvider>);
     const ring = written('.Mui-focused::before', 'background');
     expect(ring?.match(/linear-gradient/g)).toHaveLength(1);
     expect(colours(ring)).toHaveLength(2);
   });
 
   it.each(['light', 'dark'] as const)('and keeps its fill inside its border in a filled Box, which shows no ring: %s', (mode) => {
-    render(<ThemeProvider theme={themeOf(mode)}>{inABox(drawField(field))}</ThemeProvider>);
+    draw(<ThemeProvider theme={themeOf(mode)}>{inABox(drawField(field))}</ThemeProvider>);
     for (const state of [':hover', '.Mui-focused']) {
       expect(rulesOf(state, 'background-image'), state).not.toEqual([]);
       expect(rulesOf(state, 'background-clip', 'border-box').map((rule) => rule.cssText), state).toEqual([]);
@@ -172,13 +178,13 @@ describe.each<Field>(['Input', 'Select'])('a gradient %s answers the pointer and
   });
 
   it('but not while disabled', () => {
-    render(<ThemeProvider theme={themeOf('light')}>{drawField(field, { disabled: true })}</ThemeProvider>);
+    draw(<ThemeProvider theme={themeOf('light')}>{drawField(field, { disabled: true })}</ThemeProvider>);
     expect(drawnValue(root(), 'background-clip')).toBe('padding-box');
   });
 
   it.each(['page', 'dialog'] as const)('and keeps the tint of a disabled field under the pointer: %s', (place) => {
     const theme = themeOf('light');
-    render(<ThemeProvider theme={theme}>{places[place](drawField(field, { disabled: true }))}</ThemeProvider>);
+    draw(<ThemeProvider theme={theme}>{places[place](drawField(field, { disabled: true }))}</ThemeProvider>);
     const pointed = [':hover', '.Mui-disabled'].flatMap((state) => rulesOf(state, 'background-image')).sort(byWeight).at(-1);
     expect(pointed?.selectorText).toMatch(/\.Mui-disabled$/);
     const tints = disabledFieldTints(theme, disabledGround(theme, 'gradient'));
@@ -188,7 +194,7 @@ describe.each<Field>(['Input', 'Select'])('a gradient %s answers the pointer and
 
 it.each<Field>(['Input', 'Select'])('a disabled gradient %s inside a filled Box carries the tint of a disabled field', (field) => {
   const theme = themeOf('light');
-  render(<ThemeProvider theme={theme}><Box bg="success">{drawField(field, { disabled: true })}</Box></ThemeProvider>);
+  draw(<ThemeProvider theme={theme}><Box bg="success">{drawField(field, { disabled: true })}</Box></ThemeProvider>);
   const inside = wordsAsTyped(theme, theme.palette.success.main);
   const [disabled, rest] = [disabledFieldTints(inside, disabledGround(inside, 'gradient')), gradientStops(inside, 'rest')];
   expect(disabled).not.toEqual(rest);
@@ -197,7 +203,7 @@ it.each<Field>(['Input', 'Select'])('a disabled gradient %s inside a filled Box 
 });
 
 it('a disabled gradient Select on a paper keeps no outline', () => {
-  render(<ThemeProvider theme={themeOf('light')}>{onPaper('dialog', drawField('Select', { disabled: true }))}</ThemeProvider>);
+  draw(<ThemeProvider theme={themeOf('light')}>{onPaper('dialog', drawField('Select', { disabled: true }))}</ThemeProvider>);
   expect(outline()).toBe('none');
 });
 
@@ -207,7 +213,7 @@ describe.each<Field>(['Input', 'Select'])('the lifted label of a gradient %s', (
 
   it.each(['light', 'dark'] as const)('stands on the ground of its own field where the ring would cross it, on the page: %s', (mode) => {
     const theme = themeOf(mode);
-    render(<ThemeProvider theme={theme}>{drawField(field, lifted)}</ThemeProvider>);
+    draw(<ThemeProvider theme={theme}>{drawField(field, lifted)}</ThemeProvider>);
     expect(ground()).toHaveLength(2);
     const [stop = '', under = ''] = ground();
     expect(under).toBe(paintedOver([theme.palette.background.paper], ['#fff'])[0]);
@@ -218,7 +224,7 @@ describe.each<Field>(['Input', 'Select'])('the lifted label of a gradient %s', (
 
   it.each([12, 14, 18])('covers the whole ring at a type scale of %i', (fontSize) => {
     const theme = createTheme(themeOf('light'), { typography: createTheme({ typography: { fontSize } }).typography });
-    render(<ThemeProvider theme={theme}>{drawField(field, lifted)}</ThemeProvider>);
+    draw(<ThemeProvider theme={theme}>{drawField(field, lifted)}</ThemeProvider>);
     const lengths = (property: string): number[] =>
       Array.from(drawnValue(document.querySelector('label') as Element, property)?.matchAll(/-?[\d.]+(?=rem)/g) ?? [], Number);
     const [, lift = NaN] = lengths('transform');
@@ -234,12 +240,12 @@ describe.each<Field>(['Input', 'Select'])('the lifted label of a gradient %s', (
   });
 
   it('brings no ground on a paper, which hides the ring', () => {
-    render(<ThemeProvider theme={themeOf('light')}>{onPaper('dialog', drawField(field, lifted))}</ThemeProvider>);
+    draw(<ThemeProvider theme={themeOf('light')}>{onPaper('dialog', drawField(field, lifted))}</ThemeProvider>);
     expect(ground()).toEqual([]);
   });
 
   it.each(['light', 'dark'] as const)('brings no ground in a filled Box, which shows no ring: %s', (mode) => {
-    render(<ThemeProvider theme={themeOf(mode)}>{inABox(drawField(field, lifted))}</ThemeProvider>);
+    draw(<ThemeProvider theme={themeOf(mode)}>{inABox(drawField(field, lifted))}</ThemeProvider>);
     expect(part('label').classList).toContain('MuiInputLabel-shrink');
     expect(ground()).toEqual([]);
   });
@@ -248,7 +254,7 @@ describe.each<Field>(['Input', 'Select'])('the lifted label of a gradient %s', (
 it.each(['light', 'dark'] as const)('the lifted label of a floating gradient Input keeps the paper and the lift of its own, with no strip: %s', (mode) => {
   const theme = themeOf(mode);
   const { x, y } = FLOATING_LABEL.shrink;
-  render(<ThemeProvider theme={theme}>{drawField('Input', { floating: true })}</ThemeProvider>);
+  draw(<ThemeProvider theme={theme}>{drawField('Input', { floating: true })}</ThemeProvider>);
   expect(part('label').classList).toContain('MuiInputLabel-shrink');
   expect(rgbaValues(drawnColor(part('label'), 'background-color'))).toEqual(rgbaValues(theme.palette.background.paper));
   expect(drawnValue(part('label'), 'transform')).toBe(`translate(${theme.typography.pxToRem(x)}, ${theme.typography.pxToRem(y)}) scale(${FLOATING_LABEL.scale})`);
@@ -256,7 +262,7 @@ it.each(['light', 'dark'] as const)('the lifted label of a floating gradient Inp
 });
 
 it('a disabled label brings no ground: its faded ink reads better on the ring', () => {
-  render(<ThemeProvider theme={themeOf('light')}>{drawField('Input', { disabled: true })}</ThemeProvider>);
+  draw(<ThemeProvider theme={themeOf('light')}>{drawField('Input', { disabled: true })}</ThemeProvider>);
   expect(drawnValue(part('label'), 'background-image')).toBeUndefined();
 });
 
@@ -264,10 +270,11 @@ it.each<Field>(['Input', 'Select'])('the fill of a gradient %s deepens less on a
   const theme = themeOf('dark');
   const { paper } = theme.palette.background;
   const deepest = (drawn: React.ReactElement): number => {
-    const { unmount } = render(<ThemeProvider theme={theme}>{drawn}</ThemeProvider>);
+    const { unmount } = draw(<ThemeProvider theme={theme}>{drawn}</ThemeProvider>);
     fireEvent.focusIn(part(field === 'Input' ? 'input' : '[role="combobox"]'));
     const stops = paintedOver(colours(drawnValue(root(), 'background-image')), [paper]);
     unmount();
+    clearStyles();
     return Math.max(...stops.map((stop) => levelsApart(stop, paper)));
   };
   const [onCard, onThePage] = [deepest(onPaper('card', drawField(field))), deepest(drawField(field))];
