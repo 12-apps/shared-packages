@@ -135,4 +135,12 @@ describe("the line of words in the form's head", () => {
     mount(<TextAction label={COPY.steps.seeAll} onPress={() => undefined} dataTestId="see-all" />);
     expect(getComputedStyle(screen.getByText(COPY.steps.seeAll)).whiteSpace).not.toBe("nowrap");
   });
+
+  it("shrinks with its row, which is what gives the label a width to break at", () => {
+    mount(<TextAction label={COPY.steps.seeAll} onPress={() => undefined} dataTestId="see-all" />);
+    const box = screen.getByTestId("see-all").parentElement;
+    if (!box) throw new Error("the button has no box around it");
+    expect(getComputedStyle(box).flexShrink).toBe("1");
+    expect(getComputedStyle(box).minWidth).toBe("0px");
+  });
 });

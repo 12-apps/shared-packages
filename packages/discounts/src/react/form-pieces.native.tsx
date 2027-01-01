@@ -73,12 +73,18 @@ export function StatusStrip({ copy, chips, onChip }: StatusStripProps): JSX.Elem
   );
 }
 
-/** A line of words that acts as a button: the chrome's "Ver tudo numa página". */
+/**
+ * A line of words that acts as a button: the chrome's "Ver tudo numa página".
+ * On a device a button keeps its own width in a row, so the box is what shrinks
+ * to the screen and gives a large font's label a width to break at.
+ */
 export function TextAction({ label, onPress, dataTestId }: TextActionProps): JSX.Element {
   return (
-    <Button variant="text" size="sm" wrapLabel onClick={onPress} dataTestId={dataTestId}>
-      {label}
-    </Button>
+    <Box shrink={1} minWidth={0}>
+      <Button variant="text" size="sm" wrapLabel onClick={onPress} dataTestId={dataTestId}>
+        {label}
+      </Button>
+    </Box>
   );
 }
 
