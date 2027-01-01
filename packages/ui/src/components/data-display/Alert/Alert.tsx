@@ -65,14 +65,15 @@ const pointerShadow = (theme: Theme, notice: Notice, glow: boolean, tint: string
 
 const StyledAlert = styled(MuiAlert, {
   shouldForwardProp: (prop) =>
-    !['customVariant', 'notice', 'glow', 'pulse', 'animate'].includes(prop as string),
+    !['customVariant', 'notice', 'glow', 'pulse', 'animate', 'dense'].includes(prop as string),
 })<{
   customVariant?: string;
   notice: Notice;
   glow?: boolean;
   pulse?: boolean;
   animate?: boolean;
-}>(({ theme, customVariant, notice, glow, pulse, animate }) => {
+  dense?: boolean;
+}>(({ theme, customVariant, notice, glow, pulse, animate, dense }) => {
   const withTint = (tint: string): string => pointerShadow(theme, notice, Boolean(glow), tint);
   const ink = pointerInkStyles(notice);
 
@@ -84,7 +85,7 @@ const StyledAlert = styled(MuiAlert, {
     animation: animate ? `${fadeInScale(theme)} ${seconds(FADE_IN.ms)} ease-out` : 'none',
     willChange: 'transform, opacity',
 
-    ...alertLayoutStyles(theme, notice),
+    ...alertLayoutStyles(theme, notice, dense),
     ...ink.rest,
     ...alertCloseStyles(theme, notice),
 
@@ -213,6 +214,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, r
     description,
     children,
     animate,
+    dense,
     iconPlacement,
     role: _role, announce: _announce, // resolved from `alertProps` — see `resolveAnnouncement`
     'aria-atomic': ariaAtomic,
@@ -264,6 +266,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, r
           glow={glow}
           pulse={pulse}
           animate={animate}
+          dense={dense}
           icon={slot}
           role={announcement.role}
           aria-live={announcement['aria-live']}

@@ -3,11 +3,13 @@ import { Pressable, type GestureResponderEvent, type View } from 'react-native';
 
 import type { BoxButtonProps } from './BoxButton.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { useInheritedType } from '../../../platform/notice-type.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { sharesLine } from '../Box/box-inline';
 import type { RowReadable } from '../Box/row-fill.native';
 import { deviceProps, useFixedElement } from '../fixed-element.native';
+import { InheritedWords, softLineStyle, wordsTapRoom } from '../inherited-words.native';
 import { useBoxFormButton } from '../BoxForm/BoxForm.submit.native';
 
 /**
@@ -25,10 +27,12 @@ const roleProps = ({ role, accessibilityRole }: Pick<BoxButtonProps, 'role' | 'a
  * no look of its own, pressed or not, but a readable ink: a device inherits no
  * colour, so bare text takes the theme's, not React Native's fixed black.
  */
-export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, style: own, type, hover: _hover, ...props }, ref) => {
+export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, style: own, type, hover: _hover, appearance, ...props }, ref) => {
   const { style, rest, common, inert } = useFixedElement(props);
   const { role, accessibilityRole, disabled, onClick, onPress, 'aria-pressed': pressed, 'aria-selected': selected = pressed, ...others } = rest;
-  const { text } = useUiTheme().palette;
+  const theme = useUiTheme();
+  const around = useInheritedType(theme);
+  const link = appearance === 'link';
   const off = disabled === true || inert;
   const submit = useBoxFormButton(type !== 'button', off);
   const press = (event: GestureResponderEvent): void => {
@@ -47,9 +51,15 @@ export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, sty
       {...deviceProps({ 'aria-pressed': pressed, ...others })}
       disabled={off}
       onPress={press}
-      style={[style, own]}
+      style={link ? [wordsTapRoom(around), style, own] : [style, own]}
     >
-      {renderTextChildren(children, { color: text.primary })}
+      {link ? (
+        <InheritedWords type={around} line={softLineStyle(theme)}>
+          {children}
+        </InheritedWords>
+      ) : (
+        renderTextChildren(children, { color: theme.palette.text.primary })
+      )}
     </Pressable>
   );
 });

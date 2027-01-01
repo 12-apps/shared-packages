@@ -626,6 +626,21 @@ export const PaddingY: Story = {
   ),
 };
 
+/** `equalPart`: seven days in one phone's row, each the width of its track; under it, the same row without the prop, whose buttons run over each other. */
+export const EqualPart: Story = {
+  render: () => (
+    <Box gap={2} width={320} maxWidth="100%" dataTestId="story-equal-part">
+      {[true, false].map((equalPart) => (
+        <Box key={String(equalPart)} columns={7} gap={0.25}>
+          {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((day) => (
+            <Button key={day} variant="outline" size="sm" labelSize={13} equalPart={equalPart}>{day}</Button>
+          ))}
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
 /**
  * `flex={1}`: the button takes the room its neighbour leaves in the row, and
  * the neighbour keeps its whole label; under it, the same row without it.

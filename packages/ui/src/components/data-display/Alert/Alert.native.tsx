@@ -25,10 +25,11 @@ import {
   messageTextStyle,
   titleStyle,
 } from './Alert.look.native';
-import { CLOSE_BUTTON, CLOSE_DELAY_MS, COLLAPSE_MS, FADE_IN, ICON_SLOT, ICON_SPIN, PULSE } from './Alert.metrics';
+import { CLOSE_BUTTON, CLOSE_DELAY_MS, COLLAPSE_MS, FADE_IN, ICON_SLOT, ICON_SPIN, MESSAGE_FONT_SIZE, PULSE } from './Alert.metrics';
 import type { AlertProps, AlertVariant } from './Alert.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
+import { NoticeTypeContext } from '../../../platform/notice-type.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -134,16 +135,17 @@ interface IconSlotProps {
   icon: React.ReactNode;
   color: string;
   animate: boolean;
+  dense: boolean | undefined;
   testID: string;
 }
 
 /** The icon slot; `glass` and `gradient` have no glyph of their own, so theirs is empty unless an `icon` is given — as on the web. */
-function IconSlot({ variant, icon, color, animate, testID }: IconSlotProps): React.JSX.Element {
+function IconSlot({ variant, icon, color, animate, dense, testID }: IconSlotProps): React.JSX.Element {
   const theme = useUiTheme();
   const spin = useIconSpin(animate);
   const glyph = VARIANT_ICON[variant];
   return (
-    <Animated.View testID={testID} style={[iconSlotStyle(theme), spin]}>
+    <Animated.View testID={testID} style={[iconSlotStyle(theme, dense), spin]}>
       {icon ? renderTextChildren(icon, { color }) : glyph ? <Icon name={glyph} size={ICON_SLOT.size} color={color} /> : null}
     </Animated.View>
   );
@@ -168,6 +170,11 @@ interface ContentProps {
 
 function AlertContent({ title, description, children, inks, testId }: ContentProps): React.JSX.Element {
   const theme = useUiTheme();
+  // What a link in the words that inherits their look reads: nothing else does.
+  const type = React.useMemo(
+    () => ({ style: { ...messageTextStyle(theme, inks.word), fontSize: MESSAGE_FONT_SIZE }, maxFontScale: undefined }),
+    [theme, inks.word],
+  );
   return (
     <View style={messageSlotStyle(theme)}>
       {title ? (
@@ -180,7 +187,7 @@ function AlertContent({ title, description, children, inks, testId }: ContentPro
           {description}
         </RNText>
       ) : null}
-      {renderTextChildren(children, messageTextStyle(theme, inks.word))}
+      <NoticeTypeContext.Provider value={type}>{renderTextChildren(children, type.style)}</NoticeTypeContext.Provider>
     </View>
   );
 }
@@ -203,7 +210,7 @@ function useDismiss(onClose: (() => void) | undefined): { open: boolean; gone: b
 
 export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
   const {
-    variant, color, glow, pulse, icon, showIcon, onClose, title, description, children, action, animate,
+    variant, color, glow, pulse, icon, showIcon, onClose, title, description, children, action, animate, dense,
     // `role`, `announce` and `aria-live` all leave here and are resolved
     // TOGETHER below, off `alertProps` — see `resolveAnnouncement`.
     role: _role, announce: _announce,
@@ -212,7 +219,7 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
   const theme = useUiTheme();
   const testId = resolveTestId(others, 'alert') as string;
   const rest = withoutTestIdProps(others);
-  const { notice, root } = alertLook(theme, { variant, color, glow, pulse });
+  const { notice, root } = alertLook(theme, { variant, color, glow, pulse, dense });
   const inks = notice.inks.rest;
   const fadeIn = useFadeIn(animate);
   const dismiss = useDismiss(onClose);
@@ -237,7 +244,7 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
           {...rest}
         >
           {pulse ? <Pulse color={notice.pulse} radius={root.borderRadius as number} testID={testIdFor(testId, 'pulse')} /> : null}
-          {showIcon ? <IconSlot variant={variant} icon={icon} color={inks.mark} animate={animate} testID={testIdFor(testId, 'icon')} /> : null}
+          {showIcon ? <IconSlot variant={variant} icon={icon} color={inks.mark} animate={animate} dense={dense} testID={testIdFor(testId, 'icon')} /> : null}
           <AlertContent title={title} description={description} inks={inks} testId={testId}>
             {children}
           </AlertContent>

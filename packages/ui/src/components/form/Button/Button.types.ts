@@ -39,6 +39,7 @@ export interface ButtonPaddingShape {
   /** The `paddingX` prop. */
   sides?: number | BoxPx;
   dense?: boolean;
+  equalPart?: boolean;
   below?: ButtonBelow;
   inline?: boolean;
   iconOnly?: boolean;

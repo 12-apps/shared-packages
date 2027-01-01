@@ -10,6 +10,12 @@ interface PressableLinkProps
   extends Omit<WithCorner<BoxBaseProps>, BoxOnlyProps>,
     Omit<PressableProps, keyof BoxBaseProps | 'children' | 'style' | 'disabled' | 'onPress'>,
     BoxLinkLook {
+  /**
+   * The words take the type and the ink of what is around the link (an `Alert`,
+   * a table's cell), as an element does on the web, and a press reaches 48px.
+   * The link then holds words alone. Left out, bare text is in `text.primary`.
+   */
+  color?: 'inherit';
   /** Read under react-native-web alone: a device has no tabs. */
   target?: string;
   /** Read under react-native-web alone. */

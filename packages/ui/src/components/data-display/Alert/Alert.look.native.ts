@@ -3,6 +3,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import type { AlertVariant } from './Alert.base';
 import {
   ACTION_SLOT,
+  ALERT_DENSE_PADDING_UNITS,
   ALERT_PADDING_UNITS,
   ALERT_RADIUS_UNITS,
   alertPalette,
@@ -34,6 +35,7 @@ export interface AlertLookArgs {
   color: ColorValue | undefined;
   glow: boolean;
   pulse: boolean;
+  dense?: boolean;
 }
 
 export interface AlertLook {
@@ -50,7 +52,7 @@ export function alertLook(theme: UiTheme, a: AlertLookArgs): AlertLook {
   const notice = alertNotice(theme, { variant: a.variant, role: alertPalette(backOnPage(theme), a.color ?? a.variant), glow: a.glow, pulse: a.pulse });
   const root: ViewStyle = {
     flexDirection: 'row',
-    paddingVertical: theme.spacing(ALERT_PADDING_UNITS.vertical),
+    paddingVertical: theme.spacing(a.dense ? ALERT_DENSE_PADDING_UNITS : ALERT_PADDING_UNITS.vertical),
     paddingHorizontal: theme.spacing(ALERT_PADDING_UNITS.horizontal),
     borderRadius: theme.spacing(ALERT_RADIUS_UNITS),
     overflow: a.glow ? 'visible' : 'hidden',
@@ -92,13 +94,13 @@ export const descriptionStyle = (theme: UiTheme, ink: string): TextStyle => ({
   color: ink,
 });
 
-/** MUI's `.MuiAlert-icon` with the web's overrides: first-line aligned, 14px from the words, 2px down. */
-export const iconSlotStyle = (theme: UiTheme): ViewStyle => ({
+/** MUI's `.MuiAlert-icon` with the web's overrides: first-line aligned, 14px from the words, 2px down; `dense` has no padding. */
+export const iconSlotStyle = (theme: UiTheme, dense?: boolean): ViewStyle => ({
   alignSelf: 'flex-start',
   alignItems: 'center',
   marginRight: theme.spacing(ICON_SLOT.marginRightUnits),
-  paddingTop: theme.spacing(ICON_SLOT.paddingTopUnits),
-  paddingBottom: ICON_SLOT.paddingBottom,
+  paddingTop: dense ? 0 : theme.spacing(ICON_SLOT.paddingTopUnits),
+  paddingBottom: dense ? 0 : ICON_SLOT.paddingBottom,
 });
 
 /** MUI's `.MuiAlert-action`: top-aligned, pushed to the right edge, 16px off the text. */

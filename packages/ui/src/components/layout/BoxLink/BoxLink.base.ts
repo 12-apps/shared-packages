@@ -1,13 +1,15 @@
 import type { NavigateTarget } from '../../navigation/Link/Link.base';
 
 /** When a link's text is underlined. */
-export type BoxLinkUnderline = 'none' | 'hover' | 'always';
+export type BoxLinkUnderline = 'none' | 'hover' | 'always' | 'soft';
 
 /** What both kinds of link take. */
 export interface BoxLinkLook {
   /**
    * The line under the link's text. `hover` draws it under a pointer alone, and
-   * never on native, as `Link`. Left out, the platform's own: the browser
+   * never on native, as `Link`. `soft` draws it always, in the brand's colour
+   * let through at 40%, lighter than the words; under a pointer it takes their
+   * ink. Left out, the platform's own: the browser
    * underlines a link, native does not.
    */
   underline?: BoxLinkUnderline;

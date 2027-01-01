@@ -112,13 +112,13 @@ function OneLineContent(props: ButtonContentProps): React.ReactElement {
 
 /** The label's room wherever the button's padding is said: `paddingX`, the size's, `dense`'s, and `dense`'s under `below`; none where there is no such padding. */
 const oneLineStyles =
-  (size: string, { tapSize, sides, dense, below, inline, iconOnly }: ButtonPaddingShape) =>
+  (size: string, { tapSize, sides, dense, equalPart, below, inline, iconOnly }: ButtonPaddingShape) =>
   (theme: Theme): CSSObject => {
     const room = (padding: number | BoxPx): CSSObject => {
       const px = parsePx(padding);
       return { [LABEL_ROOM_VAR]: lengthCss(theme, px === null ? (padding as number) - LABEL_EDGE : `px(${px - LABEL_EDGE})`) };
     };
-    const padded = !inline && !iconOnly && tapSize === undefined;
+    const padded = !inline && !iconOnly && !equalPart && tapSize === undefined;
     return {
       // The label gives way, the icon and the bar's spinner never do (the loading spinner lies over the label, in no row).
       '& .MuiButton-startIcon, & .MuiButton-endIcon, & .MuiCircularProgress-root[aria-hidden]': { flexShrink: 0 },
