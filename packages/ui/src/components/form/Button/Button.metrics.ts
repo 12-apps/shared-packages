@@ -1,5 +1,5 @@
-import { darken, lighten } from '../../../tokens/color';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/absolute-ink.core';
+import { quietShade } from '../../../tokens/control-ink';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { pxAsDp, type BoxPx } from '../../layout/Box/box-px';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
@@ -127,11 +127,12 @@ export function buttonPalette(theme: UiTheme, color: ColorValue): UiPaletteColor
 /**
  * The label colour for `ghost` and `text`: one step darker than `main` in
  * light mode (lighter in dark), because `main` is chosen to sit UNDER white and
- * is not legible AS text on a tinted surface. See the web `quietInk`. A ground
+ * is not legible AS text on a tinted surface: where the label starts, and
+ * `controlWord` holds it. A ground
  * with one ink for every label (`palette.labelInk`) wins over both.
  */
 export const quietInk = (theme: UiTheme, palette: UiPaletteColor): string =>
-  theme.palette.labelInk ?? (theme.mode === 'dark' ? lighten(palette.main, 0.35) : darken(palette.main, 0.3));
+  theme.palette.labelInk ?? quietShade(palette, theme.mode);
 
 /** Gradients run between two related hues; the named colours pick a specific pair. */
 export function gradientStops(

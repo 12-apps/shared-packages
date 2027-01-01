@@ -1,17 +1,19 @@
-import { alpha, keyframes } from '@mui/material/styles/index.js';
+import { keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { focusRingStyles } from './Button.focus';
 import { BUTTON_SIZES, DENSE_STEP, INLINE_TAP_HEIGHT, type ButtonSizeMetrics } from './Button.metrics';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
+import { resolveContrast } from '../../../tokens/contrast.core';
+import { glowBrightness } from '../../../tokens/held-pair';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem, rems } from '../../../tokens/relative';
+import { roleTyped } from '../../../tokens/role-paint';
 import { parsePx, type BoxPx } from '../../layout/Box/box-px';
 import { lengthCss } from '../../layout/Box/box-px-css';
 import type { TextSize } from '../../typography/Text/Text.base';
 import { textStepOf } from '../../typography/Text/Text.metrics';
-import { glowBrightness } from './Button.hover';
 import { pressRippleStyles, quietPressStyles } from './Button.ripple';
 import { buttonInk, buttonLabelFills, variantStyles } from './Button.variants';
 import type { ColorPalette } from './Button.variants';
@@ -155,8 +157,8 @@ export const buttonVariantStyles = (
 export const GLOW_BRIGHTNESS = { rest: 1.05, hover: 1.1 };
 
 /**
- * The glow's brightness for this variant's label and fills, held at AA
- * (FUT-7096): the look where the brightened pair still makes 4.5:1, stepped
+ * The glow's brightness for this variant's label and fills, held at the
+ * theme's number (FUT-7096): the look where the brightened pair still makes it, stepped
  * down toward 1 where it would not. With no variant to read, the look. On a
  * soft ground (FUT-7256) `groundedStyles` measures the paint held there instead.
  */
@@ -164,7 +166,7 @@ const glowFactor = (theme: Theme, look: number, variant: string | undefined, pal
   const ink = buttonInk(theme, variant, palette, color);
   if (ink === undefined) return look;
   const grounds = [theme.palette.background.default, theme.palette.background.paper];
-  return glowBrightness(look, ink, buttonLabelFills(theme, variant, palette, color), grounds);
+  return glowBrightness(look, ink, buttonLabelFills(theme, variant, palette, color), grounds, resolveContrast(theme.contrast).text);
 };
 
 // Glow effect - applied with !important to override variant shadows. Its
@@ -173,10 +175,10 @@ const glowFactor = (theme: Theme, look: number, variant: string | undefined, pal
 const glowStyles = (theme: Theme, palette: ColorPalette, variant: string | undefined, color: string): CSSObject => {
   const ownHover = variantStyles(theme, variant, palette, color)['&:hover'] as CSSObject | undefined;
   return {
-    boxShadow: `${rems(theme, 0, 0, 20, 5)} ${alpha(palette.main, 0.6)}, ${rems(theme, 0, 0, 40, 10)} ${alpha(palette.main, 0.3)} !important`,
+    boxShadow: `${rems(theme, 0, 0, 20, 5)} ${roleTyped(palette, 0.6)}, ${rems(theme, 0, 0, 40, 10)} ${roleTyped(palette, 0.3)} !important`,
     filter: `brightness(${glowFactor(theme, GLOW_BRIGHTNESS.rest, variant, palette, color)})`,
     '&:hover': {
-      boxShadow: `${rems(theme, 0, 0, 25, 8)} ${alpha(palette.main, 0.7)}, ${rems(theme, 0, 0, 50, 15)} ${alpha(palette.main, 0.4)} !important`,
+      boxShadow: `${rems(theme, 0, 0, 25, 8)} ${roleTyped(palette, 0.7)}, ${rems(theme, 0, 0, 50, 15)} ${roleTyped(palette, 0.4)} !important`,
       filter: ownHover?.filter ?? `brightness(${glowFactor(theme, GLOW_BRIGHTNESS.hover, variant, palette, color)})`,
       transform: `translateY(${rem(theme, -2)}) scale(1.02)`,
     },

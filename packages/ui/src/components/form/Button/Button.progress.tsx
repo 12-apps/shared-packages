@@ -2,6 +2,7 @@ import CircularProgress from '@mui/material/CircularProgress/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
+import { resolveContrast } from '../../../tokens/contrast.core';
 import { rem } from '../../../tokens/relative';
 import { useFormBusy } from '../FormHold/FormHold';
 import { heldFocusRing } from './Button.held';
@@ -86,13 +87,13 @@ const FILL_ATTR = 'data-button-progress-fill';
 
 /**
  * The look while it fills: the track is the button's colour shaded until its
- * label reads (4.5:1, `Button.progress.colors.ts`), the fill a further shade of
+ * label reads at the theme's number (`tokens/progress-track`), the fill a further shade of
  * it. Hover keeps it — a bar that changes shade under the pointer reads as a
  * second state. The fill grows with a short transition, none under reduced
  * motion.
  */
 export function buttonProgressStyles(theme: Theme, palette: ColorPalette): CSSObject {
-  const { track, fill } = buttonProgressColors(palette.main, palette.contrastText);
+  const { track, fill } = buttonProgressColors(palette.main, palette.contrastText, resolveContrast(theme.contrast).text);
   return {
     '&&': { backgroundColor: track, color: palette.contrastText, borderColor: 'transparent', cursor: 'progress' },
     '&&:hover': { backgroundColor: track },

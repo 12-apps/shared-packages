@@ -1,6 +1,6 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
-import { getLuminance } from '../../../tokens/color';
+import { absoluteAway } from '../../../tokens/hold-contrast';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { PRESS_RING_WIDTH, pressMark } from './Button.metrics';
@@ -12,24 +12,19 @@ import { PRESS_RING_WIDTH, pressMark } from './Button.metrics';
  * Under the label (see `contentAboveRippleStyles`) it no longer veils the glyph,
  * but on a button that paints its own FILL (`solid`, `gradient`) it still moves
  * that fill toward the ink, and that is what dropped a held contained button's
- * label under 4.5:1. So its press ripple is painted in the absolute on the fill's
- * side of the ink: white where the fill is lighter than the label, black where it
- * is darker. It moves the fill away from the ink, never toward it.
+ * label under 4.5:1. So its press ripple is painted in the absolute away
+ * from the ink, which is the fill's side of it: white under a dark label, black
+ * under a light one. It moves the fill away from the ink, never toward it.
  *
  * Only a variant with a fill of its own is tinted. `outline`, `text`, `ghost` and
  * `glass` sit on whatever the host paints, which the button cannot read: they
  * show a press beside the word instead ({@link quietPressStyles}), unless the
  * button is told its `ground` (`buttonGroundStyles`).
  * Opacity and timing are MUI's. The focus pulsate
- * (`.MuiTouchRipple-ripplePulsate`) keeps `currentColor` where it is drawn, on a
- * `glass` button: every other variant draws a ring instead (`focusRippleFor`).
+ * (`.MuiTouchRipple-ripplePulsate`) is drawn on no variant: each draws a ring
+ * instead (`focusRippleFor`).
  */
 const FILLED_VARIANTS: ReadonlySet<string> = new Set(['solid', 'gradient']);
-
-export const oppositeAbsolute = (theme: Theme, ink: string, fill: string): string => {
-  const { black, white } = absoluteInk(theme);
-  return getLuminance(fill) >= getLuminance(ink) ? white : black;
-};
 
 export const pressRippleStyles = (
   theme: Theme,
@@ -41,7 +36,7 @@ export const pressRippleStyles = (
     ? {}
     : {
         '& .MuiTouchRipple-ripple:not(.MuiTouchRipple-ripplePulsate)': {
-          color: oppositeAbsolute(theme, ink, fill),
+          color: absoluteAway(ink, absoluteInk(theme)),
         },
       };
 

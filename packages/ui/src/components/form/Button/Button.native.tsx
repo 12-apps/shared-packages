@@ -27,7 +27,6 @@ import {
   BUTTON_PILL_RADIUS,
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
-import { BOUNDARY_MIN_CONTRAST, EDGE_FLOOR, edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { useButtonBelow } from './Button.native.below';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { disabledPaint } from './Button.native.off';
@@ -43,12 +42,16 @@ import { OnPage } from '../../../platform/on-page.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
+import { resolveContrast } from '../../../tokens/contrast.core';
+import { controlEdge, layerOf } from '../../../tokens/control-ink';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
-import { alpha, blend } from '../../../tokens/color';
+import { fillUnderInk, gradientLabel, solidAtRest } from '../../../tokens/held-pair';
+import { type PaintedRole, roleLine } from '../../../tokens/role-paint';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
-import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
+import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
 interface Paint {
   container: ViewStyle;
@@ -65,44 +68,41 @@ interface Paint {
  * it paints the gradient's first stop. A host wanting the real thing adds a
  * gradient library; the parity ledger records this.
  */
-/** What a pressed fill is stepped toward when the label would lose AA: the two absolutes. */
-const ABSOLUTES = { white: '#fff', black: '#000' };
+/** The number the theme declares for a word. */
+const wordNumber = (theme: UiTheme): number => resolveContrast(theme.contrast).text;
 
-/** A coloured label held at AA on the page and the paper (outline and glass, as on the web). */
-const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
-  theme.palette.labelInk ?? holdContrast(palette.main, [theme.palette.background.default, theme.palette.background.paper], LABEL_MIN_CONTRAST, ABSOLUTES);
-
-/** As the web's `gradientInk` + `heldStops` (FUT-7096): ink by inkOver over both stops, each stop held under it. */
-function gradientPaint([from, to]: readonly [string, string], palette: UiPaletteColor): Paint {
-  const ink = inkOver([from, to], palette.contrastText || ABSOLUTES.white);
+/** As the web's `gradientInk` + `gradientGround` (FUT-7096): one ink over both stops, each stop held under it. */
+function gradientPaint(theme: UiTheme, [from, to]: readonly [string, string], palette: UiPaletteColor): Paint {
+  const ink = gradientLabel([from, to], palette.contrastText || ABSOLUTE_INK.white);
+  const min = wordNumber(theme);
   return {
-    container: { backgroundColor: fillUnderInk(from, ink, ABSOLUTES) },
-    pressed: { backgroundColor: fillUnderInk(to, ink, ABSOLUTES) },
+    container: { backgroundColor: fillUnderInk(from, ink, ABSOLUTE_INK, min) },
+    pressed: { backgroundColor: fillUnderInk(to, ink, ABSOLUTE_INK, min) },
     label: { color: ink },
   };
 }
 
-const signalPaint = ({ main, dark, contrastText }: UiPaletteColor): SolidPaint => {
-  const { ink, fill } = solidAtRest(main, contrastText || '#fff', ABSOLUTES);
-  return { fill, ink, hover: fillUnderInk(dark, ink, ABSOLUTES) };
+const signalPaint = (theme: UiTheme, { main, dark, contrastText }: UiPaletteColor): SolidPaint => {
+  const min = wordNumber(theme);
+  const { ink, fill } = solidAtRest(main, contrastText || ABSOLUTE_INK.white, ABSOLUTE_INK, undefined, min);
+  return { fill, ink, hover: fillUnderInk(dark, ink, ABSOLUTE_INK, min) };
 };
 
-/** A solid: a brand's colour as typed, or a signal's fill, whose rest pair is held at AA too (FUT-4894). */
+/** A solid: a brand's colour as typed, or a signal's fill, whose rest pair is held too (FUT-4894). */
 function solidPaint(theme: UiTheme, color: ColorValue, palette: UiPaletteColor): Paint {
-  const { fill, ink, hover } = controlPaint(theme, color, palette, () => signalPaint(palette));
+  const { fill, ink, hover } = controlPaint(theme, color, palette, () => signalPaint(theme, palette));
   return { container: { backgroundColor: fill }, pressed: { backgroundColor: hover }, label: { color: ink } };
 }
 
-/** A coloured outline, its label held at AA, washed when pressed. Its edge is the colour itself, held at 3:1 where the surface has a `labelInk`. */
-function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint {
-  const paper = theme.palette.background.paper;
-  // On a card with one ink (`labelInk`) the wash is of that ink, and no edge fades into it.
-  const [lit, floor] = theme.palette.labelInk === undefined ? [palette.main, BOUNDARY_MIN_CONTRAST] : [theme.palette.labelInk, EDGE_FLOOR];
-  const edge = theme.palette.labelInk === undefined ? palette.main : edgeOnSurfaces(palette.main, [paper], ABSOLUTES);
+/** The ink an outline or a glass label starts from: a card's one ink (`labelInk`), else the button's colour. {@link heldHere} holds it. */
+const colorInk = (theme: UiTheme, palette: UiPaletteColor): string => theme.palette.labelInk ?? palette.main;
+
+/** A coloured outline, washed when pressed. Its edge is the colour itself, held at rest and on the wash at the theme's number for a boundary. */
+function outlineOf(palette: UiPaletteColor & PaintedRole, wash: string, theme: UiTheme): Paint {
   return {
-    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: edge },
-    pressed: { backgroundColor: wash, borderColor: holdContrast(palette.dark, [paper, blend(paper, lit, BUTTON_WASH_ALPHA)], floor, ABSOLUTES) },
-    label: { color: groundInk(palette, theme) },
+    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: controlEdge(theme, [palette.main, roleLine(theme, palette)]) },
+    pressed: { backgroundColor: wash, borderColor: controlEdge(theme, [palette.dark], wash) },
+    label: { color: colorInk(theme, palette) },
   };
 }
 
@@ -113,13 +113,14 @@ function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint
  */
 function neutralOutline(theme: UiTheme): Paint {
   const ink = theme.palette.text.primary;
+  const wash = layerOf(ink, BUTTON_WASH_ALPHA);
   return {
     container: {
       backgroundColor: 'transparent',
       borderWidth: FIELD_BORDER_WIDTH,
-      borderColor: resolveFieldEdge(theme.palette.divider, theme.palette.background.paper),
+      borderColor: controlEdge(theme, [resolveFieldEdge(theme.palette.divider, theme.palette.background.paper)]),
     },
-    pressed: { backgroundColor: alpha(ink, BUTTON_WASH_ALPHA), borderColor: theme.palette.text.secondary },
+    pressed: { backgroundColor: wash, borderColor: controlEdge(theme, [theme.palette.text.secondary], wash) },
     label: { color: ink },
   };
 }
@@ -131,7 +132,7 @@ export function paintFor(
   palette: UiPaletteColor,
   active: boolean,
 ): Paint {
-  const wash = alpha(theme.palette.labelInk ?? palette.main, BUTTON_WASH_ALPHA);
+  const wash = layerOf(theme.palette.labelInk ?? palette.main, BUTTON_WASH_ALPHA);
   switch (variant) {
     case 'outline':
       return color === 'neutral' ? neutralOutline(theme) : outlineOf(palette, wash, theme);
@@ -147,19 +148,17 @@ export function paintFor(
         pressed: { backgroundColor: wash },
         label: { color: quietInk(theme, palette) },
       };
-    case 'glass':
+    case 'glass': {
+      const [rest, lit] = [GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESSED].map((share) => layerOf(theme.palette.background.paper, share)) as [string, string];
+      const line = layerOf(theme.palette.divider, GLASS_BORDER_ALPHA);
       return {
-        container: {
-          backgroundColor: alpha(theme.palette.background.paper, GLASS_BACKGROUND_ALPHA),
-          borderWidth: 1,
-          borderColor: alpha(theme.palette.divider, GLASS_BORDER_ALPHA),
-        },
-        pressed: { backgroundColor: alpha(theme.palette.background.paper, GLASS_BACKGROUND_ALPHA_PRESSED) },
-        // Held at AA as an outline's label is (FUT-4894).
-        label: { color: groundInk(palette, theme) },
+        container: { backgroundColor: rest, borderWidth: FIELD_BORDER_WIDTH, borderColor: controlEdge(theme, [line], rest) },
+        pressed: { backgroundColor: lit, borderColor: controlEdge(theme, [line], lit) },
+        label: { color: colorInk(theme, palette) },
       };
+    }
     case 'gradient':
-      return gradientPaint(gradientStops(theme, color, palette), palette);
+      return gradientPaint(theme, gradientStops(theme, color, palette), palette);
     default:
       return solidPaint(theme, color, palette);
   }
@@ -254,7 +253,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const inactive = activity !== 'idle';
   const greyed = activity === 'disabled' || activity === 'loading';
   // `ground` (FUT-7256): the live paint held on the soft ground it is told, and the greyed label calculated on it.
-  const own = heldHere(theme, variant, paintFor(theme, variant, color, palette, active));
+  const own = heldHere(theme, variant, palette, paintFor(theme, variant, color, palette, active));
   const live = ground?.(theme, variant, color === 'neutral', palette, own) ?? { paint: own, notice: undefined, on: undefined };
   const paint = greyed ? disabledPaint(theme, variant, live.on) : live.paint;
   const waiting = waitingPaint(theme, activity, palette);
