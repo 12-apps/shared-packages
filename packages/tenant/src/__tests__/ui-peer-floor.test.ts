@@ -12,6 +12,9 @@ const BOX_REVEAL_KEY_RELEASE: readonly number[] = [6, 268, 0];
 // a Box revealKey that takes `align`, and the native Alert's action, none of which 6.271.0 has.
 const DEVICE_DOMAINS_RELEASE: readonly number[] = [6, 272, 0];
 
+// The total that leads the overview (FUT-9782) is a Text fitLine, which 6.283.0 does not have: it would wrap with no error.
+const TEXT_FIT_LINE_RELEASE: readonly number[] = [6, 284, 0];
+
 /** The lowest version a `>=x.y.z` range admits, or null for any other range shape. */
 function floorOf(range: string): number[] | null {
   const match = /^>=\s*(\d+)\.(\d+)\.(\d+)$/.exec(range.trim());
@@ -47,5 +50,10 @@ describe('tenant peer @12-apps/ui', () => {
   it('the ui peer floor is a release with the pieces of the domains card on a device (6.272.0 or later)', () => {
     const range = (packageJson.peerDependencies as Record<string, string | undefined>)['@12-apps/ui'];
     expect(compare(floorOf(range ?? '') ?? [0, 0, 0], DEVICE_DOMAINS_RELEASE), `peer floor ${range} admits a ui with no Chip wrapLabel`).toBeGreaterThanOrEqual(0);
+  });
+
+  it('the ui peer floor is a release with Text fitLine (6.284.0 or later)', () => {
+    const range = (packageJson.peerDependencies as Record<string, string | undefined>)['@12-apps/ui'];
+    expect(compare(floorOf(range ?? '') ?? [0, 0, 0], TEXT_FIT_LINE_RELEASE), `peer floor ${range} admits a ui with no Text fitLine`).toBeGreaterThanOrEqual(0);
   });
 });
