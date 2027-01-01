@@ -12,6 +12,7 @@ const ATTEMPT: ChargeAttemptRecord = {
   merchant: MERCHANT, idempotencyKey: 'key-1', reference: 'ref-1', provider: 'stripe', attemptNo: 1, outcome: 'STOPPED',
 };
 const T0 = new Date('2026-12-31T12:00:00Z');
+const LATER = new Date('2026-12-31T12:01:00Z');
 
 beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: T0 }));
 afterEach(() => { vi.useRealTimers(); });
@@ -20,7 +21,7 @@ describe('the time of an attempt', () => {
   it('the memory ledger returns when the attempt was recorded', async () => {
     const ledger = createMemoryAttemptLedger();
     await ledger.record(ATTEMPT);
-    vi.setSystemTime(T0.getTime() + 60_000);
+    vi.setSystemTime(LATER);
     expect(await ledger.listByIdempotencyKey(MERCHANT, 'key-1')).toEqual([{ ...ATTEMPT, createdAt: T0 }]);
   });
 
@@ -38,10 +39,8 @@ describe('the time of an attempt', () => {
 });
 
 describe('the span of several moments', () => {
-  const LATER = new Date(T0.getTime() + 60_000);
-
   it('goes from the first to the last, in any order and as a date or its text', () => {
-    expect(attemptTimeOf([LATER.toISOString(), T0])).toEqual({ attemptedFrom: T0, attemptedUntil: LATER });
+    expect(attemptTimeOf(['2026-12-31T12:01:00.000Z', T0])).toEqual({ attemptedFrom: T0, attemptedUntil: LATER });
   });
 
   it.each([['none at all', []], ['one missing', [T0, null]], ['one that is no date', [T0, 'yesterday']]])(

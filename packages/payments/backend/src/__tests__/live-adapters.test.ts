@@ -1483,7 +1483,7 @@ describe('review regressions', () => {
  */
 describe('reconciliation probes', () => {
   /** Stripe is searched by date, so its lookup is told when the charge was tried (FUT-9790). */
-  const TRIED = { attemptedFrom: new Date(), attemptedUntil: new Date() };
+  const TRIED = { attemptedFrom: new Date('2026-12-31T12:00:00Z'), attemptedUntil: new Date('2026-12-31T12:00:00Z') };
 
   it('stripe reads the LIST endpoint, not search, and matches on metadata', async () => {
     const calls = stubFetch([

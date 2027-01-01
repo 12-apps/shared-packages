@@ -8,7 +8,7 @@ import { vi } from 'vitest';
  * stops half way through it, gets the wrong answer here too.
  */
 
-export interface FakeIntent {
+interface FakeIntent {
   id: string;
   created: number;
   key: string | null;
@@ -19,11 +19,14 @@ export interface FakeIntent {
   payment_method_types: string[];
 }
 
-export function lostAnswer(): Error {
+function lostAnswer(): Error {
   return Object.assign(new TypeError('fetch failed'), {
     cause: Object.assign(new Error('headers timeout'), { code: 'UND_ERR_HEADERS_TIMEOUT' }),
   });
 }
+
+/** The test's own clock: it must have faked the date. */
+const now = (): number => vi.getMockedSystemTime()!.getTime();
 
 const json = (body: unknown): Response =>
   new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
@@ -47,9 +50,9 @@ export function fakeStripe() {
     const body = new URLSearchParams(String(init.body));
     const key = new Headers(init.headers).get('idempotency-key');
     const intent = intents.find((one) => one.key === key)
-      ?? add(body.get('metadata[reference]'), Math.floor(Date.now() / 1000), key, Number(body.get('amount')));
+      ?? add(body.get('metadata[reference]'), Math.floor(now() / 1000), key, Number(body.get('amount')));
     if (!state.loseAnswers) return json(intent);
-    vi.setSystemTime(Date.now() + state.answerTakesMinutes * 60_000);
+    vi.setSystemTime(now() + state.answerTakesMinutes * 60_000);
     throw lostAnswer();
   }
 

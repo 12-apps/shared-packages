@@ -102,10 +102,10 @@ describe('a verification cent whose answer was lost', () => {
 
 describe('a verification that took no cent', () => {
   async function lostWithNoCent() {
-    const w = await lostCent();
-    w.stripe.intents.length = 0;
+    const lost = await lostCent();
+    lost.stripe.intents.length = 0;
     at(20);
-    return w;
+    return lost;
   }
 
   it('lets the retry charge its own', async () => {

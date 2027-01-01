@@ -113,10 +113,10 @@ afterEach(() => {
 
 describe('a lost Stripe charge, asked about later', () => {
   it.each([['20 minutes', 20], ['2 hours', 120], ['3 days', 4320]])('is found %s later', async (_when, minutes) => {
-    const w = await lostCharge();
+    const lost = await lostCharge();
     at(minutes);
-    expect(await w.ask()).toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'pi_1' } });
-    expect(w.provenAbsent()).toEqual([]);
+    expect(await lost.ask()).toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'pi_1' } });
+    expect(lost.provenAbsent()).toEqual([]);
   });
 
   it('is found when Stripe made it 12 minutes before the stop was recorded', async () => {
@@ -152,12 +152,12 @@ describe('a lost Stripe charge, charged again with the same key', () => {
   it.each([['20 minutes', 20], ['60 minutes', 60], ['3 days', 4320]])(
     'is adopted %s later, and the second provider is not called',
     async (_when, minutes) => {
-      const w = await lostCharge();
+      const lost = await lostCharge();
       at(minutes);
-      expect(await w.charge()).toMatchObject({ provider: 'stripe', providerChargeId: 'pi_1' });
-      expect(w.stripe.intents).toHaveLength(1);
-      expect(w.atSecond).toEqual([]);
-      expect(w.provenAbsent()).toEqual([]);
+      expect(await lost.charge()).toMatchObject({ provider: 'stripe', providerChargeId: 'pi_1' });
+      expect(lost.stripe.intents).toHaveLength(1);
+      expect(lost.atSecond).toEqual([]);
+      expect(lost.provenAbsent()).toEqual([]);
     },
   );
 
@@ -215,14 +215,14 @@ describe('a time nobody knows', () => {
   /** A host's own ledger that returns no time, for the rows `untimed` picks. */
   function timelessWorld(untimed: (row: ChargeAttemptRecord) => boolean = () => true) {
     const ledger = createMemoryAttemptLedger();
-    const w = world('STRIPE_THEN_PAGE', {
+    const made = world('STRIPE_THEN_PAGE', {
       record: async (attempt) => ledger.record(attempt),
       listByIdempotencyKey: async (merchant, key) => {
         const rows = await ledger.listByIdempotencyKey(merchant, key);
         return rows.map(({ createdAt, ...row }) => (untimed(row) ? row : { ...row, createdAt }));
       },
     });
-    return { ...w, ledger, provenAbsent: () => ledger.all().filter((row) => row.probeResult === 'NOT_CHARGED') };
+    return { ...made, ledger, provenAbsent: () => ledger.all().filter((row) => row.probeResult === 'NOT_CHARGED') };
   }
 
   it('is not proof: the ask cannot say, and Stripe is not read', async () => {
