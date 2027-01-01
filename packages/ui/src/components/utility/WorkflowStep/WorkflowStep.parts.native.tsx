@@ -12,13 +12,13 @@ import {
   MINIMAL_CONNECTOR_OPACITY,
   TITLE_FONT_SIZE,
 } from './WorkflowStep.metrics';
-import { neutralStepPalette, pendingFill, stepColorsFor, type StepColors, type StepPalette } from './WorkflowStep.paint';
+import { neutralStepPalette, pendingFill, stepColorsFor, stepMark, type StepColors, type StepPalette } from './WorkflowStep.paint';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { tapReach } from '../../../platform/tap-reach';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { statedWord } from '../../../tokens/words-on-fill';
 
 /** The step's colour pair: `danger` is the theme's own, `neutral` comes off the grey ramp as on the web. */
 export function stepPaletteOf(theme: UiTheme, color: WorkflowStepColor): StepPalette {
@@ -71,7 +71,7 @@ const StepIndicatorComponent = React.forwardRef<View, StepIndicatorProps>(functi
   const isDisabled = Boolean(disabled || step.disabled);
   const palette = stepPaletteOf(theme, color);
   const colors = stepColorsFor(theme, palette, theme.palette.danger, { isActive, isCompleted, isError, variant });
-  // The web's outlined circle sets no ink of its own: its digit is the page's body colour.
+  // An outlined circle is paper: its digit is the paper's body colour.
   const ink = variant === 'outlined' ? theme.palette.text.primary : colors.textColor;
   const content = indicatorContent(props, step, index);
   const look: ViewStyle[] = [
@@ -101,7 +101,7 @@ const StepIndicatorComponent = React.forwardRef<View, StepIndicatorProps>(functi
       hitSlop={tapReach(indicatorSizeFor(size))}
       onPress={() => onClick?.(index, step)}
       {...ring.handlers}
-      style={[...look, { cursor: isDisabled ? 'auto' : 'pointer' }, indicatorRing(palette.main, ring.focused && !isDisabled)]}
+      style={[...look, { cursor: isDisabled ? 'auto' : 'pointer' }, indicatorRing(stepMark(theme, palette), ring.focused && !isDisabled)]}
     >
       {inner}
     </Pressable>
@@ -115,7 +115,7 @@ export function connectorStyle(
   theme: UiTheme,
   { isCompleted, orientation, variant, color }: Pick<StepConnectorProps, 'isCompleted' | 'orientation' | 'variant' | 'color'>,
 ): ViewStyle {
-  const backgroundColor = isCompleted ? stepPaletteOf(theme, color).main : pendingFill(theme);
+  const backgroundColor = isCompleted ? stepMark(theme, stepPaletteOf(theme, color)) : pendingFill(theme);
   const quiet: ViewStyle = variant === 'minimal' ? { opacity: MINIMAL_CONNECTOR_OPACITY } : {};
   if (orientation === 'horizontal') {
     return { flex: 1, height: LINE_WIDTH, marginHorizontal: theme.spacing(1), minWidth: theme.spacing(2), backgroundColor, ...quiet };
@@ -146,10 +146,10 @@ function contentText(theme: UiTheme): { title: TextStyle; description: TextStyle
     title: {
       ...muiTypeStyle(theme, 'body1', TITLE_FONT_SIZE),
       fontWeight: `${MUI_FONT_WEIGHT_MEDIUM}`,
-      color: wordHere(theme, 'primary'),
+      color: statedWord(theme, theme.palette.text.primary),
       marginBottom: theme.spacing(0.5),
     },
-    description: { ...muiTypeStyle(theme, 'body1', DESCRIPTION_FONT_SIZE), color: wordHere(theme, 'secondary') },
+    description: { ...muiTypeStyle(theme, 'body1', DESCRIPTION_FONT_SIZE), color: statedWord(theme, theme.palette.text.secondary) },
   };
 }
 

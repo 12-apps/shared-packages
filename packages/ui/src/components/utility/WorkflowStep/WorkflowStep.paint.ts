@@ -1,21 +1,20 @@
 import type { WorkflowStepVariant } from './WorkflowStep.base';
-import { contrastText, type InkChoices } from '../../../tokens/ink-over';
 import { neutralTones } from '../../../tokens/neutral-tones';
+import { augmentColor } from '../../../tokens/palette-role';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
-import { stepFills, stepInkOver } from '../../../tokens/step-tones';
+import { type PaintedRole, roleLine, roleWordOver } from '../../../tokens/role-paint';
+import { stepFills } from '../../../tokens/step-tones';
+import { markHere } from '../../../tokens/words-on-fill';
 
 /**
  * THE INDICATOR'S COLOURS, FOR BOTH RENDERERS. They read only the palette the
  * two themes share (`RendererTheme`); the one role named differently (MUI's
- * `error`, `UiTheme`'s `danger`) and the light/dark inks (MUI's
- * `palette.common`) are passed in by each renderer.
+ * `error`, `UiTheme`'s `danger`) is passed in by each renderer. Each fill is the
+ * role's as typed, and its ink reads at the number the theme declares.
  */
 
-/** A step colour's fill and the ink drawn on it. */
-export interface StepPalette {
-  main: string;
-  contrastText: string;
-}
+/** A step colour's fill, and what the theme carries beside it. */
+export type StepPalette = PaintedRole & { contrastText: string };
 
 export interface StepColors {
   backgroundColor: string;
@@ -30,15 +29,10 @@ export interface StepState {
   variant?: WorkflowStepVariant;
 }
 
-/**
- * `neutral` lands on the grey ramp, which has no `main`, so its pair is derived
- * from the ramp, with the contrast computed, not assumed: the host's own
- * `getContrastText` where its theme has one (MUI's), the same rule at MUI's
- * defaults where it has none.
- */
+/** `neutral` lands on the grey ramp, which has no `main`, so its pair is derived from the ramp's tone. */
 export function neutralStepPalette(theme: RendererTheme): StepPalette {
-  const main = neutralTones(theme).emphasis;
-  return { main, contrastText: theme.palette.getContrastText?.(main) ?? contrastText(main) };
+  const { main, contrastText } = augmentColor(neutralTones(theme).emphasis);
+  return { main, contrastText };
 }
 
 /** What a step still ahead is filled with, its connector too: the track by day, the idle step's at night. */
@@ -51,17 +45,23 @@ export function pendingFill(theme: RendererTheme): string {
  * light text (1.22:1), so the fill is the idle step's (FUT-8133). `outlined`
  * paints no fill, and keeps its border.
  */
-function pendingColors(theme: RendererTheme, variant: WorkflowStepVariant | undefined, inks?: InkChoices): StepColors {
-  const { track } = neutralTones(theme);
-  const ink = theme.palette.text.secondary;
+function pendingColors(theme: RendererTheme, variant: WorkflowStepVariant | undefined): StepColors {
   const fill = pendingFill(theme);
-  if (theme.palette.mode !== 'dark') return { backgroundColor: fill, borderColor: fill, textColor: ink };
+  const rimmed = theme.palette.mode === 'dark' && variant === 'outlined';
   return {
     backgroundColor: fill,
-    borderColor: variant === 'outlined' ? track : fill,
-    textColor: stepInkOver(theme, fill, ink, inks),
+    borderColor: rimmed ? neutralTones(theme).track : fill,
+    textColor: roleWordOver(theme, { main: theme.palette.text.secondary }, fill),
   };
 }
+
+/** A solid circle: the colour as typed, and the ink that reads on it. */
+function solidColors(theme: RendererTheme, { main, contrastText }: StepPalette): StepColors {
+  return { backgroundColor: main, borderColor: main, textColor: roleWordOver(theme, { main: contrastText }, main) };
+}
+
+/** The step's colour where it stands on what lies around the bar: the focus ring and the rule after a done step. */
+export const stepMark = (theme: RendererTheme, palette: StepPalette): string => markHere(theme, palette);
 
 /**
  * An indicator is one of four things, in priority order: failed, done, the step
@@ -73,24 +73,11 @@ export function stepColorsFor(
   palette: StepPalette,
   failed: StepPalette,
   { isActive, isCompleted, isError, variant }: StepState,
-  inks?: InkChoices,
 ): StepColors {
-  if (isError) {
-    return { backgroundColor: failed.main, borderColor: failed.main, textColor: failed.contrastText };
-  }
+  if (isError) return solidColors(theme, failed);
+  if (isCompleted || (isActive && variant === 'filled')) return solidColors(theme, palette);
+  if (!isActive) return pendingColors(theme, variant);
 
-  if (isCompleted) {
-    return { backgroundColor: palette.main, borderColor: palette.main, textColor: palette.contrastText };
-  }
-
-  if (isActive) {
-    const filled = variant === 'filled';
-    return {
-      backgroundColor: filled ? palette.main : theme.palette.background.paper,
-      borderColor: palette.main,
-      textColor: filled ? palette.contrastText : palette.main,
-    };
-  }
-
-  return pendingColors(theme, variant, inks);
+  const { paper } = theme.palette.background;
+  return { backgroundColor: paper, borderColor: roleLine(theme, palette), textColor: roleWordOver(theme, palette, paper) };
 }

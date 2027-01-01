@@ -1,0 +1,178 @@
+/**
+ * WHAT EVERY WORD AND GLYPH ON THE PAGE READS AT, off the rules the renderer wrote.
+ *
+ * jsdom has no pointer and its `getComputedStyle` weighs no selector, so the cascade is read here: every rule that matches,
+ * the heavier one last. A state is asked for by name, and `:hover` or `:focus-visible` then matches as if it were so.
+ * Both renderers write a style sheet and inline styles, so one reading serves the web and native.
+ */
+import { inkOn, paintedOver } from '../tokens/hold-contrast';
+import { exactSeen } from '../tokens/__tests__/measure';
+
+/** A pseudo-class that holds for every part asked about. */
+export type State = 'hover' | 'focus-visible' | 'active';
+
+interface Rule {
+  selector: string;
+  /** A class the element itself must carry, where the selector names one: what most rules are ruled out by. */
+  named: string | undefined;
+  weight: number;
+  order: number;
+  style: CSSStyleDeclaration;
+}
+
+const PARTS = /::|:(before|after|placeholder|first-line|first-letter)\b/u;
+
+/** Ids, then classes, attributes and pseudo-classes, then elements, as one number. */
+const weightOf = (selector: string): number => {
+  const count = (pattern: RegExp): number => selector.match(pattern)?.length ?? 0;
+  return count(/#[\w-]+/gu) * 10_000 + count(/\.[\w-]+|\[[^\]]+\]|:(?!not|is|where)[\w-]+/gu) * 100 + count(/(?:^|[\s>+~])[a-z][\w-]*/gu);
+};
+
+const rulesIn = (list: CSSRuleList): CSSStyleRule[] =>
+  [...list].flatMap((rule) => {
+    if ('selectorText' in rule) return [rule as CSSStyleRule];
+    const media = rule as CSSMediaRule;
+    return 'cssRules' in rule && /hover:\s*hover|min-width:\s*0/u.test(media.media?.mediaText ?? '') ? rulesIn(media.cssRules) : [];
+  });
+
+/** The first class of a selector's last part, outside any `:not()` or `:is()`. */
+const classOf = (selector: string): string | undefined => /\.([\w-]+)/u.exec((selector.replace(/\([^)]*\)/gu, '').split(/[\s>+~]+/u).pop() ?? ''))?.[1];
+
+/** Every rule of the page as it stands now, one per selector, the lightest first. */
+const rulesNow = (): Rule[] =>
+  [...document.styleSheets]
+    .flatMap((sheet) => rulesIn(sheet.cssRules))
+    .flatMap(({ selectorText, style }) => selectorText.split(/,(?![^(]*\))/u).map((selector) => ({ selector: selector.trim(), style })))
+    .filter(({ selector }) => !PARTS.test(selector))
+    .map(({ selector, style }, order) => ({ selector, style, order, named: classOf(selector), weight: weightOf(selector) }))
+    .sort((a, b) => a.weight - b.weight || a.order - b.order);
+
+const matches = (element: Element, { selector, named }: Rule): boolean => {
+  if (named !== undefined && !element.classList.contains(named)) return false;
+  try {
+    return element.matches(selector);
+  } catch {
+    return false;
+  }
+};
+
+/** A colour no ratio is read from: nothing painted. */
+const CLEAR = /^(transparent|none|initial|unset|inherit|currentcolor)?$/iu;
+const COLOUR = /rgba?\([^)]*\)|hsla?\([^)]*\)|#[\da-f]{3,8}\b/giu;
+
+/** What one element states for each property asked, the last of `names` that is written. */
+class Painted {
+  private readonly rules: Rule[];
+  private readonly known = new Map<Element, CSSStyleDeclaration[]>();
+
+  constructor(states: readonly State[]) {
+    const held = new RegExp(`:(${states.join('|')})(?![\\w-])`, 'gu');
+    this.rules = rulesNow().map((rule) => (states.length ? { ...rule, selector: rule.selector.replace(held, '') || '*' } : rule));
+  }
+
+  private stylesOf(element: Element): CSSStyleDeclaration[] {
+    const known = this.known.get(element) ?? [...this.rules.filter((rule) => matches(element, rule)).map(({ style }) => style), (element as HTMLElement).style];
+    this.known.set(element, known);
+    return known;
+  }
+
+  /** The last value written for any of `names`, `!important` ones over the others. */
+  stated(element: Element, ...names: string[]): string | undefined {
+    const written = this.stylesOf(element).flatMap((style) => names.map((name) => ({ value: style.getPropertyValue(name), strong: style.getPropertyPriority(name) === 'important' })));
+    const given = written.filter(({ value }) => value !== '');
+    return (given.filter(({ strong }) => strong).pop() ?? given.pop())?.value;
+  }
+
+  inherited(element: Element, name: string): string | undefined {
+    for (let at: Element | null = element; at; at = at.parentElement) {
+      const value = this.stated(at, name);
+      if (value && !/^(inherit|currentcolor)$/iu.test(value)) return value;
+    }
+    return undefined;
+  }
+}
+
+/** One word or glyph: what it says, the ink and the grounds right under it, and the least it reads at. */
+export interface Reading {
+  words: string;
+  ink: string;
+  grounds: string[];
+  ratio: number;
+  /** The most any ink reads at there. */
+  best: number;
+  mark: boolean;
+  /** Whether it is a control that is off, which no number is asked of. */
+  off: boolean;
+}
+
+const chain = (element: Element): Element[] => (element.parentElement ? [...chain(element.parentElement), element] : [element]);
+
+const faded = (color: string, share: number): string => {
+  const [r = 0, g = 0, b = 0, a = 1] = (inkOn(color, '#000').match(/[\d.]+/gu) ?? []).map(Number);
+  const own = Number(/^(?:rgba|hsla)\((?:[^,]+,){3}\s*([\d.]+)\)/u.exec(color)?.[1] ?? a);
+  return share === 1 ? color : own < 1 ? color.replace(/[\d.]+\)$/u, `${own * share})`) : `rgba(${r}, ${g}, ${b}, ${share})`;
+};
+
+const isOff = (element: Element): boolean => element.closest('[aria-disabled="true"], [disabled], .Mui-disabled, [data-off]') !== null;
+const isHidden = (element: Element): boolean => element.closest('[hidden], title, style, script') !== null;
+const ownWords = (element: Element): string => [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent ?? '').join('').trim();
+
+const groundsOf = (painted: Painted, element: Element, page: string): { grounds: string[]; share: number } => {
+  let grounds = [page];
+  let share = 1;
+  for (const part of chain(element)) {
+    share *= Number(painted.stated(part, 'opacity') ?? 1);
+    const ground = painted.stated(part, 'background', 'background-color');
+    const image = painted.stated(part, 'background', 'background-image');
+    for (const layer of new Set([ground, image])) {
+      const colours = CLEAR.test(layer ?? '') ? [] : (layer?.match(COLOUR) ?? []);
+      if (colours.length) grounds = paintedOver(colours.map((color) => faded(color, share)), grounds);
+    }
+  }
+  return { grounds, share };
+};
+
+const lowest = (ink: string, grounds: readonly string[]): number => Math.min(...grounds.map((ground) => exactSeen(ink, ground)));
+
+const readOn = (ink: string, grounds: string[]): Pick<Reading, 'ink' | 'grounds' | 'ratio' | 'best'> => ({
+  ink,
+  grounds,
+  ratio: lowest(ink, grounds),
+  best: Math.max(lowest('#ffffff', grounds), lowest('#000000', grounds)),
+});
+
+/** What a glyph is drawn in: the colour its own strokes state, or else the one it inherits. */
+const glyphInk = (painted: Painted, glyph: Element): string | undefined => {
+  const given = [glyph, ...glyph.querySelectorAll('*')].flatMap((part) => ['stroke', 'fill'].map((name) => part.getAttribute(name) ?? ''));
+  return given.find((color) => !CLEAR.test(color)) ?? (glyph.getAttribute('color') || painted.inherited(glyph, 'color'));
+};
+
+/** The page's rules as they stand now, to read many parts by. */
+export const pageIn = (states: readonly State[] = []): Painted => new Painted(states);
+
+/** The page a part lies on: its ground, and the ink its words take when nothing nearer states one. */
+export interface Page {
+  ground: string;
+  ink: string;
+}
+
+/** Every word and glyph under `root`, as it reads over `page` by the rules `painted` holds. */
+export const readingsUnder = (root: Element, page: Page, painted: Painted = pageIn()): Reading[] => {
+  return [root, ...root.querySelectorAll('*')].flatMap((element) => {
+    const mark = element.tagName.toLowerCase() === 'svg';
+    const words = mark ? 'glyph' : ownWords(element);
+    if (!words || isHidden(element)) return [];
+    const { grounds, share } = groundsOf(painted, element, page.ground);
+    const ink = (mark ? glyphInk(painted, element) : painted.inherited(element, 'color')) ?? page.ink;
+    return [{ words, mark, off: isOff(element), ...readOn(faded(ink, share), grounds) }];
+  });
+};
+
+/** How the line, ring or bar that `element` paints with one of `names` reads over what lies around it. */
+export const lineOn = (element: Element, page: string, names: readonly string[], states: readonly State[] = []): Pick<Reading, 'ink' | 'grounds' | 'ratio' | 'best'> => {
+  const painted = new Painted(states);
+  const { grounds } = groundsOf(painted, element.parentElement ?? element, page);
+  const inks = painted.stated(element, ...names)?.match(COLOUR) ?? [];
+  const reads = inks.map((ink) => readOn(faded(ink, Number(painted.stated(element, 'opacity') ?? 1)), grounds));
+  return reads.sort((a, b) => a.ratio - b.ratio)[0] ?? readOn('rgba(0, 0, 0, 0)', grounds);
+};
