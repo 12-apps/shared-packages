@@ -17,7 +17,7 @@ import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
 import { solveBrandPalette } from '../brand-palette';
 import { MARK_MARGIN, NEUTRALS } from '../brand-palette.constants';
 import { cap, rgbToOklch, solve } from '../brand-palette.math';
-import { alpha, decomposeColor, exactLuminance, getContrastRatio, ratioOf } from '../color';
+import { alpha, exactLuminance, getContrastRatio, hslToRgb, ratioOf, rgbValues } from '../color';
 import { resolveContrast } from '../contrast.core';
 import { inkOn, laidOver } from '../hold-contrast';
 import { plainSurfaces } from '../ink-for';
@@ -32,11 +32,23 @@ const solved = (mode: Mode, brand: (typeof BRANDS)[number]): UiTheme => createUi
 const themes = (mode: Mode): UiTheme[] => BRANDS.map((brand) => solved(mode, brand));
 /** What the eye gets of a mark on the page. */
 const onPage = (theme: UiTheme, mark: string): number => getContrastRatio(inkOn(mark, theme.palette.background.default), theme.palette.background.default);
+/** A theme nobody solved by night, with the page, the paper and the mark a host typed. */
+const typedByHand = (page: string, paper: string, mark: string): UiTheme => {
+  const theme = createUiTheme({ mode: 'dark' });
+  const { action, background } = theme.palette;
+  return { ...theme, palette: { ...theme.palette, action: { ...action, disabled: mark }, background: { ...background, default: page, paper } } };
+};
+const SEE_THROUGH = ['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.38)', 'rgba(255, 255, 255, 0.5)', 'hsla(210, 20%, 90%, 0.5)'];
+const HSL_THEMES: [page: string, paper: string, mark: string][] = [
+  ['hsl(0, 0%, 7%)', 'hsl(0, 0%, 12%)', 'hsl(0, 0%, 50%)'],
+  ['hsl(220, 30%, 8%)', 'hsl(220, 25%, 13%)', 'hsl(200, 20%, 55%)'],
+];
+const ROLES = ['secondary', 'success', 'warning', 'info', 'danger', 'neutral'];
 const typedOf = (theme: UiTheme): string => theme.palette.action.disabled;
 /** How a mark shows on the worst of the page and the plain paper, measured as the palette measures the mark it holds. */
 const onPlain = (theme: UiTheme, mark: string): number => Math.min(...plainSurfaces(theme).map((ground) => contrast(inkOn(mark, theme.palette.background.default), ground)));
 /** The ratio of two colours on their luminance as it is, which is how the palette measures a mark. */
-const contrast = (ink: string, ground: string): number => ratioOf(exactLuminance(decomposeColor(ink).values), exactLuminance(decomposeColor(ground).values));
+const contrast = (ink: string, ground: string): number => ratioOf(exactLuminance(rgbValues(ink)), exactLuminance(rgbValues(ground)));
 /** The number the palette holds its mark at. */
 const floorOf = (theme: UiTheme): number => resolveContrast(theme.contrast).nonText + MARK_MARGIN;
 
@@ -99,6 +111,22 @@ describe('markOnPage', () => {
     const [ui, mui] = [createUiTheme({ mode }), createTheme({ palette: { mode } })];
     expect(markOnPage(ui)).toBe(ui.palette.action.disabled);
     expect(markOnPage(mui)).toBe(mui.palette.action.disabled);
+  });
+
+  it.each(SEE_THROUGH)('is a see-through mark as it was typed: %s', (mark) => {
+    expect(markOnPage(typedByHand('#121212', '#1e1e1e', mark))).toBe(mark);
+  });
+
+  it('takes an opaque mark nobody solved back too, where it is over the number', () => {
+    const theme = typedByHand('#121212', '#1e1e1e', '#808080');
+    expect(onPage(theme, markOnPage(theme))).toBeLessThan(onPage(theme, '#808080'));
+    expect(onPlain(theme, markOnPage(theme))).toBeGreaterThanOrEqual(floorOf(theme));
+  });
+
+  it.each(HSL_THEMES)('reads an hsl() as the same colour in rgb(): %s %s %s', (...typed) => {
+    const [hsl, rgb] = [typedByHand(...typed), typedByHand(...(typed.map(hslToRgb) as typeof typed))];
+    expect(markOnPage(rgb)).not.toBe(typedOf(rgb));
+    expect(markOnPage(hsl)).toBe(markOnPage(rgb));
   });
 
   it('is the mark of the palette where the page or the mark is not a colour it can read', () => {
@@ -169,5 +197,46 @@ describe('what the web draws with it', () => {
     const lit = [...web].filter((theme) => markUnder(theme, theme.palette.primary.main, 0.3) !== alpha(theme.palette.action.disabled, 0.3));
     expect(lit.length).toBeGreaterThan(0);
     expect(lit.length).toBeLessThan(web.length);
+  });
+
+  const railOf = (theme: Theme, customColor: string, customVariant = ''): { color: string; background: string } =>
+    sliderSx(theme, { customColor, customVariant })['& .MuiSlider-rail'] as { color: string; background: string };
+  const fillOf = (theme: Theme, customColor: string): string => sliderSx(theme, { customColor }).color as string;
+  const stops = (theme: Theme, fill: string): string => {
+    const [edge, middle] = [0.2, 0.3].map((share) => markUnder(theme, fill, share));
+    return `linear-gradient(90deg, ${edge}, ${middle}, ${edge})`;
+  };
+
+  it('paints the rail of a Slider of another role with the mark under the fill of that role, its gradient too', () => {
+    let apart = 0;
+    for (const theme of web) {
+      for (const role of ROLES) {
+        const fill = fillOf(theme, role);
+        expect(railOf(theme, role).color).toBe(markUnder(theme, fill, 0.3));
+        expect(railOf(theme, role, 'gradient').background.replace(/\s+/g, ' ')).toBe(stops(theme, fill));
+        if (stops(theme, fill) !== stops(theme, theme.palette.primary.main)) apart += 1;
+      }
+    }
+    expect(apart).toBeGreaterThan(0);
+  });
+
+  const byHand = (...typed: Parameters<typeof typedByHand>): Theme => createTheme(muiThemeOptionsFrom(typedByHand(...typed)));
+  const hatchOf = (theme: Theme): string => (gridBreakSx({ start: 0.25, end: 0.5 }) as (theme: Theme) => { background: string })(theme).background;
+
+  it.each(SEE_THROUGH)('draws a see-through mark as it was typed, on a rail and on the stripes: %s', (mark) => {
+    const theme = byHand('#121212', '#1e1e1e', mark);
+    expect(theme.palette.action.disabled).toBe(mark);
+    for (const role of ['primary', ...ROLES]) {
+      expect(railOf(theme, role).color).toBe(alpha(mark, 0.3));
+      expect(railOf(theme, role, 'gradient').background.replace(/\s+/g, ' ')).toBe(`linear-gradient(90deg, ${alpha(mark, 0.2)}, ${alpha(mark, 0.3)}, ${alpha(mark, 0.2)})`);
+    }
+    expect(hatchOf(theme)).toContain(`${mark} 0, ${mark} `);
+  });
+
+  it.each(HSL_THEMES)('hatches a break the same in hsl() and in rgb(): %s %s %s', (...typed) => {
+    const [hsl, rgb] = [byHand(...typed), byHand(...(typed.map(hslToRgb) as typeof typed))];
+    const mark = markOnPage(rgb);
+    expect(mark).not.toBe(rgb.palette.action.disabled);
+    for (const theme of [hsl, rgb]) expect(hatchOf(theme)).toContain(`${mark} 0, ${mark} `);
   });
 });

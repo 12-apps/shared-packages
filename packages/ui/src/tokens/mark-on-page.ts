@@ -1,7 +1,7 @@
 import { MARK_MARGIN } from './brand-palette.constants';
-import { alpha, blend, decomposeColor, exactLuminance, isReadable, ratioOf } from './color';
+import { alpha, blend, exactLuminance, isReadable, ratioOf, rgbValues } from './color';
 import { resolveContrast } from './contrast.core';
-import { inkOn, laidOver, worstRatio } from './hold-contrast';
+import { inkOn, isTranslucent, laidOver, worstRatio } from './hold-contrast';
 import { cardSurfaces, type InkTheme, plainSurfaces } from './ink-for';
 import type { RendererTheme } from './renderer-theme';
 
@@ -10,7 +10,7 @@ const HALVINGS = 10;
 
 /** How a mark shows on the worst of `grounds`, measured as the palette measures the mark it holds: on the luminance as it is, not rounded. */
 const shows = (mark: string, grounds: readonly string[]): number => {
-  const light = (colour: string): number => exactLuminance(decomposeColor(colour).values);
+  const light = (colour: string): number => exactLuminance(rgbValues(colour));
   return Math.min(...grounds.map((ground) => ratioOf(light(mark), light(ground))));
 };
 
@@ -20,18 +20,20 @@ const shows = (mark: string, grounds: readonly string[]): number => {
  * `action.disabled` is held as a mark on every plain surface of the theme, and by night on the lifted paper of a
  * Card too. That paper is the lightest of them, so on the page and the plain paper the mark is stronger than a mark
  * has to be, and whatever is painted over it (the hours on a break's stripes, a slider's fill on its rail) reads
- * lower. A mark that never lies on a lifted paper is taken back toward the page, as far as it still reads on the
- * page and the plain paper at the theme's `nonText` and the margin the palette keeps over it. Where nothing is
- * lifted (by day), or no step back holds that number (a mark it cannot read, a palette nobody solved), the mark is
- * the palette's own.
+ * lower. So an opaque mark is taken back toward the page, as far as it still reads on the page and the plain paper at
+ * the theme's `nonText` and the margin the palette keeps over it, solved by the palette or typed by a host. The lifted
+ * paper is not measured: on one, the quiet mark shows less than the palette's.
+ *
+ * The mark is the palette's own where nothing is lifted (by day), where it is under that number already, and where it
+ * is see-through or cannot be read.
  */
 export function markOnPage(theme: RendererTheme & InkTheme): string {
   const { action, background } = theme.palette;
   const page = background.default;
-  if (!isReadable(page)) return action.disabled;
-  const typed = inkOn(action.disabled, page);
+  const typed = action.disabled;
+  if (!isReadable(page) || isTranslucent(typed)) return typed;
   const plain = plainSurfaces(theme);
-  if (worstRatio(typed, cardSurfaces(theme), 1) >= worstRatio(typed, plain, 1)) return action.disabled;
+  if (worstRatio(typed, cardSurfaces(theme), 1) >= worstRatio(typed, plain, 1)) return typed;
   const floor = resolveContrast(theme.contrast).nonText + MARK_MARGIN;
   let [held, lost] = [0, 1];
   for (let halving = 0; halving < HALVINGS; halving += 1) {
@@ -39,7 +41,7 @@ export function markOnPage(theme: RendererTheme & InkTheme): string {
     if (shows(blend(typed, page, share), plain) >= floor) held = share;
     else lost = share;
   }
-  return held === 0 ? action.disabled : blend(typed, page, held);
+  return held === 0 ? typed : blend(typed, page, held);
 }
 
 /**
