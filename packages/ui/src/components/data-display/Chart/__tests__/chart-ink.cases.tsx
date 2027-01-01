@@ -26,10 +26,13 @@ const LOOKS: Readonly<Record<string, Partial<ChartProps>>> = {
   neon: { variant: 'neon' },
 };
 
+/** Cards that paint what the default one paints, where one drawing is enough. */
+const AS_DEFAULT = ['elevated', 'gradient off'];
+
 /** A light colour, a mid grey and a dark one, as a host brings them. */
 const HOST_COLORS = ['#ffe082', '#777777', '#1a237e'];
 
-interface ChartRenderer extends Renderer {
+export interface ChartRenderer extends Renderer {
   Chart: React.ComponentType<ChartProps>;
   /** The colour a text of the drawing is written in, or nothing for a text that is its own `color`. */
   inkOf: (text: Element) => string | undefined;
@@ -47,8 +50,11 @@ const isSeen = (element: Element, card: Element): boolean => {
   return true;
 };
 
+/** The drawings of one test file: a file that held every one ran past a minute. */
+type Part = 'lines' | 'the rest';
+
 /** A chart's words, lines and default colours on each of its cards (FUT-8239). */
-export function chartInkCases({ Chart, inkOf, axisLine, spinnerInk, tooltip, ...renderer }: ChartRenderer): void {
+export function chartInkCases({ Chart, inkOf, axisLine, spinnerInk, tooltip, ...renderer }: ChartRenderer, parts: readonly Part[]): void {
   const card = (): HTMLElement => screen.getByTestId('chart');
   /** Every word inside `root`, and that the `expected` ones are among them. */
   const wordsIn = (root: HTMLElement, expected: readonly string[]): Word[] => {
@@ -64,26 +70,34 @@ export function chartInkCases({ Chart, inkOf, axisLine, spinnerInk, tooltip, ...
   const chart = (props: Partial<ChartProps>) => (): React.JSX.Element => <Chart data={ROWS} animate={false} title="Sales" subtitle="By day" {...props} />;
   const head = ['Sales', 'By day'];
 
-  const scenes = Object.entries(LOOKS).flatMap(([name, look]) => [
-    [
-      `${name}, lines`,
-      {
-        draw: chart({ ...look, series: SERIES, xAxisLabel: 'Day', yAxisLabel: 'Units' }),
-        words: () => wordsIn(card(), [...head, 'Mon', 'Day', 'Units', 'Series a']),
-        marks: () => [['axis line', axisLine(card()), card()] as const, ...swatches(SERIES.map((one) => one.name!))],
-      },
-    ] as const,
-    [
-      `${name}, pie`,
-      {
-        draw: chart({ ...look, type: 'pie', series: [{ dataKey: 'a' }], colors: HOST_COLORS, showValues: true, innerRadius: 40, centerLabel: { label: 'Total', value: '33' } }),
-        words: () => wordsIn(card(), [...head, '10', '12', '11', 'Total', '33']),
-      },
-    ] as const,
-  ]);
+  const lines = Object.entries(LOOKS).map(
+    ([name, look]) =>
+      [
+        `${name}, lines`,
+        {
+          draw: chart({ ...look, series: SERIES, xAxisLabel: 'Day', yAxisLabel: 'Units' }),
+          words: () => wordsIn(card(), [...head, 'Mon', 'Day', 'Units', 'Series a']),
+          marks: () => [['axis line', axisLine(card()), card()] as const, ...swatches(SERIES.map((one) => one.name!))],
+        },
+      ] as const,
+  );
+  const pies = Object.entries(LOOKS)
+    .filter(([name]) => !AS_DEFAULT.includes(name))
+    .map(
+      ([name, look]) =>
+        [
+          `${name}, pie`,
+          {
+            draw: chart({ ...look, type: 'pie', series: [{ dataKey: 'a' }], colors: HOST_COLORS, showValues: true, innerRadius: 40, centerLabel: { label: 'Total', value: '33' } }),
+            words: () => wordsIn(card(), [...head, '10', '12', '11', 'Total', '33']),
+          },
+        ] as const,
+    );
 
+  if (parts.includes('lines')) readsOnGrounds('Chart', renderer, Object.fromEntries(lines));
+  if (!parts.includes('the rest')) return;
   readsOnGrounds('Chart', renderer, {
-    ...Object.fromEntries(scenes),
+    ...Object.fromEntries(pies),
     radar: { draw: chart({ type: 'radar', series: SERIES }), words: () => wordsIn(card(), [...head, 'Mon', 'Series a']) },
     loading: {
       draw: chart({ loading: true }),

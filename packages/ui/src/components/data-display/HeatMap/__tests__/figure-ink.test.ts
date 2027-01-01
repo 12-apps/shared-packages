@@ -25,6 +25,7 @@ describe.each(Object.entries(THEMES))('the ink of a figure, %s', (_, theme) => {
 
   it('leaves the soft ink where it misses the number the theme declares', () => {
     expect(figureInk(theme, '#8B5CF6')).not.toMatch(SOFT_BLACK);
-    expect(figureInk({ ...theme, contrast: { text: 20 } }, '#FFFFFF')).not.toMatch(SOFT_BLACK);
+    const strict = { ...theme, contrast: { text: 20 } };
+    expect(figureInk(strict, '#FFFFFF')).not.toMatch(SOFT_BLACK);
   });
 });
