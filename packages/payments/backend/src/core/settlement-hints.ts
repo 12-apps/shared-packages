@@ -36,3 +36,19 @@ export interface SettlementHints {
    */
   orderId?: string;
 }
+
+/**
+ * What a lookup by reference is told: the hints, and WHEN the charge was tried
+ * (FUT-9790). A type of its own because {@link SettlementHints} is saved with a
+ * charge, and the time of an attempt is no part of one.
+ *
+ * The two come together, or not at all when nobody knows the time. An adapter
+ * that reads a provider's records by date needs them and throws without them;
+ * one that asks for the reference itself ignores them.
+ */
+export interface ChargeLookup extends SettlementHints {
+  /** When the first attempt the lookup must cover was made. */
+  attemptedFrom?: Date;
+  /** When the last one was made: the same moment for a single attempt. */
+  attemptedUntil?: Date;
+}

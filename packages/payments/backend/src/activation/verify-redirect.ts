@@ -1,3 +1,4 @@
+import { attemptTimeOf, lookupAt } from '../core/attempt-time';
 import { inActivationExchange } from '../core/exchange-adapters';
 import { reportActivationFailure } from './report';
 import type { PendingVerification } from '../config/types';
@@ -265,7 +266,7 @@ async function pollRedirectVerificationNow(
     return { ok: true, refunded: false, alreadyProven: true };
   }
 
-  const hints = mergedHints(pending?.slug, returned);
+  const hints = { ...mergedHints(pending?.slug, returned), ...lookupAt(attemptTimeOf([pending?.startedAt])) };
 
   const reference = polledReference(pending, provider, merchant.id);
   let snapshot;

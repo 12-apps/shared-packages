@@ -92,7 +92,7 @@ charge whose answer was lost must still be settled; to charge again, call
 
 | `reason` of a `CANNOT_SAY` | when | what may settle it |
 |---|---|---|
-| `LOOKUP_FAILED` | the lookup failed or timed out | asking again later |
+| `LOOKUP_FAILED` | the lookup failed or timed out, or the provider is searched by date and your attempt ledger did not return `createdAt` | asking again later |
 | `CHARGE_NOT_SAVED` | the provider has the charge and your charge store refused it; `message` names its id | asking again once the store takes it |
 | `PROVIDER_UNREGISTERED`, `PROVIDER_NOT_CONNECTED` | the provider is not in this gateway, or the merchant disconnected it or turned it off | asking again once it is back |
 | `REFERENCE_MISMATCH` | the attempt was made with another reference | asking with that reference |

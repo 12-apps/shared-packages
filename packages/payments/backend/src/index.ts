@@ -60,11 +60,8 @@ export {
 export { createMemoryProviderHealth, isOutageSignal, type BreakerOptions, type ProviderHealth } from './core/provider-health';
 export { createSharedProviderHealth, createStoreProviderHealth } from './core/provider-health-shared';
 export type { ProviderHealthStore, SharedBreakerOptions } from './core/provider-health-shared';
-export type {
-  DeliveryPaymentProof,
-  PaymentProviderAdapter,
-  PaymentProviderAdapterBase,
-} from './core/provider';
+export type { DeliveryPaymentProof, PaymentProviderAdapter, PaymentProviderAdapterBase } from './core/provider';
+export type { ChargeLookup } from './core/settlement-hints';
 export type {
   AttemptLedger,
   ChargeAttemptRecord,

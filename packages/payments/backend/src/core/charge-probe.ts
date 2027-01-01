@@ -1,3 +1,4 @@
+import { type AttemptTime, lookupAt } from './attempt-time';
 import type { ProbeResult } from './failover';
 import type { PaymentProviderAdapter } from './provider';
 import type { ChargeSnapshot, ResolvedCredentials } from './types';
@@ -22,15 +23,19 @@ const LIVE_STATUSES: ReadonlySet<ChargeSnapshot['status']> = new Set([
  * A thrown probe error is NOT converted to "no charge". That distinction is
  * the whole safety property — an unanswerable question must stop the walk,
  * never quietly authorize a second attempt elsewhere.
+ *
+ * `attempted` is required so no caller can forget it: a lookup that is not told
+ * when the charge was tried may be unable to prove anything (FUT-9790).
  */
 export async function probe(
   adapter: PaymentProviderAdapter,
   reference: string,
   creds: ResolvedCredentials,
+  attempted: AttemptTime,
 ): Promise<{ result: ProbeResult; snapshot?: ChargeSnapshot; error?: unknown }> {
   if (!adapter.findChargeByReference) return { result: 'UNSUPPORTED' };
   try {
-    const found = await adapter.findChargeByReference(reference, creds);
+    const found = await adapter.findChargeByReference(reference, creds, lookupAt(attempted));
     if (!found) return { result: 'NOT_CHARGED' };
     // A charge that was canceled or expired never took the buyer's money and
     // never will, so it is not a reason to stop: the next provider can

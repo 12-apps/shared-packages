@@ -1,5 +1,6 @@
 import { ProviderRequestError } from '../core/errors';
 import type { PaymentProviderAdapter } from '../core/provider';
+import type { ChargeLookup } from '../core/settlement-hints';
 import type {
   ChargeInput,
   ChargeSnapshot,
@@ -204,12 +205,12 @@ export const getCharge: PaymentProviderAdapter['getCharge'] = async (
 };
 
 /**
- * How far back the reconciliation probe looks, and how many pages it will
- * read. The window only has to cover the gap between sending a charge and
- * noticing it failed, which is seconds; 15 minutes is generous slack for a
- * hung socket.
+ * How far to each side of the attempt's own time the reconciliation probe
+ * looks, and how many pages it will read. The time is ours (sent, or recorded
+ * once the answer was lost) and Stripe's stamp is its own: 15 minutes covers a
+ * hung socket and the two clocks.
  */
-const PROBE_WINDOW_SECONDS = 900;
+const PROBE_SLACK_SECONDS = 900;
 const PROBE_PAGE_SIZE = 100;
 const PROBE_MAX_PAGES = 5;
 
@@ -226,14 +227,13 @@ const PROBE_MAX_PAGES = 5;
  * second charge on the next provider. The list endpoint reads the primary
  * datastore, so it has no such window.
  *
- * If the page budget runs out before a verdict, this THROWS rather than
- * returning null: not finding a charge in the first 500 intents of the last
- * quarter hour is inconclusive, not proof of absence, and the walk must treat
- * it as such.
+ * Null only after a complete read of the time around the attempt (FUT-9790).
+ * With no time to read around, or the page budget spent before the end, this
+ * THROWS: neither is proof of absence, and the walk must not treat it as such.
  */
 async function probePage(
   credentials: Parameters<PaymentProviderAdapter['getCharge']>[1],
-  createdGte: number,
+  created: { gte: number; lte: number },
   startingAfter: string | undefined,
 ): Promise<{ intents: StripePaymentIntent[]; hasMore: boolean }> {
   const res = await stripeRequest<{ data?: StripePaymentIntent[]; has_more?: boolean }>(
@@ -243,7 +243,7 @@ async function probePage(
       method: 'GET',
       body: {
         limit: PROBE_PAGE_SIZE,
-        created: { gte: createdGte },
+        created,
         ...(startingAfter ? { starting_after: startingAfter } : {}),
       },
     },
@@ -251,15 +251,34 @@ async function probePage(
   return { intents: res.data ?? [], hasMore: res.has_more === true };
 }
 
+/** The seconds to list, from the slack before the first attempt to the slack after the last. */
+function probeWindow(reference: string, lookup: ChargeLookup | undefined): { gte: number; lte: number } {
+  const from = lookup?.attemptedFrom?.getTime() ?? Number.NaN;
+  const until = lookup?.attemptedUntil?.getTime() ?? Number.NaN;
+  // Written so that a date that is none fails it too.
+  if (!(from <= until)) {
+    throw new ProviderRequestError(
+      NAME,
+      `Cannot look for the charge of reference ${reference}: when it was tried is not known, ` +
+        'so finding nothing would prove nothing',
+      { retriable: false },
+    );
+  }
+  return {
+    gte: Math.floor(from / 1000) - PROBE_SLACK_SECONDS,
+    lte: Math.ceil(until / 1000) + PROBE_SLACK_SECONDS,
+  };
+}
+
 export const findChargeByReference: NonNullable<
   PaymentProviderAdapter['findChargeByReference']
-> = async (reference, credentials) => {
+> = async (reference, credentials, lookup) => {
   if (credentials.stub) return stubFindChargeByReference(NAME, credentials);
-  const createdGte = Math.floor(Date.now() / 1000) - PROBE_WINDOW_SECONDS;
+  const created = probeWindow(reference, lookup);
   let startingAfter: string | undefined;
 
   for (let page = 0; page < PROBE_MAX_PAGES; page += 1) {
-    const { intents, hasMore } = await probePage(credentials, createdGte, startingAfter);
+    const { intents, hasMore } = await probePage(credentials, created, startingAfter);
     const hit = intents.find((intent) => intent.metadata?.['reference'] === reference);
     if (hit) {
       return intentSnapshot(hit, {
@@ -268,14 +287,16 @@ export const findChargeByReference: NonNullable<
         id: hit.id ?? reference,
       });
     }
-    startingAfter = intents[intents.length - 1]?.id;
     // A complete read of the window with no match IS proof of absence.
-    if (!hasMore || !startingAfter) return null;
+    if (!hasMore) return null;
+    startingAfter = intents[intents.length - 1]?.id;
+    // More to read, and no id to read on from.
+    if (!startingAfter) break;
   }
 
   throw new ProviderRequestError(
     NAME,
-    `Reconciliation probe for reference ${reference} exceeded ${PROBE_MAX_PAGES} pages; ` +
+    `Reconciliation probe for reference ${reference} ended before the last page (limit ${PROBE_MAX_PAGES}); ` +
       'the outcome is undetermined, not absent',
     { retriable: true },
   );

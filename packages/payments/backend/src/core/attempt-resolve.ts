@@ -14,6 +14,7 @@ import type { ChargeAttemptRecord, StoredCharge } from './ports';
 import type { PaymentProviderAdapter } from './provider';
 import { withoutFloor } from './refund-parts';
 import { isTerminal } from './status';
+import { type OpenStop, openStops } from './stopped-attempts';
 import type { ChargeSnapshot, ChargeStatus, MerchantRef, ProviderName, ResolvedCredentials } from './types';
 
 /**
@@ -186,24 +187,6 @@ interface FoundCharge {
   snapshot: ChargeSnapshot;
 }
 
-/**
- * The stops still to be asked about, one for each provider and reference.
- *
- * Only a later check of the SAME provider, by the same reference, that found
- * no charge answers a stop. Any other later row speaks for its own attempt
- * alone: another process may have been refused, declined or skipped while the
- * stopped attempt took the money.
- */
-function openStops(rows: ChargeAttemptRecord[]): ChargeAttemptRecord[] {
-  const open = new Map<string, ChargeAttemptRecord>();
-  for (const row of rows) {
-    const key = JSON.stringify([row.provider, row.reference]);
-    if (row.outcome === 'STOPPED') open.set(key, row);
-    else if (row.probeResult === 'NOT_CHARGED') open.delete(key);
-  }
-  return [...open.values()];
-}
-
 /** An attempt that, by its own record, left no charge. A stop is not judged here: `openStops` has it. */
 function provesNoCharge(row: ChargeAttemptRecord): boolean {
   if (row.outcome === 'SKIPPED' || row.outcome === 'DECLINED' || row.outcome === 'STOPPED') return true;
@@ -226,13 +209,13 @@ function adopt(ask: Ask, { provider, attemptNo, snapshot }: FoundCharge): Promis
 }
 
 /** The provider may hold a charge: ask it by reference. `null` is its proof, recorded, that it holds none. */
-async function askAboutStopped(ask: Ask, stopped: ChargeAttemptRecord, attemptNo: number): Promise<FoundCharge | CannotSay | null> {
+async function askAboutStopped(ask: Ask, { row, attempted }: OpenStop, attemptNo: number): Promise<FoundCharge | CannotSay | null> {
   const { deps, question } = ask;
-  const { provider } = stopped;
-  const able = await providerToAsk(ask, stopped);
+  const { provider } = row;
+  const able = await providerToAsk(ask, row);
   if ('answer' in able) return able;
 
-  const found = await withExchangeContext({ attempt: attemptNo }, () => probe(able.adapter, question.reference, able.creds));
+  const found = await withExchangeContext({ attempt: attemptNo }, () => probe(able.adapter, question.reference, able.creds, attempted));
   if (found.result === 'UNSUPPORTED') {
     return cannotSay('LOOKUP_UNSUPPORTED', provider, `provider ${provider} has no lookup by reference`);
   }
