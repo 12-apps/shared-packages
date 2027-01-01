@@ -10,23 +10,40 @@ name and no tab stop: the button inside keeps its own name, focus ring and
 keyboard.
 
 ```tsx
-import { Draggable, type DraggableSpot } from '@12-apps/ui/utility/Draggable';
+import { useState } from 'react';
+import { BoxButton } from '@12-apps/ui/layout/BoxButton';
+import { Draggable, type DraggableDrop, type DraggableSpot } from '@12-apps/ui/utility/Draggable';
 
-const [spot, setSpot] = useState<DraggableSpot>({ x: 1 });
+const EDGE = 8;
+const ROUND = { width: 64, height: 64 };
 
-<Draggable
-  spot={spot}
-  size={{ width: 64, height: 64 }}
-  margin={8}
-  sideGap={{ xs: 12, sm: 24 }}
-  foot={16}
-  onDrop={({ left, top, width, height, screen }) =>
-    setSpot({ x: left / (screen.width - width), y: (top - 8) / (screen.height - height - 16) })
-  }
->
-  <BoxButton aria-label={copy.help} width="px(64)" height="px(64)" radius="full" bg="primary" onClick={open} />
-</Draggable>
+function spotOf({ left, top, width, height, screen }: DraggableDrop): DraggableSpot {
+  const across = screen.width - width;
+  const down = screen.height - height - 2 * EDGE;
+  return { x: left < across ? left / across : 0, y: down > 0 ? (top - EDGE) / down : 0 };
+}
+
+export function HelpButton({ label, onOpen }: { label: string; onOpen: () => void }) {
+  const [spot, setSpot] = useState<DraggableSpot>({ x: 1 });
+  return (
+    <Draggable
+      spot={spot}
+      size={ROUND}
+      margin={EDGE}
+      sideGap={EDGE}
+      foot={EDGE}
+      onDrop={(drop) => setSpot(spotOf(drop))}
+      dataTestId="help"
+    >
+      <BoxButton aria-label={label} width="px(64)" height="px(64)" radius="full" bg="primary" onClick={onOpen} />
+    </Draggable>
+  );
+}
 ```
+
+This box stays exactly where it was let go, because `margin`, `sideGap` and
+`foot` are one length. A drag is held by `margin` alone: with a larger `foot`, a
+box let go lower than that goes back up to it.
 
 The host keeps the spot: the piece goes back to `spot` when it is let go, so a
 host that wants it to stay, to snap to a side or to be stored decides it in
@@ -40,7 +57,7 @@ scale, because a pointer is measured in them.
 | prop | type | default | |
 |---|---|---|---|
 | `children` | `ReactNode \| (state) => ReactNode` | | What is dragged. The function form gets `{ dragging }`. |
-| `spot` | `{ x: number \| 'center'; y?: number }` | | Where it rests, as shares of the screen from 0 to 1. At an `x` of 0 or 1 that edge holds the box. Without `y` it stands `foot` off the bottom. |
+| `spot` | `{ x: number \| 'center'; y?: number }` | | Where it rests, as shares of the screen from 0 to 1; one that is not a number counts as 0. At an `x` of 0 or 1 that edge holds the box. Without `y` it stands `foot` off the bottom. |
 | `size` | `{ width, height }` | | Its size at rest, for the sums that place it. It does not size the children. |
 | `onDrop` | `(drop) => void` | | Where it was let go: `left`, `top`, `width`, `height` and the `screen` then. |
 | `foot` | `number \| string` | `0` | How far off the bottom it stands, and the lowest a `y` may put it. The web also takes a CSS length. |

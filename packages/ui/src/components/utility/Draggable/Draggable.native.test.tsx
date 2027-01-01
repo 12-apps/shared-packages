@@ -1,12 +1,16 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
+import * as jsxRuntime from 'react/jsx-runtime';
 import { I18nManager, Platform, Pressable, Text } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { docExample } from '../../../__tests__/doc-example';
 import { Finger, Hand } from '../../../__tests__/finger';
 import { createUiTheme } from '../../../tokens/theme';
+import * as boxButton from '../../layout/BoxButton/index.native';
 import { DRAGGABLE_SHADOW_FILTER } from './Draggable.metrics';
+import * as draggable from './index.native';
 import { Draggable, type DraggableProps } from './index.native';
 
 /** The window is 390 by 844, and the safe area inside it 370 by 764. */
@@ -293,6 +297,16 @@ describe('Draggable (native), drawn', () => {
     expect(styleOf().top).toBe('46px');
   });
 
+  it('a spot that is no number rests on the left edge and the top margin', () => {
+    setup({ spot: { x: NaN, y: NaN }, margin: 8, sideGap: 12 });
+    expect(styleOf()).toMatchObject({ left: '20px', top: '54px' });
+  });
+
+  it('a box as wide and as high as the screen rests on its corner, its share 0 / 0', () => {
+    setup({ spot: { x: 0 / 0, y: 0 / 0 }, size: SAFE });
+    expect(styleOf()).toMatchObject({ left: '8px', top: '46px' });
+  });
+
   it('keeps a spot physical where React Native swaps the sides', () => {
     const manager = I18nManager as unknown as Record<string, unknown>;
     Object.assign(manager, { isRTL: true, doLeftAndRightSwapInRTL: true });
@@ -353,5 +367,40 @@ describe('Draggable (native), drawn', () => {
     expect(styleOf().pointerEvents).not.toBe('none');
     again({ pressThrough: true });
     expect(styleOf().pointerEvents).toBe('none');
+  });
+});
+
+const PAGE = import.meta.glob<string>('./Draggable.md', { query: '?raw', import: 'default', eager: true });
+
+describe('Draggable (native), the example of its page', () => {
+  const { HelpButton } = docExample(PAGE, {
+    react: React,
+    'react/jsx-runtime': jsxRuntime,
+    '@12-apps/ui/layout/BoxButton': boxButton,
+    '@12-apps/ui/utility/Draggable': draggable,
+  }) as { HelpButton: React.ComponentType<{ label: string; onOpen: () => void }> };
+
+  it.each([
+    ['in the middle', SAFE, [-120, -200], { left: 178, top: 492 }],
+    ['in the lowest right corner', SAFE, [900, 900], { left: 298, top: 692 }],
+    ['in the top left corner', SAFE, [-900, -900], { left: 8, top: 8 }],
+    ['on a screen of its own size', { width: 64, height: 64 }, [-100, -100], { left: 8, top: 8 }],
+    ['on a screen the margins fill', { width: 80, height: 80 }, [-100, -100], { left: 8, top: 8 }],
+    ['on a screen a little wider than itself', { width: 68, height: 200 }, [-100, -900], { left: 8, top: 8 }],
+  ] as const)('let go %s rests right there', (_where, safe, [dx, dy], place) => {
+    setWindow(safe.width + INSETS.left + INSETS.right, safe.height + INSETS.top + INSETS.bottom);
+    render(
+      <SafeAreaInsetsContext.Provider value={INSETS}>
+        <HelpButton label="Open" onOpen={vi.fn()} />
+      </SafeAreaInsetsContext.Provider>,
+    );
+    const finger = new Finger();
+    finger.down(button(), 1000, 1000);
+    finger.move(button(), 1000 + dx, 1000 + dy);
+    finger.up(button(), 1000 + dx, 1000 + dy);
+    const { left, right, top } = window.getComputedStyle(screen.getByTestId('help'));
+    const fromLeft = right === 'auto' || right === '' ? parseFloat(left) - INSETS.left : safe.width + INSETS.right - parseFloat(right) - 64;
+    expect(fromLeft).toBeCloseTo(place.left, 3);
+    expect(parseFloat(top) - INSETS.top).toBeCloseTo(place.top, 3);
   });
 });

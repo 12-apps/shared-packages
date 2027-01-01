@@ -55,8 +55,8 @@ export const restingOf = ({ spot, size, margin = 0, sideGap = 0, foot = 0 }: Dra
 /** The low edge wins: of a box larger than its room, the top left stays in sight. */
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
 
-/** A share, whatever a host kept. */
-export const shareOf = (value: number): number => clamp(value, 0, 1);
+/** A share, whatever a host kept: 0 for what is no number, as the 0 / 0 of a box as wide as the screen. */
+export const shareOf = (value: number): number => (Number.isNaN(value) ? 0 : clamp(value, 0, 1));
 
 function keptOnScreen(box: PressedBox, margin: number, screen: DraggableSize): Corner {
   return {

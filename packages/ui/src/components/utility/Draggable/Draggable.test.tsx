@@ -1,8 +1,14 @@
+import { runInNewContext } from 'node:vm';
+
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
+import * as jsxRuntime from 'react/jsx-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { docExample } from '../../../__tests__/doc-example';
+import * as boxButton from '../../layout/BoxButton';
+import * as draggable from './index';
 import { Draggable, type DraggableProps } from './index';
 
 const PRESSED = { left: 300, top: 500, width: 64, height: 64 };
@@ -345,6 +351,19 @@ describe('Draggable, drawn', () => {
     expect(cssOf(box())).toContain('* 0 + 0px');
   });
 
+  it('a spot that is no number rests on the left edge and the top margin', () => {
+    setup({ spot: { x: NaN, y: NaN }, margin: 8, sideGap: 12 });
+    expect(cssOf(box())).not.toContain('NaN');
+    expect(cssOf(box())).toMatch(/[ {;]left: ?12px/);
+    expect(cssOf(box())).toContain('* 0 + 8px');
+  });
+
+  it('a box as wide and as high as the screen rests on its corner, its share 0 / 0', () => {
+    setup({ spot: { x: 0 / 0, y: 0 / 0 }, size: SCREEN });
+    expect(cssOf(box())).not.toContain('NaN');
+    expect(cssOf(box())).toMatch(/[ {;]left: ?0(px)?[;}]/);
+  });
+
   it('lets a press through between its controls only when asked', () => {
     setup({ pressThrough: true });
     expect(getComputedStyle(box()).pointerEvents).toBe('none');
@@ -372,5 +391,49 @@ describe('Draggable, drawn', () => {
     expect(pressed).toHaveTextContent('Moving');
     point(box(), 'pointerup', [210, 410]);
     expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ left: 200, top: 400, width: 64, height: 64 }));
+  });
+});
+
+const PAGE = import.meta.glob<string>('./Draggable.md', { query: '?raw', import: 'default', eager: true });
+
+describe('Draggable, the example of its page', () => {
+  const { HelpButton } = docExample(PAGE, {
+    react: React,
+    'react/jsx-runtime': jsxRuntime,
+    '@12-apps/ui/layout/BoxButton': boxButton,
+    '@12-apps/ui/utility/Draggable': draggable,
+  }) as { HelpButton: React.ComponentType<{ label: string; onOpen: () => void }> };
+
+  /** The px a browser makes of a length the box is written with, on this screen. */
+  const pxOf = (length: string): number => {
+    const plain = length.replace(/calc/g, '').replace(/100d?vh/g, String(innerHeight)).replace(/100vw/g, String(innerWidth));
+    const sum = plain.replace(/px/g, '').replace(/max|min/g, (name) => `Math.${name}`);
+    return Number(runInNewContext(sum));
+  };
+  const restOf = (element: Element): { left: number; top: number } => {
+    const css = cssOf(element);
+    const last = (name: string): string | undefined => [...css.matchAll(new RegExp(`[ {;]${name}: ?([^;}]+)`, 'g'))].at(-1)?.[1];
+    const [left, right, top] = [last('left'), last('right'), last('top')];
+    return { left: left ? pxOf(left) : innerWidth - PRESSED.width - pxOf(right ?? ''), top: pxOf(top ?? '') };
+  };
+
+  it.each([
+    ['in the middle', SCREEN, [-120, -200], { left: 180, top: 300 }],
+    ['in the lowest right corner', SCREEN, [900, 900], { left: 318, top: 772 }],
+    ['in the top left corner', SCREEN, [-900, -900], { left: 8, top: 8 }],
+    ['on a screen of its own size', { width: 64, height: 64 }, [-100, -100], { left: 8, top: 8 }],
+    ['on a screen the margins fill', { width: 80, height: 80 }, [-100, -100], { left: 8, top: 8 }],
+    ['on a screen a little wider than itself', { width: 68, height: 200 }, [-100, -900], { left: 8, top: 8 }],
+  ] as const)('let go %s rests right there', (_where, { width, height }, [dx, dy], place) => {
+    setScreen(width, height);
+    render(<HelpButton label="Open" onOpen={vi.fn()} />);
+    const help = screen.getByTestId('help');
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [310 + dx, 510 + dy]);
+    expect(getComputedStyle(help)).toMatchObject({ left: `${place.left}px`, top: `${place.top}px` });
+    point(help, 'pointerup', [310 + dx, 510 + dy]);
+    expect(getComputedStyle(help).cursor).toBe('grab');
+    expect(restOf(help).left).toBeCloseTo(place.left, 6);
+    expect(restOf(help).top).toBeCloseTo(place.top, 6);
   });
 });
