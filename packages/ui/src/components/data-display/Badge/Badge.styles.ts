@@ -206,6 +206,7 @@ export const badgeStyles = (theme: Theme, {
       ...badgeLightingStyles({ glow, pulse, role, theme }),
 
       '&:not(.MuiBadge-dot):hover': {
-        transform: `scale(${HOVER_SCALE})`,
+        // Its own property: `transform` carries the offset MUI anchors the badge with, and writing it moves the badge.
+        scale: String(HOVER_SCALE),
         zIndex: 1 } } };
 }

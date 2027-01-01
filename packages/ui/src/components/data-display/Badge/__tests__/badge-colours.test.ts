@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { BadgeVariant } from '../Badge.base';
 import { badgeBoxStyle, badgeTextStyle } from '../Badge.look.native';
-import { GLOW } from '../Badge.metrics';
+import { GLOW, HOVER_SCALE } from '../Badge.metrics';
 import { badgeColours } from '../Badge.paint';
 import { badgeStyles } from '../Badge.styles';
 import { chipColours, type ChipTheme } from '../../Chip/Chip.paint';
@@ -173,6 +173,14 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
     expect(width('outline')).toEqual(['0.125rem', 2]);
     expect(width('default')).toEqual([undefined, 2]);
     expect(width('dot')).toEqual([undefined, 2]);
+  });
+
+  it('grows under the pointer with no `transform`, which MUI holds a badge on its anchor with', () => {
+    for (const variant of VARIANTS) {
+      const hover = web(plainWeb, { variant, glow: true, pulse: true })['&:not(.MuiBadge-dot):hover'] as unknown as Record<string, unknown>;
+      expect(hover, variant).toMatchObject({ scale: String(HOVER_SCALE) });
+      expect(hover, variant).not.toHaveProperty('transform');
+    }
   });
 
   it('sweeps a shimmer over the ground the variant paints, never over another', () => {
