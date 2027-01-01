@@ -136,9 +136,22 @@ export function tintOf(theme: UiTheme, tint: BoxTint): string {
   return glassOf(paneOf(isTextInk(tint.color) ? theme.palette.text[TEXT_INK[tint.color]] : theme.palette[tint.color].main, tint.alpha));
 }
 
-/** `borderAlpha` on a colour that takes one; a number that is not finite draws the colour as it is. */
-const atAlpha = (color: string, borderAlpha: number | undefined): string =>
-  borderAlpha === undefined || !Number.isFinite(borderAlpha) ? color : glassOf(paneOf(color, borderAlpha));
+/** An edge at the alpha asked for it: drawn faint on purpose, it is as the caller asked, and so is the disabled ink. Undefined for an edge that is calculated. */
+const asAsked = (color: BoxBorderColor, typed: string, borderAlpha: number | undefined): string | undefined => {
+  if (borderAlpha !== undefined && Number.isFinite(borderAlpha)) return glassOf(paneOf(typed, borderAlpha));
+  return color === 'text-disabled' ? typed : undefined;
+};
+
+/** The colours of a line that tell no state: the divider, a field's edge, none. */
+type PlainLine = 'divider' | 'on-sunken' | 'field' | 'transparent';
+
+const isPlainLine = (color: BoxBorderColor): color is PlainLine =>
+  color === 'divider' || color === 'on-sunken' || color === 'field' || color === 'transparent';
+
+function plainLine({ palette }: UiTheme, color: PlainLine): string {
+  if (color === 'transparent') return 'transparent';
+  return color === 'field' ? resolveFieldEdge(palette.divider, palette.background.paper) : palette.divider;
+}
 
 /** How a line is asked for: its step, its own `alpha`, what the Box paints `inside` it, and the theme that carries what is painted `around`. */
 interface LineLook {
@@ -157,13 +170,10 @@ interface LineLook {
  * and on the wash or the paper the Box paints `inside` its border.
  */
 export function borderColorOf(theme: UiTheme, color: BoxBorderColor, { step = 'main', alpha: borderAlpha, inside, around = theme }: LineLook = {}): string {
-  if (color === 'divider' || color === 'on-sunken') return theme.palette.divider;
-  if (color === 'field') return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
-  if (color === 'transparent') return 'transparent';
+  if (isPlainLine(color)) return plainLine(theme, color);
   const typed = isTextInk(color) ? theme.palette.text[TEXT_INK[color]] : theme.palette[color][step];
-  // An edge drawn faint on purpose is as the caller asked, and so is the disabled ink.
-  if (color === 'text-disabled' || (borderAlpha !== undefined && Number.isFinite(borderAlpha))) return atAlpha(typed, borderAlpha);
-  const role = !isTextInk(color) && step === 'main' ? theme.palette[color] : undefined;
+  const asked = asAsked(color, typed, borderAlpha);
+  if (asked !== undefined) return asked;
   const over = inside === undefined ? [] : [maybeOver(inside)];
-  return role ? markHere(around, role, over) : statedMark(around, typed, over);
+  return !isTextInk(color) && step === 'main' ? markHere(around, theme.palette[color], over) : statedMark(around, typed, over);
 }

@@ -147,6 +147,15 @@ function cardSx(look: CardLook, theme: Theme, accentArgs: CardAccentArgs, sx: Ca
   return { ...base, ...(sx as CardLook) } as SxProps<Theme>;
 }
 
+/** Where a loading card's spinner stands: in the middle, over the content. */
+const SPINNER_PLACE = {
+  position: 'absolute',
+  top: '50%',
+  left: '50%',
+  transform: 'translate(-50%, -50%)',
+  zIndex: CARD_LOADING.spinnerZIndex,
+} as const;
+
 export const Card: React.FC<CardProps> = (rawProps) => {
   const {
     children,
@@ -213,11 +222,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
       {loading && (
         <Box
           sx={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            zIndex: CARD_LOADING.spinnerZIndex,
+            ...SPINNER_PLACE,
             color: markHere(paintedBy(theme, paint), theme.palette.primary),
           }}
         >
