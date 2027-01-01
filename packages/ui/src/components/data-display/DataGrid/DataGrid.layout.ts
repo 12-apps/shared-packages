@@ -1,7 +1,7 @@
 import { belowApplies, NO_CONTAINER, type ContainerWidths } from '../../layout/Box/box-below';
 import { layoutColumns, type TableColumnLayout } from '../Table/Table.layout';
 
-import type { GridColumn } from './DataGrid.types';
+import type { GridColumn } from './DataGrid.base';
 
 const PX = /^(\d+(?:\.\d+)?)px$/;
 

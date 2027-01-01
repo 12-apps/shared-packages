@@ -18,7 +18,7 @@ import type {
   QuickRange,
   QuickRangeContext,
   ResolvedQuickRange,
-} from './DateRangePicker.types';
+} from './DateRangePicker.base';
 
 /**
  * Whether a draft is a window this picker will hand over.

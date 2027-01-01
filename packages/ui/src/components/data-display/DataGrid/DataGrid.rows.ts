@@ -7,7 +7,7 @@
  * already filtered, sorted and paged, and re-doing any of it locally would make
  * the grid disagree with the page count the server just sent.
  */
-import type { GridColumn, GridFilter, GridSort } from './DataGrid.types';
+import type { GridColumn, GridFilter, GridSort } from './DataGrid.base';
 
 /** The value a column reads out of a row: accessor fn, accessor key, or id. */
 export function cellValue<T extends Record<string, unknown>>(

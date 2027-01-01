@@ -18,7 +18,7 @@ import {
   startOfWeekDay,
   startOfYearDay,
 } from './DateRangePicker.dates';
-import type { QuickRange, QuickRangeContext } from './DateRangePicker.types';
+import type { QuickRange, QuickRangeContext } from './DateRangePicker.base';
 
 /**
  * The ids the built-in list uses. Stable API: a caller keys off these to map a

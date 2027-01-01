@@ -17,7 +17,7 @@ import type {
   DateRangeDraft,
   DateRangePickerState,
   UseDateRangePickerArgs,
-} from './DateRangePicker.types';
+} from './DateRangePicker.base';
 
 /**
  * Whether `value` is what the picker last handed out — or that tap's draft
