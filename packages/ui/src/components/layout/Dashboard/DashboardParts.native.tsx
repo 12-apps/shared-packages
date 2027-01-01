@@ -21,7 +21,7 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { backOnPage } from '../../../tokens/page-around';
-import { markHere, mutedHere } from '../../../tokens/words-on-fill';
+import { markHere, mutedHere, statedMark } from '../../../tokens/words-on-fill';
 import { Popover } from '../../data-display/Popover/Popover.native';
 import { HeaderButton } from '../../form/HeaderButton/HeaderButton.native';
 import { CurrentCrumbInk } from '../../navigation/Breadcrumbs/Breadcrumbs.current.native';
@@ -92,7 +92,7 @@ export const DashboardInfo = ({ title, children, ariaLabel }: DashboardInfoProps
           outlineColor: markHere(theme, theme.palette.primary),
         })}
       >
-        <Icon name="InfoOutlined" size={icon} color={theme.palette.text.secondary} />
+        <Icon name="InfoOutlined" size={icon} color={statedMark(theme, theme.palette.text.secondary)} />
       </Pressable>
       <Popover
         open={open}

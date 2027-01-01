@@ -33,9 +33,12 @@ import type {
 } from './Dashboard.types';
 import { sxRem } from '../../../tokens/relative';
 import { roleSelectedMark } from '../../../tokens/role-paint';
-import { mutedHere } from '../../../tokens/words-on-fill';
+import { mutedHere, statedMark } from '../../../tokens/words-on-fill';
 import { onPage } from '../../../platform/on-page';
 import { DIALOG_ELEVATION, RAISED_POPUP, raisedPaper } from '../../../utils/raised-paper';
+
+/** The muted ink of a button that is only its icon: a mark, held on what the dashboard stands on. */
+const triggerInk = (theme: Parameters<typeof statedMark>[0]): string => statedMark(theme, theme.palette.text.secondary);
 
 /** Flexible spacer — everything composed after it is pushed to the right. */
 export const DashboardSpacer = (): React.JSX.Element => <Box sx={{ flex: 1 }} aria-hidden />;
@@ -58,7 +61,7 @@ export const DashboardInfo = ({
           aria-haspopup="dialog"
           onClick={(e) => setAnchorEl(e.currentTarget)}
           data-testid={`${testIdPrefix}-info-trigger`}
-          sx={{ color: 'text.secondary' }}
+          sx={{ color: triggerInk }}
         >
           <InfoIcon fontSize="small" />
         </IconButton>
@@ -98,7 +101,7 @@ export const DashboardFilterToggle = ({
         onClick={toggleFilters}
         data-testid={`${testIdPrefix}-filter-toggle`}
         sx={{
-          color: (theme) => (filtersVisible ? roleSelectedMark(theme, theme.palette.primary) : theme.palette.text.secondary),
+          color: (theme) => (filtersVisible ? roleSelectedMark(theme, theme.palette.primary) : triggerInk(theme)),
           bgcolor: filtersVisible ? 'action.selected' : 'transparent',
         }}
       >
@@ -134,7 +137,7 @@ export const DashboardSettings = ({
           component={LinkComponent}
           href={href}
           data-testid={`${testIdPrefix}-settings-trigger`}
-          sx={{ color: 'text.secondary' }}
+          sx={{ color: triggerInk }}
         >
           <SettingsIcon fontSize="small" />
         </IconButton>
@@ -151,7 +154,7 @@ export const DashboardSettings = ({
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
           data-testid={`${testIdPrefix}-settings-trigger`}
-          sx={{ color: 'text.secondary' }}
+          sx={{ color: triggerInk }}
         >
           <SettingsIcon fontSize="small" />
         </IconButton>

@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 
-import { AROUND, MUTED, mutedWordCases } from './muted-words.cases';
+import { AROUND, expectMuted, MUTED, mutedWordCases } from './muted-words.cases';
 import { expectRead, THEMES } from '../../layout/__tests__/pointed-parts-contrast.cases';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Box } from '../../layout/Box/Box.native';
@@ -54,6 +54,19 @@ it.each(THEMES)('writes the summary of a dashboard on its own paper, whatever it
     );
     fireEvent.click(screen.getByRole('button', { name: 'about' }));
     for (const word of [MUTED, 't']) expectRead(theme, 'text', getComputedStyle(screen.getByText(word)).color, [theme.palette.background.paper]);
+    cleanup();
+  }
+});
+
+it.each(THEMES)('draws the information button of a dashboard in a mark that reads on what it stands on, %s', (_name, theme) => {
+  for (const around of AROUND) {
+    render(
+      <UiProvider theme={theme}>
+        <Box {...around} testID="around"><Dashboard><DashboardInfo title="t" ariaLabel="about">a</DashboardInfo></Dashboard></Box>
+      </UiProvider>,
+    );
+    const ink = screen.getByRole('button', { name: 'about' }).querySelector('[fill]')?.getAttribute('fill') ?? '';
+    expectMuted(theme, 'nonText', ink, around);
     cleanup();
   }
 });
