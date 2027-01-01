@@ -3,6 +3,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import type { StepColors, StepPalette, StepState } from './WorkflowStep.paint';
 import { neutralStepPalette, stepColorsFor } from './WorkflowStep.paint';
 import type { WorkflowStepProps } from './WorkflowStep.types';
+import { inkPair } from '../../../tokens/ink';
 import { paletteKey } from '../../../tokens/scales';
 
 export { indicatorSizeFor } from './WorkflowStep.metrics';
@@ -37,4 +38,4 @@ export const stepPalette = (theme: Theme, color?: StepColor): StepPalette => {
  * outlined step stays hollow with a coloured rim.
  */
 export const stepColors = (theme: Theme, palette: StepPalette, state: StepState): StepColors =>
-  stepColorsFor(theme, palette, theme.palette.error, state);
+  stepColorsFor(theme, palette, theme.palette.error, state, inkPair(theme));

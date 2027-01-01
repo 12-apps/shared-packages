@@ -1,4 +1,5 @@
 import type { WorkflowStepVariant } from './WorkflowStep.base';
+import type { InkChoices } from '../../../tokens/ink-over';
 import { neutralTones } from '../../../tokens/neutral-tones';
 import { augmentColor } from '../../../tokens/palette-role';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
@@ -51,17 +52,16 @@ export const pendingLine = (theme: RendererTheme): string => idleLine(theme, pen
 
 /**
  * A pending step: the quiet track by day. At night that light grey sat under
- * light text (1.22:1), so the fill is the idle step's (FUT-8133), and its number the strong ink. `outlined`
- * paints no fill, and keeps its border.
+ * light text (1.22:1), so the fill is the idle step's (FUT-8133), and its number the strongest of
+ * the renderer's `inks` there. `outlined` paints no fill, and keeps its border.
  */
-function pendingColors(theme: RendererTheme, variant: WorkflowStepVariant | undefined, isDisabled: boolean): StepColors {
-  const { mode, text } = theme.palette;
+function pendingColors(theme: RendererTheme, { variant, isDisabled }: StepState, inks?: InkChoices): StepColors {
   const fill = pendingFill(theme);
-  const night = mode === 'dark';
+  const night = theme.palette.mode === 'dark';
   return {
     backgroundColor: fill,
     borderColor: night && variant === 'outlined' ? neutralTones(theme).track : fill,
-    textColor: isDisabled ? stepInkOver(theme, fill, text.secondary) : roleWordOver(theme, { main: night ? text.primary : text.secondary }, fill),
+    textColor: wordOn(theme, { main: stepInkOver(theme, fill, theme.palette.text.secondary, inks) }, fill, isDisabled),
   };
 }
 
@@ -86,11 +86,13 @@ export function stepColorsFor(
   theme: RendererTheme,
   palette: StepPalette,
   failed: StepPalette,
-  { isActive, isCompleted, isError, isDisabled, variant }: StepState,
+  state: StepState,
+  inks?: InkChoices,
 ): StepColors {
+  const { isActive, isCompleted, isError, isDisabled, variant } = state;
   if (isError) return solidColors(theme, failed, isDisabled);
   if (isCompleted || (isActive && variant === 'filled')) return solidColors(theme, palette, isDisabled);
-  if (!isActive) return pendingColors(theme, variant, isDisabled);
+  if (!isActive) return pendingColors(theme, state, inks);
 
   const { paper } = theme.palette.background;
   return {

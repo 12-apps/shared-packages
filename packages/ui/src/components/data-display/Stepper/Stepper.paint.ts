@@ -1,25 +1,26 @@
 import { controlPaint } from '../../../tokens/brand-fill';
-import { augmentColor } from '../../../tokens/palette-role';
+import type { InkChoices } from '../../../tokens/ink-over';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { roleWord, roleWordOver } from '../../../tokens/role-paint';
-import { stepFills } from '../../../tokens/step-tones';
+import { stepFills, stepInkOver } from '../../../tokens/step-tones';
 import { markHere, statedWord } from '../../../tokens/words-on-fill';
 import { idleLine } from '../../navigation/quiet-and-lit';
 
 /** The stepper's colours, for both renderers: each is the theme's, and reads at the number it declares. */
 
-/** The circle's fill and digit ink, at rest and under the pointer: the brand where the step is done or current, the mode's grey otherwise. */
-export function circlePaint(theme: RendererTheme, lit: boolean) {
+/**
+ * The circle's fill and digit ink, at rest and under the pointer: the brand where the step is done or current, the mode's grey otherwise.
+ * `inks` are the renderer's own light and dark ink, for a fill the theme's own one is weak on at night.
+ */
+export function circlePaint(theme: RendererTheme, lit: boolean, inks?: InkChoices) {
   const { primary, text } = theme.palette;
+  const on = (fill: string, ink: string) => ({ backgroundColor: fill, color: roleWordOver(theme, { main: stepInkOver(theme, fill, ink, inks) }, fill) });
   if (lit) {
     const { fill, ink } = controlPaint(theme, 'primary', primary);
-    // The darker shade under the pointer has an ink of its own: at night the one of the resting circle is lost on it.
-    const under = { main: augmentColor(primary.dark).contrastText };
-    return { rest: { backgroundColor: fill, color: ink }, hover: { backgroundColor: primary.dark, color: roleWordOver(theme, under, primary.dark) } };
+    return { rest: { backgroundColor: fill, color: ink }, hover: on(primary.dark, primary.contrastText) };
   }
   const { idle, hover } = stepFills(theme);
-  const grey = (fill: string) => ({ backgroundColor: fill, color: roleWordOver(theme, { main: text.primary }, fill) });
-  return { rest: grey(idle), hover: grey(hover) };
+  return { rest: on(idle, text.primary), hover: on(hover, text.primary) };
 }
 
 /** The line after a step: the brand's mark once the step is done, the idle grey before. */
