@@ -78,10 +78,10 @@ export const ACCORDION_MUI = {
   actionsGap: 8,
 } as const;
 
-/** How opaque a glass panel is: one share while it is open, and either of two while it is closed, at rest or under a pointer. */
+/** How opaque a glass panel is: one share while it is open, and any of them while it is closed, where its content is still seen as it folds. */
 const GLASS_PAPER: { readonly open: readonly number[]; readonly closed: readonly number[] } = {
   open: [ACCORDION_GLASS.background.expanded],
-  closed: [ACCORDION_GLASS.background.rest, ACCORDION_GLASS.background.hover],
+  closed: Object.values(ACCORDION_GLASS.background),
 };
 
 /** How opaque the strip of actions is, as `OnPage` takes it. */
