@@ -83,6 +83,13 @@ service states no rate and no rounding: the NT has none. It is `INVALID` to
 send `ibsCbs.simples` beside `ibsCbs.figures` when the issuer is `SIMPLES`
 (CRT 1).
 
+Deploy the service before the host that raises its `@12-apps/fiscal` pin to
+1.15.0 or later, never with it or after it. From 1.15.0 the package writes
+`issuer.ibsCbsRegime` by itself for a store of the `SIMPLES_IBS_CBS_REGULAR`
+regime, from the day that regime took effect, and 1.15.0 is the first service
+that accepts the field. An older one refuses it as an unknown field,
+`INVALID`, which is final: the note is rejected and not sent again.
+
 **The line's total (`vItem`).** The service sends it on every line: the
 value less the discount. `vNFTot` is the sum of them, so it equals `vNF` and
 what was paid. Left out, sped-nfe 5.2.14 would add the IBS and the CBS on top
@@ -395,4 +402,6 @@ v1.01) and the layout of NT 009 v1.02.
 sped-nfe `5.2.14`, schema package `PL_010i` (Pacote de Liberação 010i), which
 carries NT 2026.008's `vUnComLiq`/`vProdLiq`/`vProdLiqTot` and NT 2026.006's
 `gPgtoVinc`. It also has the Simples Nacional fields of the IBS and the CBS
-(`tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`); the service sends none of them.
+(`tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`); since `@12-apps/fiscal` 1.15.0 the
+service writes each one the document carries ("The Simples Nacional", under
+[Endpoints](#endpoints)).
