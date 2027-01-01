@@ -7,7 +7,7 @@
  * so each text's width and the line's are stated and handed over as a device
  * reports them.
  */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createWebTenantOverview } from '../network/overview/react';
@@ -18,8 +18,10 @@ afterEach(cleanup);
 
 const WIDE = 9_999_999_900;
 const NARROW = 4_500;
+/** As long as WIDE on the screen, and short once summed with it. */
+const OFFSET = -9_999_995_400;
 /** What "R$ 99.999.999,00" and "R$ 45,00" take at the row's text size, measured in a browser. */
-const WIDTH: Record<string, number> = { [`R$ ${WIDE}`]: 142, [`R$ ${NARROW}`]: 71 };
+const WIDTH: Record<string, number> = { [`R$ ${WIDE}`]: 142, [`R$ ${OFFSET}`]: 142, [`R$ ${NARROW}`]: 71, 'R$ 0': 30 };
 /** The card's line at 320 and at 390, in px. */
 const AT_320 = 254;
 const AT_390 = 324;
@@ -110,19 +112,17 @@ describe('the one decision of the table', () => {
     for (const each of [header, ...rows]) expect(each).toMatchObject({ direction: 'row', widths: [123, 123] });
   });
 
-  it('drops the figure of a row that a closed group hides', () => {
+  it('drops the figure of a row that a closed group hides', async () => {
     // Two units that cancel out: the group's sum is short, one unit's figure is long.
-    WIDTH['R$ -9999995400'] = 142;
-    WIDTH['R$ 0'] = 30;
     const places = [...PLACES, place('d', 'g', 'unit', 'D')];
     const { NetworkOverview } = createWebTenantOverview(config({ figures: FIGURES }));
-    const values = { c: row(WIDE, 0), d: row(-9_999_995_400, 0), a: row(0, 0), b: row(0, 0) };
+    const values = { c: row(WIDE, 0), d: row(OFFSET, 0), a: row(0, 0), b: row(0, 0) };
     render(<NetworkOverview read={{ state: 'ready', places, values, notices: [] }} onOpenPlace={vi.fn()} onOpenUnit={vi.fn()} onSeeNotice={vi.fn()} />);
     layOut(AT_320);
     expect(screen.getByTestId('tenant-overview-row-c')).toBeTruthy();
     expect(lines().header.direction).toBe('column');
     fireEvent.click(screen.getByTestId('tenant-overview-toggle-g'));
-    expect(screen.queryByTestId('tenant-overview-row-c')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-row-c')).toBeNull());
     expect(lines().header).toMatchObject({ direction: 'row', widths: [123, 123] });
   });
 
