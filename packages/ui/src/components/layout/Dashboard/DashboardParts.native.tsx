@@ -20,6 +20,7 @@ import { tapReach } from '../../../platform/tap-reach';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { markHere } from '../../../tokens/words-on-fill';
 import { Popover } from '../../data-display/Popover/Popover.native';
 import { HeaderButton } from '../../form/HeaderButton/HeaderButton.native';
 import { CurrentCrumbInk } from '../../navigation/Breadcrumbs/Breadcrumbs.current.native';
@@ -86,7 +87,7 @@ export const DashboardInfo = ({ title, children, ariaLabel }: DashboardInfoProps
           backgroundColor: pressed ? theme.palette.action.hover : 'transparent',
           outlineStyle: 'solid',
           outlineWidth: focused ? 2 : 0,
-          outlineColor: theme.palette.primary.main,
+          outlineColor: markHere(theme, theme.palette.primary),
         })}
       >
         <Icon name="InfoOutlined" size={icon} color={ink} />
