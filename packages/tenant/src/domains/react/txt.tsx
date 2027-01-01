@@ -186,17 +186,20 @@ export type TxtAnswer =
 /**
  * Where a row stands for an answer: its TXT state, with the takedown date a
  * count runs to. `other` is a row that is not live (a pending or failed claim),
- * which draws no answer.
+ * which draws no answer. `seenAt` is the last-seen time: another one is not
+ * another row, it only tells a first miss that the record was seen since.
  */
 export interface TxtRow {
   kind: TxtState['kind'] | 'other';
   until: string | null;
+  seenAt: string | null;
 }
 
 export function txtRowOf(domain: TenantDomainItem): TxtRow {
   const txt = txtStateOf(domain);
-  if (txt.kind === 'missing') return { kind: txt.kind, until: txt.until };
-  return { kind: txt.kind === 'seen' && domain.status !== 'ACTIVE' ? 'other' : txt.kind, until: null };
+  const seenAt = domain.verifiedAt;
+  if (txt.kind === 'missing') return { kind: txt.kind, until: txt.until, seenAt };
+  return { kind: txt.kind === 'seen' && domain.status !== 'ACTIVE' ? 'other' : txt.kind, until: null, seenAt };
 }
 
 export const sameTxtRow = (a: TxtRow, b: TxtRow): boolean => a.kind === b.kind && a.until === b.until;
@@ -211,12 +214,17 @@ export function txtAnswerOf(txt: TxtPresence, tap: TxtRow): TxtAnswer {
 }
 
 /**
- * The row an answer speaks of (FUT-9769). Found and a live row's first miss
- * move the row, so they speak of the one they lead to: null until `row` is it.
- * Every other answer leaves the row as it was at the tap.
+ * The row an answer speaks of (FUT-9769); the answer is over on any other.
+ * Found and a live row's first miss move the row, so they speak of the one they
+ * lead to, and of none yet (null) while the row is still the tapped one. A row
+ * that went elsewhere, or a record seen again after its first miss, leaves them
+ * the state they lead to, which the row is not. Every other answer leaves the
+ * row as it was at the tap.
  */
 export function txtRowTold(answer: TxtAnswer, tap: TxtRow, row: TxtRow): TxtRow | null {
   const leadsTo = answer.kind === 'found' ? 'seen' : answer.kind === 'firstMiss' && tap.kind === 'seen' ? 'missing' : null;
   if (leadsTo === null) return tap;
-  return row.kind === leadsTo ? row : null;
+  if (row.kind === leadsTo) return row;
+  const waits = sameTxtRow(row, tap) && (answer.kind === 'found' || row.seenAt === tap.seenAt);
+  return waits ? null : { kind: leadsTo, until: null, seenAt: null };
 }

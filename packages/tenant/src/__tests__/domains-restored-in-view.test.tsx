@@ -13,6 +13,8 @@ import {
   type TenantDomainWrite,
   type TenantDomainsCopy,
 } from '../domains/react';
+import { DomainsScreenProvider } from '../domains/react/context';
+import { DomainRow } from '../domains/react/row';
 
 afterEach(cleanup);
 
@@ -111,4 +113,42 @@ it('brings a restored row into view once: the row coming back later without a re
   view.rerender(card(true));
   // `rerender` runs in act(): the row's effects have run by now, so a second reveal would already be seen.
   expect(seen).toHaveLength(1);
+});
+
+it('the row itself: told to show, it comes to the top once, takes the focus with no scroll of its own, and says it did', async () => {
+  const seen: [Element, unknown][] = [];
+  Element.prototype.scrollIntoView = function scrollIntoView(this: Element, how) {
+    seen.push([this, how]);
+  };
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+  const onRevealed = vi.fn();
+  const row = (reveal: boolean) => (
+    <DomainsScreenProvider value={{ copy: PACK, components: { ConfirmButton: () => null, Segmented: () => null } }}>
+      <DomainRow
+        domain={{ ...GONE, archived: false }}
+        dnsTargets={['203.0.113.10']}
+        disabled={false}
+        busy={false}
+        reveal={reveal}
+        onRevealed={onRevealed}
+        onVerify={vi.fn()}
+        onPrincipal={vi.fn()}
+        onRemove={async () => undefined}
+      />
+    </DomainsScreenProvider>
+  );
+  try {
+    const view = render(row(false));
+    expect([seen.length, focus.mock.calls.length]).toEqual([0, 0]);
+    view.rerender(row(true));
+    const shown = screen.getByTestId('domain-row');
+    await waitFor(() => expect(document.activeElement).toBe(shown));
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    // The card takes `reveal` back at once: the row still comes into view, once.
+    view.rerender(row(false));
+    await waitFor(() => expect(seen).toEqual([[shown, { block: 'start' }]]));
+    expect(onRevealed).toHaveBeenCalledTimes(1);
+  } finally {
+    focus.mockRestore();
+  }
 });

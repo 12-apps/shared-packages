@@ -29,7 +29,8 @@ interface Said {
  * row has been the one the answer speaks of and then moves on by itself, the
  * answer is over (`over`), which ends the ask, so it never comes back and no
  * guess takes its place. An answer that lands before the row it leads to (a
- * slow re-read, a live event) is told meanwhile, and waits for it.
+ * slow re-read, a live event) is told meanwhile, and waits for it while the row
+ * is still the tapped one: a row that goes elsewhere ends it too.
  */
 function useSaid(row: TxtRow) {
   const [said, setSaid] = useState<Said | null | undefined>(undefined);

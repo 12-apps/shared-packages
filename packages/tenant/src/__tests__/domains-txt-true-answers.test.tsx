@@ -9,6 +9,8 @@ import { useLayoutEffect, type JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { validateDomainsScreen, type TenantDomainItem, type TenantDomainRefusal, type TenantDomainsCopy } from '../domains/react';
+import { DomainsScreenProvider } from '../domains/react/context';
+import { DomainRow } from '../domains/react/row';
 import { Card, DAY, HOUR, NOW, atNow, components, down, focusOn, iso, item, missing, packOf, settlingHost, watchScroll, type Props } from './domains-txt-fixtures';
 
 beforeEach(atNow);
@@ -66,6 +68,26 @@ describe('a refused verify of a domain taken down', () => {
   });
 });
 
+/** One domain's row by itself, given what the card gives it: the answer, its end and the focus are the row's own. */
+function Row({ domain = item(), copy = packOf(true), busy = false, disabled = false, errors = [], run = vi.fn() }: Props): JSX.Element {
+  const [error] = errors;
+  return (
+    <DomainsScreenProvider value={{ copy, components }}>
+      <DomainRow
+        domain={domain}
+        dnsTargets={['203.0.113.10']}
+        disabled={disabled}
+        busy={busy}
+        refusal={error ? { kind: 'other', message: error.message, testId: 'domains-error', reason: error.reason, verify: true, onDismiss: vi.fn() } : null}
+        platformAddress="app.example.org/acme"
+        onVerify={(settled) => run({ kind: 'verify', domain, settled })}
+        onPrincipal={vi.fn()}
+        onRemove={async () => undefined}
+      />
+    </DomainsScreenProvider>
+  );
+}
+
 const LATER = iso(NOW - HOUR);
 /** Seen again, by another screen's verify or the sweep: the last-seen time moved. */
 const seenAgain = () => item({ verifiedAt: LATER, txtMissingSince: null });
@@ -78,10 +100,10 @@ const shown = () =>
 function verified(txt: 'present' | 'absent' | 'unknown', tap: TenantDomainItem, read: TenantDomainItem) {
   const host = settlingHost({ txt });
   const props = (domain: TenantDomainItem): Props => ({ run: host.run, domain });
-  const { rerender } = render(<Card {...props(tap)} />);
-  const become = (domain: TenantDomainItem) => rerender(<Card {...props(domain)} />);
+  const { rerender } = render(<Row {...props(tap)} />);
+  const become = (domain: TenantDomainItem) => rerender(<Row {...props(domain)} />);
   fireEvent.click(screen.getByTestId('domain-verify'));
-  rerender(<Card {...props(tap)} busy />);
+  rerender(<Row {...props(tap)} busy />);
   become(read);
   host.settle();
   return { become, settle: host.settle, rerender, props };
@@ -128,6 +150,23 @@ describe("a verify's answer is told only while it agrees with the row", () => {
     expect(shown()).toEqual([]);
   });
 
+  // The row goes elsewhere than the answer leads to (a takedown, an undo): it was never that row, and it is over all the same.
+  it.each([
+    ['firstMiss', 'absent', item(), seenAgain()],
+    ['firstMiss', 'absent', item(), down()],
+    ['firstMiss', 'absent', item(), item({ status: 'PENDING', verifiedAt: null })],
+    ['domain-verify-found', 'present', missing(DAY), down()],
+    ['domain-verify-found', 'present', missing(DAY), missing(HOUR)],
+    ['domain-verify-found', 'present', down(), missing(DAY)],
+  ] as const)('%s (%s), and the row goes where it does not lead: over, and never back', (kind, txt, tap, elsewhere) => {
+    const { become } = verified(txt, tap, tap);
+    expect(shown()).toEqual([kind]);
+    become(elsewhere);
+    expect(shown()).toEqual([]);
+    become(tap);
+    expect(shown()).toEqual([]);
+  });
+
   it('a first miss holds to the count it started: another date ends it', () => {
     const { become } = verified('absent', item(), missing(0));
     become(missing(HOUR));
@@ -147,7 +186,7 @@ describe("a verify's answer is told only while it agrees with the row", () => {
 
   it('the row moving while another write of it runs: over, also once that write is done', () => {
     const { become, rerender, props } = verified('absent', down(), down());
-    rerender(<Card {...props(seenAgain())} busy />);
+    rerender(<Row {...props(seenAgain())} busy />);
     become(down());
     expect(shown()).toEqual([]);
   });
@@ -242,6 +281,8 @@ describe('what goes with the answer', () => {
       ['a miss', 'domain-verify-txt-close', 'absent', item(), missing(0), seenAgain()],
       ['a try that could not ask', 'domain-verify-txt-close', 'unknown', item(), item(), missing(0)],
       ['a found record', 'domain-verify-found-close', 'present', missing(DAY), seenAgain(), missing(0, { verifiedAt: LATER })],
+      ['a found record, and the domain is taken down', 'domain-verify-found-close', 'present', missing(DAY), missing(DAY), down()],
+      ['a first miss, and the domain is taken down', 'domain-verify-txt-close', 'absent', item(), item(), down()],
       ['a miss, and the domain is pending again', 'domain-verify-txt-close', 'absent', down(), down(), item({ status: 'PENDING', verifiedAt: null })],
     ] as const)('%s: goes to Verificar, and nothing scrolls', async (_answer, close, txt, tap, read, moved) => {
       const scroll = watchScroll();
@@ -270,7 +311,7 @@ describe('what goes with the answer', () => {
       focusOn(screen.getByTestId('domain-verify-txt-close'));
       const keyboard = watchFocus();
       try {
-        rerender(<Card {...props(seenAgain())} {...moved} />);
+        rerender(<Row {...props(seenAgain())} {...moved} />);
         expect(shown()).toEqual([]);
         await focusIs('domain-row');
         expect(keyboard.moves()).toEqual([['domain-row', NO_SCROLL]]);
@@ -279,10 +320,42 @@ describe('what goes with the answer', () => {
       }
     });
 
+    it('a refusal for too many tries taken away by the host: goes to Verificar, free again, and nothing scrolls', async () => {
+      const domain = missing(2 * DAY);
+      const { rerender } = render(<Row domain={domain} errors={refused('rate', domain)} />);
+      focusOn(screen.getByTestId('domains-error-close'));
+      const rateFocus = watchFocus();
+      try {
+        rerender(<Row domain={domain} />);
+        expect(screen.queryAllByTestId('domains-error')).toHaveLength(0);
+        await focusIs('domain-verify');
+        expect(rateFocus.moves()).toEqual([['domain-verify', NO_SCROLL]]);
+      } finally {
+        rateFocus.stop();
+      }
+    });
+
+    it('a not-found the row guessed, its host telling nothing, hidden by another write: goes to Verificar', async () => {
+      const { rerender } = render(<Row />);
+      fireEvent.click(screen.getByTestId('domain-verify'));
+      rerender(<Row busy />);
+      rerender(<Row />);
+      focusOn(screen.getByTestId('domain-verify-notfound-close'));
+      const guessFocus = watchFocus();
+      try {
+        rerender(<Row busy />);
+        expect(shown()).toEqual([]);
+        await focusIs('domain-verify');
+        expect(guessFocus.moves()).toEqual([['domain-verify', NO_SCROLL]]);
+      } finally {
+        guessFocus.stop();
+      }
+    });
+
     it('another write of the live row hides the answer: Verificar, which can keep the focus while it says it is busy', async () => {
       const { rerender, props } = verified('absent', missing(2 * DAY), missing(2 * DAY));
       focusOn(screen.getByTestId('domain-verify-txt-close'));
-      rerender(<Card {...props(missing(2 * DAY))} busy />);
+      rerender(<Row {...props(missing(2 * DAY))} busy />);
       expect(shown()).toEqual([]);
       await focusIs('domain-verify');
     });
@@ -295,14 +368,23 @@ describe('what goes with the answer', () => {
       await focusIs('domain-remove');
     });
 
+    it('a row drawn again with the same answer owes no focus: the person goes on, and stays there when it ends', async () => {
+      const { become } = verified('absent', item(), missing(0));
+      focusOn(screen.getByTestId('domain-verify-txt-close'));
+      become(missing(0));
+      focusOn(screen.getByTestId('domain-remove'));
+      become(seenAgain());
+      await focusIs('domain-remove');
+    });
+
     it('the warning that takes its place keeps the focus it took, and ends with none owed', async () => {
       const { rerender, props } = verified('absent', missing(2 * DAY), missing(2 * DAY));
       focusOn(screen.getByTestId('domain-verify-txt-close'));
       const domain = missing(2 * DAY);
-      rerender(<Card {...props(domain)} errors={refused('rate', domain)} />);
+      rerender(<Row {...props(domain)} errors={refused('rate', domain)} />);
       await focusIs('domains-error');
       focusOn(screen.getByTestId('domain-remove'));
-      rerender(<Card {...props(domain)} />);
+      rerender(<Row {...props(domain)} />);
       await focusIs('domain-remove');
     });
 
@@ -321,7 +403,7 @@ describe('what goes with the answer', () => {
         expect(focuses.moves().at(-1)).toEqual(['domain-verify', undefined]);
         fireEvent.click(screen.getByTestId('domain-verify'));
         settle();
-        rerender(<Card {...props(missing(2 * DAY))} disabled />);
+        rerender(<Row {...props(missing(2 * DAY))} disabled />);
         closeByHand();
         await focusIs('domain-row');
       } finally {
@@ -336,7 +418,7 @@ describe('what goes with the answer', () => {
       useLayoutEffect(() => {
         painted.push(shown());
       });
-      return <Card {...props} />;
+      return <Row {...props} />;
     }
     const { run, settle } = settlingHost({ txt: 'absent' });
     const { rerender } = render(<Watched run={run} domain={down()} />);
