@@ -44,9 +44,20 @@ function lostAnswer(): Error {
 }
 
 function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
-  return { promise, resolve };
+  const waiting: Array<(value: T) => void> = [];
+  const promise = new Promise<T>((done) => { waiting.push(done); });
+  return { promise, resolve: (value: T) => waiting.forEach((done) => done(value)) };
+}
+
+/** Answers each call with the next step; an `Error` is thrown. */
+function inTurn<T>(...steps: Array<T | Error>): () => Promise<T> {
+  const left = [...steps];
+  return async () => {
+    const step = left.shift();
+    if (step instanceof Error) throw step;
+    if (step === undefined) throw new Error('called more often than the test scripted');
+    return step;
+  };
 }
 
 function fakeProvider(name: string, script: Script, calls: { charged: string[]; asked: string[] }): PaymentProviderAdapter {
@@ -120,28 +131,27 @@ const LAST_STOPPED = { failureBucket: 'AMBIGUOUS', probeResult: 'PROBE_FAILED' }
 
 describe('resolveAttempt: the provider has the charge', () => {
   it.each(['PAID', 'PENDING', 'DECLINED'] as const)('T1/T2: a STOPPED attempt whose charge is %s is stored, returned and recorded as adopted', async (status) => {
-    const w = world({ a: { find: async () => snapshot('a', status) } });
-    await w.left('STOPPED', LAST_STOPPED);
+    const given = world({ a: { find: async () => snapshot('a', status) } });
+    await given.left('STOPPED', LAST_STOPPED);
 
-    const answer = await w.gateway.resolveAttempt(TENANT, ASK);
+    const answer = await given.gateway.resolveAttempt(TENANT, ASK);
 
-    const stored = await w.charges.findByIdempotencyKey(TENANT, KEY);
+    const stored = await given.charges.findByIdempotencyKey(TENANT, KEY);
     expect(stored).toMatchObject({ providerChargeId: 'a_1', reference: REFERENCE, idempotencyKey: KEY, snapshot: { status } });
     expect(answer).toEqual({ answer: 'CHARGE', charge: stored });
-    expect(w.ledger.all()).toHaveLength(2);
-    expect(w.ledger.all()[1]).toMatchObject({
+    expect(given.ledger.all()).toHaveLength(2);
+    expect(given.ledger.all()[1]).toMatchObject({
       outcome: 'ADOPTED', failureBucket: 'AMBIGUOUS', probeResult: 'CHARGE_FOUND',
       providerChargeId: 'a_1', reference: REFERENCE, attemptNo: 2,
     });
-    expect(w.asked()).toEqual([`a find ${REFERENCE}`]);
-    expect(w.charged()).toEqual([]);
+    expect(given.asked()).toEqual([`a find ${REFERENCE}`]);
+    expect(given.charged()).toEqual([]);
   });
 
   it('T1 after a real charge whose answer and check were both lost', async () => {
-    let checks = 0;
     const w = world({ a: {
       charge: async () => { throw lostAnswer(); },
-      find: async () => { checks += 1; if (checks === 1) throw lostAnswer(); return snapshot('a', 'PAID'); },
+      find: inTurn(lostAnswer(), snapshot('a', 'PAID')),
     } });
     await expect(w.gateway.charge(TENANT, INPUT)).rejects.toBeInstanceOf(AmbiguousChargeError);
 
@@ -157,18 +167,18 @@ describe('resolveAttempt: the provider has the charge', () => {
   });
 
   it.each(['SUCCEEDED', 'ADOPTED'] as const)('T4: %s with a charge id and nothing stored is fetched and stored', async (outcome) => {
-    const w = world({ a: { read: async (id) => ({ ...snapshot('a', 'PAID', id), returnedAtLeast: { cents: 100 } }) } });
-    await w.left(outcome, { providerChargeId: 'a_9' });
+    const given = world({ a: { read: async (id) => ({ ...snapshot('a', 'PAID', id), returnedAtLeast: { cents: 100 } }) } });
+    await given.left(outcome, { providerChargeId: 'a_9' });
 
-    const answer = await w.gateway.resolveAttempt(TENANT, ASK);
+    const answer = await given.gateway.resolveAttempt(TENANT, ASK);
 
-    const stored = await w.charges.findByIdempotencyKey(TENANT, KEY);
+    const stored = await given.charges.findByIdempotencyKey(TENANT, KEY);
     expect(stored).toMatchObject({ providerChargeId: 'a_9', reference: REFERENCE, snapshot: { status: 'PAID' } });
     expect(stored?.snapshot).not.toHaveProperty('returnedAtLeast');
     expect(answer).toEqual({ answer: 'CHARGE', charge: stored });
-    expect(w.ledger.all()).toHaveLength(1);
-    expect(w.asked()).toEqual(['a read a_9']);
-    expect(w.charged()).toEqual([]);
+    expect(given.ledger.all()).toHaveLength(1);
+    expect(given.asked()).toEqual(['a read a_9']);
+    expect(given.charged()).toEqual([]);
   });
 
   it('a charge already stored under the key is returned as it is, and nobody is asked', async () => {
@@ -230,23 +240,23 @@ describe('resolveAttempt: no charge', () => {
     ['stopped, then proven', [['STOPPED', LAST_STOPPED], ['FAILED_OVER', { probeResult: 'NOT_CHARGED' }], ['DECLINED', {}]]],
     ['unproven only before the last stop', [['FAILED_OVER', {}], ['STOPPED', LAST_STOPPED], ['DECLINED', {}]]],
   ] as [string, [ChargeAttemptRecord['outcome'], Partial<ChargeAttemptRecord>][]][])('N2: attempts that prove it (%s) answer without a call', async (_name, rows) => {
-    const w = world();
-    for (const [outcome, more] of rows) await w.left(outcome, more);
-    expect(await w.gateway.resolveAttempt(TENANT, ASK)).toEqual({ answer: 'NO_CHARGE' });
-    expect(w.ledger.all()).toHaveLength(rows.length);
-    expect(w.asked()).toEqual([]);
-    expect(w.charged()).toEqual([]);
+    const given = world();
+    for (const [outcome, more] of rows) await given.left(outcome, more);
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toEqual({ answer: 'NO_CHARGE' });
+    expect(given.ledger.all()).toHaveLength(rows.length);
+    expect(given.asked()).toEqual([]);
+    expect(given.charged()).toEqual([]);
   });
 });
 
 describe('resolveAttempt: cannot say', () => {
   it.each(['SUCCEEDED', 'ADOPTED'] as const)('T5: %s with no charge id', async (outcome) => {
-    const w = world();
-    await w.left(outcome);
-    await w.left('DECLINED');
-    expect(await w.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CANNOT_SAY', reason: 'NO_CHARGE_ID', provider: 'a' });
-    expect(w.asked()).toEqual([]);
-    expect(w.charged()).toEqual([]);
+    const given = world();
+    await given.left(outcome);
+    await given.left('DECLINED');
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CANNOT_SAY', reason: 'NO_CHARGE_ID', provider: 'a' });
+    expect(given.asked()).toEqual([]);
+    expect(given.charged()).toEqual([]);
   });
 
   it('T6: the provider has no lookup by reference', async () => {
@@ -263,15 +273,15 @@ describe('resolveAttempt: cannot say', () => {
   ] as const)('T6: %s fails, and the next ask asks again', async (_name, outcome, more) => {
     const error = lostAnswer();
     const fail = async () => { throw error; };
-    const w = world({ a: { find: fail, read: fail } });
-    await w.left(outcome, more);
-    const answer = await w.gateway.resolveAttempt(TENANT, ASK);
+    const given = world({ a: { find: fail, read: fail } });
+    await given.left(outcome, more);
+    const answer = await given.gateway.resolveAttempt(TENANT, ASK);
     expect(answer).toMatchObject({ answer: 'CANNOT_SAY', reason: 'LOOKUP_FAILED', provider: 'a', error });
     expect(answer).toHaveProperty('message', expect.stringContaining('UND_ERR_HEADERS_TIMEOUT'));
-    await w.gateway.resolveAttempt(TENANT, ASK);
-    expect(w.asked()).toHaveLength(2);
-    expect(w.ledger.all()).toHaveLength(1);
-    expect(w.charged()).toEqual([]);
+    await given.gateway.resolveAttempt(TENANT, ASK);
+    expect(given.asked()).toHaveLength(2);
+    expect(given.ledger.all()).toHaveLength(1);
+    expect(given.charged()).toEqual([]);
   });
 
   it.each([
@@ -295,9 +305,9 @@ describe('resolveAttempt: cannot say', () => {
     expect(await unknown.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({
       answer: 'CANNOT_SAY', reason: 'PROVIDER_UNREGISTERED', provider: 'retired',
     });
-    for (const w of [off, gone, unknown]) {
-      expect(w.asked()).toEqual([]);
-      expect(w.charged()).toEqual([]);
+    for (const given of [off, gone, unknown]) {
+      expect(given.asked()).toEqual([]);
+      expect(given.charged()).toEqual([]);
     }
   });
 
@@ -305,23 +315,23 @@ describe('resolveAttempt: cannot say', () => {
     ['STOPPED', {}],
     ['SUCCEEDED', { providerChargeId: 'a_1' }],
   ] as const)('T7: a provider confirmed by hand, %s', async (outcome, more) => {
-    const w = world({ a: { manual: true } });
-    await w.left(outcome, more);
-    expect(await w.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CANNOT_SAY', reason: 'CONFIRMED_BY_HAND', provider: 'a' });
-    expect(w.asked()).toEqual([]);
-    expect(w.charged()).toEqual([]);
+    const given = world({ a: { manual: true } });
+    await given.left(outcome, more);
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CANNOT_SAY', reason: 'CONFIRMED_BY_HAND', provider: 'a' });
+    expect(given.asked()).toEqual([]);
+    expect(given.charged()).toEqual([]);
   });
 
   it.each(['PENDING', 'PAID', 'EXPIRED'] as const)('T8: an attempt naming another key\'s %s charge', async (status) => {
     for (const outcome of ['SUCCEEDED', 'DECLINED'] as const) {
-      const w = world();
-      await w.charges.create({ merchant: TENANT, reference: REFERENCE, snapshot: snapshot('a', status), idempotencyKey: 'another-key' });
-      await w.left(outcome, { providerChargeId: 'a_1' });
-      const answer = await w.gateway.resolveAttempt(TENANT, ASK);
+      const given = world();
+      await given.charges.create({ merchant: TENANT, reference: REFERENCE, snapshot: snapshot('a', status), idempotencyKey: 'another-key' });
+      await given.left(outcome, { providerChargeId: 'a_1' });
+      const answer = await given.gateway.resolveAttempt(TENANT, ASK);
       expect(answer).toMatchObject({ answer: 'CANNOT_SAY', reason: 'ANOTHER_KEYS_CHARGE', provider: 'a' });
       expect(answer).not.toHaveProperty('charge');
-      expect(w.asked()).toEqual([]);
-      expect(w.charged()).toEqual([]);
+      expect(given.asked()).toEqual([]);
+      expect(given.charged()).toEqual([]);
     }
   });
 
@@ -329,18 +339,18 @@ describe('resolveAttempt: cannot say', () => {
     ['another key', TENANT, 'another-key'],
     ['the same key at another merchant', OTHER_TENANT, KEY],
   ])('T8: the lookup finds the charge of %s, which is neither adopted nor returned', async (_name, merchant, idempotencyKey) => {
-    const w = world({ a: { find: async () => snapshot('a', 'PAID') } });
-    await w.charges.create({ merchant, reference: REFERENCE, snapshot: snapshot('a', 'PAID'), idempotencyKey });
-    await w.left('STOPPED', LAST_STOPPED);
-    expect(await w.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CANNOT_SAY', reason: 'ANOTHER_KEYS_CHARGE' });
-    expect(w.ledger.all()).toHaveLength(1);
-    expect(w.charged()).toEqual([]);
+    const given = world({ a: { find: async () => snapshot('a', 'PAID') } });
+    await given.charges.create({ merchant, reference: REFERENCE, snapshot: snapshot('a', 'PAID'), idempotencyKey });
+    await given.left('STOPPED', LAST_STOPPED);
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CANNOT_SAY', reason: 'ANOTHER_KEYS_CHARGE' });
+    expect(given.ledger.all()).toHaveLength(1);
+    expect(given.charged()).toEqual([]);
   });
 
   it('T8: the save meets a charge another key stored in the meantime', async () => {
-    const charges = createMemoryChargeStore();
+    const shelf = createMemoryChargeStore();
     const w = world({ a: { find: async () => snapshot('a', 'PAID') } }, { charges: {
-      create: async (row) => charges.create({ ...row, idempotencyKey: 'another-key' }),
+      create: async (row) => shelf.create({ ...row, idempotencyKey: 'another-key' }),
     } });
     await w.left('STOPPED', LAST_STOPPED);
     expect(await w.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CANNOT_SAY', reason: 'ANOTHER_KEYS_CHARGE' });
@@ -351,23 +361,23 @@ describe('resolveAttempt: cannot say', () => {
     ['with no stop', [['FAILED_OVER', { failureBucket: 'AMBIGUOUS', probeResult: 'PROBE_FAILED' }]]],
     ['after the stop', [['STOPPED', LAST_STOPPED], ['DECLINED', {}], ['FAILED_OVER', {}]]],
   ] as [string, [ChargeAttemptRecord['outcome'], Partial<ChargeAttemptRecord>][]][])('U8: an attempt that proves nothing, %s', async (_name, rows) => {
-    const w = world();
-    for (const [outcome, more] of rows) await w.left(outcome, more);
-    expect(await w.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CANNOT_SAY', reason: 'ATTEMPT_UNPROVEN', provider: 'a' });
-    expect(w.asked()).toEqual([]);
-    expect(w.charged()).toEqual([]);
+    const given = world();
+    for (const [outcome, more] of rows) await given.left(outcome, more);
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CANNOT_SAY', reason: 'ATTEMPT_UNPROVEN', provider: 'a' });
+    expect(given.asked()).toEqual([]);
+    expect(given.charged()).toEqual([]);
   });
 
   it.each([
     ['STOPPED', {}],
     ['SUCCEEDED', { providerChargeId: 'a_1' }],
   ] as const)('U9: a %s attempt made with another reference is not asked about by the wrong one', async (outcome, more) => {
-    const w = world();
-    await w.left(outcome, { ...more, reference: 'ref-7--2' });
-    expect(await w.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CANNOT_SAY', reason: 'REFERENCE_MISMATCH', provider: 'a' });
-    expect(w.asked()).toEqual([]);
-    expect(w.ledger.all()).toHaveLength(1);
-    expect(w.charged()).toEqual([]);
+    const given = world();
+    await given.left(outcome, { ...more, reference: 'ref-7--2' });
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CANNOT_SAY', reason: 'REFERENCE_MISMATCH', provider: 'a' });
+    expect(given.asked()).toEqual([]);
+    expect(given.ledger.all()).toHaveLength(1);
+    expect(given.charged()).toEqual([]);
   });
 
   it('U10: the charge exists and saving it fails; the next ask saves it from the record', async () => {
@@ -416,10 +426,9 @@ describe('resolveAttempt and charge share the lock of the key', () => {
 
   it('T11: an ask during a charge that stops asks the provider itself', async () => {
     const wire = deferred<null>();
-    let checks = 0;
     const w = world({ a: {
       charge: async () => { await wire.promise; throw lostAnswer(); },
-      find: async () => { checks += 1; if (checks === 1) throw lostAnswer(); return null; },
+      find: inTurn(lostAnswer(), null),
     } });
     const charging = w.gateway.charge(TENANT, INPUT);
     const asking = w.gateway.resolveAttempt(TENANT, ASK);
@@ -462,9 +471,9 @@ describe('resolveAttempt and charge share the lock of the key', () => {
 
   it('T11: a charge still runs after an ask that threw', async () => {
     const rows = deferred<null>();
-    let reads = 0;
+    const read = inTurn<ChargeAttemptRecord[]>(new Error('ledger down'), []);
     const w = world({ a: {} }, { attempts: {
-      listByIdempotencyKey: async () => { reads += 1; if (reads > 1) return []; await rows.promise; throw new Error('ledger down'); },
+      listByIdempotencyKey: async () => { await rows.promise; return read(); },
     } });
     const asking = w.gateway.resolveAttempt(TENANT, ASK);
     const charging = w.gateway.charge(TENANT, INPUT);
@@ -476,17 +485,16 @@ describe('resolveAttempt and charge share the lock of the key', () => {
 
   it('T12: asks at the same time, also behind a charge, call the provider once', async () => {
     const wire = deferred<null>();
-    let checks = 0;
     const w = world({ a: {
       charge: async () => { await wire.promise; throw lostAnswer(); },
-      find: async () => { checks += 1; if (checks === 1) throw lostAnswer(); return null; },
+      find: inTurn(lostAnswer(), null),
     } });
     const charging = w.gateway.charge(TENANT, INPUT);
     const asks = [w.gateway.resolveAttempt(TENANT, ASK), w.gateway.resolveAttempt(TENANT, ASK)];
     wire.resolve(null);
     await expect(charging).rejects.toBeInstanceOf(AmbiguousChargeError);
     expect(await Promise.all(asks)).toEqual([{ answer: 'NO_CHARGE' }, { answer: 'NO_CHARGE' }]);
-    expect(checks).toBe(2);
+    expect(w.asked()).toHaveLength(2);
     expect(w.ledger.all().map((row) => row.outcome)).toEqual(['STOPPED', 'FAILED_OVER']);
     expect(w.charged()).toEqual(['a']);
   });
