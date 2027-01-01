@@ -30,6 +30,8 @@ const cases = (['light', 'dark'] as const).flatMap((mode) =>
   ),
 );
 
+/** The roles a store does not type. */
+const SIGNALS = ['success', 'warning', 'info', 'danger'] as const;
 /** Every colour that is not a brand's: a brand stays as the store typed it. */
 const HELD = COLORS.slice(2);
 
@@ -119,6 +121,6 @@ describe.each(cases)('an Avatar reads, %s', (_name, { ui, mui, text, nonText }) 
   });
 
   it('names the same role on native for a glow', () => {
-    for (const color of COLORS.slice(3)) expect(nativeRole(ui, color).main).toBe(ui.palette[color as 'success'].main);
+    for (const color of SIGNALS) expect(nativeRole(ui, color).main).toBe(ui.palette[color].main);
   });
 });

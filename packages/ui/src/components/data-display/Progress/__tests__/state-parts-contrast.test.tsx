@@ -32,6 +32,12 @@ const cases = (['light', 'dark'] as const).flatMap((mode) =>
   }),
 );
 
+/** Every colour of a dial with the ink its label starts from, as each renderer names them. */
+const DIALS = COLORS.flatMap((color) => [
+  { from: 'mui', color } as const,
+  { from: 'ui', color } as const,
+]);
+
 describe.each(cases)('the parts that tell a state, %s', (_name, { ui, mui, text, nonText }) => {
   const page = [mui.palette.background.default, mui.palette.background.paper];
 
@@ -51,10 +57,9 @@ describe.each(cases)('the parts that tell a state, %s', (_name, { ui, mui, text,
   });
 
   it('writes the words in a dial to read on its arc too, and never lower on the page for it', () => {
-    for (const [theme, role, ink] of COLORS.flatMap((color) => [
-      [mui, getColorFromTheme(mui, color), mui.palette.text.secondary] as const,
-      [ui, progressPalette(ui, color), ui.palette.text.secondary] as const,
-    ])) {
+    for (const { from, color } of DIALS) {
+      const [theme, role] = from === 'mui' ? [mui, getColorFromTheme(mui, color)] : [ui, progressPalette(ui, color)];
+      const ink = theme.palette.text.secondary;
       const paint = progressPaint(theme, role);
       const reads = (word: string, grounds: string[]): number => worstRatio(word, grounds, text);
       const word = paint.word(ink, '100%');

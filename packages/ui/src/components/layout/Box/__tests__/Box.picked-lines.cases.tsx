@@ -1,5 +1,6 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
+import { userEvent } from 'storybook/test';
 import { describe, expect, it } from 'vitest';
 
 import type { BoxBaseProps } from '../Box.base';
@@ -59,14 +60,14 @@ export function pickedLineCases({ name, around, parts, focused, pointedGround }:
 
   describe.each(THEMES)(`the lines of a picked part, ${name}, %s`, (_name, theme) => {
     const { text, nonText } = theme.contrast as { text: number; nonText: number };
-    const low: string[] = [];
-    const check = (ink: string, grounds: string[], min: number, what: string): void => {
+    /** The line to report of a pair that reads under what is asked; none when it reads. */
+    const under = (ink: string, grounds: string[], min: number, what: string): string[] => {
       const [reads, asked] = [worstRatio(ink, grounds, min), reachable(grounds, min)];
-      if (!(reads >= asked)) low.push(`${what}: ${ink} on ${grounds.join(', ')} reads ${reads}, ${asked} asked`);
+      return reads >= asked ? [] : [`${what}: ${ink} on ${grounds.join(', ')} reads ${reads}, ${asked} asked`];
     };
 
     it.each(Object.keys(parts))('%s: its border and its ring', (part) => {
-      low.length = 0;
+      const low: string[] = [];
       for (const fill of FILLS) {
         for (const [ground, look] of Object.entries(PICKED)) {
           for (const color of COLORS) {
@@ -75,9 +76,9 @@ export function pickedLineCases({ name, around, parts, focused, pointedGround }:
             const { borderTopColor, outlineColor, backgroundColor } = getComputedStyle(screen.getByTestId('part'));
             const inside = paintedOver([backgroundColor || NO_GROUND], page);
             const what = `${color} on ${ground}, ${fill?.bg ?? 'page'}`;
-            check(borderTopColor, [...page, ...inside], nonText, `border ${what}`);
-            check(outlineColor, page, nonText, `ring ${what}`);
-            if (color === 'primary') check(getComputedStyle(screen.getByTestId('word')).color, inside, text, `word ${what}`);
+            low.push(...under(borderTopColor, [...page, ...inside], nonText, `border ${what}`));
+            low.push(...under(outlineColor, page, nonText, `ring ${what}`));
+            if (color === 'primary') low.push(...under(getComputedStyle(screen.getByTestId('word')).color, inside, text, `word ${what}`));
             cleanup();
           }
         }
@@ -86,31 +87,31 @@ export function pickedLineCases({ name, around, parts, focused, pointedGround }:
     });
 
     it('RowButton: its words, at rest and under the pointer', () => {
-      low.length = 0;
+      const unread: string[] = [];
       for (const fill of FILLS) {
         for (const [ground, look] of Object.entries(ROW_GROUNDS)) {
           render(around(theme, (parts.RowButton as (look: Look) => React.ReactElement)(look), fill));
           const page = groundsOf(theme, fill);
           const what = `on ${ground}, ${fill?.bg ?? 'page'}`;
           const word = getComputedStyle(screen.getByTestId('word')).color;
-          check(word, paintedOver([getComputedStyle(screen.getByTestId('part')).backgroundColor || NO_GROUND], page), text, `at rest ${what}`);
-          check(word, paintedOver([pointedGround()], page), text, `pointed ${what}`);
+          unread.push(...under(word, paintedOver([getComputedStyle(screen.getByTestId('part')).backgroundColor || NO_GROUND], page), text, `at rest ${what}`));
+          unread.push(...under(word, paintedOver([pointedGround()], page), text, `pointed ${what}`));
           cleanup();
         }
       }
-      expect(low.join('\n')).toBe('');
+      expect(unread.join('\n')).toBe('');
     });
 
     if (Object.keys(focused).length > 0) {
-      it.each(Object.keys(focused))('%s: the ring of the keyboard', (part) => {
-        low.length = 0;
+      it.each(Object.keys(focused))('%s: the ring of the keyboard', async (part) => {
+        const low: string[] = [];
         for (const fill of FILLS) {
           render(around(theme, focused[part] as React.ReactElement, fill));
-          act(() => screen.getByTestId('part').focus());
+          await userEvent.tab();
           // The engine keeps the shorthand of a rule whole: the colour is what follows its style.
           const { outline, outlineColor } = getComputedStyle(screen.getByTestId('part'));
           const ring = outlineColor || (outline.split('solid ')[1] ?? 'no ring');
-          check(ring, groundsOf(theme, fill), nonText, `${fill?.bg ?? 'page'}`);
+          low.push(...under(ring, groundsOf(theme, fill), nonText, `${fill?.bg ?? 'page'}`));
           cleanup();
         }
         expect(low.join('\n')).toBe('');
