@@ -1,7 +1,4 @@
-import { alpha } from '../../tokens/color';
+import { hairlineIn } from '../../tokens/drawn-in';
 
-/** How much of the brand's colour a soft line keeps: MUI's own for an underlined link. */
-const SOFT_LINE_ALPHA = 0.4;
-
-/** The line under a `soft` link's words, lighter than the words: the brand's colour, let through. */
-export const softLineColor = (theme: { palette: { primary: { main: string } } }): string => alpha(theme.palette.primary.main, SOFT_LINE_ALPHA);
+/** The line under a `soft` link's words, lighter than the words: a hairline in the brand's colour. */
+export const softLineColor = (theme: { palette: { primary: { main: string } } }): string => hairlineIn(theme.palette.primary.main);
