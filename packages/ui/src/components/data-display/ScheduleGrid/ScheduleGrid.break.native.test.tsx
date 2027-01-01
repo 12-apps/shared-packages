@@ -27,14 +27,14 @@ const drawn = (theme: UiTheme): Map<ScheduleBlockTone, { fills: (string | null)[
   );
   const read = TONES.map((tone) => {
     const band = at(`break-${tone}`);
-    const hatches = [...band.querySelectorAll('pattern')].map((pattern) => {
+    const inBand = [...band.querySelectorAll('pattern')].map((pattern) => {
       const fills = [...pattern.querySelectorAll('rect')].map((rect) => rect.getAttribute('fill'));
       const strip = [...band.children].find((child) => child.contains(pattern)) as HTMLElement;
       const { position, top, bottom, left, right, height, overflowY } = getComputedStyle(strip);
       expect({ position, left, right, overflowY }).toEqual({ position: 'absolute', left: '0px', right: '0px', overflowY: 'hidden' });
       return { fills, strip: `top ${top || 'auto'}, bottom ${bottom || 'auto'}, height ${height || 'auto'}` };
     });
-    return [tone, hatches] as const;
+    return [tone, inBand] as const;
   });
   cleanup();
   return new Map(read);
