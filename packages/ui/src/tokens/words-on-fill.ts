@@ -59,11 +59,16 @@ export const layersHere = (theme: InkTheme): InkLayer[] => {
 /**
  * The role as a MARK (a spinner, a ring, a line) drawn straight on what lies around the part: the one {@link roleMark} gives
  * on the page, and inside a filled `Box` or on a see-through wash the nearest shade that makes the theme's `nonText` there.
+ * A part that names every layer `over` the fill it paints there, none included, keeps the colour as typed where that reads on
+ * all of it: the page's own shade is no better on a fill.
  */
-export const markHere = (theme: InkTheme, role: PaintedRole): string => {
+export const markHere = (theme: InkTheme, role: PaintedRole, over?: readonly InkLayer[]): string => {
   const mark = roleMark(theme, role);
-  const on = layersHere(theme);
-  return on.length > 0 ? inkFor(theme, { ink: mark, on, as: 'nonText' }) : mark;
+  const on = [...layersHere(theme), ...(over ?? [])];
+  if (on.length === 0) return mark;
+  const held = (ink: string): string => inkFor(theme, { ink, on, as: 'nonText' });
+  const typed = tintOf(role);
+  return over && isAsTyped(theme) && fillAround(theme) && held(typed) === typed ? typed : held(mark);
 };
 
 /** `ink`, a colour a host states for a mark, held at the theme's `nonText` on what lies around the part and on the layers `over` it that the part paints. */

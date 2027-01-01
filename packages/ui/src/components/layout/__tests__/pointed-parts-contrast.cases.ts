@@ -21,10 +21,31 @@ export const groundsOf = (theme: UiTheme, around: Element, filled: boolean): str
   return filled ? [getComputedStyle(around).backgroundColor] : [background.default, background.paper];
 };
 
-/** `ink` reads at the theme's number on each of `grounds` under `layers`, or at the best any ink makes there. */
-export const expectRead = (theme: UiTheme, as: 'text' | 'nonText', ink: string, grounds: string[], layers: string[] = ['transparent']): void => {
-  const min = (theme.contrast as { text: number; nonText: number })[as];
-  const on = paintedOver(layers, grounds);
-  const best = Math.max(...['#ffffff', '#000000'].map((absolute) => worstRatio(absolute, on, min)));
-  expect(worstRatio(ink, on, min), `${ink} on ${on.join(', ')}`).toBeGreaterThanOrEqual(Math.min(min, best));
+type Level = 'text' | 'nonText';
+
+const numberOf = (theme: UiTheme, as: Level): number => (theme.contrast as Record<Level, number>)[as];
+
+const ABSOLUTES = ['#ffffff', '#000000'];
+
+/** What an ink on `grounds` is asked for: the number, or the best any of `inks` makes there. */
+const reachable = (grounds: string[], min: number, inks = ABSOLUTES): number => Math.min(min, Math.max(...inks.map((ink) => worstRatio(ink, grounds, min))));
+
+/** `ink` reads at the theme's number on each of `grounds`, under `layers` where the part paints any, or at the best any ink makes there. */
+export const expectRead = (theme: UiTheme, as: Level, ink: string, grounds: string[], layers?: string[]): void => {
+  const on = layers ? paintedOver(layers, grounds) : grounds;
+  const min = numberOf(theme, as);
+  expect(worstRatio(ink, on, min), `${ink} on ${on.join(', ')}`).toBeGreaterThanOrEqual(reachable(on, min));
+};
+
+/**
+ * The edge of a part that paints `own` inside `grounds`: its border reads on the part, and what lies around sees the part end, by
+ * the border or by the part's own ground, as far as an ink that reads on the part can. No one ink reads on a white card and on the dark fill around it at every number.
+ */
+export const expectEdge = (theme: UiTheme, border: string, own: string, grounds: string[]): void => {
+  const min = numberOf(theme, 'nonText');
+  const inside = paintedOver([own], grounds);
+  expectRead(theme, 'nonText', border, inside);
+  const seen = Math.max(worstRatio(border, grounds, min), worstRatio(inside[0] as string, grounds, min));
+  const onPart = ABSOLUTES.filter((ink) => worstRatio(ink, inside, min) >= reachable(inside, min));
+  expect(seen, `${border} around ${own} on ${grounds.join(', ')}`).toBeGreaterThanOrEqual(reachable(grounds, min, onPart));
 };

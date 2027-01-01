@@ -33,6 +33,8 @@ const PICKED: Readonly<Record<string, Look>> = {
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'text', 'text-secondary'] as const;
 /** What a row can stand on besides those: a fill, whose words are its own. */
 const ROW_GROUNDS: Readonly<Record<string, Look>> = { ...PICKED, 'a fill': { bg: 'primary' }, 'a solid fill': { bg: 'danger', bgStep: 'solid' } };
+/** No ground, written as a colour a ratio is read through: `transparent` has none, and would pass any check. */
+const NO_GROUND = 'rgba(0, 0, 0, 0)';
 /** The default brand, one too light for a light page, and one too dark for a dark page. */
 const BRANDS = ['#6366f1', '#ffd54f', '#1b2a4a'];
 const FILLS: readonly (Fill | undefined)[] = [undefined, { bg: 'primary' }, { bg: 'danger', bgStep: 'solid' }];
@@ -71,7 +73,7 @@ export function pickedLineCases({ name, around, parts, focused, pointedGround }:
             render(around(theme, (parts[part] as (look: Look) => React.ReactElement)({ ...look, bordered: true, borderColor: color, outline: { width: 2, color } }), fill));
             const page = groundsOf(theme, fill);
             const { borderTopColor, outlineColor, backgroundColor } = getComputedStyle(screen.getByTestId('part'));
-            const inside = paintedOver([backgroundColor || 'transparent'], page);
+            const inside = paintedOver([backgroundColor || NO_GROUND], page);
             const what = `${color} on ${ground}, ${fill?.bg ?? 'page'}`;
             check(borderTopColor, [...page, ...inside], nonText, `border ${what}`);
             check(outlineColor, page, nonText, `ring ${what}`);
@@ -91,7 +93,7 @@ export function pickedLineCases({ name, around, parts, focused, pointedGround }:
           const page = groundsOf(theme, fill);
           const what = `on ${ground}, ${fill?.bg ?? 'page'}`;
           const word = getComputedStyle(screen.getByTestId('word')).color;
-          check(word, paintedOver([getComputedStyle(screen.getByTestId('part')).backgroundColor || 'transparent'], page), text, `at rest ${what}`);
+          check(word, paintedOver([getComputedStyle(screen.getByTestId('part')).backgroundColor || NO_GROUND], page), text, `at rest ${what}`);
           check(word, paintedOver([pointedGround()], page), text, `pointed ${what}`);
           cleanup();
         }

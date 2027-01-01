@@ -39,3 +39,22 @@ describe('markHere', () => {
     expect(markHere(inside, theme.palette.primary)).toBe(roleMark(theme, theme.palette.primary));
   });
 });
+
+describe('markHere inside a filled Box, for a brand the page cannot show', () => {
+  const YELLOW = '#FFD400';
+  const theme = createUiTheme({ mode: 'light', palette: { primary: { main: YELLOW } } });
+
+  it('draws the brand as typed where it reads on the fill', () => {
+    expect(roleMark(theme, theme.palette.primary)).not.toBe(YELLOW);
+    expect(markHere(paintedBy(theme, { own: ['#757575'] }), theme.palette.primary, [])).toBe(YELLOW);
+  });
+
+  it('keeps the page’s mark for a part that does not say what it paints', () => {
+    expect(markHere(paintedBy(theme, { own: ['#757575'] }), theme.palette.primary)).not.toBe(YELLOW);
+  });
+
+  it('keeps the page’s mark under a wash that is no fill', () => {
+    const washed = markHere(onWash<InkTheme>(theme, 'rgba(0, 0, 0, 0.04)'), theme.palette.primary, []);
+    expect(washed).not.toBe(YELLOW);
+  });
+});

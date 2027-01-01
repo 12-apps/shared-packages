@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, it } from 'vitest';
 
-import { expectRead, FILLS, groundsOf, THEMES } from './pointed-parts-contrast.cases';
+import { expectEdge, expectRead, FILLS, groundsOf, THEMES } from './pointed-parts-contrast.cases';
 import { createTheme, ThemeProvider } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import type { UiTheme } from '../../../tokens/theme';
@@ -51,9 +51,7 @@ describe.each(THEMES)('the parts of a screen that are pressed, %s', (_name, them
       for (const look of [{}, { bg: 'selected' }, { tint: { color: 'primary', alpha: 0.12 } }] as const) {
         draw(theme, <TargetCard heading="Pix" onClick={() => undefined} {...look} dataTestId="part" />, fill);
         const grounds = groundsOf(theme, screen.getByTestId('around'), fill !== undefined);
-        const border = inState(':hover', 'border-color');
-        expectRead(theme, 'nonText', border, grounds);
-        expectRead(theme, 'nonText', border, grounds, [getComputedStyle(screen.getByTestId('part')).backgroundColor]);
+        expectEdge(theme, inState(':hover', 'border-color'), getComputedStyle(screen.getByTestId('part')).backgroundColor, grounds);
         expectRead(theme, 'nonText', inState(':has(:focus-visible)', 'outline'), grounds);
         cleanup();
       }

@@ -9,7 +9,7 @@ import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
 import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped, onWash, unwashed } from '../../../tokens/page-around';
-import { maybeOver, roleMark } from '../../../tokens/role-paint';
+import { maybeOver } from '../../../tokens/role-paint';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -164,6 +164,6 @@ export function borderColorOf(theme: UiTheme, color: BoxBorderColor, { step = 'm
   // An edge drawn faint on purpose is as the caller asked, and so is the disabled ink.
   if (color === 'text-disabled' || (borderAlpha !== undefined && Number.isFinite(borderAlpha))) return atAlpha(typed, borderAlpha);
   const role = !isTextInk(color) && step === 'main' ? theme.palette[color] : undefined;
-  if (inside === undefined) return role ? markHere(around, role) : statedMark(around, typed);
-  return statedMark(around, role ? roleMark(around, role) : typed, [maybeOver(inside)]);
+  const over = inside === undefined ? [] : [maybeOver(inside)];
+  return role ? markHere(around, role, over) : statedMark(around, typed, over);
 }

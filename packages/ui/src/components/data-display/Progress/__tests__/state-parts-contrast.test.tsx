@@ -70,3 +70,10 @@ describe.each(cases)('the parts that tell a state, %s', (_name, { ui, mui, text,
     expect(worstRatio(getComputedStyle(screen.getByText('help')).color, [fill], text)).toBeGreaterThanOrEqual(reachable([fill], text));
   });
 });
+
+describe('a progress inside a filled Box, for a brand the page cannot show', () => {
+  it('fills with the brand as typed where that reads on the fill and on its own track', () => {
+    const ui = createUiTheme({ mode: 'light', palette: { primary: { main: '#FFD400' } } });
+    expect(progressPaint(paintedBy(ui, { own: ['#1b2a4a'] }), ui.palette.primary).fill).toBe('#FFD400');
+  });
+});
