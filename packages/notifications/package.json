@@ -114,6 +114,7 @@
     "hono": ">=4.0.0",
     "react": ">=19.0.0",
     "react-dom": ">=19.0.0",
+    "react-native": ">=0.79.0",
     "web-push": ">=3.6.0"
   },
   "peerDependenciesMeta": {
@@ -124,6 +125,9 @@
       "optional": true
     },
     "react-dom": {
+      "optional": true
+    },
+    "react-native": {
       "optional": true
     },
     "web-push": {
@@ -147,6 +151,8 @@
     "jsdom": "^25.0.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-native": "0.83.1",
+    "react-native-web": "0.20.0",
     "tsup": "^8.0.0",
     "typescript": "^5.9.2",
     "vitest": "^3.2.4",

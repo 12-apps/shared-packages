@@ -3,7 +3,8 @@
  *
  * The counter tablet beeps and the waiter's own phone does not, and the push
  * subscription each of them holds is already per device — so the choices ride
- * the device too. Stored in `localStorage` under a key the host names, read
+ * the device too. Stored under a key the host names, in the browser's
+ * `localStorage` or the store a host hands in, read
  * through `useSyncExternalStore` so every mounted control agrees at once.
  *
  * Storage can THROW (a private window, blocked site data) or come back empty;
@@ -11,7 +12,12 @@
  */
 import { useSyncExternalStore } from 'react';
 
+import type { UiStorage } from '@12-apps/ui/utility/Storage';
+
 import type { AttentionChannelLevel } from '../core';
+
+import { keptByHost, keptOnDevice } from './preferences-kept';
+import { deviceStorage } from './preferences-storage';
 
 /** Where the button was dragged to: a side, and a height as a share of the screen. */
 export interface AttentionDockPosition {
@@ -93,45 +99,38 @@ function parse(raw: string | null, defaults: AttentionPreferences): AttentionPre
   }
 }
 
-function storage(): Storage | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * One store per key. `defaults` is what a device that never chose reads —
  * the host's call, since an adopter might want the counter tablet to ring out
  * of the box.
+ *
+ * `storage` is where the settings are kept, for a host with a store of its own
+ * (an MMKV instance): `@12-apps/ui`'s `UiStorage`, handed in here because this
+ * runs before any component could read a `StorageProvider`. A browser needs
+ * none: it keeps them in `localStorage`. ON A PHONE, WITHOUT IT, THE SETTINGS
+ * AND THE BUTTON'S SPOT ARE FORGOTTEN WHEN THE APP CLOSES. One that answers
+ * late shows the defaults meanwhile and tells of its answer through its own
+ * `subscribe`; what the person chose before that is kept.
  */
 export function createAttentionPreferences(options: {
   readonly storageKey: string;
   readonly defaults?: Partial<Omit<AttentionPreferences, 'dock' | 'tab'>>;
+  readonly storage?: UiStorage;
 }): AttentionPreferencesStore {
+  const { storage, storageKey } = options;
   const defaults: AttentionPreferences = {
     ...FALLBACK,
     ...options.defaults,
     dock: null,
   };
+  const over = (raw: string, patch: object): string => JSON.stringify({ ...parse(raw, defaults), ...patch });
+  const kept = storage === undefined ? keptOnDevice(deviceStorage, storageKey) : keptByHost(storage, storageKey, over);
   const listeners = new Set<() => void>();
   let cachedRaw: string | null | undefined;
   let cached: AttentionPreferences = defaults;
-  // What this page chose when storage refused it (a full quota, blocked site
-  // data): it wins over whatever storage still holds, for this page, and just
-  // does not outlive the tab.
-  let unsaved: string | null = null;
 
   const read = (): AttentionPreferences => {
-    let raw: string | null = unsaved;
-    if (raw === null) {
-      try {
-        raw = storage()?.getItem(options.storageKey) ?? null;
-      } catch {
-        raw = null;
-      }
-    }
+    const raw = kept.read();
     // The same object while nothing changed, or `useSyncExternalStore` loops.
     if (raw !== cachedRaw) {
       cachedRaw = raw;
@@ -144,28 +143,15 @@ export function createAttentionPreferences(options: {
     read,
     readDefaults: () => defaults,
     write(patch) {
-      const next = JSON.stringify({ ...read(), ...patch });
-      // Not stored — no storage at all (blocked site data), or a refused write
-      // (a full quota, where an OLDER value would otherwise win the next read).
-      try {
-        const target = storage();
-        if (target === null) throw new Error('no storage');
-        target.setItem(options.storageKey, next);
-        unsaved = null;
-      } catch {
-        unsaved = next;
-      }
+      kept.write(JSON.stringify({ ...read(), ...patch }), patch);
       for (const listener of listeners) listener();
     },
     subscribe(listener) {
       listeners.add(listener);
-      const onStorage = (event: StorageEvent): void => {
-        if (event.key === options.storageKey) listener();
-      };
-      if (typeof window !== 'undefined') window.addEventListener('storage', onStorage);
+      const end = kept.subscribe(listener);
       return () => {
         listeners.delete(listener);
-        if (typeof window !== 'undefined') window.removeEventListener('storage', onStorage);
+        end();
       };
     },
   };

@@ -21,15 +21,12 @@ import { useRef, type JSX, type ReactNode } from 'react';
 
 import { Box } from '@12-apps/ui/mui/Box';
 
-import { EDGE_GAP_PX, RESTING_SPAN_PX, useDockDrag } from './use-dock-drag';
+import { EDGE_GAP_PX, RESTING_SPAN_PX, type AttentionDockRest } from './dock-geometry';
+import { useDockDrag } from './use-dock-drag';
 import type { AttentionDockPosition } from './preferences';
 import { useClearOfControls } from './use-clear-of-controls';
 
-/**
- * Where an unmoved dock rests: the foot's right corner, its centre, or a spot
- * on a side's edge — `{ side: 'right', y: 0.5 }` is halfway down the right edge.
- */
-export type AttentionDockRest = 'right' | 'center' | AttentionDockPosition;
+export type { AttentionDockRest } from './dock-geometry';
 
 export interface AttentionDockProps {
   readonly position: AttentionDockPosition | null;

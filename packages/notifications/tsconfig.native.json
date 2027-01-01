@@ -3,6 +3,6 @@
   "compilerOptions": {
     "customConditions": ["react-native"]
   },
-  "include": ["src/email/previews/react/**/*", "src/react/*", "src/manifest/device.ts", "src/toast/react/index.native.ts", "src/**/*.native.test.tsx"],
+  "include": ["src/email/previews/react/**/*", "src/react/*", "src/manifest/device.ts", "src/toast/react/index.native.ts", "src/attention/react/*.native.ts", "src/**/*.native.test.tsx"],
   "exclude": ["node_modules", "dist"]
 }

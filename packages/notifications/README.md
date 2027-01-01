@@ -403,7 +403,7 @@ next thing to do, wherever the host mounts it.
 | `readAttention(registry, items, { now, can })` | the queue: **severity first** (spent → late → calm), then category order, then kind order, then the longest wait |
 | `AttentionHost` | the button, a quiet "+N" for the rest, sound/vibration for news, and the sheet each kind declares (`renderSheet`) or the host's own action (`onOpen`) |
 | `AttentionHost` + `collapsed` | the folded mode: given its words (`tab`, `collapse`, `empty`), the button rests as a half disc on the right edge, halfway down, at every width — always drawn, even with nothing waiting, carrying the count in the worst severity's colour and pulsing as the open button would (still when it is still). A tap opens the button with a round "−" over or under it, away from the nearer edge, that folds it back; with nothing waiting it says so. It folds itself back when the last item leaves; a drag holds only while it is open. Sound, vibration and push keep working while it is folded |
-| `createAttentionPreferences({ storageKey })` | sound, vibration, push level and the button's position, **per device** |
+| `createAttentionPreferences({ storageKey, storage })` | sound, vibration, push level and the button's position, **per device**: in the browser's `localStorage`, or in the `storage` a host hands in |
 | `AttentionPreferencesPanel`, `AttentionQuickSettings` | the same settings, as a section of the host's user settings and as a small control for a sheet's header |
 
 The ladder is fixed so every adopter agrees on "late": calm under one lap of the
@@ -418,6 +418,28 @@ Every sentence is the host's (`AttentionMessages`); there is no default table.
 Sound is synthesised (or the host's files); vibration is `navigator.vibrate`,
 which Safari on iPhone does not implement — `canVibrate()` says so and the
 settings show it.
+
+### On a phone: hand in `play` and `storage`
+
+The device services behind the button have React Native twins (`*.native.ts`).
+The entry has no `react-native` export condition yet, so an app cannot resolve
+them through it today. Two things React Native does not have are the host's to
+give:
+
+- **`sounds.play(severity)`**: the host's own player. **Without it the phone is
+  silent**, whatever the sound setting says; `urgent` and `calm` are files for
+  a browser. One that throws or rejects is ignored, and the vibration still
+  runs. Given in a browser, it plays every sound in place of the files and the
+  tones, and waking the audio on a first tap is then the host's.
+- **`storage`** on `createAttentionPreferences`: `@12-apps/ui`'s `UiStorage`.
+  **Without it the phone forgets the settings and the button's spot when the
+  app closes.** A store that answers late shows the defaults meanwhile and must
+  tell of the answer through `subscribe`; what the person chose before it came
+  is kept over it. Create one preferences store per key.
+
+With the app in the background the button neither sounds nor buzzes, and
+nothing is replayed on the return: the push already says it. Android needs
+`android.permission.VIBRATE` in the app's manifest.
 
 ### Attention pushes, filtered per device
 

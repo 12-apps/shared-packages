@@ -1,0 +1,163 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createAttentionPreferences } from '../react/preferences';
+
+import { AS_READ, FROM_MAIN, hostStore } from './preferences-fixture';
+
+const KEY = 'clinic:attention';
+const NEVER_CHOSE = { sound: 'off', vibration: 'off', push: 'off', dock: null };
+
+beforeEach(() => window.localStorage.clear());
+afterEach(() => vi.restoreAllMocks());
+
+describe("the settings in the browser's own store", () => {
+  const store = () => createAttentionPreferences({ storageKey: KEY });
+
+  it('reads the defaults when nothing was chosen', () => {
+    expect(store().read()).toEqual(NEVER_CHOSE);
+  });
+
+  it('reads what main wrote, and writes it byte for byte', () => {
+    window.localStorage.setItem(KEY, FROM_MAIN);
+    expect(store().read()).toEqual(AS_READ);
+
+    window.localStorage.clear();
+    const fresh = store();
+    fresh.write({ sound: 'all' });
+    expect(window.localStorage.getItem(KEY)).toBe('{"sound":"all","vibration":"off","push":"off","dock":null}');
+    fresh.write({ dock: { side: 'left', y: 0.25 } });
+    fresh.write({ tab: { side: 'right', y: 0.3 } });
+    expect(window.localStorage.getItem(KEY)).toBe(FROM_MAIN);
+    expect(window.localStorage).toHaveLength(1);
+  });
+
+  it.each(['{broken', 'null', '7', '{"sound":"loud","dock":{"side":"up","y":1}}'])('reads the defaults from %s', (raw) => {
+    window.localStorage.setItem(KEY, raw);
+    expect(store().read()).toEqual(NEVER_CHOSE);
+  });
+
+  it('keeps a refused choice for this page, over the older value still stored', () => {
+    window.localStorage.setItem(KEY, FROM_MAIN);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    const refused = store();
+    refused.write({ sound: 'late' });
+    expect(refused.read()).toEqual({ ...AS_READ, sound: 'late' });
+    expect(window.localStorage.getItem(KEY)).toBe(FROM_MAIN);
+  });
+
+  it('works for this page with site data blocked', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+    const blocked = store();
+    expect(blocked.read()).toEqual(NEVER_CHOSE);
+    blocked.write({ vibration: 'all' });
+    expect(blocked.read().vibration).toBe('all');
+  });
+
+  it("hears another tab's change to its own key only, until it stops listening", () => {
+    const heard = vi.fn();
+    const stop = store().subscribe(heard);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'other' }));
+    expect(heard).not.toHaveBeenCalled();
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    expect(heard).toHaveBeenCalledTimes(1);
+    stop();
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the settings in a store the host hands in', () => {
+  it('reads and writes there, and never in the browser', () => {
+    const { storage, kept } = hostStore({ [KEY]: FROM_MAIN });
+    const store = createAttentionPreferences({ storageKey: KEY, storage });
+    expect(store.read()).toEqual(AS_READ);
+    store.write({ push: 'late' });
+    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual({ ...AS_READ, push: 'late' });
+    expect(window.localStorage).toHaveLength(0);
+  });
+
+  it('shows the defaults until a late store answers, then what it held', () => {
+    const { storage, land } = hostStore();
+    const store = createAttentionPreferences({ storageKey: KEY, storage, defaults: { push: 'all' } });
+    const heard = vi.fn();
+    store.subscribe(heard);
+    expect(store.read()).toEqual({ ...NEVER_CHOSE, push: 'all' });
+    land(KEY, FROM_MAIN);
+    expect(heard).toHaveBeenCalled();
+    expect(store.read()).toEqual(AS_READ);
+  });
+
+  it('lays every choice made before the late answer over it, and stores the two together', () => {
+    const { storage, kept, land } = hostStore();
+    const store = createAttentionPreferences({ storageKey: KEY, storage });
+    store.subscribe(vi.fn());
+    store.write({ sound: 'late' });
+    store.write({ vibration: 'all' });
+    land(KEY, FROM_MAIN);
+
+    const both = { ...AS_READ, sound: 'late', vibration: 'all' };
+    expect(store.read()).toEqual(both);
+    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual(both);
+  });
+
+  it('keeps an early choice when the answer landed with nobody listening', () => {
+    const { storage, kept, land } = hostStore();
+    const store = createAttentionPreferences({ storageKey: KEY, storage });
+    store.write({ sound: 'late' });
+    land(KEY, FROM_MAIN);
+    expect(store.read()).toEqual({ ...AS_READ, sound: 'late' });
+    store.write({ push: 'all' });
+    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual({ ...AS_READ, sound: 'late', push: 'all' });
+  });
+
+  it('takes a later change as it is, once the late answer was settled', () => {
+    const { storage, land } = hostStore();
+    const store = createAttentionPreferences({ storageKey: KEY, storage });
+    store.subscribe(vi.fn());
+    store.write({ sound: 'late' });
+    land(KEY, FROM_MAIN);
+    land(KEY, FROM_MAIN);
+    expect(store.read()).toEqual(AS_READ);
+  });
+
+  it('keeps an early choice when the late answer is broken', () => {
+    const { storage, land } = hostStore();
+    const store = createAttentionPreferences({ storageKey: KEY, storage });
+    store.subscribe(vi.fn());
+    store.write({ sound: 'late' });
+    land(KEY, '{broken');
+    expect(store.read()).toEqual({ ...NEVER_CHOSE, sound: 'late' });
+  });
+
+  it.each([
+    ['throws', () => { throw new Error('disk full'); }],
+    ['says nothing', () => undefined],
+  ])('keeps the choice while the app is open when a store refuses it and %s', (_how, setItem) => {
+    const { storage } = hostStore({ [KEY]: FROM_MAIN });
+    const store = createAttentionPreferences({ storageKey: KEY, storage: { ...storage, setItem } });
+    store.write({ sound: 'late' });
+    store.write({ push: 'late' });
+    expect(store.read()).toEqual({ ...AS_READ, sound: 'late', push: 'late' });
+  });
+
+  it('reads the defaults from a store that throws', () => {
+    const { storage } = hostStore();
+    const broken = { ...storage, getItem: () => { throw new Error('gone'); } };
+    expect(createAttentionPreferences({ storageKey: KEY, storage: broken }).read()).toEqual(NEVER_CHOSE);
+  });
+
+  it('gives the same object while nothing changed, and stops listening when told', () => {
+    const { storage, readers } = hostStore({ [KEY]: FROM_MAIN });
+    const store = createAttentionPreferences({ storageKey: KEY, storage });
+    expect(store.read()).toBe(store.read());
+    const stop = store.subscribe(vi.fn());
+    expect(readers.size).toBe(1);
+    stop();
+    expect(readers.size).toBe(0);
+  });
+});

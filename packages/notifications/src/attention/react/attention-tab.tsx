@@ -16,8 +16,9 @@ import { alpha, type Theme } from '@12-apps/ui/mui/styles';
 import type { AttentionPulse, AttentionSeverity } from '../core';
 
 import { HALO_SX, halos, severityFill, severityInk } from './attention-button';
+import { TAB_REST, type DockDrop } from './dock-geometry';
 import type { AttentionDockPosition } from './preferences';
-import { useDockDrag, type DockDrop, type DockFit } from './use-dock-drag';
+import { useDockDrag, type DockFit } from './use-dock-drag';
 
 /**
  * How far the half disc reaches into the page: half its height. Wide enough to
@@ -35,9 +36,6 @@ const BUBBLE_PX = 44;
 
 /** Let go this close to a side, the tab goes flush with it rather than floating. */
 const SNAP_PX = 24;
-
-/** Where a tab nobody dragged rests: halfway down the right edge. */
-export const TAB_REST: AttentionDockPosition = { side: 'right', y: 0.5 };
 
 const STAY = (): void => undefined;
 
