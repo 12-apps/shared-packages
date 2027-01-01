@@ -2,7 +2,7 @@ import Box from '@mui/material/Box/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
-import { Line, LineChart } from 'recharts';
+import { Line, LineChart as ComposedLineChart } from 'recharts';
 
 import { Chart } from './Chart';
 import { ChartContainer, ChartLegendContent, ChartTooltipContent } from './ChartComposables';
@@ -586,14 +586,16 @@ const COMPOSED_SERIES = [
 
 /** The parts a host composes its own recharts drawing with: the sized box, the legend's rows and a tooltip's card. */
 export const Composables: Story = {
+  // The parts are the web's own recharts pieces: native draws its charts itself.
+  tags: ['native-skip'],
   render: () => (
     <Box sx={{ width: 480 }}>
       <ChartContainer height={220}>
-        <LineChart data={[{ name: 'Mon', revenue: 120, cost: 80 }, { name: 'Tue', revenue: 150, cost: 95 }, { name: 'Wed', revenue: 135, cost: 70 }]}>
+        <ComposedLineChart data={[{ name: 'Mon', revenue: 120, cost: 80 }, { name: 'Tue', revenue: 150, cost: 95 }, { name: 'Wed', revenue: 135, cost: 70 }]}>
           {COMPOSED_SERIES.map(({ color, ...series }) => (
             <Line key={series.dataKey} {...series} stroke={color} isAnimationActive={false} />
           ))}
-        </LineChart>
+        </ComposedLineChart>
       </ChartContainer>
       <ChartLegendContent payload={COMPOSED_SERIES.map(({ name, color, strokeDasharray }) => ({ value: name, color, payload: { strokeDasharray } }))} />
       <Box sx={{ mt: 2, width: 'fit-content' }}>
