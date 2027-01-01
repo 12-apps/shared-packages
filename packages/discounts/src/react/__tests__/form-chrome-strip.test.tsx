@@ -46,7 +46,7 @@ function roomIn(width: number): number {
 function laidOut(width: number): void {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function box(this: HTMLElement): DOMRect {
     const frame = this.dataset.testid === "discount-form-chrome";
-    const room = this.querySelector(":scope > [data-testid='discount-status-strip']") !== null;
+    const room = this.querySelectorAll(":scope > [data-testid='discount-status-strip']").length > 0;
     return new DOMRect(0, 0, frame ? width : room ? roomIn(width) : 0, 40);
   });
 }
@@ -122,7 +122,7 @@ function expectInTheRow({ frame, row, strip }: Pick<ReturnType<typeof mountChrom
   expect(getComputedStyle(row).flexWrap).not.toBe("wrap");
   const pieces = Array.from(row.children).map((piece) =>
     ["discount-state-pill", "discount-status-strip", "discount-issues-button"].find(
-      (id) => piece.matches(`[data-testid="${id}"]`) || piece.querySelector(`[data-testid="${id}"]`) !== null,
+      (id) => piece.matches(`[data-testid="${id}"]`) || piece.querySelectorAll(`[data-testid="${id}"]`).length > 0,
     ),
   );
   const button = screen.queryByTestId("discount-issues-button") ? ["discount-issues-button"] : [];
