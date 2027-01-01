@@ -3,6 +3,7 @@ import { keyframes } from '@mui/material/styles/index.js';
 
 import { getColorFromTheme } from './Progress.styles';
 import { timedTrack, type TimedFill } from './Progress.timed';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 const fill = keyframes`
   from { transform: scaleX(0); }
@@ -28,7 +29,7 @@ export const timedFillStyles = (
       animation: `${fill} ${fillMs}ms linear forwards`,
       ...(paused && {
         animationPlayState: 'paused',
-        background: theme.palette.text.secondary,
+        background: wordHere(theme, 'secondary'),
       }),
       '@media (prefers-reduced-motion: reduce)': {
         animationTimingFunction: `steps(${steps})`,

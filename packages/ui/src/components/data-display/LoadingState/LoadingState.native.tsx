@@ -33,8 +33,9 @@ import { EN_US_LOADING_STATE_LABELS } from '../../../copy/en-US.loading-state';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
+import { glassOf } from '../../../tokens/glass';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { markHere } from '../../../tokens/words-on-fill';
 import type { UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -45,7 +46,7 @@ export function messageStyle(theme: UiTheme, size: LoadingStateSize): TextStyle 
 
 /** The skeleton rows' tint: the house `Skeleton`'s `medium` intensity. */
 export const skeletonTint = (theme: UiTheme): string =>
-  alpha(theme.palette.text.primary, SKELETON_TINT_ALPHA);
+  glassOf({ color: theme.palette.text.primary, share: SKELETON_TINT_ALPHA });
 
 /** iOS has two spinner sizes; everything else takes the px. */
 function spinnerSize(px: number): number | 'small' | 'large' {
@@ -144,7 +145,7 @@ function SpinnerView({ message, labels, size, testIds, style, rest }: ViewArgs):
     >
       <ActivityIndicator
         size={spinnerSize(SPINNER_SIZES[size])}
-        color={theme.palette.primary.main}
+        color={markHere(theme, theme.palette.primary)}
         testID={testIds.named('spinner')}
       />
       <LoadingMessage message={message} size={size} testIds={testIds} />

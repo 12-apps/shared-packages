@@ -3,6 +3,7 @@ import * as React from 'react';
 import { Text as RNText } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
+import { errorDisc } from './ErrorState.metrics';
 import { ErrorState, iconBoxStyle, messageStyle, retryStyle, titleStyle } from './ErrorState.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
@@ -57,13 +58,13 @@ describe('ErrorState (native)', () => {
     expect(box.backgroundColor).toBe('rgb(239, 83, 80)');
     const glyph = screen.getByTestId('icon-ErrorOutline');
     expect(glyph).toHaveAttribute('width', '48');
-    expect(glyph).toHaveAttribute('fill', theme.palette.danger.main);
+    expect(glyph).toHaveAttribute('fill', errorDisc(theme, theme.palette.danger, '#000000').glyph);
   });
 
   it('switches disc, glyph and button colour for the warning severity', () => {
     render(<ErrorState message="x" severity="warning" onRetry={vi.fn()} />);
     expect(iconBoxStyle(theme, 'warning').backgroundColor).toBe(theme.palette.warning.light);
-    expect(screen.getByTestId('icon-WarningAmber')).toHaveAttribute('fill', theme.palette.warning.main);
+    expect(screen.getByTestId('icon-WarningAmber')).toHaveAttribute('fill', errorDisc(theme, theme.palette.warning, '#000000').glyph);
     expect(screen.getByTestId('error-state-retry-button')).toHaveStyle({ borderTopColor: theme.palette.warning.main });
   });
 
@@ -133,13 +134,14 @@ describe('ErrorState (native)', () => {
   });
 
   it('reads the provider theme', () => {
+    const dark = createUiTheme({ mode: 'dark', palette: { danger: '#ff5252' } });
     render(
-      <UiProvider theme={{ mode: 'dark', palette: { danger: '#ff5252' } }}>
+      <UiProvider theme={dark}>
         <ErrorState title="T" message="M" />
       </UiProvider>,
     );
     expect(screen.getByTestId('error-state-title').style.color).toBe('rgb(255, 255, 255)');
-    expect(screen.getByTestId('icon-ErrorOutline')).toHaveAttribute('fill', '#ff5252');
+    expect(screen.getByTestId('icon-ErrorOutline')).toHaveAttribute('fill', errorDisc(dark, dark.palette.danger, '#000000').glyph);
   });
 
   it('passes View props and a style through to the region', () => {

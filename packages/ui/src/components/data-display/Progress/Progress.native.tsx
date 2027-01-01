@@ -34,6 +34,7 @@ import {
   diameterSteps,
   progressPalette,
 } from './Progress.metrics';
+import { progressPaint } from './Progress.paint';
 import type { TimedFill } from './Progress.timed';
 import type {
   ProgressBaseProps,
@@ -237,7 +238,7 @@ function CircularView({
             <CircularDial
               diameter={diameter}
               thickness={thickness}
-              stroke={progressPalette(theme, color).main}
+              stroke={progressPaint(theme, progressPalette(theme, color)).fill}
               strokeLinecap={circularLineCap(roundCap, value)}
               strokeDasharray={circularCircumference(thickness)}
               strokeDashoffset={

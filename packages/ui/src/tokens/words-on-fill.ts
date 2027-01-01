@@ -5,7 +5,7 @@ import { type ContrastLevel, resolveContrast } from './contrast.core';
 import { tintOf } from './declared-role';
 import { type Glass, glassOf } from './glass';
 import { holdContrast, inkOn, worstRatio } from './hold-contrast';
-import { groundsUnder, inkFor, type InkLayer, type InkTheme } from './ink-for';
+import { groundsUnder, inkFor, type InkLayer, type InkTheme, wordOf } from './ink-for';
 import { controlFill, fillAround, hoverOver, isAsTyped, isOnOwnFill, paintedBy, type PartPaint } from './page-around';
 import { RAISED_PAPER_LIFT } from './raised-paper.core';
 import { remember } from './remember';
@@ -50,16 +50,24 @@ export const edgeOverRing = (theme: InkTheme, edge: string | undefined, ring: st
   return worstRatio(edge, around, 1) > worstRatio(ring, around, 1) ? edge : undefined;
 };
 
+/** What lies under a part that paints nothing, over the plain surfaces: the fill of the `Box` around, and the see-through washes laid since. */
+export const layersHere = (theme: InkTheme): InkLayer[] => {
+  const fill = isAsTyped(theme) && fillAround(theme);
+  return [...(fill ? [fill] : []), ...(theme.washes ?? [])];
+};
+
 /**
  * The role as a MARK (a spinner, a ring, a line) drawn straight on what lies around the part: the one {@link roleMark} gives
  * on the page, and inside a filled `Box` or on a see-through wash the nearest shade that makes the theme's `nonText` there.
  */
 export const markHere = (theme: InkTheme, role: PaintedRole): string => {
   const mark = roleMark(theme, role);
-  const fill = isAsTyped(theme) && fillAround(theme);
-  const on = [...(fill ? [fill] : []), ...(theme.washes ?? [])];
+  const on = layersHere(theme);
   return on.length > 0 ? inkFor(theme, { ink: mark, on, as: 'nonText' }) : mark;
 };
+
+/** The role as a WORD (a link) written straight on what lies around the part: its own word on the page, held on the fill inside a filled `Box`. */
+export const roleWordHere = (theme: InkTheme, role: Parameters<typeof wordOf>[0]): string => labelHere(theme, role.main, undefined, inkFor(theme, wordOf(role)));
 
 /** `wash` with a layer that is not painted (`transparent`, which has no colour to read) written as one: the ground shows through it whole. */
 const drawn = (ink: string, wash: InkLayer): InkLayer => [wash].flat().map((layer) => (layer === 'transparent' ? alpha(ink, 0) : layer));

@@ -19,6 +19,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
+import { markHere } from '../../../tokens/words-on-fill';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { EmptyState } from '../EmptyState/EmptyState.native';
@@ -121,7 +122,7 @@ function ConfiguredSummary({ heading, summary, testId, expanded, onToggle, toggl
         gap: theme.spacing(SUMMARY_GAP_UNITS),
       }}
     >
-      <Icon name="CheckCircle" size={SUMMARY_ICON_SIZE} color={theme.palette.success.main} />
+      <Icon name="CheckCircle" size={SUMMARY_ICON_SIZE} color={markHere(theme, theme.palette.success)} />
       <View style={{ minWidth: 0, flexShrink: 1 }}>
         <RNText role="heading" {...webAria({ 'aria-level': 3 })} style={summaryTitleStyle(theme)}>
           {heading}

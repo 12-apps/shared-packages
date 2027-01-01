@@ -11,8 +11,9 @@ import {
   progressPalette,
 } from './Progress.metrics';
 import { Progress } from './Progress.native';
+import { progressPaint } from './Progress.paint';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha, hexToRgb } from '../../../tokens/color';
+import { alpha, getContrastRatio, hexToRgb } from '../../../tokens/color';
 import { GREY, createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -197,7 +198,8 @@ describe('Progress (native)', () => {
     );
     const fill = (id: string) =>
       (screen.getByTestId(`${id}-linear`).firstElementChild as HTMLElement).style.backgroundColor;
-    expect(fill('n')).toBe(paint(GREY[500]));
+    // The grey makes 2.7 on white: a darker step of it tells how far the bar got.
+    expect(getContrastRatio(fill('n'), theme.palette.background.paper)).toBeGreaterThanOrEqual(3);
     expect(fill('d')).toBe(paint(theme.palette.danger.main));
   });
 
@@ -218,7 +220,7 @@ describe('Progress (native)', () => {
     );
     for (const color of colors) {
       const fill = (screen.getByTestId(`${color}-linear`).firstElementChild as HTMLElement).style;
-      expect(fill.backgroundColor, color).toBe(paint(theme.palette[color].main));
+      expect(fill.backgroundColor, color).toBe(paint(progressPaint(theme, theme.palette[color]).fill));
     }
   });
 
@@ -230,7 +232,7 @@ describe('Progress (native)', () => {
       </>,
     );
     const glass = (screen.getByTestId('glass-linear').firstElementChild as HTMLElement).style;
-    expect(glass.backgroundColor).toBe(alpha(theme.palette.primary.main, 0.8));
+    expect(glass.backgroundColor).toBe(progressPaint(theme, theme.palette.primary).glass.fill);
     expect(glass.borderTopColor).toBe(alpha(theme.palette.primary.main, 0.3));
     const gradient = (screen.getByTestId('grad-linear').firstElementChild as HTMLElement).style;
     expect(gradient.backgroundColor).toBe(paint(theme.palette.primary.main));

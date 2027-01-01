@@ -2,14 +2,16 @@ import Box from '@mui/material/Box/index.js';
 import CircularProgress from '@mui/material/CircularProgress/index.js';
 import LinearProgress from '@mui/material/LinearProgress/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
+import { styled, useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { DECORATIVE_ARIA, progressLabelText, resolveProgressProps } from './Progress.helpers';
+import { progressPaint } from './Progress.paint';
 import {
   circularLineCap,
   circularTrackColor,
   diameterSteps,
+  SEGMENT_GLOW,
 } from './Progress.metrics';
 import {
   barEmphasisStyles,
@@ -59,7 +61,7 @@ const StyledLinearProgress = styled(LinearProgress, {
     {
       height: rem(theme, sizeStyles.heightPx),
       borderRadius: rem(theme, sizeStyles.heightPx / 2),
-      backgroundColor: alpha(colorPalette.main, 0.1),
+      backgroundColor: progressPaint(theme, colorPalette).track,
 
       '& .MuiLinearProgress-bar': {
         borderRadius: 'inherit',
@@ -85,7 +87,7 @@ const StyledCircularProgress = styled(CircularProgress, {
   const colorPalette = getColorFromTheme(theme, customColor);
 
   return {
-    color: colorPalette.main,
+    color: progressPaint(theme, colorPalette).fill,
     ...circularEmphasisStyles(theme, colorPalette, glow, pulse),
     // The drawing fills its box, as the track does.
     ...(tracked && { '& .MuiCircularProgress-svg': { width: '100%', height: '100%' } }),
@@ -103,7 +105,7 @@ const SegmentedProgress: React.FC<{
   dataTestId?: string;
 }> = ({ value = 0, segments, color, size, glow, pulse, dataTestId }) => {
   const theme = useTheme();
-  const colorPalette = getColorFromTheme(theme, color);
+  const paint = progressPaint(theme, getColorFromTheme(theme, color));
   const sizeStyles = getSizeStyles(size);
   const filledSegments = Math.floor((value / 100) * segments);
 
@@ -118,12 +120,11 @@ const SegmentedProgress: React.FC<{
             height: rem(theme, sizeStyles.heightPx),
             // In `sx` a numeric radius is a multiple of `shape.borderRadius` — relative already.
             borderRadius: sizeStyles.heightPx / 2,
-            backgroundColor:
-              index < filledSegments ? colorPalette.main : alpha(colorPalette.main, 0.1),
+            backgroundColor: index < filledSegments ? paint.fill : paint.track,
             transition: 'all 0.3s ease',
             ...(glow &&
               index < filledSegments && {
-                boxShadow: `${rems(theme, 0, 0, 6, 1)} ${alpha(colorPalette.main, 0.4)}`,
+                boxShadow: `${rems(theme, 0, 0, SEGMENT_GLOW.blur, SEGMENT_GLOW.spread)} ${paint.glow(SEGMENT_GLOW.alpha)}`,
               }),
             ...(pulse &&
               index < filledSegments && {
@@ -216,7 +217,7 @@ const CircularView = React.forwardRef<HTMLDivElement, ViewProps & CircularProps 
       glow,
       pulse,
       lineCap: circularLineCap(roundCap, value),
-      ref: strokeArc(getColorFromTheme(theme, color).main),
+      ref: strokeArc(progressPaint(theme, getColorFromTheme(theme, color)).fill),
       'data-testid': `${dataTestId}-circular`,
     } as const;
     const label = { size, showLabel, displayLabel, value, dataTestId, centerContent };
