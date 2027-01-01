@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { BoxButton } from './BoxButton';
+import { Alert } from '../../data-display/Alert';
 import { Text } from '../../typography/Text';
 import { Box } from '../Box';
 
@@ -94,5 +95,14 @@ export const NoBorder: Story = {
         <Text>Mostrar</Text>
       </BoxButton>
     </Box>
+  ),
+};
+
+/** `appearance="link"`: a press that reads as a link in the words around it. */
+export const AsALink: Story = {
+  render: () => (
+    <Alert variant="warning" animate={false} description="O fuso da loja não é conhecido.">
+      <BoxButton type="button" appearance="link" alignSelf="start">Abrir o fuso</BoxButton>
+    </Alert>
   ),
 };

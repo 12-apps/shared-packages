@@ -278,6 +278,7 @@ interface ButtonShape {
   /** The `paddingY` prop. */
   ends?: number | BoxPx;
   dense?: boolean;
+  equalPart?: boolean;
   noWrap?: boolean;
   flex?: number;
   inline?: boolean;
@@ -317,8 +318,11 @@ export const buttonRoom = (
   return { paddingLeft: inlinePad, paddingRight: inlinePad, paddingTop: blockPad, paddingBottom: blockPad };
 };
 
+/** `equalPart`: the width of its place and nothing of its own, so equal places stay equal. */
+const EQUAL_PART: CSSObject = { width: '100%', minWidth: 0, paddingLeft: 0, paddingRight: 0 };
+
 /**
- * `tapSize`, `labelSize`, `paddingX`, `paddingY`, `dense`, `noWrap` (FUT-9132) and `flex`, over the size's own styles and
+ * `tapSize`, `labelSize`, `paddingX`, `paddingY`, `dense`, `equalPart`, `noWrap` (FUT-9132) and `flex`, over the size's own styles and
  * `buttonEmphasis`: the last entry of the button's `sx`, so each wins where it
  * says it does. With none of them it is empty, and the button is as before.
  */
@@ -327,6 +331,7 @@ export const buttonShape =
   (theme: Theme): CSSObject => ({
     ...(shape.tapSize === undefined || shape.inline ? buttonRoom(theme, size, shape, shape.dense, shape.sides, shape.ends) : tapSquare(theme, shape.tapSize)),
     ...(shape.labelSize === undefined || shape.inline ? {} : { fontSize: rem(theme, textStepOf(shape.labelSize).fontSize) }),
+    ...(shape.equalPart && !shape.inline && shape.tapSize === undefined ? EQUAL_PART : {}),
     flex: shape.flex,
     ...(shape.noWrap ? { whiteSpace: 'nowrap' } : {}),
   });

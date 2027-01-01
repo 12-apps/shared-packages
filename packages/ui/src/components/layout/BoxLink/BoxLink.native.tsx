@@ -1,15 +1,18 @@
 import * as React from 'react';
-import { Linking, Platform, Pressable, type GestureResponderEvent, type View } from 'react-native';
+import { Linking, Platform, Pressable, type GestureResponderEvent, type TextStyle, type View } from 'react-native';
 
 import type { BoxLinkProps, BoxLinkRouteProps } from './BoxLink.types.native';
 import { useRouteLink } from './useRouteLink';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
+import { useInheritedType } from '../../../platform/notice-type.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { UiTheme } from '../../../tokens/theme';
 import { isRouterClick } from '../../navigation/Link/Link.helpers';
 import { sharesLine } from '../Box/box-inline';
 import type { RowReadable } from '../Box/row-fill.native';
 import { deviceProps, useFixedElement } from '../fixed-element.native';
+import { InheritedWords, softLineStyle, wordsTapRoom } from '../inherited-words.native';
 import { type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 type PressableLinkProps = Omit<BoxLinkRouteProps, 'to' | 'replace' | 'state' | 'href'> & {
@@ -29,11 +32,20 @@ function anchorProps(href: string | undefined, target: string | undefined, rel: 
   return href === undefined ? { tabIndex: -1 } : { href, hrefAttrs: { target, rel } };
 }
 
+/** The line asked for; a device has no pointer, so `hover` draws none. */
+function lineOf(theme: UiTheme, underline: BoxLinkProps['underline']): TextStyle {
+  if (underline === 'soft') return softLineStyle(theme);
+  return { textDecorationLine: underline === 'always' ? 'underline' : 'none' };
+}
+
 /** The pressable both kinds of link draw. */
-function PressableLink({ children, style: own, target, rel, underline, address, go, linkRef, ...props }: PressableLinkProps): React.JSX.Element {
+function PressableLink({ children, style: own, target, rel, underline, color, address, go, linkRef, ...props }: PressableLinkProps): React.JSX.Element {
   const { style, rest, common, inert } = useFixedElement(props);
   const { onClick, onPress, ...others } = rest;
-  const { text } = useUiTheme().palette;
+  const theme = useUiTheme();
+  const type = useInheritedType(theme);
+  const line = lineOf(theme, underline);
+  const inherits = color === 'inherit';
   const press = (event: GestureResponderEvent): void => {
     onClick?.(event);
     onPress?.(event);
@@ -48,9 +60,15 @@ function PressableLink({ children, style: own, target, rel, underline, address, 
       {...anchorProps(inert ? undefined : address, target, rel)}
       disabled={inert}
       onPress={go === undefined ? undefined : press}
-      style={[style, own]}
+      style={inherits ? [wordsTapRoom(type), style, own] : [style, own]}
     >
-      {renderTextChildren(children, { color: text.primary, textDecorationLine: underline === 'always' ? 'underline' : 'none' })}
+      {inherits ? (
+        <InheritedWords type={type} line={line}>
+          {children}
+        </InheritedWords>
+      ) : (
+        renderTextChildren(children, { color: theme.palette.text.primary, ...line })
+      )}
     </Pressable>
   );
 }

@@ -13,6 +13,7 @@
 - `'px(N)'` on `minTapHeight`, `tapSize`, `paddingX` and `paddingY` is N dp, and React Native never scales a box with the font scale: on native a plain `minTapHeight` or `tapSize` is N dp too, and differs from `'px(N)'` only in that a plain `minTapHeight` never lowers the size's height, where `'px(N)'` replaces it.
 - `labelSize` is the label's font size in dp; React Native grows it with the font scale of the device.
 - `dense` draws the same per-size padding as the web (`BUTTON_DENSE_PADDING`).
+- `equalPart` is the web's: the whole track, no minimum width and no side padding. Pair it with `minTapHeight`, as any button, for a finger's height.
 - `noWrap`, a flag or `oneLine`, adds nothing: a label is one line ending in an ellipsis already, cut at the padding (the web's first uses the padding). It only wins over `wrapLabel`; a stacked option of a `ChoiceRow` still wraps.
 - `below` reads the measured width of the `Box container` it names (or the nearest): `dense` and `labelSize` apply once that box is laid out and is narrower than `width`, so the first frame draws the button as it is without `below`. The label's line height is its size times the button's 1.75, as for the size's own label.
 - `below.iconSize` is accepted and changes nothing: the button does not draw the icon node, which sizes itself. Pass the icon its size at the call site. With an icon left at 20px, a native button under `below` needs 4px more width than the web's (whose icon drops to 16px) to show the same label whole; narrower than that, the label ends in an ellipsis.

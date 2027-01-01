@@ -18,6 +18,8 @@ import type { UiGreyStep, UiTheme } from '../../../tokens/theme';
 /** The root: 12px corners, 14px 16px of padding, one 300ms curve for everything. */
 export const ALERT_RADIUS_UNITS = 1.5;
 export const ALERT_PADDING_UNITS = { vertical: 1.75, horizontal: 2 } as const;
+/** `dense`: 12px above and below; the icon slot then has no padding of its own. */
+export const ALERT_DENSE_PADDING_UNITS = 1.5;
 export const ALERT_TRANSITION_MS = 300;
 export const ALERT_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
 

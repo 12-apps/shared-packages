@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { render, within } from "@testing-library/react";
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { Fields } from "@12-apps/ui/form/total-form";
 
@@ -13,44 +13,36 @@ import { reach } from "./step-form-shim";
 
 /**
  * FUT-4482, review round 5 (B3, N5): what the round-four tests left unasserted.
- * The marker under a row's name is hidden from `lg` up — jsdom runs no media
- * queries, so the rule itself is read out of the styles emotion inserted — the
+ * The marker under a row's name is hidden from `lg` up — jsdom has no window to
+ * resize, so the media queries are answered for a width — the
  * standalone form passes the host's time-zone link through, and the link's
  * config is one shape or the other, never both.
  */
 
 const copy = PT_BR_DISCOUNTS_WEB_COPY;
 
-/** The `display` one rule gives a class: outside any media block, or inside `@media <condition>`. */
-function displayOf(cls: string, condition?: string): string | undefined {
-  for (const sheet of Array.from(document.styleSheets)) {
-    for (const rule of Array.from(sheet.cssRules)) {
-      const scoped = rule instanceof CSSMediaRule ? rule : null;
-      if ((scoped === null) !== (condition === undefined)) continue;
-      if (scoped !== null && scoped.conditionText.replace(/\s+/gu, "") !== condition) continue;
-      const inner = scoped === null ? [rule] : Array.from(scoped.cssRules);
-      for (const style of inner) {
-        if (style instanceof CSSStyleRule && style.selectorText === `.${cls}` && style.style.display !== "") {
-          return style.style.display;
-        }
-      }
-    }
-  }
-  return undefined;
+/** A window this many px wide, for the `min-width` and `max-width` queries the surface asks. */
+function windowAt(width: number): void {
+  vi.stubGlobal("matchMedia", (query: string) => {
+    const [, side, px] = /\((min|max)-width:\s*([\d.]+)px\)/u.exec(query) ?? [];
+    const matches = side === "min" ? width >= Number(px) : side === "max" && width <= Number(px);
+    return { matches, media: query, addEventListener: () => {}, removeEventListener: () => {} };
+  });
 }
+
+afterEach(() => void vi.unstubAllGlobals());
 
 describe("the marker under a row's name (B3)", () => {
   it("shows below lg and hides from lg up, by its own media rule", () => {
-    render(<DaysUnknownMarker copy={copy} />);
-    const marker = reach("discount-days-unknown-marker");
-    const cls = Array.from(marker.classList).find((name) => name.startsWith("css-"));
-    expect(cls).toBeDefined();
-    // MUI's default lg is 1200px; `display: { xs: "block", lg: "none" }`.
-    // MUI writes even `xs` as a media block, from 0px.
-    expect(displayOf(cls!)).toBeUndefined();
-    expect(displayOf(cls!, "(min-width:0px)")).toBe("block");
-    expect(displayOf(cls!, "(min-width:1200px)")).toBe("none");
-    expect(displayOf(cls!, "(min-width:900px)")).toBeUndefined();
+    // MUI's default lg is 1200px; md, at 900px, changes nothing.
+    const shown = [899, 900, 1199, 1200].map((width) => {
+      windowAt(width);
+      const { unmount } = render(<DaysUnknownMarker copy={copy} />);
+      const { display } = getComputedStyle(reach("discount-days-unknown-marker"));
+      unmount();
+      return [width, display];
+    });
+    expect(shown).toEqual([[899, "block"], [900, "block"], [1199, "block"], [1200, "none"]]);
   });
 });
 

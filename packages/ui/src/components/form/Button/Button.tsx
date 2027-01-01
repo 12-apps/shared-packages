@@ -263,7 +263,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       underline,
       shape: ends, borderStyle,
       weight, minTapHeight, inline, labelAlign,
-      tapSize, labelSize, paddingX, paddingY, dense, noWrap, flex, below, ground,
+      tapSize, labelSize, paddingX, paddingY, dense, equalPart, noWrap, flex, below, ground,
       // The web label already wraps: nothing to do, and it never reaches the element.
       wrapLabel: _wrapLabel,
       children,
@@ -287,7 +287,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // Only an icon, so the button is a square rather than a 64px slab.
     const iconOnly = isIconOnly({ icon, children });
 
-    const shape = { tapSize, labelSize, sides: paddingX, ends: paddingY, dense, noWrap: Boolean(noWrap), flex, below, inline, iconOnly };
+    const shape = { tapSize, labelSize, sides: paddingX, ends: paddingY, dense, equalPart, noWrap: Boolean(noWrap), flex, below, inline, iconOnly };
 
     const mergedClassName = buttonClassName(active, press.busy, props.className);
 

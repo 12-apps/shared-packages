@@ -3,8 +3,12 @@
 import type { JSX } from "react";
 
 import { Alert } from "@12-apps/ui/data-display/Alert";
-import { Box } from "@12-apps/ui/mui/Box";
-import { Link } from "@12-apps/ui/mui/Link";
+import { Box } from "@12-apps/ui/layout/Box";
+import { BoxButton } from "@12-apps/ui/layout/BoxButton";
+import { BoxLink } from "@12-apps/ui/layout/BoxLink";
+import { useBreakpointDown } from "@12-apps/ui/provider";
+import { InlineText } from "@12-apps/ui/typography/InlineText";
+import { Text } from "@12-apps/ui/typography/Text";
 
 import type { CompleteDiscountsWebCopy } from "./copy";
 
@@ -33,25 +37,23 @@ function SettingsLink({
   settings: DiscountsTimeZoneSettings;
   label: string;
 }): JSX.Element {
-  const look = { color: "inherit", fontWeight: 600, alignSelf: "flex-start" } as const;
   if (settings.href !== undefined) {
     return (
-      <Link href={settings.href} underline="always" sx={look} data-testid="discounts-open-time-zone">
-        {label}
-      </Link>
+      <BoxLink href={settings.href} underline="soft" color="inherit" alignSelf="start" dataTestId="discounts-open-time-zone">
+        <InlineText weight="semibold">{label}</InlineText>
+      </BoxLink>
     );
   }
   return (
-    <Link
-      component="button"
+    <BoxButton
       type="button"
+      appearance="link"
+      alignSelf="start"
       onClick={settings.onClick}
-      underline="always"
-      sx={{ ...look, font: "inherit", fontWeight: 600 }}
-      data-testid="discounts-open-time-zone"
+      dataTestId="discounts-open-time-zone"
     >
       {label}
-    </Link>
+    </BoxButton>
   );
 }
 
@@ -75,16 +77,10 @@ export function DaysUnknownNotice({
       variant="warning"
       animate={false}
       description={message}
-      data-testid={dataTestId}
-      sx={{
-        // The Alert's icon slot carries MUI's 7px below the glyph, which made a
-        // one-line box a line taller than its text with the words at the top.
-        // Without it the glyph is one line tall (22px against a 22.8px line),
-        // so one line sits centred, and a wrapped message keeps the icon on
-        // its first line.
-        paddingY: 1.5,
-        "& .MuiAlert-icon": { paddingY: 0 },
-      }}
+      // One line sits centred beside its icon, and a wrapped message keeps
+      // the icon on its first line.
+      dense
+      dataTestId={dataTestId}
     >
       {timeZoneSettings ? <SettingsLink settings={timeZoneSettings} label={copy.window.openTimeZone} /> : null}
     </Alert>
@@ -117,7 +113,7 @@ export function DaysUnknownListNotice({
   const message = listNoticeMessage(rows, copy);
   if (message === null) return null;
   return (
-    <Box sx={{ marginBottom: 2 }}>
+    <Box mb={2}>
       <DaysUnknownNotice
         copy={copy}
         message={message}
@@ -136,20 +132,15 @@ export function DaysUnknownListNotice({
  */
 export function DaysUnknownMarker({ copy, paused = false }: { copy: CompleteDiscountsWebCopy; paused?: boolean }): JSX.Element {
   const words = copy.window;
+  const narrow = useBreakpointDown("lg");
   return (
-    <Box
-      component="span"
-      data-testid="discount-days-unknown-marker"
-      sx={{
-        display: { xs: "block", lg: "none" },
-        color: "warning.dark",
-        typography: "caption",
-        fontWeight: 600,
-      }}
-    >
+    <Box component="span" flow="block" hidden={!narrow} dataTestId="discount-days-unknown-marker">
       {/* The status column is off-screen too below lg: a rule that is not
           active says so here, or the phone reads it as running (round 6). */}
-      {paused ? words.daysUnknownPaused : words.daysUnknown}
+      {/* As typed: this marker's colour stays the theme's own warning.dark. */}
+      <Text color="warning" ink="darkAsTyped" size={12} weight="semibold" lineHeight={1.66} tracking={0.03333} align="start">
+        {paused ? words.daysUnknownPaused : words.daysUnknown}
+      </Text>
     </Box>
   );
 }
@@ -161,7 +152,7 @@ export function nameCell(
 ): JSX.Element {
   return (
     <>
-      <span>{row.name}</span>
+      <InlineText>{row.name}</InlineText>
       {row.record.daysUnknown === true ? <DaysUnknownMarker copy={copy} paused={row.record.active === false} /> : null}
     </>
   );

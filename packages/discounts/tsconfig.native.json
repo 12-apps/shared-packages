@@ -24,6 +24,17 @@
     "src/react/discount-step-form.tsx",
     "src/react/discount-form-fields.tsx",
     "src/react/period-picker.tsx",
+    "src/react/number-fields.tsx",
+    "src/react/clock-input.tsx",
+    "src/react/stacked-message.tsx",
+    "src/react/combo-slot-builder.tsx",
+    "src/react/free-units-builder.tsx",
+    "src/react/combo-reward-fields.tsx",
+    "src/react/schedule-builder.tsx",
+    "src/react/days-unknown-notice.tsx",
+    "src/react/reward-parts.native.ts",
+    "src/react/reward-parts.types.ts",
+    "src/react/__tests__/rule-builders.native.test.tsx",
     "src/react/__tests__/form-frame.native.test.tsx",
     "src/react/__tests__/step-form.native.test.tsx",
     "src/react/__tests__/step-form-reveal.native.test.tsx"
@@ -32,6 +43,7 @@
     "node_modules",
     "dist",
     "src/react/scroll-area.tsx",
-    "src/react/form-pieces.tsx"
+    "src/react/form-pieces.tsx",
+    "src/react/reward-parts.ts"
   ]
 }

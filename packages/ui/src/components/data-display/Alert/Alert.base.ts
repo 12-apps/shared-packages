@@ -82,6 +82,13 @@ export interface AlertBaseFields {
   animate?: boolean;
 
   /**
+   * A tighter alert, for a short notice inside a form: 12px of padding above
+   * and below where the alert draws 14px, and no padding of the icon's own, so
+   * the box is as tall as its words. The sides, the type and the ink stay.
+   */
+  dense?: boolean;
+
+  /**
    * Whether this alert INTERRUPTS a screen reader, or waits its turn.
    *
    * Sets `role` and `aria-live` together, which is the whole point of it:

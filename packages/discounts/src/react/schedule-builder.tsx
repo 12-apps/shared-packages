@@ -2,10 +2,12 @@
 
 import type { JSX } from "react";
 
+import { oneLine } from "@12-apps/ui/button-extras";
 import { Button } from "@12-apps/ui/form/Button";
-import { FormControl, FormLabel, FormMessage } from "@12-apps/ui/form/Form";
-import { Box } from "@12-apps/ui/mui/Box";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import { FormControl, FormLabel } from "@12-apps/ui/form/Form";
+import { Box } from "@12-apps/ui/layout/Box";
+import { Stack } from "@12-apps/ui/layout/Stack";
+import { useBreakpointDown } from "@12-apps/ui/provider";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import {
@@ -18,6 +20,7 @@ import {
 import { ClockInput } from "./clock-input";
 import { fill, type DiscountsWebCopy } from "./copy";
 import { formatScheduleWindow } from "./schedule-summary";
+import { StackedMessage } from "./stacked-message";
 
 /**
  * "Toda sexta, das 16:00 às 20:00" — the weekly schedule editor (FUT-996).
@@ -54,33 +57,13 @@ const WEEKEND_PRESET = [5, 6];
  * The options of one question on ONE line, in equal parts (FUT-4143 UI review,
  * ADR 0190 in the host): seven day chips, or three presets. Each part shrinks
  * with the form instead of wrapping to a second line, and a label too long for
- * its part is cut with an ellipsis — the full text stays the button's name.
+ * its part is cut with an ellipsis (`equalPart`, `noWrap={oneLine}`) — the full
+ * text stays the button's name. The smaller type is so every label fits its
+ * part whole at 320; the ellipsis is only for a form narrower than that.
  */
-function equalParts(count: number, compact = false) {
-  return {
-    display: "grid",
-    gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))`,
-    gap: 0.25,
-    // No side padding, and a smaller type on a phone, so every label fits its
-    // part whole at 320; the ellipsis is only for a form narrower than that.
-    "& > button.MuiButton-root": {
-      minWidth: 0,
-      width: "100%",
-      px: 0,
-      // Days at 13 px on a phone: "Dom" is 31 px at 14 and its part ~30.
-      fontSize: compact ? "0.75rem" : { xs: "0.8125rem", sm: "0.875rem" },
-    },
-  };
-}
-
-/** A label that ellipsizes inside its part rather than wrapping. */
-function OneLine({ children }: { children: string }): JSX.Element {
-  return (
-    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-      {children}
-    </span>
-  );
-}
+const PRESET_LABEL_PX = 12;
+/** Days at 13 px on a phone: "Dom" is 31 px at 14 and its part ~30. */
+const dayLabelPx = (phone: boolean): number => (phone ? 13 : 14);
 
 /** Where a schedule refusal is about: a row's days, or a row's times. */
 interface ErrorSpot {
@@ -121,9 +104,9 @@ function errorSpot(
 
 function ScheduleMessage({ text }: { text: string }): JSX.Element {
   return (
-    <FormMessage error dataTestId="schedule-builder-message">
+    <StackedMessage dataTestId="schedule-builder-message">
       {text}
-    </FormMessage>
+    </StackedMessage>
   );
 }
 
@@ -149,16 +132,20 @@ function DayChip({
   selected: boolean;
   onClick: () => void;
 }): JSX.Element {
+  const phone = useBreakpointDown("sm");
   return (
     <Button
       type="button"
       variant={selected ? "solid" : "outline"}
       size="sm"
+      equalPart
+      labelSize={dayLabelPx(phone)}
+      noWrap={oneLine}
       onClick={onClick}
       aria-pressed={selected}
       data-testid={`schedule-day-${index}-${label}`}
     >
-      <OneLine>{label}</OneLine>
+      {label}
     </Button>
   );
 }
@@ -179,8 +166,8 @@ function WindowTimes({
   onChange: (next: DiscountScheduleWindow) => void;
 }): JSX.Element {
   return (
-    <Box sx={{ display: "flex", gap: 1, alignItems: "flex-start", flexWrap: "wrap" }}>
-      <Box sx={{ pt: 1 }}>
+    <Box direction="row" gap={1} align="start" wrap>
+      <Box pt={1}>
         <Text variant="caption">{copy.schedule.fromLabel}</Text>
       </Box>
       <ClockInput
@@ -192,7 +179,7 @@ function WindowTimes({
         onChange={(from) => onChange({ ...window, from })}
         dataTestId={`schedule-from-${index}`}
       />
-      <Box sx={{ pt: 1 }}>
+      <Box pt={1}>
         <Text variant="caption">{copy.schedule.toLabel}</Text>
       </Box>
       <ClockInput
@@ -241,16 +228,19 @@ function WindowRow({
 }): JSX.Element {
   const sentence = formatScheduleWindow(window, copy);
   const clockSays = clocksSayIt(message, copy);
+  const phone = useBreakpointDown("sm");
   return (
     <Stack
-      spacing={1}
-      sx={{ border: 1, borderColor: "divider", borderRadius: 1, p: { xs: 1, sm: 1.5 } }}
-      data-testid={`schedule-window-${index}`}
+      gap={1}
+      bordered
+      radius="1x"
+      p={phone ? 1 : 1.5}
+      dataTestId={`schedule-window-${index}`}
     >
       {/* The remove control sits on its own line, top-right, so the seven
           days keep the whole width for their one line. */}
       {canRemove && (
-        <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+        <Box direction="row" justify="end">
           <Button
             type="button"
             variant="ghost"
@@ -263,7 +253,7 @@ function WindowRow({
           </Button>
         </Box>
       )}
-      <Box sx={equalParts(WEEK.length)} data-testid={`schedule-days-${index}`}>
+      <Box columns={WEEK.length} gap={0.25} dataTestId={`schedule-days-${index}`}>
         {WEEK.map((day) => (
           <DayChip
             key={day}
@@ -306,17 +296,20 @@ function Presets({
     [copy.schedule.presetWeekend, WEEKEND_PRESET],
   ];
   return (
-    <Box sx={equalParts(presets.length, true)}>
+    <Box columns={presets.length} gap={0.25}>
       {presets.map(([label, days]) => (
         <Button
           key={label}
           type="button"
           variant="ghost"
           size="sm"
+          equalPart
+          labelSize={PRESET_LABEL_PX}
+          noWrap={oneLine}
           onClick={() => onApply([...days])}
           data-testid={`schedule-preset-${label}`}
         >
-          <OneLine>{label}</OneLine>
+          {label}
         </Button>
       ))}
     </Box>
@@ -345,7 +338,7 @@ export function ScheduleBuilder({
   return (
     <FormControl>
       <FormLabel>{copy.schedule.builderTitle}</FormLabel>
-      <Stack spacing={1} data-testid="schedule-builder">
+      <Stack gap={1} dataTestId="schedule-builder">
         <Presets
           copy={copy}
           onApply={(days) =>

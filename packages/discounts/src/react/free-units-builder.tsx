@@ -2,9 +2,8 @@
 
 import type { JSX } from "react";
 
-import { FormControl, FormLabel, FormMessage } from "@12-apps/ui/form/Form";
-import { Box } from "@12-apps/ui/mui/Box";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import { FormControl, FormLabel } from "@12-apps/ui/form/Form";
+import { Stack } from "@12-apps/ui/layout/Stack";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import type { ComboRequirement } from "../engine/types";
@@ -12,7 +11,9 @@ import type { ComboRequirement } from "../engine/types";
 import type { WireTargetGroup } from "./api";
 import { blankSlot } from "./combo-slot-builder";
 import { fill, type DiscountsWebCopy } from "./copy";
+import { FieldGrid } from "./form-pieces";
 import { CountInput, WholeNumberInput } from "./number-fields";
+import { StackedMessage } from "./stacked-message";
 import { TargetPickerField } from "./target-picker-field";
 
 /**
@@ -88,7 +89,7 @@ function FreeUnitsCounts({
   onFreeUnits: (next: string) => void;
 }): JSX.Element {
   return (
-    <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
+    <FieldGrid columns={2}>
       <CountInput
         label={copy.combo.buyQuantity}
         value={quantity}
@@ -106,7 +107,7 @@ function FreeUnitsCounts({
         dataTestId="free-units-free"
         onChange={onFreeUnits}
       />
-    </Box>
+    </FieldGrid>
   );
 }
 
@@ -127,14 +128,14 @@ function FreeUnitsLines({
   return (
     <>
       {(error !== undefined || notDigits(freeUnits)) && (
-        <FormMessage error dataTestId="free-units-free-message">
+        <StackedMessage dataTestId="free-units-free-message">
           {error ?? copy.form.wholeNumberOnly}
-        </FormMessage>
+        </StackedMessage>
       )}
       {noProduct ? (
-        <FormMessage error dataTestId="free-units-message">
+        <StackedMessage dataTestId="free-units-message">
           {copy.form.freeUnitsTargetRequired}
-        </FormMessage>
+        </StackedMessage>
       ) : null}
       {summary !== null && (
         <Text variant="caption" data-testid="free-units-summary">
@@ -186,7 +187,7 @@ export function FreeUnitsBuilder({
     <FormControl fullWidth>
       {hideTitle ? null : <FormLabel>{copy.combo.freeUnitsTitle}</FormLabel>}
       <Text variant="caption">{copy.combo.freeUnitsHint}</Text>
-      <Stack spacing={2} sx={{ mt: 1 }} data-testid="free-units-builder">
+      <Stack gap={2} mt={1} dataTestId="free-units-builder">
         <FreeUnitsCounts
           quantity={slot.quantity}
           freeUnits={freeUnits}

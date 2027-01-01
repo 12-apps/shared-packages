@@ -202,8 +202,9 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
   return neutralPlan(color, ink, source);
 }
 
-/** The ink for `color` at the step `ink` names, held at the theme's contrast. */
+/** The ink for `color` at the step `ink` names, held at the theme's contrast; only a role's `darkAsTyped` is not. */
 export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
+  if (ink === 'darkAsTyped' && source.role && color !== 'neutral' && color !== 'secondary') return source.role.dark;
   const { ink: start, known, ofRole, on = [] } = planOf(color, ink, source);
   if (ink === 'onPage' || ink === 'onWash') return heldForPage(start, source, { onWash: ink === 'onWash', isRole: start === source.role?.main, known });
   return inkFor(themeOf(source), { ink: start, known, ofRole, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });

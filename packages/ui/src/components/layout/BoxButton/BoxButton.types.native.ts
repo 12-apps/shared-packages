@@ -18,6 +18,12 @@ export interface BoxButtonProps
   disabled?: boolean;
   /** Accepted so a shared screen compiles; a device has no pointer to hover, so nothing is drawn. */
   hover?: 'shade';
+  /**
+   * `link` draws the button as words in a sentence: no box of its own, the type
+   * and the ink of what is around it, and `BoxLink`'s `soft` line under them.
+   * It then holds words alone, and a press reaches 48px.
+   */
+  appearance?: 'link';
   /** Makes it a toggle. A device hears it as `aria-selected`, the state React Native reads. */
   'aria-pressed'?: boolean;
   onClick?: (event: GestureResponderEvent) => void;

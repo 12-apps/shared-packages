@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { BoxLink } from './BoxLink';
+import { Alert } from '../../data-display/Alert';
 import { RecordingRouter } from '../../navigation/Link/Link.stories.fixture';
+import { InlineText } from '../../typography/InlineText';
 import { Text } from '../../typography/Text';
 import { Box } from '../Box';
 
@@ -75,5 +77,16 @@ export const UnderlinedInAnInk: Story = {
         Ask in <BoxLink href="#help" underline="always" color="inherit">the help page</BoxLink>.
       </Text>
     </Box>
+  ),
+};
+
+/** `underline="soft"` with `color="inherit"`: the words in a notice's own ink, the line in the brand's colour at 40%. */
+export const SoftInANotice: Story = {
+  render: () => (
+    <Alert variant="warning" animate={false} description="O fuso da loja não é conhecido.">
+      <BoxLink href="#fuso" underline="soft" color="inherit" alignSelf="start">
+        <InlineText weight="semibold">Abrir o fuso</InlineText>
+      </BoxLink>
+    </Alert>
   ),
 };

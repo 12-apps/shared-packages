@@ -3,9 +3,9 @@
 import { useRef, type JSX } from "react";
 
 import { Button } from "@12-apps/ui/form/Button";
-import { FormControl, FormLabel, FormMessage } from "@12-apps/ui/form/Form";
-import { Box } from "@12-apps/ui/mui/Box";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import { FormControl, FormLabel } from "@12-apps/ui/form/Form";
+import { Box } from "@12-apps/ui/layout/Box";
+import { Stack } from "@12-apps/ui/layout/Stack";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import type { ComboRequirement } from "../engine/types";
@@ -13,6 +13,7 @@ import type { ComboRequirement } from "../engine/types";
 import type { WireTargetGroup } from "./api";
 import { fill, type DiscountsWebCopy } from "./copy";
 import { CountInput } from "./number-fields";
+import { StackedMessage } from "./stacked-message";
 import { TargetPickerField } from "./target-picker-field";
 
 /**
@@ -140,9 +141,12 @@ function ComboSlotRow({
   return (
     <Box
       data-testid={`combo-slot-${index}`}
-      sx={{ border: 1, borderColor: shown ? "error.main" : "divider", borderRadius: 1, p: 2 }}
+      bordered
+      borderColor={shown ? "danger" : "divider"}
+      radius="1x"
+      p={2}
     >
-      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+      <Stack direction="row" align="center" justify="between" gap={1}>
         <Text weight="medium">{fill(copy.combo.slot, { position })}</Text>
         <Button
           variant="text"
@@ -155,7 +159,7 @@ function ComboSlotRow({
           ✕
         </Button>
       </Stack>
-      <Stack spacing={2} sx={{ mt: 1 }}>
+      <Stack gap={2} mt={1}>
         <CountInput
           label={copy.combo.quantity}
           value={slot.quantity}
@@ -182,9 +186,9 @@ function ComboSlotRow({
           />
         ))}
         {shown && (
-          <FormMessage error dataTestId={`combo-slot-${index}-message`}>
+          <StackedMessage dataTestId={`combo-slot-${index}-message`}>
             {copy.form.comboSlotTargetRequired}
-          </FormMessage>
+          </StackedMessage>
         )}
       </Stack>
     </Box>
@@ -221,7 +225,7 @@ export function ComboSlotBuilder({
     <FormControl fullWidth>
       {hideTitle ? null : <FormLabel>{copy.combo.title}</FormLabel>}
       <Text variant="caption">{copy.combo.hint}</Text>
-      <Stack spacing={2} sx={{ mt: 1 }} data-testid="combo-slots">
+      <Stack gap={2} mt={1} dataTestId="combo-slots">
         {slots.map((slot, index) => (
           <ComboSlotRow
             // `position` is the array index, and removing a group renumbers
@@ -248,10 +252,11 @@ export function ComboSlotBuilder({
         {/* Wraps as a ROW, never inside the button: where the note does not
             fit beside "Adicionar grupo" it takes the line below, and the
             button's own label stays on one line (FUT-4143 UI review). */}
-        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2, rowGap: 1 }}>
-          <Box sx={{ flexShrink: 0, "& > button": { whiteSpace: "nowrap" } }}>
+        <Box direction="row" wrap align="center" columnGap={2} rowGap={1}>
+          <Box shrink={0}>
             <Button
               variant="outline"
+              noWrap
               onClick={() => onChange([...slots, blankSlot()])}
               data-testid="combo-add-slot"
             >
@@ -259,7 +264,7 @@ export function ComboSlotBuilder({
             </Button>
           </Box>
           {slots.length > 0 && (
-            <Box sx={{ flex: "1 1 200px", minWidth: 0 }}>
+            <Box grow={1} shrink={1} basis={200} minWidth={0}>
               <Text variant="caption" data-testid="combo-summary">
                 {comboSummary(slots, copy)}
               </Text>

@@ -3,6 +3,7 @@ import * as React from 'react';
 import { FormScopeProvider, useFormScope } from './form-scope.native';
 import { AppFrameEndGutter } from '../components/layout/AppFrame/app-frame-end-gutter.native';
 import { HolderTypeContext } from './holder-type.native';
+import { NoticeTypeContext } from './notice-type.native';
 import { NoRefreshScope } from './refresh-scope.native';
 import { NoScrollScope } from './scroll-scope.native';
 
@@ -26,6 +27,7 @@ export function OverlayScope({ when, inPage = false, children }: OverlayScopePro
   const form = useFormScope();
   const holder = React.useContext(HolderTypeContext);
   const endGutter = React.useContext(AppFrameEndGutter);
+  const notice = React.useContext(NoticeTypeContext);
   const over = when ?? true;
   const elsewhere = over && !inPage;
   return (
@@ -33,7 +35,9 @@ export function OverlayScope({ when, inPage = false, children }: OverlayScopePro
       <FormScopeProvider value={elsewhere ? null : form}>
         <HolderTypeContext.Provider value={elsewhere ? null : holder}>
           <AppFrameEndGutter.Provider value={elsewhere ? null : endGutter}>
-            <NoScrollScope when={over}>{children}</NoScrollScope>
+            <NoticeTypeContext.Provider value={elsewhere ? null : notice}>
+              <NoScrollScope when={over}>{children}</NoScrollScope>
+            </NoticeTypeContext.Provider>
           </AppFrameEndGutter.Provider>
         </HolderTypeContext.Provider>
       </FormScopeProvider>
