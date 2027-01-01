@@ -1,11 +1,12 @@
-import { alpha, useTheme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React from 'react';
 
 import { rem } from '../../../tokens/relative';
 
 import { TILE_WORLD_UNITS } from './mapProjection';
-import { tileBackground } from './mapSurface';
+import { inkOf, tileBackground } from './mapSurface';
+import { mapPanes } from './MapPreview.ink';
 import { TILES } from './MapPreview.metrics';
 import type { MapType } from './MapPreview.types';
 
@@ -20,7 +21,8 @@ export interface MapTilesProps {
 
 export const MapTiles: FC<MapTilesProps> = ({ origin, zoom, mapType, panOffset }) => {
   const theme = useTheme();
-  const borderOpacity = TILES.borderOpacity[theme.palette.mode];
+  const edge = `1px solid ${mapPanes(theme).tileEdge}`;
+  const { tileLabel } = inkOf(theme, mapType);
   const background = tileBackground(mapType, theme);
   const half = Math.floor(VISIBLE_TILES / 2);
   // A tile is drawn at one design px per world unit, through the type scale.
@@ -55,13 +57,13 @@ export const MapTiles: FC<MapTilesProps> = ({ origin, zoom, mapType, panOffset }
             style={{
               width: tile,
               height: tile,
-              border: `1px solid ${alpha(theme.palette.divider, borderOpacity)}`,
+              border: edge,
               background,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontSize: rem(theme, TILES.labelFontSize),
-              color: alpha(theme.palette.text.secondary, TILES.labelOpacity),
+              color: tileLabel,
               fontFamily: 'monospace',
               userSelect: 'none',
             }}

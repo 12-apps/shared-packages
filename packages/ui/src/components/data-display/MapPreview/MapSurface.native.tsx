@@ -5,13 +5,14 @@ import Svg, { Path } from 'react-native-svg';
 import { surfaceGround, tileGround } from './mapGround';
 import { GroundFill } from './GroundFill.native';
 import { getTileCoordinates, TILE_WORLD_UNITS } from './mapProjection';
+import { mapPanes } from './MapPreview.ink';
 import { DECORATIVE_PINS, ROADS, TILES } from './MapPreview.metrics';
 import type { LatLng, MapType } from './MapPreview.types';
+import { inkOf } from './mapType.native';
 import { Icon } from '../../../icons/Icon.native';
 import LocationOn from '../../../icons/glyphs/LocationOn';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { monoFamily } from '../../../platform/mono-family.native';
-import { alpha } from '../../../tokens/color';
 import { MAP_SURFACE } from '../../../tokens/ink.core';
 
 const HALF = Math.floor(TILES.perSide / 2);
@@ -26,13 +27,13 @@ const Tile = ({ label, mapType }: { label: string | null; mapType: MapType }): R
       <View style={styles.tileGround}>
         <GroundFill ground={tileGround(mapType, theme, MAP_SURFACE)} />
       </View>
-      <View style={[styles.edge, { borderColor: alpha(theme.palette.divider, TILES.borderOpacity[theme.mode]) }]} />
+      <View style={[styles.edge, { borderColor: mapPanes(theme).tileEdge }]} />
       {label === null ? null : (
         <Text
           style={{
             fontFamily: monoFamily(theme),
             fontSize: TILES.labelFontSize,
-            color: alpha(theme.palette.text.secondary, TILES.labelOpacity),
+            color: inkOf(theme, mapType).tileLabel,
             userSelect: 'none',
           }}
         >
@@ -108,7 +109,7 @@ export function MapSurface({ zoom, mapType, position, panOffset }: MapSurfacePro
       <Roads />
       {DECORATIVE_PINS.places.map((place) => (
         <View key={place.top} style={[styles.pin, place]}>
-          <Icon glyph={LocationOn} size={DECORATIVE_PINS.size} color={theme.palette.primary.main} />
+          <Icon glyph={LocationOn} size={DECORATIVE_PINS.size} color={inkOf(theme, mapType).pin} />
         </View>
       ))}
     </View>

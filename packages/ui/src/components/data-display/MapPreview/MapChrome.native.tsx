@@ -4,41 +4,42 @@ import { StyleSheet, Text, View } from 'react-native';
 import { clearOf, columnsAtBottom, controlColumns, EDGE, LAYOUT } from './chromeLayout.native';
 import { MapControlBar, type MapControlBarProps } from './MapControlBar.native';
 import { getScaleDistance } from './mapProjection';
+import { mapPanes } from './MapPreview.ink';
 import { COMPASS, SCALE_BAR, SEARCH_MAX_WIDTH } from './MapPreview.metrics';
-import type { LatLng } from './MapPreview.types';
-import { captionStyle } from './mapType.native';
+import type { LatLng, MapType } from './MapPreview.types';
+import { captionStyle, inkOf } from './mapType.native';
 import { Icon } from '../../../icons/Icon.native';
 import Navigation from '../../../icons/glyphs/Navigation';
 import Search from '../../../icons/glyphs/Search';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { monoFamily } from '../../../platform/mono-family.native';
-import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
+import { OnPage } from '../../../platform/on-page.native';
 import { InputInternalsContext } from '../../form/Input/Input.internal.native';
 import { Input } from '../../form/Input/Input.native';
 
-const Compass = (): React.JSX.Element => {
-  const { palette } = useUiTheme();
+const Compass = ({ mapType }: { mapType: MapType }): React.JSX.Element => {
+  const theme = useUiTheme();
   return (
     <View
       testID="map-compass"
       aria-hidden
-      style={[styles.compass, { backgroundColor: alpha(palette.background.paper, 0.9) }]}
+      style={[styles.compass, { backgroundColor: mapPanes(theme).quiet }]}
     >
       <Icon
         glyph={Navigation}
         size={COMPASS.glyph}
-        color={palette.primary.main}
+        color={inkOf(theme, mapType).compass}
         style={{ transform: [{ rotate: COMPASS.turn }] }}
       />
     </View>
   );
 };
 
-const ScaleBar = ({ zoom }: { zoom: number }): React.JSX.Element => {
+const ScaleBar = ({ zoom, mapType }: { zoom: number; mapType: MapType }): React.JSX.Element => {
   const theme = useUiTheme();
-  const { background, text } = theme.palette;
-  const ink = { backgroundColor: text.secondary };
+  const { scale } = inkOf(theme, mapType);
+  const ink = { backgroundColor: scale };
   return (
     <View
       testID="map-scale"
@@ -48,7 +49,7 @@ const ScaleBar = ({ zoom }: { zoom: number }): React.JSX.Element => {
           gap: theme.spacing(0.5),
           paddingVertical: theme.spacing(0.5),
           paddingHorizontal: theme.spacing(1),
-          backgroundColor: alpha(background.paper, 0.9),
+          backgroundColor: mapPanes(theme).quiet,
         },
       ]}
     >
@@ -56,7 +57,7 @@ const ScaleBar = ({ zoom }: { zoom: number }): React.JSX.Element => {
         <View style={[styles.cap, styles.capStart, ink]} />
         <View style={[styles.cap, styles.capEnd, ink]} />
       </View>
-      <Text style={captionStyle(theme, text.secondary)}>{getScaleDistance(zoom)}</Text>
+      <Text style={captionStyle(theme, scale)}>{getScaleDistance(zoom)}</Text>
     </View>
   );
 };
@@ -66,15 +67,17 @@ type MapWords = MapControlBarProps['copy'];
 const Coordinates = ({
   position,
   zoom,
+  mapType,
   copy,
 }: {
   position: LatLng;
   zoom: number;
+  mapType: MapType;
   copy: MapWords;
 }): React.JSX.Element => {
   const theme = useUiTheme();
-  const { background, divider, text } = theme.palette;
-  const line = [captionStyle(theme, text.primary), { fontFamily: monoFamily(theme) }];
+  const panes = mapPanes(theme);
+  const line = [captionStyle(theme, inkOf(theme, mapType).coordinates), { fontFamily: monoFamily(theme) }];
   return (
     <View
       testID="coordinates-display"
@@ -84,8 +87,8 @@ const Coordinates = ({
           paddingVertical: theme.spacing(1),
           paddingHorizontal: theme.spacing(1.5),
           borderRadius: theme.radius.md,
-          backgroundColor: alpha(background.paper, 0.95),
-          borderColor: alpha(divider, 0.2),
+          backgroundColor: panes.solid,
+          borderColor: panes.edge,
         },
       ]}
     >
@@ -106,12 +109,13 @@ export interface MapSearch {
 const KEEPS_FOCUS = { keepsFocus: true };
 
 const SearchBar = ({ label, search }: { label: string; search: MapSearch }): React.JSX.Element => {
-  const { palette, radius } = useUiTheme();
+  const theme = useUiTheme();
+  const { palette, radius } = theme;
   return (
     <View
       style={[
         styles.search,
-        { borderRadius: radius.field, backgroundColor: alpha(palette.background.paper, 0.95) },
+        { borderRadius: radius.field, backgroundColor: mapPanes(theme).solid },
       ]}
     >
       <InputInternalsContext.Provider value={KEEPS_FOCUS}>
@@ -159,14 +163,16 @@ export function MapChrome({
   return (
     <>
       <View aria-hidden style={[styles.bottom, clearOf(showControls ? columnsAtBottom(height) : 0), known]}>
-        <Coordinates position={position} zoom={bar.zoom} copy={bar.copy} />
-        <ScaleBar zoom={bar.zoom} />
+        <Coordinates position={position} zoom={bar.zoom} mapType={bar.mapType} copy={bar.copy} />
+        <ScaleBar zoom={bar.zoom} mapType={bar.mapType} />
       </View>
-      <Compass />
+      <Compass mapType={bar.mapType} />
       {showControls ? <MapControlBar {...bar} /> : null}
       {search ? (
         <View testID="map-search" style={[LAYOUT.search, clearOf(showControls ? controlColumns(height) : 0), known]}>
-          <SearchBar label={bar.copy.search} search={search} />
+          <OnPage>
+            <SearchBar label={bar.copy.search} search={search} />
+          </OnPage>
         </View>
       ) : null}
     </>

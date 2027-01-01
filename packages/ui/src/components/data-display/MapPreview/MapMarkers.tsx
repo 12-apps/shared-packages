@@ -2,16 +2,17 @@ import LocationIcon from '@mui/icons-material/LocationOn';
 import Box from '@mui/material/Box/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
+import { styled, useTheme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React from 'react';
 
 import { MARKER_PIXELS_PER_DEGREE } from './MapPreview.constants';
 import { resolveMapCopy } from './MapPreview.helpers';
 import { MARKER } from './MapPreview.metrics';
-import type { LatLng, MapMarker } from './MapPreview.types';
+import { mapPanes } from './MapPreview.ink';
+import type { LatLng, MapMarker, MapType } from './MapPreview.types';
 import type { MapPreviewCopy } from '../../../copy';
-import { bounceKeyframes } from './mapSurface';
+import { bounceKeyframes, inkOf } from './mapSurface';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -20,10 +21,10 @@ import { rem, rems } from '../../../tokens/relative';
 const CoordinatesDisplay = styled(Box)(({ theme }) => ({
   pointerEvents: 'auto',
   padding: theme.spacing(1, 1.5),
-  background: alpha(theme.palette.background.paper, 0.95),
+  background: mapPanes(theme).solid,
   backdropFilter: `blur(${rem(theme, 10)})`,
   WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
-  border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+  border: `1px solid ${mapPanes(theme).edge}`,
   borderRadius: theme.shape.borderRadius,
 }));
 
@@ -31,11 +32,12 @@ export interface MapMarkersProps {
   markers: MapMarker[];
   centre: LatLng;
   animated: boolean;
+  mapType: MapType;
 }
 
 // Markers are placed relative to the current centre, so panning moves them with
 // the surface.
-export const MapMarkers: FC<MapMarkersProps> = ({ markers, centre, animated }) => {
+export const MapMarkers: FC<MapMarkersProps> = ({ markers, centre, animated, mapType }) => {
   const theme = useTheme();
 
   return (
@@ -62,7 +64,7 @@ export const MapMarkers: FC<MapMarkersProps> = ({ markers, centre, animated }) =
             <LocationIcon
               sx={{
                 fontSize: rem(theme, MARKER.size),
-                color: theme.palette.error.main,
+                color: inkOf(theme, mapType).marker,
                 filter: `drop-shadow(${rems(theme, 0, 2, 4)} ${shadowInk(theme, 0.3)})`,
                 animation: animated ? 'bounce 2s infinite' : 'none',
                 '@keyframes bounce': bounceKeyframes(theme),
@@ -75,19 +77,21 @@ export const MapMarkers: FC<MapMarkersProps> = ({ markers, centre, animated }) =
   );
 };
 
-export const MapCoordinates: FC<{ position: LatLng; zoom: number; copy: MapPreviewCopy }> = ({
+export const MapCoordinates: FC<{ position: LatLng; zoom: number; mapType: MapType; copy: MapPreviewCopy }> = ({
   position,
   zoom,
+  mapType,
   copy,
 }) => {
+  const ink = inkOf(useTheme(), mapType).coordinates;
   const text = resolveMapCopy(copy);
   return (
   <CoordinatesDisplay data-testid="coordinates-display">
-    <Typography variant="caption" sx={{ fontFamily: 'monospace' }}>
+    <Typography variant="caption" sx={{ color: ink, fontFamily: 'monospace' }}>
       {text.coordinates(position.lat.toFixed(6), position.lng.toFixed(6))}
     </Typography>
     {zoom > 0 && (
-      <Typography variant="caption" sx={{ fontFamily: 'monospace', display: 'block' }}>
+      <Typography variant="caption" sx={{ color: ink, fontFamily: 'monospace', display: 'block' }}>
         {text.zoomLevel(zoom)}
       </Typography>
     )}
