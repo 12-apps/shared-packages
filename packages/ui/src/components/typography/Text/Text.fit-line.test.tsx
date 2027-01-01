@@ -13,26 +13,35 @@ import { Text } from './Text';
  */
 const SHARE = '--ui-text-fit';
 const HELD = '--ui-text-fit-width';
-let room = 324;
+const ROOM = 324;
+const room = vi.fn<() => number>();
 const WIDTHS: Record<string, number> = { 'R$ 45,00': 180, 'R$ 11.234.566,99': 360, 'R$ 999.999.999,99': 386 };
-let resized: (() => void)[] = [];
+const watching = new Set<() => void>();
 
+/** The box takes this width, and whoever watches it is told. */
+const resize = (width: number): void => {
+  room.mockReturnValue(width);
+  act(() => watching.forEach((changed) => changed()));
+};
 const shareOf = (el: Element): number => Number((el as HTMLElement).style.getPropertyValue(SHARE) || 1);
+/** What the line takes at the share it is drawn at: a rounding px over the plain share. */
+const lineWidth = (el: Element): number => {
+  const share = shareOf(el);
+  return Math.ceil((WIDTHS[el.textContent ?? ''] ?? 0) * share) + (share < 1 && share > 0.895 ? 1 : 0);
+};
 
 beforeEach(() => {
-  room = 324;
-  resized = [];
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => room);
-  // Never under the box's own width, as a browser reports it; a rounding px over the plain share.
+  room.mockReset().mockReturnValue(ROOM);
+  watching.clear();
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => room());
+  // Never under the box's own width, as a browser reports it.
   vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function width(this: HTMLElement) {
-    const own = WIDTHS[this.textContent ?? ''] ?? 0;
-    const share = shareOf(this);
-    return Math.max(room, Math.ceil(own * share) + (share < 1 && share > 0.895 ? 1 : 0));
+    return Math.max(room(), lineWidth(this));
   });
   vi.stubGlobal('ResizeObserver', class {
     constructor(private readonly changed: () => void) {}
-    observe(): void { resized.push(this.changed); }
-    disconnect(): void { resized = resized.filter((other) => other !== this.changed); }
+    observe(): void { watching.add(this.changed); }
+    disconnect(): void { watching.delete(this.changed); }
   });
   vi.stubGlobal('requestAnimationFrame', (run: () => void) => { run(); return 1; });
   vi.stubGlobal('cancelAnimationFrame', () => undefined);
@@ -57,10 +66,10 @@ describe('a fitted line', () => {
   it.each(['R$ 11.234.566,99', 'R$ 999.999.999,99'])('draws %s whole, smaller before the first paint, as near its size as the box allows', (figure) => {
     render(<Lead>{figure}</Lead>);
     const share = shareOf(lead());
-    expect(lead().scrollWidth).toBeLessThanOrEqual(lead().clientWidth);
+    expect(lineWidth(lead())).toBeLessThanOrEqual(ROOM);
     expect(share).toBeLessThan(1);
     // Two hundredths under the share that fits is a smaller figure than the line needs.
-    expect(share).toBeGreaterThan(room / WIDTHS[figure]! - 0.02);
+    expect(share).toBeGreaterThan(ROOM / WIDTHS[figure]! - 0.02);
     // The box still asks for the full-size width, so its neighbours stay and it notices a wider parent.
     expect(lead().style.getPropertyValue(HELD)).toBe(`${WIDTHS[figure]}px`);
   });
@@ -82,13 +91,11 @@ describe('a fitted line', () => {
     const { rerender } = render(<Lead>R$ 45,00</Lead>);
     rerender(<Lead>R$ 999.999.999,99</Lead>);
     expect(shareOf(lead())).toBeLessThan(1);
-    room = 200;
-    act(() => resized.forEach((changed) => changed()));
+    resize(200);
     expect(shareOf(lead())).toBeLessThan(0.53);
-    room = 900;
-    act(() => resized.forEach((changed) => changed()));
+    resize(900);
     expect(lead().style.getPropertyValue(SHARE)).toBe('');
-    room = 324;
+    resize(ROOM);
     rerender(<Lead>R$ 45,00</Lead>);
     expect(lead().style.getPropertyValue(HELD)).toBe('');
   });
@@ -103,9 +110,9 @@ describe('a fitted line', () => {
     const ref = React.createRef<HTMLElement>();
     const { unmount } = render(<Text fitLine ref={ref} dataTestId="lead">R$ 45,00</Text>);
     expect(ref.current).toBe(lead());
-    expect(resized).toHaveLength(1);
+    expect(watching.size).toBe(1);
     unmount();
-    expect(resized).toHaveLength(0);
+    expect(watching.size).toBe(0);
     vi.stubGlobal('ResizeObserver', undefined);
     render(<Lead>R$ 999.999.999,99</Lead>);
     expect(shareOf(lead())).toBeLessThan(1);
@@ -123,7 +130,7 @@ it('leaves a text that did not ask with its fade, its span and nothing measured'
   expect(getComputedStyle(plain).transition).toContain('0.2s');
   expect(getComputedStyle(plain).whiteSpace).not.toBe('nowrap');
   expect(plain.style.length).toBe(0);
-  expect(resized).toHaveLength(0);
+  expect(watching.size).toBe(0);
 });
 
 /** Never called: read by the type check alone. */

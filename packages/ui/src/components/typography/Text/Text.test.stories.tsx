@@ -914,7 +914,7 @@ export const FitLineTest: Story = {
     await expect(long.getBoundingClientRect().width).toBeLessThanOrEqual(300);
     // react-native-web has no adjustsFontSizeToFit: the browser's Text alone is measured.
     if (long.style.getPropertyValue('--ui-text-fit') === '') return;
-    await expect(long.scrollWidth).toBeLessThanOrEqual(long.clientWidth);
+    await expect(lineBoxes(long)[0]!.width).toBeLessThanOrEqual(300);
     await expect(parseFloat(window.getComputedStyle(long).fontSize)).toBeGreaterThan(30);
   },
 };
