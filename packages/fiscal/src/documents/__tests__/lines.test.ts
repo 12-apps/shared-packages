@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import tables from "../../../tables/ibs-cbs-2026-12-26.json";
 import { computeTax } from "../../engine/compute";
-import type { TaxInput } from "../../engine/types";
+import type { RateTables, TaxInput, TaxRegime } from "../../engine/types";
 import { CLASSES, GOLDEN_DATES, RESTAURANT_SELLER, SAO_PAULO, TABLES } from "../../engine/__tests__/fixtures/baskets";
 import { documentLines, type LineDetails } from "../lines";
 import { SALE } from "./fixtures";
@@ -75,5 +76,58 @@ describe("the document lines from the engine's breakdown", () => {
     expect(lines.find((line) => line.id === "service")?.netValueCents).toBe(1500);
 
     expect(documentLines(computeTax(sale(1500)), DETAILS).some((line) => "netValueCents" in line)).toBe(false);
+  });
+});
+
+describe("the document lines by the seller's regime (FUT-9043)", () => {
+  const on = (regime: TaxRegime, supplyDate: string) =>
+    computeTax({ ...sale(1500), seller: { ...RESTAURANT_SELLER, regime }, tables: tables as RateTables, supplyDate });
+
+  it("writes a pure Simples seller's CST and cClassTrib with no figures and no net value from 1 March 2027", () => {
+    const breakdown = on("SIMPLES", "2027-03-01");
+    expect(breakdown.lines.some((line) => line.taxCents > 0)).toBe(true);
+    const lines = documentLines(breakdown, DETAILS);
+    expect(lines.map((line) => line.ibsCbs)).toEqual(
+      breakdown.lines.map((line) => ({ cst: line.taxClass.cstIbsCbs, classCode: line.taxClass.cClassTrib, figures: null })),
+    );
+    for (const line of lines) expect(line).not.toHaveProperty("netValueCents");
+  });
+
+  it.each(["SIMPLES_IBS_CBS_REGULAR", "REGIME_REGULAR"] as const)("keeps a %s seller's figures and net values on that date", (regime) => {
+    const breakdown = on(regime, "2027-03-01");
+    const lines = documentLines(breakdown, DETAILS);
+    expect(lines.map((line) => line.netValueCents)).toEqual(breakdown.lines.map((line) => line.netValueCents));
+    const burger = breakdown.lines.find((line) => line.lineId === "burger")!;
+    expect(burger.cbsCents).toBeGreaterThan(0);
+    expect(lines.find((line) => line.id === "burger")?.ibsCbs?.figures).toMatchObject({ baseCents: burger.taxBaseCents, cbsCents: burger.cbsCents });
+  });
+
+  it.each(["2026-11-20", "2027-02-28"])("writes a pure Simples seller no group and no net value on %s, its figures not applied", (supplyDate) => {
+    for (const line of documentLines(on("SIMPLES", supplyDate), DETAILS)) {
+      expect(line.ibsCbs).toBeNull();
+      expect(line).not.toHaveProperty("netValueCents");
+    }
+  });
+
+  const simplesIbsCbs = { ibs: { rateBp: 4, cents: 2 }, cbs: { rateBp: 36, cents: 14 } };
+  const given = { ...DETAILS, burger: { ...DETAILS.burger, simplesActivity: "01" as const, simplesIbsCbs } };
+
+  it("writes the host's activity code and Simples figures on the line that has them, and no key on the others (NT 2026.005)", () => {
+    const breakdown = on("SIMPLES", "2027-03-01");
+    const [burger, ...others] = documentLines(breakdown, given);
+    expect(burger).toMatchObject({ id: "burger", simplesActivity: "01", ibsCbs: { figures: null, simples: simplesIbsCbs } });
+    expect(burger).not.toHaveProperty("simplesIbsCbs");
+    expect(others).toEqual(documentLines(breakdown, DETAILS).slice(1));
+    for (const line of others) {
+      expect(line).not.toHaveProperty("simplesActivity");
+      expect(line.ibsCbs).not.toHaveProperty("simples");
+    }
+  });
+
+  it("refuses Simples figures on a line with no IBS/CBS group, and takes null as none", () => {
+    const breakdown = on("SIMPLES", "2027-02-28");
+    expect(() => documentLines(breakdown, given)).toThrow(/line burger has Simples IBS\/CBS figures and no IBS\/CBS group/);
+    const none = { ...DETAILS, burger: { ...DETAILS.burger, simplesIbsCbs: null } };
+    expect(documentLines(breakdown, none)).toEqual(documentLines(breakdown, DETAILS));
   });
 });

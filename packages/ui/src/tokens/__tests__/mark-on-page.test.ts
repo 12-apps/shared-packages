@@ -175,7 +175,7 @@ describe('what the web draws with it', () => {
     for (const theme of web) {
       const mark = markOnPage(theme);
       expect(mark).not.toBe(theme.palette.action.disabled);
-      const { background } = (gridBreakSx({ start: 0.25, end: 0.5 }) as (theme: Theme) => { background: string })(theme);
+      const { background } = (gridBreakSx({ start: 0.25, end: 0.5 }, 'plan') as (theme: Theme) => { background: string })(theme);
       expect(background).toBe(breakHatch(theme, rem(theme, M.breakStripe.ink), rem(theme, M.breakStripe.ink + M.breakStripe.gap), mark));
       expect(background).toContain(`${mark} 0, ${mark} `);
     }
@@ -224,7 +224,11 @@ describe('what the web draws with it', () => {
   });
 
   const byHand = (...typed: Parameters<typeof typedByHand>): Theme => createTheme(muiThemeOptionsFrom(typedByHand(...typed)));
-  const hatchOf = (theme: Theme): string => (gridBreakSx({ start: 0.25, end: 0.5 }) as (theme: Theme) => { background: string })(theme).background;
+  /** The hatch of a break, wherever it is drawn: across the band, or in the strips it keeps to where the words do not read on it. */
+  const hatchOf = (theme: Theme): string => {
+    const band = (gridBreakSx({ start: 0.25, end: 0.5 }, 'plan') as (theme: Theme) => { background?: string; '&::before'?: { background: string } })(theme);
+    return band.background ?? band['&::before']?.background ?? '';
+  };
 
   it.each(SEE_THROUGH)('draws a see-through mark as it was typed, on a rail and on the stripes: %s', (mark) => {
     const theme = byHand('#121212', '#1e1e1e', mark);

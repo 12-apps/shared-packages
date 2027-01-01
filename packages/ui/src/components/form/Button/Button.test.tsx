@@ -494,6 +494,34 @@ describe('Button — inline', () => {
     expect(phone).toMatch(/min-height:\s*2\.5rem/);
   });
 
+  it('minTapWidth: a short label keeps that width there, and nothing changes beside a mouse', () => {
+    render(
+      <>
+        <Button variant="text" size="sm" inline dataTestId="bare">
+          Sul
+        </Button>
+        <Button variant="text" size="sm" inline minTapWidth={40} dataTestId="wide">
+          Sul
+        </Button>
+        <Button variant="text" size="sm" minTapWidth={40} dataTestId="not-inline">
+          Sul
+        </Button>
+        <Button variant="text" size="sm" dataTestId="plain">
+          Sul
+        </Button>
+      </>,
+    );
+    const wide = screen.getByTestId('wide');
+    const isPhone = (rule: string) => rule.includes('(pointer: coarse)');
+    const own = (id: string) => rulesFor(screen.getByTestId(id));
+    expect(own('wide').find(isPhone)).toMatch(/min-width:\s*2\.5rem/);
+    expect(own('bare').find(isPhone)).not.toMatch(/min-width/);
+    expect(getComputedStyle(wide).minWidth).toBe(getComputedStyle(screen.getByTestId('bare')).minWidth);
+    expect(wide).not.toHaveAttribute('mintapwidth');
+    // Only an inline button reads it: any other draws the very class it draws without it.
+    expect(screen.getByTestId('not-inline').className).toBe(screen.getByTestId('plain').className);
+  });
+
   it("leaves a plain button its size's padding", () => {
     render(
       <Button variant="text" size="sm" dataTestId="plain">

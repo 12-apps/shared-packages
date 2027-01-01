@@ -70,6 +70,23 @@ describe('the network overview on a device', () => {
     expect(screen.getByTestId('tenant-overview-empty').textContent).toContain(COPY.emptyBody);
   });
 
+  it('a short name keeps a 40px wide button', () => {
+    overview();
+    const buttons = screen.getAllByTestId(/^tenant-overview-open-/);
+    expect(buttons.length).toBeGreaterThan(1);
+    for (const button of buttons) {
+      expect([getComputedStyle(button).minWidth, getComputedStyle(button).minHeight]).toEqual(['40px', '40px']);
+      expect(getComputedStyle(button).justifyContent).not.toBe('center');
+    }
+  });
+
+  it('a short name in the path keeps a 40px wide button', () => {
+    overview(READY, 'north-a');
+    const steps = screen.getAllByTestId(/^tenant-overview-path-/);
+    expect(steps.length).toBeGreaterThan(1);
+    for (const step of steps) expect(getComputedStyle(step).minWidth).toBe('40px');
+  });
+
   it('lets a long name wrap and keeps a figure whole, under its column', () => {
     overview();
     const name = screen.getByTestId('tenant-overview-open-u4');

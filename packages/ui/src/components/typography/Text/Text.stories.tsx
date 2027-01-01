@@ -539,6 +539,16 @@ export const Truncate: Story = {
   ),
 };
 
+/** One line, whole: its own size where it fits, smaller where it does not. */
+export const FitLine: Story = {
+  render: () => (
+    <LayoutBox width={324} bordered p={1}>
+      <Text variant="figure" size={44} tabularNums fitLine>R$ 45,00</Text>
+      <Text variant="figure" size={44} tabularNums fitLine>R$ 999.999.999,99</Text>
+    </LayoutBox>
+  ),
+};
+
 /** `lines`: at most that many lines, the last cut with an ellipsis. */
 export const Lines: Story = {
   render: () => (

@@ -230,6 +230,16 @@ export interface ButtonBaseProps<Ground = never, OneLine = never> {
   inline?: boolean;
 
   /**
+   * The least width of an `inline` button where it takes its own 40px line (a
+   * phone or a touch screen; always on native), in design px or `'px(N)'`:
+   * `40` keeps a target a fingertip reaches under a name as short as "Sul",
+   * the label centred in it (`labelAlign`). Beside a mouse the button stays as
+   * wide as its label, and a label wider than it changes nothing. Nothing on a
+   * button that is not `inline`, whose size has a minimum width of its own.
+   */
+  minTapWidth?: number | BoxPx;
+
+  /**
    * Where the icon and the label sit in a button wider than they are:
    * `center` (the default) or `start`, for options read as a list. They move
    * together, a label on several lines aligns every line the same way, and the
