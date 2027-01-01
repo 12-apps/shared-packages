@@ -54,6 +54,7 @@ describe.each(CASES)('a break under the words, $name', ({ mode, contrast }) => {
       expect(worstRatio(stripe!, [page!], 1)).toBeGreaterThanOrEqual(contrast.nonText);
       for (const tone of TONES) {
         const band = bandOf(theme, tone);
+        expect(band).toMatchObject({ position: 'absolute', top: 0, bottom: 0, left: '25%', width: '25%', pointerEvents: 'none' });
         if (band.background) {
           expect(band.background).toBe(hatchOf(theme));
           expect(band).not.toHaveProperty('&::before');
