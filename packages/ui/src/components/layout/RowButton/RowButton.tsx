@@ -11,6 +11,7 @@ import { sxRem } from '../../../tokens/relative';
 import { focusRingSx, layoutToSx } from '../Box/Box';
 import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { shadowSx } from '../Box/box-roles';
+import { dataAttributes } from '../ChoiceRow/ChoiceRow.metrics';
 
 /**
  * What a `<button>` brings that a row must not show: its border, padding,
@@ -88,6 +89,7 @@ export const RowButton: React.FC<RowButtonProps> = (props) => {
       aria-describedby={describedBy}
       aria-current={current ? 'true' : undefined}
       {...rowState({ role, checked, pressed })}
+      {...dataAttributes(boxProps)}
       data-testid={resolveTestId(layout)}
       sx={[RESETS, resolved, ...shadowSx(layout, muiTheme), ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor({ plain, hover, cover, inline }, layout.focusRing === undefined, layout.cursor === 'not-allowed')] as SxProps<Theme>}
     >
