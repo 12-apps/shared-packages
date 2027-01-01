@@ -3,7 +3,8 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 /**
  * FUT-9324: `Draggable` through the PUBLISHED native build, dragged in a browser.
  * A finger here flicks as it does on a device; react-native-web does not follow a
- * MOUSE that leaves the box in one jump, so the mouse moves in steps.
+ * MOUSE that leaves the box in one jump, so the mouse moves in steps. Chromium
+ * sends no `touchmove` for the first 15px or so, so the short drag is 16px.
  */
 const HEIGHT = 800;
 
@@ -39,7 +40,7 @@ for (const width of [320, 390]) {
 
     for (const { name, by } of [
       { name: 'flick', by: -180 },
-      { name: 'short drag', by: -8 },
+      { name: 'short drag', by: -16 },
     ]) {
       test(`a finger's ${name} moves the box and presses nothing`, async ({ page }) => {
         const { round, taps } = await open(page, width);
@@ -55,8 +56,10 @@ for (const width of [320, 390]) {
             return [Math.round(after.x - before.x), Math.round(after.y - before.y)];
           })
           .toEqual([by, by]);
-        await page.getByRole('button', { name: 'Unfold' }).tap();
-        await expect(taps).toHaveText('Round 0, tab 1');
+        // A press afterwards is the only one: a late click of the drag would make it two.
+        // By mouse: after a flick over `touch-action: none` Chromium itself may drop the next tap.
+        await page.getByRole('button', { name: 'Open' }).click();
+        await expect(taps).toHaveText('Round 1, tab 0');
       });
     }
   });

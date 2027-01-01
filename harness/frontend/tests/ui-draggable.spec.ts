@@ -83,9 +83,11 @@ test('the box stops at the edges of the screen', async ({ page }) => {
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(2, 2, { steps: 4 });
+  await expect.poll(() => cornerOf(round)).toEqual([0, 0, 64, 64]);
   await page.mouse.up();
   await expect(drop).toHaveText('Dropped at 0,0');
-  await expect.poll(() => cornerOf(round)).toEqual([0, 0, 64, 64]);
+  // Dragged, it may touch the edge; at rest that edge holds it `sideGap` off.
+  await expect.poll(() => cornerOf(round)).toEqual([24, 0, 64, 64]);
 });
 
 test('the tab is a bubble under the pointer, and a tab again on its edge', async ({ page }) => {
