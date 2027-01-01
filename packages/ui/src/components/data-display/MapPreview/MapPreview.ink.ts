@@ -7,6 +7,7 @@ import { hintPaint } from '../../../tokens/hint-paint';
 import type { InkTheme } from '../../../tokens/ink-for';
 import type { GreyTheme } from '../../../tokens/neutral-tones';
 import { inkOnPaint, type Paints } from '../../../tokens/painted-ground';
+import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleMark } from '../../../tokens/role-paint';
 
 /**
@@ -17,16 +18,7 @@ import { type PaintedRole, roleMark } from '../../../tokens/role-paint';
  */
 
 /** A theme of either renderer, as far as the map reads it. */
-export interface MapTheme extends InkTheme, GreyTheme {
-  palette: InkTheme['palette'] &
-    GreyTheme['palette'] & {
-      mode: 'light' | 'dark';
-      primary: PaintedRole;
-      divider: string;
-      text: { primary: string; secondary: string };
-      action: { active: string };
-    };
-}
+export type MapTheme = InkTheme & GreyTheme & RendererTheme & { palette: { primary: PaintedRole } };
 
 /** How much of the paper each pane is painted at, and of the divider each line. */
 const PANE = { solid: 0.95, quiet: 0.9, edge: 0.2 } as const;

@@ -49,6 +49,8 @@ const months = (): ChartProps['data'] => [
   { name: 'Abr', sales: 3000, cost: 1000 },
 ];
 
+/** The theme's quiet words, which the lines of a chart's axes are drawn in. */
+const QUIET = createUiTheme().palette.text.secondary;
 const PALETTE = ['#111111', '#222222', '#333333'];
 
 const chartOf = (props: Partial<ChartProps>, mode: 'light' | 'dark' = 'light') => (
@@ -604,14 +606,14 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
 
     it('draws the axis of its values over the grid, and writes every text in the chart’s own type', async () => {
       await draw({ type: 'radar', series: series(), size: 'lg' });
-      expect(attributes('[fill="none"]', 'stroke')).toContain('#ccc');
+      expect(attributes('[fill="none"]', 'stroke')).toContain(QUIET);
       const [name, value] = [label('Jan').style, label('5000').style];
       expect(px(name.fontSize)).toBeGreaterThan(0);
       expect([value.fontSize, value.color, value.fontFamily]).toEqual([name.fontSize, name.color, name.fontFamily]);
     });
 
     it('makes its circle smaller for a long name', async () => {
-      const spoke = (): number => Number(/h([\d.]+)/.exec(attributes('[stroke="#ccc"]', 'd')[0] ?? '')?.[1]);
+      const spoke = (): number => Number(/h([\d.]+)/.exec(attributes(`[stroke="${QUIET}"]`, 'd')[0] ?? '')?.[1]);
       const { rerender } = await draw({ type: 'radar' });
       const full = spoke();
       rerender(chartOf({ type: 'radar', data: months().map((row) => ({ ...row, name: `${row.name}: atendimento` })) }));
@@ -619,7 +621,7 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
     });
 
     it('cuts a name at the top at the edges of the drawing, and keeps its circle', async () => {
-      const spoke = (): number => Number(/h([\d.]+)/.exec(attributes('[stroke="#ccc"]', 'd')[0] ?? '')?.[1]);
+      const spoke = (): number => Number(/h([\d.]+)/.exec(attributes(`[stroke="${QUIET}"]`, 'd')[0] ?? '')?.[1]);
       const { rerender } = await draw({ type: 'radar' });
       const full = spoke();
       const long = 'Atendimento no balcão da loja do centro da cidade';
@@ -920,7 +922,7 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
     it('of a line is a line over the plot, with a ringed dot of 8 px at each value', async () => {
       await draw({ type: 'line' });
       press(70, 100);
-      expect(marks('c-cursor', 'stroke')).toEqual(['#ccc', '#fff', '#fff']);
+      expect(marks('c-cursor', 'stroke')).toEqual([QUIET, '#fff', '#fff']);
       expect(marks('c-cursor', 'fill')).toEqual(['none', '#111111', '#222222']);
       expect(marks('c-cursor', 'stroke-width')).toEqual([null, '2', '2']);
       expect(marks('c-cursor', 'd')[1]).toContain('a8,8');
@@ -936,7 +938,8 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
     it('of a bar chart is a band under its bars', async () => {
       await draw({ type: 'bar' });
       press(70, 100);
-      expect(marks('c-band', 'fill')).toEqual(['#ccc']);
+      // The black that makes recharts' own grey on white: in dark it is a white, so the bars still show on it.
+      expect(marks('c-band', 'fill')).toEqual(['rgba(0, 0, 0, 0.2)']);
       expect(marks('c-cursor', 'fill')).toEqual([]);
       expect(plot().compareDocumentPosition(screen.getByTestId('c-band'))).toBe(Node.DOCUMENT_POSITION_PRECEDING);
     });
@@ -944,7 +947,7 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
     it('of a radar is its spoke, with a dot of 4 px at each value', async () => {
       await draw({ type: 'radar' });
       press(MIDDLE, 150);
-      expect(marks('c-cursor', 'stroke')).toEqual(['#ccc', '#fff', '#fff']);
+      expect(marks('c-cursor', 'stroke')).toEqual([QUIET, '#fff', '#fff']);
       expect(marks('c-cursor', 'd')[1]).toContain('a4,4');
     });
 

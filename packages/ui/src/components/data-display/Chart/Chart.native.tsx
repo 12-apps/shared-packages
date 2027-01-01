@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { glowOf } from './Chart.ink';
 import { plotHeightPx } from './Chart.metrics';
 import type { ChartProps, ChartType } from './Chart.types.native';
 import { ChartCartesian } from './ChartCartesian.native';
@@ -8,12 +9,14 @@ import type { ChartPlotProps } from './ChartFrame.native';
 import { ChartPie } from './ChartPie.native';
 import { ChartRadar } from './ChartRadar.native';
 import { ChartScatter } from './ChartScatter.native';
-import { accentOf, subtitleStyle, surfaceStyle, titleStyle } from './chart-look.native';
+import { accentOf, inkOfChart, subtitleStyle, surfaceStyle, titleStyle } from './chart-look.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
+import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { UiTheme } from '../../../tokens/theme';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
 import { Progress } from '../Progress/Progress.native';
 
@@ -32,6 +35,12 @@ const PLOTS: Record<ChartType, React.ComponentType<ChartPlotProps>> = {
 const PULSE = { spread: 20, durationMs: 2000, fadeAt: 0.7, opacity: 0.4 } as const;
 /** MUI's `CircularProgress`. */
 const SPINNER_PX = 40;
+
+/** The theme the spinner is drawn in: its role is the one held on the chart's card. */
+function spinnerTheme(theme: UiTheme, chart: ChartProps): UiTheme {
+  const role = { ...accentOf(theme, chart.color), main: inkOfChart(theme, chart).spinner };
+  return { ...theme, palette: { ...theme.palette, [chart.color ?? 'primary']: role } };
+}
 
 function ChartHeader({ look, testID }: { look: ChartProps; testID: string }): React.JSX.Element | null {
   const { title, subtitle } = look;
@@ -77,7 +86,7 @@ export function Chart(props: ChartProps): React.JSX.Element {
   const height = plotHeightPx(props.size, props.height) * fontScale;
   const surface = surfaceStyle(theme, props);
   const pulse = props.pulse ? (
-    <PulseRing color={accentOf(theme, props.color).main} radius={theme.spacing(1)} testID={`${testID}-pulse`} {...PULSE} />
+    <PulseRing color={glowOf(accentOf(theme, props.color)).full} radius={theme.spacing(1)} testID={`${testID}-pulse`} {...PULSE} />
   ) : null;
 
   if (props.loading) {
@@ -85,7 +94,9 @@ export function Chart(props: ChartProps): React.JSX.Element {
       <View testID={`${testID}-loading`} style={[surface, styles.loading, { height }]}>
         {/* `Progress` keeps to its parent's start, so it gets a parent of its own size to be centred. */}
         <View>
-          <Progress variant="circular" circularSize={SPINNER_PX} color={props.color ?? 'primary'} data-testid={`${testID}-loading-spinner`} />
+          <UiThemeContext.Provider value={spinnerTheme(theme, props)}>
+            <Progress variant="circular" circularSize={SPINNER_PX} color={props.color ?? 'primary'} data-testid={`${testID}-loading-spinner`} />
+          </UiThemeContext.Provider>
         </View>
         {pulse}
       </View>

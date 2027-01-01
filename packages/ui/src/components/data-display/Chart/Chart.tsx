@@ -2,17 +2,15 @@ import Box from '@mui/material/Box/index.js';
 import CircularProgress from '@mui/material/CircularProgress/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, useTheme, type Theme } from '@mui/material/styles/index.js';
+import { useTheme, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { plotHeightPx } from './Chart.metrics';
 import type { ChartProps } from './Chart.types';
-import { headerInk } from './Chart.words';
 import { ChartContainer } from './ChartComposables';
-import { getSizeStyles, getVariantStyles } from './chart-internals';
+import { getSizeStyles, getVariantStyles, inkOfChart } from './chart-internals';
 import { renderChartByType } from './chart-renderers';
-import { uiInk } from '../../../tokens/ui-ink';
-import { muiColor, rem } from '../../../tokens/scales';
+import { rem } from '../../../tokens/scales';
 
 /**
  * Prop-driven Recharts wrapper (line/bar/area/pie/radar/scatter/composed)
@@ -39,8 +37,7 @@ interface HeaderProps {
 }
 
 function ChartHeader({ look, dataTestId }: HeaderProps): React.ReactElement | null {
-  const { title, subtitle, variant } = look;
-  const neon = variant === 'neon';
+  const { title, subtitle } = look;
   if (!title && !subtitle) return null;
   return (
     <Box sx={{ mb: 2 }} data-testid={`${dataTestId}-header`}>
@@ -48,7 +45,7 @@ function ChartHeader({ look, dataTestId }: HeaderProps): React.ReactElement | nu
         <Typography
           variant="h6"
           data-testid={`${dataTestId}-title`}
-          sx={(theme) => ({ color: neon ? uiInk(theme).dataVizNeon.accent : headerInk(theme, 'primary', look), fontWeight: 600 })}
+          sx={(theme) => ({ color: inkOfChart(theme, look).title, fontWeight: 600 })}
         >
           {title}
         </Typography>
@@ -57,7 +54,7 @@ function ChartHeader({ look, dataTestId }: HeaderProps): React.ReactElement | nu
         <Typography
           variant="body2"
           data-testid={`${dataTestId}-subtitle`}
-          sx={(theme) => ({ color: neon ? alpha(uiInk(theme).dataVizNeon.accent, 0.7) : headerInk(theme, 'secondary', look) })}
+          sx={(theme) => ({ color: inkOfChart(theme, look).subtitle })}
         >
           {subtitle}
         </Typography>
@@ -78,7 +75,7 @@ export const Chart: React.FC<ChartProps> = (props) => {
         data-testid={`${dataTestId}-loading`}
         sx={{ ...styles, ...sizeStyles, display: 'flex', justifyContent: 'center', alignItems: 'center' }}
       >
-        <CircularProgress color={muiColor(props.color ?? 'primary', 'inherit')} data-testid={`${dataTestId}-loading-spinner`} />
+        <CircularProgress color="inherit" sx={{ color: inkOfChart(theme, props).spinner }} data-testid={`${dataTestId}-loading-spinner`} />
       </Paper>
     );
   }

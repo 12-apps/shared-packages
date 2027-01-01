@@ -3,7 +3,6 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { CONTRAST_SETTINGS, pagesOf, settingTheme } from './contrast-settings';
-import { exactSeen } from './measure';
 import { seenIn } from './seen-in';
 import type { UiTheme } from '../theme';
 
@@ -13,8 +12,8 @@ export interface Renderer {
   wrap: (theme: UiTheme, children: React.ReactNode) => React.ReactElement;
 }
 
-/** Something a component draws: where it is, and, for a mark, the colour it is drawn in and where that stands. */
-export type Word = readonly [name: string, element: Element];
+/** Something a component draws: where it is, and, for a mark, the colour it is drawn in and where that stands. A word of a drawing is written in its `ink`, which is no text colour. */
+export type Word = readonly [name: string, element: Element, ink?: string];
 export type Mark = readonly [name: string, ink: string, standsOn: Element];
 
 interface Scene {
@@ -30,15 +29,26 @@ interface Scene {
 /** Brands that read as a word on neither page, on the light one alone, on the dark one alone, and a mid grey. */
 const BRANDS = [undefined, '#f2c94c', '#1565c0', '#90caf9', '#777777'];
 
+const none = (): [] => [];
+
 /** Every word and mark of `scenes` read at the theme's number, in both modes and at both settings: on the page under any brand, and inside a `Box` filled with the brand. */
 export const readsOnGrounds = (component: string, { Box, wrap }: Renderer, scenes: Readonly<Record<string, Scene>>): void => {
-  const check = ({ words, marks, onData, marksOnData }: Scene, theme: UiTheme, text: number, nonText: number): void => {
+  const check = ({ words = none, marks = none, onData = none, marksOnData = none }: Scene, theme: UiTheme, text: number, nonText: number, inBox = false): void => {
     const pages = pagesOf(theme);
-    for (const [name, element] of words?.() ?? []) expect(seenIn(element, pages), name).toBeGreaterThanOrEqual(text);
-    for (const [name, ink, on] of marks?.() ?? []) expect(seenIn(on, pages, () => ink), name).toBeGreaterThanOrEqual(nonText);
-    const bestOn = (element: Element): number => Math.max(...['#fff', '#000'].map((ink) => seenIn(element, pages, () => ink))) - 0.01;
-    for (const [name, element] of onData?.() ?? []) expect(seenIn(element, pages), name).toBeGreaterThanOrEqual(Math.min(text, bestOn(element)));
-    for (const [name, ink, on] of marksOnData?.() ?? []) expect(seenIn(on, pages, () => ink), name).toBeGreaterThanOrEqual(Math.min(nonText, bestOn(on)));
+    /** The number on `element`, or the better of black and white where the ground is too near mid grey for it. */
+    const boundOn = (element: Element, number: number, mayMiss: boolean): number =>
+      mayMiss ? Math.min(number, Math.max(...['#fff', '#000'].map((ink) => seenIn(element, pages, () => ink)))) - 0.01 : number;
+    const readWords = (drawn: readonly Word[], mayMiss: boolean): void => {
+      for (const [name, element, ink] of drawn) expect(seenIn(element, pages, ink === undefined ? undefined : () => ink), name).toBeGreaterThanOrEqual(boundOn(element, text, mayMiss));
+    };
+    const readMarks = (drawn: readonly Mark[], mayMiss: boolean): void => {
+      for (const [name, ink, on] of drawn) expect(seenIn(on, pages, () => ink), name).toBeGreaterThanOrEqual(boundOn(on, nonText, mayMiss));
+    };
+    // The fill of a Box may be such a ground too, and what stands in it lets it through.
+    readWords(words(), inBox);
+    readMarks(marks(), inBox);
+    readWords(onData(), true);
+    readMarks(marksOnData(), true);
   };
   describe.each(CONTRAST_SETTINGS)(`${component}, %s, words at %s and marks at %s`, (mode, text, nonText) => {
     /** As a page's own baseline does, whose ink the words that name none inherit. */
@@ -56,10 +66,7 @@ export const readsOnGrounds = (component: string, { Box, wrap }: Renderer, scene
       const scene = scenes[name]!;
       const theme = settingTheme(mode, text, nonText);
       render(page(theme, <Box bg="primary">{scene.draw(theme)}</Box>));
-      // On a mid-tone fill neither black nor white makes 7: there a word has to read as well as the better of the two.
-      const fill = theme.palette.primary.main;
-      const best = Math.max(exactSeen('#fff', fill), exactSeen('#000', fill));
-      check(scene, theme, Math.min(text, best) - 0.01, Math.min(nonText, best) - 0.01);
+      check(scene, theme, text, nonText, true);
       cleanup();
     });
   });

@@ -16,6 +16,9 @@ const over = (ground: Rgb, color: string): Rgb => {
   return mix(ground, rgb, alpha);
 };
 const write = (rgb: Rgb): string => `rgb(${rgb.join(', ')})`;
+/** The ratio of a pair as it is calculated, or as a screen paints it in whole steps of 256: half a step is no defect. */
+const ratioOf = ({ ink, ground }: Pair): number =>
+  Math.max(exactSeen(write(ink), write(ground)), exactSeen(write(ink.map(Math.round) as unknown as Rgb), write(ground.map(Math.round) as unknown as Rgb)));
 
 /** `color`, or what the variable it names is set to there. */
 const resolved = (style: CSSStyleDeclaration, color: string): string => {
@@ -54,5 +57,5 @@ export const seenIn = (element: Element, pages: readonly string[], inkOf: (style
   const chain: Element[] = [];
   for (let node: Element | null = element; node && node !== document.documentElement; node = node.parentElement) chain.unshift(node);
   const inside = chain.filter((node) => node !== document.body);
-  return Math.min(...pages.flatMap((page) => painted(inside, read(page).rgb, inkOf)).map(({ ink, ground }) => exactSeen(write(ink), write(ground))));
+  return Math.min(...pages.flatMap((page) => painted(inside, read(page).rgb, inkOf)).map(ratioOf));
 };

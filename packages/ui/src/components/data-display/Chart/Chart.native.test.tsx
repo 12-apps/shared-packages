@@ -7,6 +7,7 @@ import { Chart } from './Chart.native';
 import type { ChartProps } from './Chart.types.native';
 import { nearestRow } from './chart-target.base';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { createUiTheme } from '../../../tokens/theme';
 
 // A device's React Native (0.86) has no `absoluteFillObject`; react-native-web still does, and would hide its use.
 vi.mock('react-native', async (importOriginal) => {
@@ -68,11 +69,13 @@ async function draw(props: Partial<ChartProps> = {}, size: [number, number] = [3
   return view;
 }
 
+/** The theme's quiet words, which the lines of a chart's axes are drawn in. */
+const QUIET = createUiTheme().palette.text.secondary;
 const plot = (): HTMLElement => screen.getByTestId('c-plot');
 const paths = (match: string): Element[] => [...plot().querySelectorAll(`path${match}`)];
 const attributes = (match: string, name: string): Array<string | null> => paths(match).map((mark) => mark.getAttribute(name));
 /** The plot's bottom: where the category axis' line is. */
-const floor = (): number => Number(/M[\d.]+,([\d.]+)H/.exec(attributes('[stroke="#666"]', 'd')[0] ?? '')?.[1]);
+const floor = (): number => Number(/M[\d.]+,([\d.]+)H/.exec(attributes(`[stroke="${QUIET}"]`, 'd')[0] ?? '')?.[1]);
 /** A label of the plot, by its text. */
 const label = (text: string): CSSStyleDeclaration =>
   ([...plot().querySelectorAll('div')].find((node) => node.textContent === text) as HTMLElement).style;
@@ -350,7 +353,8 @@ describe('Chart (native)', () => {
       expect(plotEdges()[0]).toBeGreaterThan(bare + 5);
       expect(floor()).toBeCloseTo(bottom - 24);
       expect(Number.parseFloat(label('Mês').top)).toBeCloseTo(Number.parseFloat(label('Jan').top) + 24);
-      expect([label('Mês').color, label('Reais').color]).toEqual(['rgb(128, 128, 128)', 'rgb(128, 128, 128)']);
+      // The labels' own colour: recharts' grey is 3.9:1 on white.
+      expect([label('Mês').color, label('Reais').color]).toEqual([label('Jan').color, label('Jan').color]);
     });
 
     it('draws no grid when told not to', async () => {

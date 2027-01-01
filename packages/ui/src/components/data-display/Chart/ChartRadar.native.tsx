@@ -7,7 +7,6 @@ import type { ChartSeries } from './Chart.types.native';
 import { SideText } from './ChartAxes.native';
 import { ChartFrame, useLegendRoom, type ChartPlotProps } from './ChartFrame.native';
 import { axisFormat, drawnMargin } from './chart-geometry.native';
-import { chartPalette, gridInk, RECHARTS_INK } from './chart-look.native';
 import { Bloom, Still, useChartEntrance } from './chart-motion.native';
 import { radarLayout, radarTarget, type RadarLayout } from './chart-polar';
 import { rowWords, seriesName } from './chart-reading.base';
@@ -41,14 +40,14 @@ function RadarTicks({ layout: { ticks, cy }, text: { em, line, style } }: Pick<R
 
 function RadarLayers({ chart, width, height, layout, series, strokeOf, text }: RadarLayersProps): React.JSX.Element {
   const progress = useChartEntrance(chart);
-  const { stroke, opacity } = gridInk(text.theme, chart.variant);
+  const { stroke, opacity } = text.ink.grid;
   const { cx, cy, outer, rings, spokes, names, shapes } = layout;
   return (
     <>
       <Still>
         <Svg width={width} height={height}>
           <Path d={rings + spokes} stroke={stroke} strokeOpacity={opacity} fill="none" />
-          <Path d={`M${cx},${cy}h${outer}`} stroke={RECHARTS_INK.cursor} fill="none" />
+          <Path d={`M${cx},${cy}h${outer}`} stroke={text.ink.cursor} fill="none" />
         </Svg>
       </Still>
       <Bloom progress={progress} width={width} height={height} cx={cx} cy={cy}>
@@ -76,9 +75,9 @@ export function ChartRadar(props: ChartPlotProps): React.JSX.Element {
   const { chart, width, height } = props;
   const text = useChartText(chart);
   const xAxisKey = chart.xAxisKey ?? 'name';
-  const palette = chartPalette(text.theme, chart.variant, chart.colors);
+  const { ink, palette } = text;
   const series = resolveSeries(chart.data, chart.series, xAxisKey, palette);
-  const strokeOf = (index: number): string => series[index]?.color ?? palette[index % palette.length] ?? text.theme.palette.primary.main;
+  const strokeOf = (index: number): string => series[index]?.color ?? palette[index % palette.length] ?? ink.unset;
   const room = useLegendRoom(chart.showLegend !== false && series.length > 0);
   const margin = drawnMargin(chart, text.fontScale);
   const input = {

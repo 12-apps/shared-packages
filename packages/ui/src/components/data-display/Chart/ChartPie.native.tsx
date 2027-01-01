@@ -7,7 +7,7 @@ import type { ChartProps } from './Chart.types.native';
 import { SideText } from './ChartAxes.native';
 import { ChartFrame, useLegendRoom, type ChartPlotProps } from './ChartFrame.native';
 import { numberOf } from './chart-cartesian';
-import { chartPalette, RECHARTS_INK, subtitleStyle, TICK_LINE, titleStyle } from './chart-look.native';
+import { TICK_LINE } from './chart-look.native';
 import { Bloom, Fade, useChartEntrance } from './chart-motion.native';
 import { pieRing, pieSlices, pieTarget, sliceSpans, type PieSlice, type Ring } from './chart-polar';
 import { centreTexts, centreWords, placeOf, sliceWords } from './chart-reading.base';
@@ -66,10 +66,9 @@ function shrunk({ part, share }: CentreLine, width: number, em: number): TextSty
   return { width: full, maxWidth: full, marginHorizontal: (width - full) / 2, marginVertical: (-(1 - share) * em * CENTRE[part].em * TICK_LINE) / 2, transform: [{ scale: share }] };
 }
 
-function PieCentre({ lines, ring, text, look, testID }: { lines: CentreLine[]; ring: Ring; text: ChartText; look: ChartProps; testID: string }): React.JSX.Element {
+function PieCentre({ lines, ring, text, testID }: { lines: CentreLine[]; ring: Ring; text: ChartText; testID: string }): React.JSX.Element {
   const width = ring.inner * PIE.holeWidth;
-  const { color } = titleStyle(text.theme, look);
-  const inks: Record<CentreLine['part'], TextStyle['color']> = { title: color, label: look.variant === 'neon' ? text.theme.palette.text.secondary : subtitleStyle(text.theme, look).color, value: color };
+  const inks: Record<CentreLine['part'], TextStyle['color']> = { title: text.ink.title, label: text.ink.quiet, value: text.ink.title };
   return (
     <View testID={testID} style={[styles.centre, { left: ring.cx - width / 2, top: ring.cy - ring.inner, width, height: ring.inner * 2 }]}>
       {lines.map((line) => {
@@ -109,7 +108,7 @@ function PieLayers({ chart, width, height, testID, slices, ring, labels, centre,
       <Bloom progress={progress} width={width} height={height} cx={ring.cx} cy={ring.cy}>
         <Svg width={width} height={height}>
           {slices.map(({ row, d }) => (
-            <Path key={row} d={d} fill={colorOf(row)} fillRule="evenodd" stroke={RECHARTS_INK.slice} />
+            <Path key={row} d={d} fill={colorOf(row)} fillRule="evenodd" stroke={text.ink.gap} />
           ))}
         </Svg>
       </Bloom>
@@ -121,14 +120,14 @@ function PieLayers({ chart, width, height, testID, slices, ring, labels, centre,
             ))}
           </Svg>
           {labelled.map(({ row, label }) => (
-            <SideText key={row} x={label.to.x} y={label.textY} side={label.side} width={width} line={text.line} style={{ ...text.style, color: colorOf(row) }}>
+            <SideText key={row} x={label.to.x} y={label.textY} side={label.side} width={width} line={text.line} style={{ ...text.style, color: text.ink.valueIn(colorOf(row)) }}>
               {labels[row] ?? ''}
             </SideText>
           ))}
         </Fade>
       ) : null}
       {centre.length > 0 ? (
-        <PieCentre lines={centre} ring={ring} text={text} look={chart} testID={`${testID}-centre`} />
+        <PieCentre lines={centre} ring={ring} text={text} testID={`${testID}-centre`} />
       ) : null}
     </>
   );
@@ -156,9 +155,9 @@ export function ChartPie(props: ChartPlotProps): React.JSX.Element {
   const { chart } = props;
   const text = useChartText(chart);
   const xAxisKey = chart.xAxisKey ?? 'name';
-  const palette = chartPalette(text.theme, chart.variant, chart.colors);
+  const { ink, palette } = text;
   const series = resolveSeries(chart.data, chart.series, xAxisKey, palette);
-  const colorOf = (row: number): string => palette[row % palette.length] ?? text.theme.palette.primary.main;
+  const colorOf = (row: number): string => palette[row % palette.length] ?? ink.unset;
   const entries = chart.data.map((row, index) => ({ name: placeOf(row, xAxisKey), color: colorOf(index), dashed: false }));
   const legend = useLegendRoom(chart.showLegend !== false && entries.length > 0);
 
