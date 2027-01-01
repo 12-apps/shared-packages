@@ -197,6 +197,14 @@ describe('Draggable, a press', () => {
     expect(onDrop).not.toHaveBeenCalled();
   });
 
+  it('on a link inside is the box\'s to drag, not the browser\'s', () => {
+    setup({ children: <a href="/help">Help</a> });
+    const link = screen.getByRole('link', { name: 'Help' });
+    expect(fireEvent.dragStart(link)).toBe(true);
+    point(link, 'pointerdown', [310, 510]);
+    expect(fireEvent.dragStart(link)).toBe(false);
+  });
+
   it('under a screen that turned is let go inside the new one', () => {
     const { onDrop } = setup();
     point(button(), 'pointerdown', [310, 510]);
@@ -213,6 +221,68 @@ describe('Draggable, a press', () => {
     point(button(), 'pointermove', [10, 10]);
     point(box(), 'pointerup', [10, 10]);
     expect(onDrop.mock.calls[0]?.[0]).toMatchObject({ left: 4, top: 4 });
+  });
+});
+
+/** A finger's move as the browser sends it, after the pointer's own: whether the box kept it from the browser. */
+function keeps(target: Element, fingers = 1): boolean {
+  const move = new Event('touchmove', { bubbles: true, cancelable: true });
+  act(() => {
+    target.dispatchEvent(Object.assign(move, { touches: Array.from({ length: fingers }, () => ({})) }));
+  });
+  return move.defaultPrevented;
+}
+
+describe('Draggable, under a finger', () => {
+  const finger: Pointer = { pointerType: 'touch' };
+  /** Down, and past the slop. */
+  const drag = (pressed: Element): void => {
+    point(pressed, 'pointerdown', [310, 510], finger);
+    point(pressed, 'pointermove', [210, 410], finger);
+  };
+
+  it('keeps the moves of a drag from the browser, and not those of a press that stays', () => {
+    setup();
+    point(button(), 'pointerdown', [310, 510], finger);
+    point(button(), 'pointermove', [313, 514], finger);
+    expect(keeps(button())).toBe(false);
+    point(button(), 'pointermove', [210, 410], finger);
+    expect(keeps(button())).toBe(true);
+  });
+
+  it('leaves two fingers, and one beside the box, to the browser', () => {
+    setup();
+    drag(button());
+    expect(keeps(button(), 2)).toBe(false);
+    expect(keeps(document.body)).toBe(false);
+  });
+
+  it('keeps them when the pressed element has left the page', () => {
+    setup({ children: ({ dragging }) => (dragging ? <i>moving</i> : <button type="button">Open</button>) });
+    const pressed = button();
+    drag(pressed);
+    expect(pressed.isConnected).toBe(false);
+    expect(keeps(pressed)).toBe(true);
+  });
+
+  it.each([
+    ['let go', () => point(box(), 'pointerup', [210, 410], finger)],
+    ['cancelled', () => point(box(), 'pointercancel', [210, 410], finger)],
+    ['pressed again', () => point(box(), 'pointerdown', [310, 510], finger)],
+  ])('listens to nothing once %s', (_how, end) => {
+    setup();
+    const pressed = button();
+    drag(pressed);
+    end();
+    expect(keeps(pressed)).toBe(false);
+  });
+
+  it('listens to nothing once removed', () => {
+    const { unmount } = setup();
+    const pressed = button();
+    drag(pressed);
+    unmount();
+    expect(keeps(pressed)).toBe(false);
   });
 });
 

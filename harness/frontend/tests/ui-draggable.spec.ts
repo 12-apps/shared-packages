@@ -103,15 +103,31 @@ test('the tab is a bubble under the pointer, and a tab again on its edge', async
   await expect(taps).toHaveText('Round 0, tab 0');
 });
 
+test('a drag that starts on a link moves the box, and the link still opens after it', async ({ page }) => {
+  const { drop } = await open(page);
+  const link = page.getByRole('link', { name: 'Read' });
+  const { x, y } = await centreOf(link);
+  const [left = 0, top = 0] = (await cornerOf(page.getByTestId('draggable-link'))) ?? [];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  // Slow enough for the browser to start its own drag of the link, which would cancel the pointer.
+  await page.mouse.move(x + 200, y + 100, { steps: 10 });
+  await page.mouse.up();
+  await expect(drop).toHaveText(`Dropped at ${left + 200},${top + 100}`);
+  await expect(page).toHaveURL(/#\/ui-draggable$/);
+  await link.click();
+  await expect(page).toHaveURL(/#\/ui-draggable\?read$/);
+});
+
 test.describe('with a finger', () => {
   test.use({ hasTouch: true });
 
   /** A finger down, moved and lifted by the browser's own input, so it sends the click it would send a person. */
-  const swipe = async (page: Page, from: { x: number; y: number }, by: { x: number; y: number }) => {
+  const swipe = async (page: Page, from: { x: number; y: number }, by: { x: number; y: number }, moves = [0.5, 1]) => {
     const input = await page.context().newCDPSession(page);
     const at = (share: number) => [{ x: from.x + by.x * share, y: from.y + by.y * share }];
     await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
-    for (const share of [0.5, 1]) {
+    for (const share of moves) {
       await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(share) });
     }
     await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -131,6 +147,24 @@ test.describe('with a finger', () => {
       await expect(taps).toHaveText('Round 0, tab 1');
     });
   }
+
+  test('the first tap after a flick of one move counts', async ({ page }) => {
+    const { round, taps, drop } = await open(page, 390);
+    await swipe(page, await centreOf(round), { x: -150, y: -120 }, [1]);
+    await expect(drop).toHaveText(`Dropped at ${390 - 64 - 12 - 150},${HEIGHT - 64 - 16 - 120}`);
+    await page.getByRole('button', { name: 'Unfold' }).tap();
+    await expect(taps).toHaveText('Round 0, tab 1');
+  });
+
+  test('a finger beside the boxes still scrolls the page', async ({ page }) => {
+    const { taps } = await open(page, 390);
+    await page.evaluate(() => {
+      document.body.style.minHeight = '3000px';
+    });
+    await swipe(page, { x: 300, y: 500 }, { x: 0, y: -200 }, [0.25, 0.5, 0.75, 1]);
+    // The page's first line has gone up and out.
+    await expect(taps).not.toBeInViewport();
+  });
 
   test('a tap presses the button inside', async ({ page }) => {
     const { taps, drop } = await open(page, 390);

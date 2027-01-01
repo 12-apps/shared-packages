@@ -1,11 +1,13 @@
 import { Box } from '@12-apps/ui/layout/Box';
 import { BoxButton } from '@12-apps/ui/layout/BoxButton';
+import { BoxLink } from '@12-apps/ui/layout/BoxLink';
 import { Text } from '@12-apps/ui/typography/Text';
 import { Draggable, type DraggableDrop, type DraggableSpot } from '@12-apps/ui/utility/Draggable';
 import { useState } from 'react';
 
 const ROUND = { width: 64, height: 64 };
 const TAB = { width: 40, height: 80 };
+const CARD = { width: 96, height: 48 };
 const BUBBLE = { width: 44, height: 44 };
 
 const spotOf = ({ left, top, width, height, screen }: DraggableDrop): DraggableSpot => ({
@@ -16,12 +18,14 @@ const cornerOf = ({ left, top }: DraggableDrop): string => `${Math.round(left)},
 
 /**
  * FUT-9324's `Draggable` through the PUBLISHED web build: a 64px round button
- * held by the right edge and a 40x80 tab on the left one. `ui-draggable.spec.ts`
- * drags them with a real mouse and a real finger, and reads what each heard.
+ * held by the right edge, a 40x80 tab on the left one and a 96x48 link between
+ * them. `ui-draggable.spec.ts` drags them with a real mouse and a real finger,
+ * and reads what each heard.
  */
 export function UiDraggablePage() {
   const [round, setRound] = useState<DraggableSpot>({ x: 1 });
   const [tab, setTab] = useState<DraggableSpot>({ x: 0, y: 0.5 });
+  const [card, setCard] = useState<DraggableSpot>({ x: 0.3, y: 0.3 });
   const [taps, setTaps] = useState(0);
   const [tabTaps, setTabTaps] = useState(0);
   const [drop, setDrop] = useState('none');
@@ -65,6 +69,19 @@ export function UiDraggablePage() {
             onClick={() => setTabTaps(tabTaps + 1)}
           />
         )}
+      </Draggable>
+      <Draggable
+        spot={card}
+        size={CARD}
+        onDrop={(at) => {
+          setCard(spotOf(at));
+          setDrop(cornerOf(at));
+        }}
+        dataTestId="draggable-link"
+      >
+        <BoxLink href="#/ui-draggable?read" width="px(96)" height="px(48)" bg="secondary">
+          <Text ink="onFill">Read</Text>
+        </BoxLink>
       </Draggable>
     </Box>
   );

@@ -11,6 +11,8 @@ interface Press {
   moved: boolean;
   /** How far the last move had taken it: a quick flick ends before that move is rendered. */
   travel: { dx: number; dy: number };
+  /** Stops listening to the finger. */
+  letGo: () => void;
 }
 
 type PointerHandler = (event: React.PointerEvent<HTMLElement>) => void;
@@ -24,6 +26,7 @@ interface PointerDrag {
     onPointerUp: PointerHandler;
     onPointerCancel: PointerHandler;
     onClickCapture: React.MouseEventHandler<HTMLElement>;
+    onDragStart: React.DragEventHandler<HTMLElement>;
   };
 }
 
@@ -37,6 +40,25 @@ function capture(target: EventTarget, pointerId: number): void {
   } catch {
     // No such pointer, or an engine without capture: the drag still follows it over the box.
   }
+}
+
+/**
+ * Keeps a dragging finger's moves from the browser. Chromium reads a quick one
+ * as a fling, whatever `touch-action` says, and then drops the next tap
+ * anywhere on the page. React's own `onTouchMove` is passive and cannot.
+ *
+ * It listens on the element that was PRESSED: every move of a finger goes to
+ * the element it landed on, even one that has left the page by then, which
+ * neither the box nor the window would hear. A finger beside the box is never
+ * listened to. A press still short of a drag and a second finger are left to
+ * the browser: a tap and a pinch are its own.
+ */
+function holdTouch(target: EventTarget, press: Pick<Press, 'moved'>): () => void {
+  const keep = (event: Event): void => {
+    if (press.moved && (event as TouchEvent).touches.length === 1) event.preventDefault();
+  };
+  target.addEventListener('touchmove', keep, { passive: false });
+  return () => target.removeEventListener('touchmove', keep);
 }
 
 /** Let go somewhere that told us nothing: a mouse that moves here with no button down is not pressing. */
@@ -101,10 +123,15 @@ export function usePointerDrag(
   const [drop, setDrop] = React.useState<DraggableDrop | null>(null);
   const click = useDragClick();
 
-  const reset = React.useCallback((): void => {
+  const release = React.useCallback((): void => {
+    press.current?.letGo();
     press.current = null;
-    setDrop(null);
   }, []);
+  const reset = React.useCallback((): void => {
+    release();
+    setDrop(null);
+  }, [release]);
+  React.useEffect(() => release, [release]);
   // No longer draggable under a pointer that is still down: back to rest.
   const enabled = onDrop !== undefined;
   React.useLayoutEffect(() => {
@@ -120,14 +147,18 @@ export function usePointerDrag(
       onPointerDown: (event) => {
         if (event.isPrimary === false || event.button !== 0) return;
         click.disarm();
-        press.current = {
+        release();
+        const held: Press = {
           pointerId: event.pointerId,
           x: event.clientX,
           y: event.clientY,
           box: boxOf(event.currentTarget.getBoundingClientRect()),
           moved: false,
           travel: { dx: 0, dy: 0 },
+          letGo: () => undefined,
         };
+        held.letGo = holdTouch(event.target, held);
+        press.current = held;
         capture(event.target, event.pointerId);
       },
       onPointerMove: (event) => {
@@ -148,6 +179,10 @@ export function usePointerDrag(
         if (heldBy(event)) reset();
       },
       onClickCapture: click.onClickCapture,
+      // A link or an image inside is the browser's own to drag, which would cancel the pointer.
+      onDragStart: (event) => {
+        if (press.current) event.preventDefault();
+      },
     },
   };
 }

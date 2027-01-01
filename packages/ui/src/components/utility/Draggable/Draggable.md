@@ -79,6 +79,10 @@ pressed; a key pressed afterwards is not. A quick flick that leaves a small box
 before one move was seen over it still drags it. A second finger, a secondary
 mouse button and a cancelled pointer never do.
 
+A link or an image inside is dragged with the box, not by the browser. Write a
+popover or a menu beside the box, never inside it: a press in one drags the box,
+wherever it is drawn.
+
 The drop is the corner of the box as it was pressed, even when `draggedSize`
 draws another one. A box larger than the screen keeps its top left in sight.
 
