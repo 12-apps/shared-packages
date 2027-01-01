@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 
 import type { CardBaseProps } from '../Card.base';
+import { resolveContrast } from '../../../../tokens/contrast.core';
 import { fadedRatio } from '../../../../tokens/glass';
 import { paintedOver, worstRatio } from '../../../../tokens/hold-contrast';
 import { RAISED_PAPER_LIFT } from '../../../../tokens/raised-paper.core';
@@ -26,7 +27,7 @@ interface Painted {
 
 /** The words of a Card in a `fill` read at the theme's number on all it paints, or as well as any ink does on the bare fill. */
 export const expectCardRead = (theme: UiTheme, fill: string, { ink, grounds, opacity }: Painted): void => {
-  const { text } = theme.contrast;
+  const { text } = resolveContrast(theme.contrast);
   const asked = Math.min(text, Math.max(...['#ffffff', '#000000'].map((own) => worstRatio(own, [fill], text))));
   const lift = theme.mode === 'dark' ? RAISED_PAPER_LIFT : ['rgba(0, 0, 0, 0)'];
   for (const color of paintedOver(lift, paintedOver(grounds, [fill]))) {

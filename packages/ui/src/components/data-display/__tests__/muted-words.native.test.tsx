@@ -30,6 +30,7 @@ mutedWordCases(
     LoadingState: <LoadingState message={MUTED} />,
     'LoadingState, as a skeleton': <LoadingState variant="skeleton" message={MUTED} />,
     EmptyState: <EmptyState title="t" description={MUTED} />,
+    'EmptyState, its help link': <EmptyState title="t" helpLink={{ label: MUTED, href: '#' }} />,
     ErrorState: <ErrorState title="t" message={MUTED} />,
     'Progress, a dial': <Progress variant="circular" value={30} showLabel label={MUTED} />,
     SectionOnboarding: <SectionOnboarding status="configured" title="t" configuredSummary={MUTED} startLabel="s" editLabel="e" collapseLabel="c" />,

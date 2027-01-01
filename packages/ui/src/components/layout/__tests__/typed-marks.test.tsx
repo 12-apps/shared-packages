@@ -69,6 +69,18 @@ describe.each(TYPED_THEMES)('a role the host stated whole, %s', (_name, theme) =
       expectRead(theme, 'text', inState(':hover:not(:disabled)', 'color'), groundsOf(theme, around(), filled)));
   });
 
+  it('shows the words of a RowButton under the pointer on a tint', () => {
+    render(
+      <FreshStyles>
+        <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
+          <Box tint={{ color: 'primary', alpha: 0.12 }} dataTestId="around"><RowButton hover="ink" onClick={() => undefined} dataTestId="part">Delivery</RowButton></Box>
+        </ThemeProvider>
+      </FreshStyles>,
+    );
+    const page = [theme.palette.background.default, theme.palette.background.paper];
+    expectRead(theme, 'text', inState(':hover:not(:disabled)', 'color'), page, [getComputedStyle(around()).backgroundColor]);
+  });
+
   it('shows the icon of a sequence that is done', () => {
     const { color } = doneIconSx as { color: (from: UiTheme) => string };
     expectRead(theme, 'nonText', color(theme), [theme.palette.background.default, theme.palette.background.paper]);

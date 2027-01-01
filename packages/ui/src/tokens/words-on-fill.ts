@@ -88,8 +88,9 @@ export const wordBeside = (theme: InkTheme, ink: string, mark: string): string =
   return worstRatio(both, groundsUnder(theme, layersHere(theme)), text) < text ? ink : both;
 };
 
-/** The role as a WORD (a link) written straight on what lies around the part: its own word on the page, held on the fill inside a filled `Box`. */
-export const roleWordHere = (theme: InkTheme, role: Parameters<typeof wordOf>[0]): string => labelHere(theme, role.main, undefined, inkFor(theme, wordOf(role)));
+/** The role as a WORD (a link) written straight on what lies around the part: its own word on the page, held on a wash there or on the fill inside a filled `Box`. */
+export const roleWordHere = (theme: InkTheme, role: Parameters<typeof wordOf>[0]): string =>
+  labelHere(theme, role.main, undefined, inkFor(theme, { ...wordOf(role), on: layersHere(theme) }));
 
 /** `wash` with a layer that is not painted (`transparent`, which has no colour to read) written as one: the ground shows through it whole. */
 const drawn = (ink: string, wash: InkLayer): InkLayer => [wash].flat().map((layer) => (layer === 'transparent' ? alpha(ink, 0) : layer));

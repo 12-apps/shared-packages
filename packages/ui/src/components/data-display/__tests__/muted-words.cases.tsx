@@ -12,7 +12,7 @@ export type Around = Pick<BoxBaseProps, 'bg' | 'bgStep' | 'tint'>;
 /** What a part that paints no ground of its own stands on. */
 export const AROUND: readonly Around[] = [{}, { tint: { color: 'primary', alpha: 0.12 } }, { bg: 'primary' }, { bg: 'danger', bgStep: 'solid' }];
 
-/** The word every part below writes in the muted ink. */
+/** The word every part below writes in the muted ink, or a link in the role's. */
 export const MUTED = 'A quiet sentence';
 
 /** The muted words of the parts that write straight on what lies around them: each reads at the theme's `text` there, the page included (FUT-8236). */
