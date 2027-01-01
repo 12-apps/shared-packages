@@ -14,8 +14,10 @@ import { at, draw } from './__tests__/native-grid.native';
 
 afterEach(cleanup);
 
-/** The hatches of a block of each tone: what each is drawn in, and the strip it is kept to (`null`: the whole band). */
-const drawn = (theme: UiTheme): Map<ScheduleBlockTone, { fills: (string | null)[]; strip: string | null }[]> => {
+/** The hatches of a block of each tone: what each is drawn in, and where its clipped box lies in the band. */
+const WHOLE = 'top 0px, bottom 0px, height auto';
+const STRIPS = [`top 0px, bottom auto, height ${M.blockPadding.y}px`, `top auto, bottom 0px, height ${M.blockPadding.y}px`];
+const drawn = (theme: UiTheme): Map<ScheduleBlockTone, { fills: (string | null)[]; strip: string }[]> => {
   draw(
     {
       groups: [{ rows: TONES.map((tone) => ({ id: tone, label: tone })) }],
@@ -28,8 +30,9 @@ const drawn = (theme: UiTheme): Map<ScheduleBlockTone, { fills: (string | null)[
     const hatches = [...band.querySelectorAll('pattern')].map((pattern) => {
       const fills = [...pattern.querySelectorAll('rect')].map((rect) => rect.getAttribute('fill'));
       const strip = [...band.children].find((child) => child.contains(pattern)) as HTMLElement;
-      const { top, bottom, height, overflowY } = getComputedStyle(strip);
-      return { fills, strip: height === `${M.blockPadding.y}px` && overflowY === 'hidden' ? `${top || 'auto'}/${bottom || 'auto'}` : null };
+      const { position, top, bottom, left, right, height, overflowY } = getComputedStyle(strip);
+      expect({ position, left, right, overflowY }).toEqual({ position: 'absolute', left: '0px', right: '0px', overflowY: 'hidden' });
+      return { fills, strip: `top ${top || 'auto'}, bottom ${bottom || 'auto'}, height ${height || 'auto'}` };
     });
     return [tone, hatches] as const;
   });
@@ -50,9 +53,9 @@ describe.each(CASES)('a break under the words on a device, $name', ({ mode, cont
       expect(worstRatio(mark, [page], 1)).toBeGreaterThanOrEqual(contrast.nonText);
       for (const [tone, hatches] of drawn(theme)) {
         for (const { fills } of hatches) expect(fills).toEqual([mark, page]);
-        const whole = hatches.some(({ strip }) => strip === null);
+        const whole = hatches.some(({ strip }) => strip === WHOLE);
         if (whole) expect(hatches).toHaveLength(1);
-        else expect(hatches.map(({ strip }) => strip)).toEqual(['0px/auto', 'auto/0px']);
+        else expect(hatches.map(({ strip }) => strip)).toEqual(STRIPS);
         expect(worstRatio(nativeBlockPaint(theme, tone).ink, whole ? [mark, page] : [ownFill(theme, tone)], 1), tone).toBeGreaterThanOrEqual(contrast.text);
       }
     }
@@ -63,7 +66,7 @@ describe.each(['light', 'dark'] as const)('on a device at the default contrast, 
   it('keeps the whole hatch under the body ink', () => {
     for (const theme of themesOf(mode, DEFAULT)) {
       const read = drawn(theme);
-      for (const tone of BODY_TONES) expect(read.get(tone)?.map(({ strip }) => strip), tone).toEqual([null]);
+      for (const tone of BODY_TONES) expect(read.get(tone)?.map(({ strip }) => strip), tone).toEqual([WHOLE]);
     }
   });
 
