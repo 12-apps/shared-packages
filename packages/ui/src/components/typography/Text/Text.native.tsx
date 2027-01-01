@@ -203,7 +203,7 @@ function useSizeBelow(own: TextSize, below: TextBelow | undefined): TextSize {
 const FIT_SMALLEST = 0.1;
 /**
  * `fitLine`: one line whose font the platform shrinks until it holds the text whole. react-native-web shrinks nothing
- * and would cut the line at its box, so in a browser it has no limit: whole on two lines rather than cut on one.
+ * and would cut the line at its box, so in a browser it has no limit: whole on as many lines as it takes rather than cut on one.
  */
 const fittedLine = () => (Platform.OS === 'web' ? {} : ({ numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: FIT_SMALLEST } as const));
 
