@@ -77,16 +77,10 @@ describe('the quiet mark, on a device', () => {
   });
 
   it('paints the rail of a Slider of another role with the mark under the fill of that role', () => {
-    let apart = 0;
-    for (const theme of THEMES) {
-      for (const role of ROLES) {
-        const mark = markUnder(theme, theme.palette[role].main, 0.3);
-        if (mark === markUnder(theme, theme.palette.primary.main, 0.3)) continue;
-        expect(railOf(theme, role)).toHaveStyle({ backgroundColor: mark });
-        apart += 1;
-      }
-    }
-    expect(apart).toBeGreaterThan(0);
+    const rails = [...THEMES].flatMap((theme) => [...ROLES].map((role) => ({ theme, role, mark: markUnder(theme, theme.palette[role].main, 0.3) })));
+    const apart = rails.filter(({ theme, mark }) => mark !== markUnder(theme, theme.palette.primary.main, 0.3));
+    expect(apart.length).toBeGreaterThan(0);
+    for (const { theme, role, mark } of apart) expect(railOf(theme, role)).toHaveStyle({ backgroundColor: mark });
   });
 
   it.each([0.3, 0.38, 0.5])('draws a white mark at %s as it was typed, on a rail and on the stripes', (share) => {

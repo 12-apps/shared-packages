@@ -208,16 +208,13 @@ describe('what the web draws with it', () => {
   };
 
   it('paints the rail of a Slider of another role with the mark under the fill of that role, its gradient too', () => {
-    let apart = 0;
-    for (const theme of web) {
-      for (const role of ROLES) {
-        const fill = fillOf(theme, role);
-        expect(railOf(theme, role).color).toBe(markUnder(theme, fill, 0.3));
-        expect(railOf(theme, role, 'gradient').background.replace(/\s+/g, ' ')).toBe(stops(theme, fill));
-        if (stops(theme, fill) !== stops(theme, theme.palette.primary.main)) apart += 1;
-      }
+    const drawn = [...web].flatMap((theme) => [...ROLES].map((role) => ({ theme, role, fill: fillOf(theme, role) })));
+    for (const { theme, role, fill } of drawn) {
+      expect(railOf(theme, role).color).toBe(markUnder(theme, fill, 0.3));
+      expect(railOf(theme, role, 'gradient').background.replace(/\s+/g, ' ')).toBe(stops(theme, fill));
     }
-    expect(apart).toBeGreaterThan(0);
+    const apart = drawn.filter(({ theme, fill }) => stops(theme, fill) !== stops(theme, theme.palette.primary.main));
+    expect(apart.length).toBeGreaterThan(0);
   });
 
   const byHand = (...typed: Parameters<typeof typedByHand>): Theme => createTheme(muiThemeOptionsFrom(typedByHand(...typed)));
