@@ -28,7 +28,9 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { paintedBy } from '../../../tokens/page-around';
+import { roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
+import { markHere } from '../../../tokens/words-on-fill';
 
 // The shared stories import all five names from `./Card`, which resolves here
 // under Metro and in the native Storybook; the slots live in their own file to
@@ -43,7 +45,7 @@ export interface CardAccentOptions {
 
 /** The palette slot an accent paints with: `error` is `danger` here, MUI's `error` on the web. */
 const accentColour = (theme: UiTheme, accent: CardAccent): string =>
-  theme.palette[accent === 'error' ? 'danger' : accent].main;
+  roleMark(theme, theme.palette[accent === 'error' ? 'danger' : accent]);
 
 /**
  * The accent card's look (`Card.accent.ts`) over the variant's, as the web
@@ -207,7 +209,7 @@ function CardBody({ theme, look, ground, strip, ring, pulse, loading, idFor, chi
       {ring}
       {pulse ? (
         <PulseRing
-          color={theme.palette.primary.main}
+          color={markHere(theme, theme.palette.primary)}
           radius={look.radius}
           spread={CARD_PULSE.spread}
           durationMs={CARD_PULSE.durationMs}
@@ -216,7 +218,7 @@ function CardBody({ theme, look, ground, strip, ring, pulse, loading, idFor, chi
           testID={idFor('pulse')}
         />
       ) : null}
-      {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} /> : null}
+      {loading ? <Spinner color={markHere(paintedBy(theme, ground), theme.palette.primary)} testID={idFor('loading')} /> : null}
       <OnPage {...ground}>{renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}</OnPage>
     </CardInkContext.Provider>
   );

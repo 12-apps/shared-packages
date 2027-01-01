@@ -23,8 +23,10 @@ import { withHalo } from './card-halo';
 import { OnPage } from '../../../platform/on-page';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { rem } from '../../../tokens/relative';
+import { paintedBy } from '../../../tokens/page-around';
+import { roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
-import { wordInside } from '../../../tokens/words-on-fill';
+import { markHere, wordInside } from '../../../tokens/words-on-fill';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
   CardActionsProps,
@@ -61,7 +63,7 @@ export function accentCardSx(
   options: CardAccentOptions = {},
 ): SxProps<Theme> {
   const { side = 'start', dashed = false } = options;
-  const colour = theme.palette[accent].main;
+  const colour = roleMark(theme, theme.palette[accent]);
   const ground = {
     borderRadius: CARD_ACCENT.radiusFactor,
     py: CARD_ACCENT.paddingY,
@@ -105,10 +107,11 @@ export function dashedCardSx(theme: Theme, variantHover: Record<string, unknown>
     borderStyle: 'dashed',
     borderColor: theme.palette.text.secondary,
   };
-  const primaryHover = variantHover.borderColor === theme.palette.primary.main;
+  const primary = roleMark(theme, theme.palette.primary);
+  const primaryHover = variantHover.borderColor === primary;
   return {
     ...edge,
-    '&:hover': { ...variantHover, ...edge, ...(primaryHover ? { borderColor: theme.palette.primary.main } : null) },
+    '&:hover': { ...variantHover, ...edge, ...(primaryHover ? { borderColor: primary } : null) },
   };
 }
 
@@ -215,9 +218,10 @@ export const Card: React.FC<CardProps> = (rawProps) => {
             left: '50%',
             transform: 'translate(-50%, -50%)',
             zIndex: CARD_LOADING.spinnerZIndex,
+            color: markHere(paintedBy(theme, paint), theme.palette.primary),
           }}
         >
-          <CircularProgress />
+          <CircularProgress color="inherit" />
         </Box>
       )}
       <OnPage {...paint}>{children}</OnPage>

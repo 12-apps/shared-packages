@@ -9,6 +9,7 @@ import { groundsUnder, inkFor, type InkLayer, type InkTheme } from './ink-for';
 import { controlFill, fillAround, hoverOver, isAsTyped, isOnOwnFill, paintedBy, type PartPaint } from './page-around';
 import { RAISED_PAPER_LIFT } from './raised-paper.core';
 import { remember } from './remember';
+import { type PaintedRole, roleMark } from './role-paint';
 
 /** The number a word on a fill painted `painted` is held at: a brand's own colour has its label at the theme's number for a brand. */
 export const numberOn = (palette: InkTheme['palette'], painted: string): ContrastLevel => {
@@ -47,6 +48,17 @@ export const edgeOverRing = (theme: InkTheme, edge: string | undefined, ring: st
   const around = theme.grounds ?? controlFill(theme);
   if (!edge || !around) return edge;
   return worstRatio(edge, around, 1) > worstRatio(ring, around, 1) ? edge : undefined;
+};
+
+/**
+ * The role as a MARK (a spinner, a ring, a line) drawn straight on what lies around the part: the one {@link roleMark} gives
+ * on the page, and inside a filled `Box` or on a see-through wash the nearest shade that makes the theme's `nonText` there.
+ */
+export const markHere = (theme: InkTheme, role: PaintedRole): string => {
+  const mark = roleMark(theme, role);
+  const fill = isAsTyped(theme) && fillAround(theme);
+  const on = [...(fill ? [fill] : []), ...(theme.washes ?? [])];
+  return on.length > 0 ? inkFor(theme, { ink: mark, on, as: 'nonText' }) : mark;
 };
 
 /** `wash` with a layer that is not painted (`transparent`, which has no colour to read) written as one: the ground shows through it whole. */
