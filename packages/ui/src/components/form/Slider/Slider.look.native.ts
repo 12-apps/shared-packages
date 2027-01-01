@@ -6,6 +6,7 @@ import { alpha, darken, lighten } from '../../../tokens/color';
 import { inkFadedWith } from '../../../tokens/glass';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
+import { markUnder } from '../../../tokens/mark-on-page';
 import { inkOver, type UiTheme } from '../../../tokens/theme';
 import { wordHere } from '../../../tokens/words-on-fill';
 
@@ -97,8 +98,8 @@ export function areaStyle(look: SliderLook, labelled: boolean, wordsHeight = 0):
 
 export function railStyle(look: SliderLook): ViewStyle {
   const { theme, flags } = look;
-  const { action, background, divider } = theme.palette;
-  const base: ViewStyle = { ...stretch(look, 0, 100), backgroundColor: alpha(action.disabled, 0.3) };
+  const { background, divider } = theme.palette;
+  const base: ViewStyle = { ...stretch(look, 0, 100), backgroundColor: markUnder(theme, look.main, 0.3) };
   if (!flags.glass) return base;
   return {
     ...base,

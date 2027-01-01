@@ -29,6 +29,7 @@ import type { GridGestures } from './useGridGestures.native';
 import addGlyph from '../../../icons/glyphs/Add';
 import { Icon } from '../../../icons/Icon.native';
 import { showsFocusRing, useFocusRing } from '../../../platform/focus-ring.native';
+import { markOnPage } from '../../../tokens/mark-on-page';
 import { webData } from '../../../platform/web-data';
 import { webKeyDownCapture, type WebKeyEvent } from '../../../platform/web-keys';
 import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.native';
@@ -91,7 +92,7 @@ const PRESSED_OPACITY = 0.7;
 function BreakBand({ span, look, testId }: { span: ScheduleBlockBreak; look: GridLook; testId: string }): React.JSX.Element | null {
   const inside = breakInside(span);
   if (!inside) return null;
-  const { action, background } = look.theme.palette;
+  const { background } = look.theme.palette;
   const { ink, gap } = M.breakStripe;
   return (
     <View
@@ -110,7 +111,7 @@ function BreakBand({ span, look, testId }: { span: ScheduleBlockBreak; look: Gri
       <ScheduleHatch
         ground={background.default}
         stripes={[
-          { color: action.disabled, width: look.scale(ink) },
+          { color: markOnPage(look.theme), width: look.scale(ink) },
           { color: background.default, width: look.scale(gap) },
         ]}
       />

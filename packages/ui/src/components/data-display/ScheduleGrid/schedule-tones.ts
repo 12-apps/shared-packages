@@ -34,12 +34,13 @@ export function blockToneStyles(theme: Theme, tone: ScheduleBlockTone, dashedPla
 
 /**
  * A break inside a block (a meal break): the page's own ground with diagonal
- * stripes of the disabled action colour, opaque, so the block reads as CUT there in any
- * tone, light or dark. `stripe` / `period` are CSS lengths (a stripe and the
- * stripe plus its gap).
+ * stripes of a mark, opaque, so the block reads as CUT there in any tone, light
+ * or dark. `stripe` / `period` are CSS lengths (a stripe and the stripe plus
+ * its gap). The ruler's stripes are the disabled action colour, which its
+ * block's own words are read on; the grid writes the hours ON the stripes and
+ * passes the quiet mark of the page (`markOnPage`).
  */
-export function breakHatch(theme: Theme, stripe: string, period: string): string {
-  const ink = theme.palette.action.disabled;
+export function breakHatch(theme: Theme, stripe: string, period: string, ink: string = theme.palette.action.disabled): string {
   const ground = theme.palette.background.default;
   return `repeating-linear-gradient(135deg, ${ink} 0, ${ink} ${stripe}, ${ground} ${stripe}, ${ground} ${period}), ${ground}`;
 }
