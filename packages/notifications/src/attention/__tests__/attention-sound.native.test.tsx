@@ -7,7 +7,7 @@ import { useAttentionAlerts } from '../react/alerts';
 import * as sound from '../react/attention-sound.native';
 import * as vibration from '../react/attention-vibration.native';
 
-import { entry, openQueue } from './alerts-fixture';
+import { entry, openQueue, OwnPlayer } from './alerts-fixture';
 
 let vibrate: MockInstance<typeof Vibration.vibrate>;
 const appIs = (state: string): void => {
@@ -34,6 +34,12 @@ describe("the phone's sound and vibration", () => {
     openQueue({ play }).arrive(entry('a', 'calm'), entry('b', 'spent'));
     expect(play.mock.calls).toEqual([['spent']]);
     expect(vibrate.mock.calls).toEqual([[[0, 300, 120, 300, 120, 300]]]);
+  });
+
+  it('play on a player that is an object of its own', () => {
+    const player = new OwnPlayer();
+    openQueue(player).arrive(entry('a', 'late'));
+    expect(player.heard).toEqual(['late']);
   });
 
   it('buzz once for what is calm', () => {

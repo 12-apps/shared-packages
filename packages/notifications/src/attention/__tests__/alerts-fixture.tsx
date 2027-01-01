@@ -22,3 +22,11 @@ export function openQueue(sounds?: AttentionSounds) {
     unmount: view.unmount,
   };
 }
+
+/** A host's player that is an object with state: `play` only works called on it. */
+export class OwnPlayer {
+  readonly heard: string[] = [];
+  play(severity: string): void {
+    this.heard.push(severity);
+  }
+}

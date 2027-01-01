@@ -14,7 +14,7 @@ import { playThroughHost, type AttentionSounds } from './attention-sounds';
 /** Play the sound for this loudness through the host's player, unless the app is in the background. */
 export function playAttentionSound(severity: AttentionSeverity, sounds?: AttentionSounds): void {
   if (sounds?.play === undefined || inBackground()) return;
-  void playThroughHost(sounds.play, severity);
+  void playThroughHost(sounds.play.bind(sounds), severity);
 }
 
 /** What the alerts play with. */

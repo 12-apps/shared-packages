@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playAttentionSound, unlockAttentionAudio } from '../react/attention-sound';
 import { canVibrate, useCanVibrate } from '../react/attention-vibration';
 
-import { entry, openQueue } from './alerts-fixture';
+import { entry, openQueue, OwnPlayer } from './alerts-fixture';
 
 /** The browser's sound: the files and the tones, and a host's own player in their place. */
 const notes: number[] = [];
@@ -87,6 +87,12 @@ afterEach(() => {
 });
 
 describe('a host that plays the sounds itself, in a browser', () => {
+  it('may hand in a player that is an object of its own', () => {
+    const player = new OwnPlayer();
+    openQueue(player).arrive(entry('a', 'late'));
+    expect(player.heard).toEqual(['late']);
+  });
+
   it('is asked once per announcement, and no file, tone or audio context is used', () => {
     const own = vi.fn();
     const queue = openQueue({ play: own, urgent: '/u.mp3', calm: '/c.mp3' });

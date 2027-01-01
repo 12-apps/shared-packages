@@ -137,7 +137,7 @@ export function unlockAttentionAudio(sounds?: AttentionSounds): void {
 /** Play the sound for this loudness. Silent where the page may not play yet. */
 export function playAttentionSound(severity: AttentionSeverity, sounds?: AttentionSounds): void {
   if (sounds?.play !== undefined) {
-    void playThroughHost(sounds.play, severity);
+    void playThroughHost(sounds.play.bind(sounds), severity);
     return;
   }
   const urgent = severity !== 'calm';
