@@ -72,6 +72,11 @@ the tax inside the price is the engine's rate table's call; the service
 refuses no date (the `NT_2026_008_NOT_SUPPORTED` refusal of sped-nfe 5.2.9 is
 gone with the bump to 5.2.11).
 
+**The line's total (`vItem`).** The service sends it on every line: the
+value less the discount. `vNFTot` is the sum of them, so it equals `vNF` and
+what was paid. Left out, sped-nfe 5.2.11 would add the IBS and the CBS on top
+whenever the machine's clock is in 2027 or later.
+
 **A return document.** `operation` maps to `tpNF` (`OUT` 1, `IN` 0) and
 `referencedDocuments[].accessKey` to `NFref/refNFe`, in order. Both are
 optional: a document without them is `tpNF` 1 with no `NFref`, byte for byte
