@@ -76,6 +76,16 @@ describe.each([
       expect(getComputedStyle(name).overflowWrap).toBe('anywhere');
     }
   });
+
+  it('a short store name keeps a 40px wide button', () => {
+    draw(compact);
+    // "Beta" gave a target 33 px wide (FUT-9782 R1-U3). The floor is the button's alone: a longer name sets its own width.
+    for (const { open } of rows()) {
+      expect([getComputedStyle(open).minWidth, getComputedStyle(open).minHeight]).toEqual(['2.5rem', '2.5rem']);
+      expect(getComputedStyle(open).width).toBe('auto');
+      expect(getComputedStyle(open).justifyContent).not.toBe('center');
+    }
+  });
 });
 
 /** The container rules the page's style sheets hold for one class: each one's width, in rem, and its body. */
@@ -225,4 +235,18 @@ describe('a figure where a text can outgrow its cell', () => {
     expect(cells.length).toBeGreaterThan(1);
     for (const cell of cells) expect(getComputedStyle(cell).whiteSpace).not.toBe('nowrap');
   });
+});
+
+/** What the page's style sheets say of one element on a phone or a touch screen. */
+function touchRule(element: HTMLElement): string {
+  const css = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText));
+  return css.filter((text) => text.includes('(pointer: coarse)') && [...element.classList].some((name) => text.includes(`.${name}`))).join('\n');
+}
+
+it('a short name in the path keeps a 40px wide button on a touch screen, and its own width beside a mouse', () => {
+  draw(true, VALUES, FIGURES, 'north-a');
+  for (const step of screen.getAllByTestId(/^tenant-overview-path-/)) {
+    expect(touchRule(step)).toMatch(/min-width:\s*2\.5rem/);
+    expect(getComputedStyle(step).minWidth).toMatch(/^0(px)?$/);
+  }
 });

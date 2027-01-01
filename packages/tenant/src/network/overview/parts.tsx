@@ -46,9 +46,9 @@ interface PathProps {
 /** A step of the path that opens a place (or, `null`, the view of every top). */
 function PathStep({ id, name, onOpenPlace }: { readonly id: string | null; readonly name: string; readonly onOpenPlace: (id: string | null) => void }): JSX.Element {
   return (
-    // A long name wraps inside the button, whose box may be no wider than the path.
+    // A long name wraps inside the button, whose box may be no wider than the path; a short one keeps a whole touch target.
     <Box direction="column" shrink={1} minWidth={0}>
-      <Button variant="text" inline wrapLabel onClick={() => onOpenPlace(id)} dataTestId={id === null ? 'tenant-overview-path-every-top' : `tenant-overview-path-${id}`}>
+      <Button variant="text" inline minTapWidth={TOGGLE_CELL} wrapLabel onClick={() => onOpenPlace(id)} dataTestId={id === null ? 'tenant-overview-path-every-top' : `tenant-overview-path-${id}`}>
         {name}
       </Button>
     </Box>
@@ -160,12 +160,14 @@ function RowName({ copy, node, depth, open, hasGroups, compact, onToggle, onOpen
       <Box direction="row" align="baseline" gap={1} wrap shrink={1} minWidth={0}>
         {/* A text Button writes a neutral label in a lightened grey that reads 3.9:1 on a dark row (FUT-8365 U1-1):
             the name is the row's body ink, as every other word of the row, and only the target is a button.
-            It says that it shrinks: a browser's does unasked, a device's kept a long name on one line out of the card. */}
+            It says that it shrinks: a browser's does unasked, a device's kept a long name on one line out of the card.
+            Its floor is 40 both ways: a name as short as "Beta" gave a target 33 wide. */}
         <RowButton
           aria-label={place.name}
           onClick={onOpen}
           width="auto"
           shrink={1}
+          minWidth={TOGGLE_CELL}
           minHeight={TOGGLE_CELL}
           direction="row"
           align="center"
