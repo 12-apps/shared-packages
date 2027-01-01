@@ -76,7 +76,13 @@ function isDrag(event: React.PointerEvent<HTMLElement>, press: Press): boolean {
   return true;
 }
 
-/** The click a drag ends with, heard by nothing inside the box. */
+/**
+ * The click a drag ends with, heard by nothing inside the box. A mouse's comes
+ * with its release. A finger's comes some milliseconds later, and only from a
+ * drag so short that the browser calls it a tap; so the guard stays until the
+ * next press, not for a time. A key's click counts no presses (`detail` 0) and
+ * is always let through.
+ */
 function useDragClick() {
   const armed = React.useRef(false);
   return React.useMemo(
@@ -84,18 +90,11 @@ function useDragClick() {
       disarm: (): void => {
         armed.current = false;
       },
-      /**
-       * A mouse's click comes in the same task as its release; a finger's drag
-       * sends none, so the flag is gone before a key can press anything.
-       */
       arm: (): void => {
         armed.current = true;
-        setTimeout(() => {
-          armed.current = false;
-        }, 0);
       },
       onClickCapture: (event: React.MouseEvent<HTMLElement>): void => {
-        if (!armed.current) return;
+        if (!armed.current || event.detail === 0) return;
         armed.current = false;
         event.stopPropagation();
         event.preventDefault();

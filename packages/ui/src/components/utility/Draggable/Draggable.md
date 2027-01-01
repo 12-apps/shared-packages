@@ -74,8 +74,8 @@ scale, because a pointer is measured in them.
 ## Tap or drag
 
 A pointer that travels 6px in a straight line (4dp on a device) is a drag.
-The click a drag ends with is swallowed, so the button that was held is not
-pressed; a key pressed afterwards is not. A quick flick that leaves a small box
+The click a drag ends with is swallowed, however late the browser sends it, so
+the button that was held is not pressed; a key pressed afterwards is not. A quick flick that leaves a small box
 before one move was seen over it still drags it. A second finger, a secondary
 mouse button and a cancelled pointer never do.
 

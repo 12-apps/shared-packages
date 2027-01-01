@@ -294,33 +294,38 @@ describe('Draggable, after a drag', () => {
   };
 
   it('swallows the click the drag ends with, and no other', () => {
-    vi.useFakeTimers();
     const { onClick } = setup();
     drag();
-    const click = createEvent.click(button());
+    const click = createEvent.click(button(), { detail: 1 });
     fireEvent(button(), click);
     expect(onClick).not.toHaveBeenCalled();
     expect(click.defaultPrevented).toBe(true);
-    fireEvent.click(button());
+    fireEvent.click(button(), { detail: 1 });
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('hears a key press: a finger drag sends no click to swallow', () => {
+  it('swallows a click that comes late, as the one of a short finger drag does', () => {
     vi.useFakeTimers();
     const { onClick } = setup();
     drag();
-    act(() => void vi.runAllTimers());
-    fireEvent.click(button());
+    act(() => void vi.advanceTimersByTime(1000));
+    fireEvent.click(button(), { detail: 1 });
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('hears a key at once, which counts no presses', () => {
+    const { onClick } = setup();
+    drag();
+    fireEvent.click(button(), { detail: 0 });
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('hears a new press that comes before the timer', () => {
-    vi.useFakeTimers();
+  it('hears the next press, though the drag sent no click', () => {
     const { onClick } = setup();
     drag();
     point(button(), 'pointerdown', [310, 510]);
     point(button(), 'pointerup', [310, 510]);
-    fireEvent.click(button());
+    fireEvent.click(button(), { detail: 1 });
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
