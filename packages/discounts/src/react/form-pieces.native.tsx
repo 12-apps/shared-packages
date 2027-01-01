@@ -52,7 +52,6 @@ export function IssuesPanel({ copy, issues, onIssue }: IssuesPanelProps): JSX.El
 }
 
 /** The rule chips of an existing discount; warning only for "Pausado". */
-// No `carry`: a device has no keyboard stop to hand on when the strip changes place.
 export function StatusStrip({ copy, chips, onChip }: StatusStripProps): JSX.Element {
   return (
     <Box aria-label={copy.steps.chrome.strip} dataTestId="discount-status-strip" direction="row" wrap gap={1} py={0.5}>

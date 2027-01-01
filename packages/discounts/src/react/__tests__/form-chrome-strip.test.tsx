@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 /**
- * Where the status strip is drawn (FUT-7310, ADR 0074 U6): in the chrome's row
- * while the chrome is wide enough for it, and on its own line under the pill
- * and the pendências button when it is not. The chrome's width alone decides,
- * so the strip never changes place while a field is typed in. A test DOM has
- * no layout, so the boxes are given here as a browser would report them.
+ * Where the status strip is drawn (FUT-7310): in the chrome's ONE row, between
+ * the pill and the pendências button, at every width and in every state of an
+ * edit. A strip that took a second line when the row got tight would move the
+ * whole form under it, in the middle of a word when a pendência appears. A test
+ * DOM has no layout, so the boxes a browser would report are given here: a
+ * chrome that measured itself to place the strip would be seen doing it.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -41,19 +42,18 @@ function roomIn(width: number): number {
   return width - pill - GAP - button;
 }
 
-/** The boxes a browser would report in a chrome this wide: its own, and the room its row leaves for the strip. */
+/** The boxes a browser would report in a chrome this wide: its own, and the one the row leaves around the strip. */
 function laidOut(width: number): void {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function box(this: HTMLElement): DOMRect {
-    const id = this.dataset.testid ?? "";
-    const wide = id === "discount-form-chrome" ? width : id === "discount-chips-room" ? roomIn(width) : 0;
-    return new DOMRect(0, 0, wide, 40);
+    const frame = this.dataset.testid === "discount-form-chrome";
+    const room = this.querySelector(":scope > [data-testid='discount-status-strip']") !== null;
+    return new DOMRect(0, 0, frame ? width : room ? roomIn(width) : 0, 40);
   });
 }
 
 /**
  * A browser that tells the chrome its boxes changed: the returned function is
- * a box resizing (a window that shrank, a pill that grew, a pendência that
- * appeared), after which every measured box is read again.
+ * a box resizing (a pill that grew, a pendência that appeared), after which every measured box is read again.
  */
 function resizable(): (width: number) => void {
   const watching = new Set<() => void>();
@@ -113,7 +113,22 @@ function mountChrome(over: Partial<Parameters<typeof FormChrome>[0]> = {}) {
   const frame = screen.getByTestId("discount-form-chrome");
   const [row] = Array.from(frame.children);
   if (!(row instanceof HTMLElement)) throw new Error("the chrome has no row");
-  return { frame, row, room: screen.getByTestId("discount-chips-room"), strip: screen.getByTestId("discount-status-strip"), onChip, redraw: (props: typeof over) => rerender(draw(props)) };
+  return { frame, row, strip: screen.getByTestId("discount-status-strip"), onChip, redraw: (props: typeof over) => rerender(draw(props)) };
+}
+
+/** The strip is a piece of the chrome's one row, after the pill and before the pendências, and nothing is under that row. */
+function expectInTheRow({ frame, row, strip }: Pick<ReturnType<typeof mountChrome>, "frame" | "row" | "strip">): void {
+  expect(frame.childElementCount).toBe(1);
+  expect(getComputedStyle(row).flexWrap).not.toBe("wrap");
+  const pieces = Array.from(row.children).map((piece) =>
+    ["discount-state-pill", "discount-status-strip", "discount-issues-button"].find(
+      (id) => piece.matches(`[data-testid="${id}"]`) || piece.querySelector(`[data-testid="${id}"]`) !== null,
+    ),
+  );
+  const button = screen.queryByTestId("discount-issues-button") ? ["discount-issues-button"] : [];
+  expect(pieces).toEqual(["discount-state-pill", "discount-status-strip", ...button]);
+  // The very strip that was there: neither moved nor drawn anew.
+  expect(screen.getByTestId("discount-status-strip")).toBe(strip);
 }
 
 /** The states one edit goes through: saved, changed, a pendência raised, the pendência resolved. */
@@ -127,28 +142,16 @@ const TYPING: Partial<Parameters<typeof FormChrome>[0]>[] = [
 describe("where the chrome draws the status strip", () => {
   it("keeps it in the row, between the pill and the pendências, in a chrome wide enough", () => {
     laidOut(480);
-    const { row, room, strip } = mountChrome();
-
-    expect(room.contains(strip)).toBe(true);
-    expect(row.contains(strip)).toBe(true);
+    expectInTheRow(mountChrome());
   });
 
-  it("draws it on its own line under the row in a narrow chrome", () => {
-    // A 390 phone: the chrome is 326 px, and the row would leave the strip 47.6.
+  it("keeps it in the one row in a narrow chrome too", () => {
+    // A 390 phone: the chrome is 326 px, and the row leaves the strip 47.6.
     laidOut(326);
-    const { frame, row, room, strip } = mountChrome();
-
-    expect(row.contains(strip)).toBe(false);
-    expect(room.childElementCount).toBe(0);
-    expect(strip.parentElement).toBe(frame);
-    // Under the row that holds the pill and the pendências button, in that order.
-    expect(Array.from(frame.children).indexOf(strip)).toBe(1);
-    expect(within(row).getByTestId("discount-state-pill")).toBeTruthy();
-    expect(within(row).getByTestId("discount-issues-button")).toBeTruthy();
-    expect(screen.getAllByTestId("discount-status-strip")).toHaveLength(1);
+    expectInTheRow(mountChrome());
   });
 
-  it("on its own line the chips still answer, and the pendências open under them", () => {
+  it("in a narrow chrome the chips still answer, and the pendências open under the row", () => {
     laidOut(326);
     const { frame, strip, onChip } = mountChrome();
 
@@ -156,43 +159,29 @@ describe("where the chrome draws the status strip", () => {
     expect(onChip).toHaveBeenCalledWith(STRIP[1]);
 
     fireEvent.click(screen.getByTestId("discount-issues-button"));
-    expect(Array.from(frame.children).indexOf(screen.getByTestId("discount-issues-panel"))).toBe(2);
-  });
-
-  it("keeps it in the row at the narrowest chrome that holds it, and moves it one pixel under", () => {
-    laidOut(416);
-    const fits = mountChrome();
-    expect(fits.row.contains(fits.strip)).toBe(true);
-    cleanup();
-
-    laidOut(415);
-    const tight = mountChrome();
-    expect(tight.row.contains(tight.strip)).toBe(false);
+    expect(Array.from(frame.children).indexOf(screen.getByTestId("discount-issues-panel"))).toBe(1);
   });
 
   it.each([
-    ["under the row in a narrow chrome", 326, false],
-    ["under the row in the dialog on a phone", 358, false],
-    ["in the row in a wide chrome", 480, true],
-  ])("leaves it %s while the pill grows and a pendência comes and goes", (_where, width, inRow) => {
+    ["in the row in a narrow chrome", 326],
+    ["in the row in the dialog on a phone", 358],
+    ["in the row in a wide chrome", 480],
+  ])("leaves it %s while the pill grows and a pendência comes and goes", (_where, width) => {
     const resize = resizable();
     laidOut(width);
-    const { row, strip, redraw } = mountChrome(TYPING[0]);
+    const { redraw, ...drawn } = mountChrome(TYPING[0]);
 
     for (const state of TYPING) {
       redraw(state);
       // The row's boxes changed with what it holds, and the browser says so.
       resize(width);
-      // The very strip that was there: neither moved nor drawn anew.
-      expect(screen.getByTestId("discount-status-strip")).toBe(strip);
-      expect(row.contains(strip)).toBe(inRow);
+      expectInTheRow(drawn);
     }
   });
 
   it("keeps it in the row before anything is measured", () => {
     // No layout at all (a server render, a test DOM): every box reads 0.
-    const { row, strip } = mountChrome();
-    expect(row.contains(strip)).toBe(true);
+    expectInTheRow(mountChrome());
   });
 
   it("draws no strip and no line for it while creating", () => {
@@ -200,48 +189,19 @@ describe("where the chrome draws the status strip", () => {
     render(<FormChrome copy={copy} editing={false} dirty={false} issues={ISSUES} strip={[]} seeAll={null} onIssue={vi.fn()} onChip={vi.fn()} />);
 
     expect(screen.queryAllByTestId("discount-status-strip")).toHaveLength(0);
-    expect(screen.queryAllByTestId("discount-chips-room")).toHaveLength(0);
     expect(screen.getByTestId("discount-form-chrome").childElementCount).toBe(1);
   });
 
-  it("keeps the keyboard on the chip that had it when the strip goes under the row", async () => {
-    const resize = resizable();
-    laidOut(480);
-    const { frame, row } = mountChrome();
-    giveKeyboard(chip("period"));
-    await keyboardIsOn("discount-strip-period", "period");
-
-    resize(326);
-
-    const strip = screen.getByTestId("discount-status-strip");
-    expect(strip.parentElement).toBe(frame);
-    expect(row.contains(strip)).toBe(false);
-    await keyboardIsOn("discount-strip-period", "period");
-  });
-
-  it("keeps it there when the strip comes back to the row", async () => {
+  it("keeps the keyboard on the chip that had it while the pill grows and a pendência comes and goes", async () => {
     const resize = resizable();
     laidOut(326);
-    const { row } = mountChrome();
+    const { redraw } = mountChrome(TYPING[0]);
     giveKeyboard(chip("period"));
 
-    resize(480);
-
-    const strip = screen.getByTestId("discount-status-strip");
-    expect(row.contains(strip)).toBe(true);
-    await keyboardIsOn("discount-strip-period", "period");
-  });
-
-  it("takes the keyboard from nothing else when the strip moves with no chip in focus", async () => {
-    const resize = resizable();
-    laidOut(480);
-    mountChrome();
-    giveKeyboard(chip("period"));
-    giveKeyboard(screen.getByTestId("discount-issues-button"));
-
-    resize(326);
-
-    // The chip Tab last stopped on is still the strip's one stop.
-    await keyboardIsOn("discount-issues-button", "period");
+    for (const state of TYPING) {
+      redraw(state);
+      resize(326);
+      await keyboardIsOn("discount-strip-period", "period");
+    }
   });
 });
