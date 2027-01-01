@@ -107,7 +107,7 @@ describe('page tutorial through Wiring', () => {
   it('applies live action requirements in both directions without restarting', async () => {
     const { PageTutorial, db } = bind();
     const view = (required: boolean) => {
-      const steps = original.map(id => ({
+      const steps = [...original].map(id => ({
         id, title: id, content: 'About ' + id, target: '[data-testid="anchor"]', requiresAction: required,
       }));
       return (
@@ -210,7 +210,7 @@ describe('page tutorial through Wiring', () => {
     first.unmount();
     const { PageTutorial } = newer;
     render(
-      <PageTutorial scope="actor" version={2} steps={changed.map(id => ({
+      <PageTutorial scope="actor" version={2} steps={[...changed].map(id => ({
         id, title: id, content: 'About ' + id, target: '[data-testid="anchor"]',
       }))} onMenuChange={vi.fn()} copy={copy} onError={vi.fn()}>
         {controls => <Box dataTestId="anchor">{controls}</Box>}
@@ -221,7 +221,7 @@ describe('page tutorial through Wiring', () => {
     await click('Done');
     await screen.findByText('Reset');
     await waitFor(async () => expect((await newer.client.read('board')).pausedNotice).toBeUndefined());
-    expect(screen.queryByText('Resume')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('Resume')).toBeNull());
   });
 
   it('resumes a dismissed update after completion and resets to the latest list in one write', async () => {
