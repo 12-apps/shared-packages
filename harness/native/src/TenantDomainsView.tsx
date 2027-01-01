@@ -226,8 +226,13 @@ const SEVEN_DIGITS: TenantOverviewRead = {
   ...READY,
   values: { ...READY.values, harbour: { visits: 9_999_999, open: 1 }, pier: { visits: 0, open: 1 }, beach: { visits: 0, open: 0 } },
 };
+/** One workspace at a currency of eight digits, wider than a figure's 123 px, beside short ones (FUT-9782). */
+const EIGHT_DIGITS: TenantOverviewRead = {
+  ...READY,
+  values: { ...READY.values, harbour: { visits: 99_999_999, open: 1 } },
+};
 /** The cents a state writes its currency with; absent, a plain count. */
-const CENTS: Readonly<Record<string, number>> = { reais: 0, cents: 2 };
+const CENTS: Readonly<Record<string, number>> = { reais: 0, cents: 2, wide: 2 };
 
 const overviewOf = (cents: number | undefined) =>
   createWebTenantOverview({
@@ -244,19 +249,19 @@ const overviewOf = (cents: number | undefined) =>
     ],
     urgency: ['late', 'closed'],
   }).NetworkOverview;
-const OVERVIEWS = { plain: overviewOf(undefined), reais: overviewOf(CENTS.reais), cents: overviewOf(CENTS.cents) };
+const OVERVIEWS = { plain: overviewOf(undefined), reais: overviewOf(CENTS.reais), cents: overviewOf(CENTS.cents), wide: overviewOf(CENTS.wide) };
 
-const readOf = (state: string): TenantOverviewRead => (state === 'long' ? LONG_NAMES : state in CENTS ? SEVEN_DIGITS : READY);
+const readOf = (state: string): TenantOverviewRead => (state === 'long' ? LONG_NAMES : state === 'wide' ? EIGHT_DIGITS : state in CENTS ? SEVEN_DIGITS : READY);
 
 /**
  * `state` is `empty` (a group with no workspace), `loading`, `failed`, `long` (long names, a long figure), `reais` or
- * `cents` (a currency of seven digits, without and with its cents), or a network with everything in it.
+ * `cents` (a currency of seven digits, without and with its cents), `wide` (one of eight digits beside short ones), or a network with everything in it.
  */
 function Overview({ state, say }: { state: string; say: (text: string) => void }): React.JSX.Element {
   const [placeId, setPlaceId] = React.useState<string | null>(state === 'empty' ? 'spare' : null);
   const [failed, setFailed] = React.useState(state === 'failed');
   const read: TenantOverviewRead = state === 'loading' ? { state } : failed ? { state: 'failed', onRetry: () => setFailed(false) } : readOf(state);
-  const NetworkOverview = state === 'reais' || state === 'cents' ? OVERVIEWS[state] : OVERVIEWS.plain;
+  const NetworkOverview = state === 'reais' || state === 'cents' || state === 'wide' ? OVERVIEWS[state] : OVERVIEWS.plain;
   return (
     <NetworkOverview
       read={read}

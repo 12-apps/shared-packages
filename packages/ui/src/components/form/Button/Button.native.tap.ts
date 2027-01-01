@@ -32,14 +32,16 @@ export function sizeStyle(theme: UiTheme, size: SizeValue, iconOnly: boolean, ha
 /**
  * The native button's height floors, never below the size's own height (the
  * web's `max()`): `minTapHeight` raises it, and `inline` gives the action its
- * own 40px line as wide as its label (native is always a touch screen). A
+ * own 40px line as wide as its label (native is always a touch screen), and no
+ * narrower than `minTapWidth`. A
  * `minTapHeight` spelled `px(N)` is the height itself, in place of the size's
  * and of the inline line's, and an icon-only button's width too.
  */
-export function tapFloors(theme: UiTheme, size: FieldSize, asked: number | BoxPx | undefined, inline: boolean | undefined, iconOnly = false): ViewStyle[] {
+export function tapFloors(theme: UiTheme, size: FieldSize, asked: number | BoxPx | undefined, inline: boolean | undefined, iconOnly = false, leastWidth?: number | BoxPx): ViewStyle[] {
+  const minWidth = pxAsDp(leastWidth) ?? 0;
   const exact = parsePx(asked);
   if (exact !== null) {
-    const line: ViewStyle = { paddingHorizontal: 0, minWidth: 0, alignSelf: 'flex-start' };
+    const line: ViewStyle = { paddingHorizontal: 0, minWidth, alignSelf: 'flex-start' };
     return [{ minHeight: exact, ...(iconOnly ? { minWidth: exact } : {}), ...(inline ? line : {}) }];
   }
   const minTapHeight = pxAsDp(asked);
@@ -47,7 +49,7 @@ export function tapFloors(theme: UiTheme, size: FieldSize, asked: number | BoxPx
   const floors: ViewStyle[] = [];
   if (minTapHeight !== undefined) floors.push({ minHeight: Math.max(height, minTapHeight) });
   // `inline` keeps a taller `minTapHeight`: its 40px is a floor too, never a ceiling.
-  if (inline) floors.push({ minHeight: Math.max(height, INLINE_TAP_HEIGHT, minTapHeight ?? 0), paddingHorizontal: 0, minWidth: 0, alignSelf: 'flex-start' });
+  if (inline) floors.push({ minHeight: Math.max(height, INLINE_TAP_HEIGHT, minTapHeight ?? 0), paddingHorizontal: 0, minWidth, alignSelf: 'flex-start' });
   return floors;
 }
 

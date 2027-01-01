@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { StyleSheet, Text as RNText, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text as RNText, type TextStyle } from 'react-native';
 
 import {
   CAPTION_FONT_SIZE,
@@ -199,6 +199,14 @@ function useSizeBelow(own: TextSize, below: TextBelow | undefined): TextSize {
   return below !== undefined && narrow ? below.size : own;
 }
 
+/** The smallest share of its size a fitted line may be drawn at: low enough that no figure is cut before it. */
+const FIT_SMALLEST = 0.1;
+/**
+ * `fitLine`: one line whose font the platform shrinks until it holds the text whole. react-native-web shrinks nothing
+ * and would cut the line at its box, so in a browser it has no limit: whole on as many lines as it takes rather than cut on one.
+ */
+const fittedLine = () => (Platform.OS === 'web' ? {} : ({ numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: FIT_SMALLEST } as const));
+
 export const Text = React.forwardRef<RNText, TextProps>(
   (given, ref) => {
     const around = useWordsAround();
@@ -225,6 +233,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
       tracking,
       lineHeight,
       truncate,
+      fitLine,
       lines,
       // A device has no tags: accepted, never forwarded.
       as: _as,
@@ -253,7 +262,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
           style={[resolved, style]}
           testID={resolveTestId(others)}
           role={variant === 'heading' ? 'heading' : undefined}
-          {...lineLimit(noWrap, truncate, lines)}
+          {...(fitLine ? fittedLine() : lineLimit(noWrap, truncate, lines))}
           {...rest}
         >
           {inLine(around, children)}
@@ -269,7 +278,7 @@ Text.displayName = 'Text';
 const BLOCK_TAG = /^(address|article|aside|blockquote|d[dlt]|div|fig(caption|ure)|footer|h[1-6r]|header|li|main|nav|ol|p|pre|section|ul)$/;
 
 // An inline `<span>` on the web, but for the props that make it a block there.
-(Text as InlineLevel).inlineLevel = ({ as, display, align, truncate, lines, balance, noWrap }) => {
+(Text as InlineLevel).inlineLevel = ({ as, display, align, truncate, fitLine, lines, balance, noWrap }) => {
   const clamped = lineLimit(false, false, lines as number | undefined).numberOfLines !== undefined;
-  return !(BLOCK_TAG.test(String(as)) || display === 'block' || align || truncate || clamped || (balance && !noWrap));
+  return !(BLOCK_TAG.test(String(as)) || display === 'block' || align || truncate || fitLine || clamped || (balance && !noWrap));
 };
