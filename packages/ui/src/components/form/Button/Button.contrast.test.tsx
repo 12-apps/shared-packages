@@ -10,6 +10,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box';
 import { Card } from '../../layout/Card';
 import { COLORS, DECLARED, type Drawn, groundsIn, lostIn, type Place, PLACES, VARIANTS, writePairs } from './__tests__/Button.contrast.cases';
+import { readingsAcross } from './__tests__/Button.disabled.cases';
 import { focusRippleFor } from './Button.focus';
 import { buttonGroundStyles } from './Button.ground.styles';
 import { buttonVariantStyles, getColorFromTheme } from './Button.styles';
@@ -73,6 +74,22 @@ describe.each(DECLARED)('a web Button where the theme declares $declared', ({ ca
     const lost = VARIANTS.flatMap((variant) => COLORS.flatMap((color) =>
       lostIn(`web | ${name} | ${place} | ${variant} ${color}`, theme, drawnBy(stylesIn(place, here, variant, color)), grounds)));
     expect(lost).toEqual([]);
+  });
+});
+
+describe('a glass button beside an outlined one', () => {
+  const cases = DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name: `${name} at ${declared}`, theme })));
+  const ratio = (ink: unknown, ground: string): number => readingsAcross(String(ink), [], [ground]).low;
+
+  // It asked its own paper for the number, and wrote a paler word than the outline: on a tint of the page (`soft-danger`) that read 4.26.
+  it.each(cases)('writes no paler word than it in $name', ({ theme }) => {
+    const mui = createTheme(muiThemeOptionsFrom(theme));
+    const paler = COLORS.filter((color) => color !== 'neutral').flatMap((color) => {
+      const [glass, outline] = ['glass', 'outline'].map((variant) => buttonVariantStyles(mui, variant, getColorFromTheme(mui, color), color).color);
+      const { paper } = theme.palette.background;
+      return ratio(glass, paper) < ratio(outline, paper) - 0.01 ? [`${color} ${String(glass)} beside ${String(outline)}`] : [];
+    });
+    expect(paler).toEqual([]);
   });
 });
 

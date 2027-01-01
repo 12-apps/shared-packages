@@ -58,16 +58,16 @@ const bothWays = (ink: string, grounds: readonly string[], min: number): string 
 export const pageWord = (theme: ControlTheme, ink: string): string =>
   isReadable(ink) ? steppedToHold(ink, pageSurfaces(theme), resolveContrast().text, ABSOLUTE_INK) : ink;
 
-/** `ink`, or its nearest shade that makes `min` on every one of `stacks`; where none does, on the first alone; and the best there is on that, `onPage` among them, where none does either. */
-const heldOver = (ink: string, stacks: ReadonlyArray<readonly string[]>, min: number, onPage: string): string => {
+/** `ink`, or its nearest shade that makes `min` on every one of `stacks`; where none does, on the first alone; and the best there is on that, from any of `starts`, where none does either. */
+const heldOver = (ink: string, stacks: ReadonlyArray<readonly string[]>, min: number, starts: readonly string[]): string => {
   const [bare = []] = stacks;
   for (const grounds of [stacks.flat(), bare]) {
     // The labels' own walk goes one way, to white or to black; between a pale and a deep stop the shade that holds may lie the other way.
     const near = [nearestHeld, bothWays].map((walk) => walk(ink, grounds, min)).find((shade) => worstRatio(shade, grounds, min) >= min);
     if (near) return near;
   }
-  // No shade makes an endless ratio, so a walk answers with the best it meets, in the ink's whole opacity: from the ink, and from the word of the page.
-  const best = [bothWays(ink, bare, Infinity), bothWays(onPage, bare, Infinity), onPage];
+  // No shade makes an endless ratio, so a walk answers with the best it meets, in the ink's whole opacity: from each of the starts.
+  const best = starts.flatMap((from) => [bothWays(from, bare, Infinity), from]);
   return best.reduce((kept, next) => (worstRatio(next, bare, 0) > worstRatio(kept, bare, 0) ? next : kept));
 };
 
@@ -82,7 +82,7 @@ const heldHere = (theme: ControlTheme, inks: readonly string[], stacks: Readonly
     const laid = stacks.map((layers) => under(around, layers));
     const grounds = laid.flat();
     const min = resolveContrast(theme.contrast)[as];
-    return inks.find((ink) => isReadable(ink) && worstRatio(ink, grounds, min) >= min) ?? heldOver(first, laid, min, pageWord(theme, first));
+    return inks.find((ink) => isReadable(ink) && worstRatio(ink, grounds, min) >= min) ?? heldOver(first, laid, min, inks.filter(isReadable).flatMap((ink) => [ink, pageWord(theme, ink)]));
   }, theme);
 };
 

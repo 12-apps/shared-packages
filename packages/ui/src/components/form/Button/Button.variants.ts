@@ -173,14 +173,16 @@ const VARIANT_STYLES: Record<
   // coloured outline's is, under that paper (FUT-4894: `main` read 3.11:1 on light paper).
   glass: (theme, palette) => {
     const [rest, lit] = [GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESSED].map((share) => layerOf(paper(theme), share)) as [string, string];
+    // It starts from the word an outline writes here: two buttons side by side read alike.
+    const words = [controlWord(theme, colorWords(palette)), palette.main];
     return {
       backgroundColor: rest,
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: bordered(glassLine(theme, rest)),
-      color: controlWord(theme, colorWords(palette), rest),
+      color: controlWord(theme, words, rest),
       '&:hover': {
         backgroundColor: lit,
-        color: controlWord(theme, colorWords(palette), lit),
+        color: controlWord(theme, words, lit),
         borderColor: glassLine(theme, lit),
         transform: `translateY(${rem(theme, -2)})`,
       },
