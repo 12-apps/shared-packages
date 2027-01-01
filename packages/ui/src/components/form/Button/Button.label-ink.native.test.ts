@@ -15,12 +15,12 @@ const BEFORE = [
   ['light', 'info', 'rgb(1, 95, 146)', 'rgb(1, 119, 183)', 'rgb(1, 119, 183)', 'rgba(2, 136, 209, 0.1)'],
   ['light', 'danger', 'rgb(147, 32, 32)', '#d32f2f', '#d32f2f', 'rgba(211, 47, 47, 0.1)'],
   ['light', 'neutral', 'rgb(67, 67, 67)', 'rgba(0, 0, 0, 0.87)', '#616161', 'rgba(97, 97, 97, 0.1)'],
-  ['dark', 'primary', 'rgb(173, 180, 250)', '#818CF8', '#818CF8', 'rgba(129, 140, 248, 0.1)'],
+  ['dark', 'primary', 'rgb(173, 180, 250)', 'rgb(149, 158, 249)', 'rgb(149, 158, 249)', 'rgba(129, 140, 248, 0.1)'],
   ['dark', 'success', 'rgb(155, 210, 158)', '#66bb6a', '#66bb6a', 'rgba(102, 187, 106, 0.1)'],
   ['dark', 'warning', 'rgb(255, 197, 113)', '#ffa726', '#ffa726', 'rgba(255, 167, 38, 0.1)'],
   ['dark', 'info', 'rgb(115, 207, 249)', '#29b6f6', '#29b6f6', 'rgba(41, 182, 246, 0.1)'],
-  ['dark', 'danger', 'rgb(247, 132, 124)', '#f44336', '#f44336', 'rgba(244, 67, 54, 0.1)'],
-  ['dark', 'neutral', 'rgb(152, 152, 152)', '#fff', 'rgb(128, 128, 128)', 'rgba(97, 97, 97, 0.1)'],
+  ['dark', 'danger', 'rgb(247, 132, 124)', 'rgb(247, 127, 118)', 'rgb(247, 127, 118)', 'rgba(244, 67, 54, 0.1)'],
+  ['dark', 'neutral', 'rgb(152, 152, 152)', '#fff', 'rgb(166, 166, 166)', 'rgba(97, 97, 97, 0.1)'],
 ] as const;
 
 const inksOf = (theme: UiTheme, color: (typeof BEFORE)[number][1]) => {
@@ -46,12 +46,13 @@ describe('Button on a theme with one ink for every label (native)', () => {
     COLOURED.forEach((color) => expect(edgeOf(theme, color), color).toBe(buttonPalette(theme, color).main));
   });
 
-  it('a theme without it keeps a faint brand colour on its outline', () => {
+  it('a theme without it moves a faint brand colour on its outline until the edge is seen', () => {
     const theme = createUiTheme();
     const faint = { ...theme, palette: { ...theme.palette, primary: { ...theme.palette.primary, main: '#ffe082' } } };
     const edge = edgeOf(faint, 'primary');
-    expect(edge).toBe('#ffe082');
-    expect(exactRatio(rgbValues(edge), rgbValues(theme.palette.background.paper))).toBeLessThan(3);
+    const { paper } = theme.palette.background;
+    expect(exactRatio(rgbValues('#ffe082'), rgbValues(paper))).toBeLessThan(3);
+    expect(exactRatio(rgbValues(edge), rgbValues(paper))).toBeGreaterThanOrEqual(3);
   });
 
   it.each(['light', 'dark'] as const)('a card turned over on a %s screen edges every outline at 3:1 or more', (mode) => {

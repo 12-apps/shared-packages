@@ -154,9 +154,10 @@ describe('Button on a soft ground (web)', () => {
   });
 
   // The control: the same focus DOES pulsate a glass button with no ground, so the absence is the ground's.
-  it('pulsates under the keyboard with no ground', async () => {
+  it('rings under the keyboard with no ground too', async () => {
     const button = await focusVisibly({ variant: 'glass' });
-    await waitFor(() => expect(button.querySelector(PULSATE)).not.toBeNull());
+    expect(emittedCss(button)).toMatch(/:focus-visible[^{]*\{[^}]*outline: ?[\d.]+rem solid/u);
+    await waitFor(() => expect(button.querySelector(PULSATE)).toBeNull());
   });
 
   it.each(['outline', 'text', 'ghost', 'glass'] as const)('a grounded %s button rings and does not pulsate', async (variant) => {

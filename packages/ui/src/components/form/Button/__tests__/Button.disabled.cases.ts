@@ -59,19 +59,6 @@ const NIGHT_FILL = { byDefault: ['sunken'], stated: ['page', 'sunken'] };
 export const isOverAllowed = (mode: Mode, isOnFill: boolean, on: string, min: number): boolean =>
   mode === 'dark' && isOnFill && NIGHT_FILL[min === 2.8 ? 'byDefault' : 'stated'].includes(on);
 
-/**
- * The enabled words that read under the range themselves: `ghost` and `text` write in one step of `main`, whatever it reads
- * at, so a pale brand by day and a near-black one by night have no quieter word than their own. No label that is off is.
- */
-export const FAINT_ENABLED: Record<Mode, string[]> = {
-  light: ['ghost primary of #ffe45c', 'ghost secondary of #767676', 'text primary of #ffe45c', 'text secondary of #767676'],
-  dark: ['ghost secondary of #ffe45c', 'text secondary of #ffe45c'],
-};
-
-/** The enabled words too faint to have a quieter one in `part`. A filled part holds its words, so there none is; `outline` in a near-black brand reads 2.97 on the lighter wash of a selected row by night. */
-export const isFaintOn = (part: Part, mode: Mode, name: string): boolean =>
-  WASHED_PARTS.some((washed) => washed === part) && (FAINT_ENABLED[mode].includes(name) || (part === 'selected Box' && mode === 'dark' && name === 'outline secondary of #ffe45c'));
-
 /** Two stops one ink reads on: those of the first of {@link BRANDS} lie too far apart for a word at 4.5. */
 export const NEAR_STOPS = { primary: '#24507a', secondary: '#5a2a6b' };
 

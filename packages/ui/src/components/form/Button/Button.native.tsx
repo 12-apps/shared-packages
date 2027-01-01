@@ -44,12 +44,12 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { resolveContrast } from '../../../tokens/contrast.core';
-import { controlEdge, layerOf } from '../../../tokens/control-ink';
+import { controlEdge, controlWord, layerOf } from '../../../tokens/control-ink';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
 import { fillUnderInk, gradientLabel, solidAtRest } from '../../../tokens/held-pair';
-import { type PaintedRole, roleLine } from '../../../tokens/role-paint';
+import { type PaintedRole, roleLine, roleWord } from '../../../tokens/role-paint';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
@@ -94,8 +94,8 @@ function solidPaint(theme: UiTheme, color: ColorValue, palette: UiPaletteColor):
   return { container: { backgroundColor: fill }, pressed: { backgroundColor: hover }, label: { color: ink } };
 }
 
-/** The ink an outline or a glass label starts from: a card's one ink (`labelInk`), else the button's colour. {@link heldHere} holds it. */
-const colorInk = (theme: UiTheme, palette: UiPaletteColor): string => theme.palette.labelInk ?? palette.main;
+/** The ink of an outline or a glass label: a card's one ink (`labelInk`), else the button's colour, held on the bare ground. {@link heldHere} holds it on the button's own wash. */
+const colorInk = (theme: UiTheme, palette: UiPaletteColor & PaintedRole): string => theme.palette.labelInk ?? controlWord(theme, [palette.main, roleWord(palette)]);
 
 /** A coloured outline, washed when pressed. Its edge is the colour itself, held at rest and on the wash at the theme's number for a boundary. */
 function outlineOf(palette: UiPaletteColor & PaintedRole, wash: string, theme: UiTheme): Paint {

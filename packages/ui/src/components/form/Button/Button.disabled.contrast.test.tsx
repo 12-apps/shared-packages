@@ -16,7 +16,7 @@ import { Box } from '../../layout/Box';
 import { Card } from '../../layout/Card';
 import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
 import { Button } from './Button';
-import { bestWorst, BRANDS, brandsOfPart, COLORS, FAINT_ENABLED, faintOn, FAR_PAIRS, isFaintOn, FILLED_PARTS, groundsOfPart, isOverAllowed, type Look, louderOff, MODES, NEAR_STOPS, NOT_GRADIENT, ONE_STEP, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
+import { bestWorst, BRANDS, brandsOfPart, COLORS, faintOn, FAR_PAIRS, FILLED_PARTS, groundsOfPart, isOverAllowed, type Look, louderOff, MODES, NEAR_STOPS, NOT_GRADIENT, ONE_STEP, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
 import { ForgetsItsRules, isBare, isHovered, isOff, paintedLook, written } from './__tests__/button-css';
 import { groundColor } from './Button.ground.styles';
 import type { ButtonProps } from './Button.types';
@@ -82,7 +82,7 @@ describe.each(RANGES)('the label of a web Button that is off, $name', ({ contras
 });
 
 describe('a web Button that is off', () => {
-  it.each(MODES.flatMap((mode) => VARIANTS.map((variant) => ({ mode, variant }))))('is quieter than the same button on, wherever that one reads itself: $variant, $mode', ({ mode, variant }) => {
+  it.each(MODES.flatMap((mode) => VARIANTS.map((variant) => ({ mode, variant }))))('is quieter than the same button on: $variant, $mode', ({ mode, variant }) => {
     const louder = BRANDS.flatMap((brand) => {
       const theme = createTheme(muiThemeOptionsFrom(solvedThemeFor(mode, brand)));
       return COLORS.flatMap((color) => {
@@ -91,7 +91,7 @@ describe('a web Button that is off', () => {
         return isLouder ? [`${variant} ${color} of ${brand.primary}`] : [];
       });
     });
-    expect(louder.sort()).toEqual(FAINT_ENABLED[mode].filter((name) => name.startsWith(variant)));
+    expect(louder).toEqual([]);
   });
 
   it.each(MODES)('is calculated on the soft ground it is told, %s', (mode) => {
@@ -171,7 +171,7 @@ describe('a web Button on a ground that is not the page', () => {
       const grounds = groundsOfPart(part, mode, ui, [ui.palette.primary.main, ui.palette.secondary.main]);
       return NOT_GRADIENT.flatMap((variant) => {
         const off = lookOf(theme, { variant, disabled: true }, PARTS[part]);
-        return COLORS.filter((color) => !isFaintOn(part, mode, `${variant} ${color} of ${brand.primary}`)).flatMap((color) => louderOff(lookOf(theme, { variant, color }, PARTS[part]), off, grounds, faintOn(part)).map((said) => `${variant} ${color} of ${brand.primary}: ${said}`));
+        return COLORS.flatMap((color) => louderOff(lookOf(theme, { variant, color }, PARTS[part]), off, grounds, faintOn(part)).map((said) => `${variant} ${color} of ${brand.primary}: ${said}`));
       });
     });
     expect(louder).toEqual([]);
