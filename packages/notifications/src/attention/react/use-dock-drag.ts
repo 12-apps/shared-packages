@@ -5,13 +5,11 @@
  */
 import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 
+import { EDGE_GAP_PX, keptOnScreen, RESTING_SPAN_PX, spotOfDrop, type DockCorner, type DockDrop } from './dock-geometry';
 import type { AttentionDockPosition } from './preferences';
+import { screenSize } from './screen-size';
 
 const DRAG_THRESHOLD_PX = 6;
-/** The gap between the dock and the screen's edge. */
-export const EDGE_GAP_PX = 16;
-/** The button's height plus its margins: the part of the screen a stored height may not use. */
-export const RESTING_SPAN_PX = 80;
 
 interface Drag {
   readonly pointerX: number;
@@ -23,16 +21,9 @@ interface Drag {
   moved: boolean;
 }
 
-interface Live {
-  readonly left: number;
-  readonly top: number;
-}
-
-const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
-
 interface DockDrag {
   /** Where the dock is while being dragged; `null` at rest. */
-  readonly live: Live | null;
+  readonly live: DockCorner | null;
   readonly handlers: {
     readonly onPointerDown: (event: PointerEvent<HTMLElement>) => void;
     readonly onPointerMove: (event: PointerEvent<HTMLElement>) => void;
@@ -63,19 +54,10 @@ export interface DockFit {
 const DOCK_FIT: DockFit = { margin: EDGE_GAP_PX / 2, span: RESTING_SPAN_PX };
 
 /** Where the pointer has taken the dock, kept inside the screen. */
-function positionFor(event: PointerEvent<HTMLElement>, current: Drag, margin: number): Live {
-  return {
-    left: clamp(
-      current.left + event.clientX - current.pointerX,
-      margin,
-      window.innerWidth - current.width - margin,
-    ),
-    top: clamp(
-      current.top + event.clientY - current.pointerY,
-      margin,
-      window.innerHeight - current.height - margin,
-    ),
-  };
+function positionFor(event: PointerEvent<HTMLElement>, current: Drag, margin: number): DockCorner {
+  const left = current.left + event.clientX - current.pointerX;
+  const top = current.top + event.clientY - current.pointerY;
+  return keptOnScreen({ left, top, width: current.width, height: current.height }, margin, screenSize());
 }
 
 /** The drag starting: remember where the press and the dock were. */
@@ -112,24 +94,16 @@ function crossedThreshold(event: PointerEvent<HTMLElement>, current: Drag): bool
   return true;
 }
 
-/** Where a drag let go of the box, in px: its top-left corner, and the size it was pressed at. */
-export interface DockDrop {
-  readonly left: number;
-  readonly top: number;
-  readonly width: number;
-  readonly height: number;
-}
-
 export function useDockDrag(
   onMove: (position: AttentionDockPosition, drop: DockDrop) => void,
   { margin, span, captureOnPress = false }: DockFit = DOCK_FIT,
 ): DockDrag {
   const drag = useRef<Drag | null>(null);
   const swallowClick = useRef(false);
-  const [live, setLive] = useState<Live | null>(null);
+  const [live, setLive] = useState<DockCorner | null>(null);
   // The last position, read on release: a quick flick can end before the
   // render that would have put it in `live`.
-  const latest = useRef<Live | null>(null);
+  const latest = useRef<DockCorner | null>(null);
 
   const reset = (): void => {
     drag.current = null;
@@ -167,14 +141,8 @@ export function useDockDrag(
         window.setTimeout(() => {
           swallowClick.current = false;
         }, 0);
-        const y = (at.top - margin) / Math.max(1, window.innerHeight - span);
-        onMove(
-          {
-            side: at.left + current.width / 2 < window.innerWidth / 2 ? 'left' : 'right',
-            y: clamp(y, 0, 1),
-          },
-          { left: at.left, top: at.top, width: current.width, height: current.height },
-        );
+        const drop = { left: at.left, top: at.top, width: current.width, height: current.height };
+        onMove(spotOfDrop(drop, { margin, span }, screenSize()), drop);
       },
       onPointerCancel: reset,
       onPointerLeave() {

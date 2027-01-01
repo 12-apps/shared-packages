@@ -10,7 +10,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
-import { EDGE_GAP_PX, RESTING_SPAN_PX } from './use-dock-drag';
+import { EDGE_GAP_PX, RESTING_SPAN_PX } from './dock-geometry';
 import type { AttentionDockPosition } from './preferences';
 
 /** What a person taps or types into: a control a covering overlay would leave out of reach. */

@@ -30,10 +30,10 @@ export {
   type AttentionPushState,
 } from './attention-preferences';
 export { AttentionQuickSettings, type AttentionQuickSettingsProps } from './attention-quick-settings';
+export { unlockAttentionAudio } from './attention-sound';
 export {
   canVibrate,
   playAttentionSound,
-  unlockAttentionAudio,
   useAttentionAlerts,
   useCanVibrate,
   vibrateFor,

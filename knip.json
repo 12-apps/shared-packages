@@ -432,8 +432,16 @@
         "src/hono/index.ts",
         "src/react/index.ts",
         "src/web-push/index.ts",
+        "// The native twins of the attention button's device services, read only by",
+        "// Metro and by the extensions of vitest.native.config.ts.",
+        "src/attention/react/*.native.ts",
         "vitest.native.config.ts",
         "scripts/*.mjs"
+      ],
+      "ignoreDependencies": [
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import (the ui package's position).",
+        "react-native-web"
       ]
     },
     "packages/observability-frontend": {

@@ -3,8 +3,7 @@
  */
 import { useState } from 'react';
 
-import type { AttentionDockRest } from './attention-dock';
-import { TAB_REST } from './attention-tab';
+import { TAB_REST, type AttentionDockRest } from './dock-geometry';
 import type { AttentionDockPosition, AttentionPreferences, AttentionPreferencesStore } from './preferences';
 
 /** Where the tab sits until the reader drags it, and so where it opens: halfway down the right edge. */
