@@ -264,6 +264,13 @@ final class DocumentMapper
      * a period puts the tax inside the price is the engine's rate table's
      * call, never a date here.
      *
+     * No date decides `vItem` either, so it is sent: what the line adds to the
+     * note, its value less its discount, and sped-nfe sums `vNFTot` from it.
+     * Left out, sped-nfe (5.2.11) works it out from the machine's clock: from
+     * 2027 it adds the IBS and the CBS on top, and the note totals more than
+     * was paid. A charge this mapper comes to write on a line (ICMS ST,
+     * freight, other expenses, IPI) has to be added to it here.
+     *
      * @param array<string, mixed> $line
      */
     private function line(Make $make, int $item, array $line): void
@@ -290,6 +297,7 @@ final class DocumentMapper
             'vProdLiq' => $net === null ? null : self::reais($net),
             'vDesc' => $line['discountCents'] > 0 ? self::reais($line['discountCents']) : null,
             'indTot' => 1,
+            'vItem' => self::reais($line['valueCents'] - $line['discountCents']),
         ]);
         if ($line['additionalInfo'] !== null) {
             $make->taginfAdProd((object) ['item' => $item, 'infAdProd' => $line['additionalInfo']]);
