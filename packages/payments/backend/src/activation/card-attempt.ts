@@ -1,5 +1,5 @@
 import type { PendingVerification } from '../config/types';
-import { attemptTimeOf, lookupAt } from '../core/attempt-time';
+import { afterCreate, attemptTimeOf, lookupAt } from '../core/attempt-time';
 import type { PaymentProviderAdapter } from '../core/provider';
 import type { ChargeSnapshot, ResolvedCredentials } from '../core/types';
 
@@ -72,8 +72,7 @@ export async function probeLostCardAttempt(
     snapshot = await adapter.findChargeByReference(
       attempt.reference,
       credentials,
-      // Around now too: a create that hung may have been charged at its very end.
-      lookupAt({ attempted: attemptTimeOf([attempt.startedAt]), aroundNow: 'ALSO' }),
+      lookupAt(afterCreate(attemptTimeOf([attempt.startedAt]))),
     );
   } catch (error) {
     return { kind: 'UNANSWERED', error };

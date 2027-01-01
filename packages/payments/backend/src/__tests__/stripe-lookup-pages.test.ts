@@ -44,14 +44,20 @@ describe('a window around now', () => {
 
 describe('a window around the now of the caller, and a clock that moved on', () => {
   /** The lookup of a caller whose now was T0, this many seconds later. */
-  const findAfter = (seconds: number) => {
+  const findAfter = (seconds: number, mark: ChargeLookup = { aroundNow: 'ONLY' }) => {
     vi.setSystemTime(T0 + seconds * 1000);
-    return find({ ...tried, askedAt: new Date(T0), aroundNow: 'ONLY' });
+    return find({ ...tried, askedAt: new Date(T0), ...mark });
   };
 
   it.each([1, 20])('by %s s is still read for 5 pages', async (seconds) => {
     const { stripe } = stripeWith(501);
     await expect(findAfter(seconds)).rejects.toThrow(/limit 5/);
+    expect(stripe.windows).toHaveLength(5);
+  });
+
+  it.each([1, 20])('by %s s is read for 5 pages as the time of an attempt too', async (seconds) => {
+    const { stripe } = stripeWith(501);
+    await expect(findAfter(seconds, {})).rejects.toThrow(/limit 5/);
     expect(stripe.windows).toHaveLength(5);
   });
 

@@ -4,10 +4,10 @@ import { AmbiguousChargeError } from '../core/errors';
 import { at, credentialsTake, KEY, lostWithNoCharge, othersFrom, T0_SECONDS, world } from './lost-charge-world';
 
 /**
- * A lookup runs on ONE reading of the clock, taken when it begins (follow-up
- * of FUT-9790). The time the create took, the time the pages take, and a clock
- * that steps back must not make it prove an absence it has not read: an
- * absence sends the order to the second provider, and the buyer pays twice.
+ * A lookup runs on ONE reading of the clock, taken when it begins (FUT-9819).
+ * The time the create took, the time the pages take, and a clock that steps
+ * back must not make it prove an absence it has not read: an absence sends the
+ * order to the second provider, and the buyer pays twice.
  */
 
 type World = ReturnType<typeof world>;
@@ -129,6 +129,14 @@ describe('an open stop 45 minutes old, and a charge made again with no row', () 
     const outcome = await w.charge().catch((error: unknown) => error);
     expect({ live: liveCharges(w), second: w.atSecond }).toEqual({ live: 1, second: [] });
     expect(outcome).toMatchObject({ provider: 'stripe', providerChargeId: id });
+  });
+
+  it('is adopted though 15 minutes went by since it while the credentials were read', async () => {
+    const w = await openStop();
+    const { id } = keyChargedAt(w, 45 * 60 - 890);
+    credentialsTake(w, 30);
+    expect(await w.charge()).toMatchObject({ provider: 'stripe', providerChargeId: id });
+    expect(w.atSecond).toEqual([]);
   });
 
   it.each([5, 30])('is the answer of the ask when the clock steps back %i s', async (seconds) => {

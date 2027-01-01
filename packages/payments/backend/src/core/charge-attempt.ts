@@ -1,4 +1,4 @@
-import { attemptTimeOf } from './attempt-time';
+import { afterCreate, attemptTimeOf } from './attempt-time';
 import { chargeInputFor, hasInstrument } from './card-instrument';
 import {
   type AttemptContext,
@@ -198,11 +198,7 @@ async function afterAmbiguous(
   error: unknown,
   message: string,
 ): Promise<StepResult> {
-  // Around now too: a create that hung may have been charged at its very end.
-  const outcome = await probe(adapter, ctx.input.reference, creds, {
-    attempted: ctx.attempted ?? 'UNKNOWN',
-    aroundNow: 'ALSO',
-  });
+  const outcome = await probe(adapter, ctx.input.reference, creds, afterCreate(ctx.attempted));
 
   if (outcome.result === 'NOT_CHARGED') {
     await recordAttempt(deps, ctx, provider, {

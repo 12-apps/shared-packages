@@ -25,6 +25,15 @@ export function attemptTimeOf(moments: readonly (Date | string | null | undefine
   return { attemptedFrom: new Date(Math.min(...times)), attemptedUntil: new Date(Math.max(...times)) };
 }
 
+/**
+ * The times of a lookup that follows a create whose answer was lost: when the
+ * create began, and around now too, since one that hung may have been charged
+ * at its very end (FUT-9819).
+ */
+export function afterCreate(attempted: AttemptTime = 'UNKNOWN'): LookupTimes {
+  return { attempted, aroundNow: 'ALSO' };
+}
+
 /** The same, as a lookup takes it: an unknown time is given as none. */
 export function lookupAt({ attempted, ...others }: LookupTimes): ChargeLookup {
   return { ...(attempted === 'UNKNOWN' ? {} : attempted), ...others };
