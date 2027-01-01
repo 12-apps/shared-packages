@@ -125,6 +125,22 @@ describe('the settings in a store the host hands in', () => {
     expect(store.read()).toEqual(AS_READ);
   });
 
+  // The documented limit: one preferences store per key. Another writer's value
+  // reads as the late answer, so this store's first choice wins over it, once.
+  it("lays its first choice over a second store's write to the same key, once", () => {
+    const { storage } = hostStore();
+    const one = createAttentionPreferences({ storageKey: KEY, storage });
+    const two = createAttentionPreferences({ storageKey: KEY, storage });
+    one.subscribe(vi.fn());
+    one.write({ sound: 'late' });
+    two.write({ sound: 'all', push: 'all' });
+    expect(one.read()).toEqual({ ...NEVER_CHOSE, sound: 'late', push: 'all' });
+    expect(two.read()).toEqual(one.read());
+    two.write({ sound: 'all' });
+    expect(one.read()).toEqual({ ...NEVER_CHOSE, sound: 'all', push: 'all' });
+    expect(two.read()).toEqual(one.read());
+  });
+
   it('keeps an early choice when the late answer is broken', () => {
     const { storage, land } = hostStore();
     const store = createAttentionPreferences({ storageKey: KEY, storage });

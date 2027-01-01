@@ -53,7 +53,7 @@ export function keptOnDevice(storage: PreferencesStorage, key: string): KeptPref
  * store tells of the answer through its `subscribe`.
  *
  * It may refuse in SILENCE, as `UiStorage` allows, so a write is read back: one
- * that did not stay is held in memory, as the device's own refused write is.
+ * that changed nothing is held in memory, as the device's own refused write is.
  *
  * `over` lays a patch on the kept JSON.
  */
@@ -76,15 +76,18 @@ export function keptByHost(
   };
 
   const keep = (next: string): void => {
+    const before = get(storage, key);
     written = next;
     // Before the write: a store that tells at once is read while it tells.
     unsaved = next;
     try {
       storage.setItem(key, next);
     } catch {
-      // Refused: the read below finds it missing.
+      return;
     }
-    unsaved = get(storage, key) === next ? null : next;
+    // Still what it was: refused in silence. Anything else is the store's own
+    // word, be it ours or what another reader wrote as it was told of ours.
+    if (next === before || get(storage, key) !== before) unsaved = null;
   };
 
   /** Puts the two together in the store, once the late answer is there. */
