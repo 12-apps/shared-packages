@@ -13,6 +13,7 @@ import { useState } from 'react';
 
 import { Accordion, AccordionActions, AccordionDetails, AccordionSummary } from './Accordion';
 import { Avatar } from '../../data-display/Avatar';
+import { Text } from '../../typography/Text';
 import { Box as Well } from '../Box';
 
 // `AccordionSummary` doesn't take `sx` (its own internal `sx` — the hover,
@@ -665,13 +666,13 @@ export const Responsive: Story = {
               }}
             >
               <Well bg="sunken" p={2} radius="md">
-                <Typography variant="caption">Item 1</Typography>
+                <Text variant="caption">Item 1</Text>
               </Well>
               <Well bg="sunken" p={2} radius="md">
-                <Typography variant="caption">Item 2</Typography>
+                <Text variant="caption">Item 2</Text>
               </Well>
               <Well bg="sunken" p={2} radius="md">
-                <Typography variant="caption">Item 3</Typography>
+                <Text variant="caption">Item 3</Text>
               </Well>
             </Box>
           </AccordionDetails>
