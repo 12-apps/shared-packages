@@ -5,69 +5,66 @@ import Fade from '@mui/material/Fade/index.js';
 import Link from '@mui/material/Link/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { styled } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import type { DisplayItem } from './Breadcrumbs.collapse';
 import { makeTestId } from './Breadcrumbs.defaults';
-import { ACTIVE_CRUMB, crumbFontSize, CRUMB_BOX, CRUMB_GLASS } from './Breadcrumbs.metrics';
-import { activeInk, breadcrumbLinkStyles } from './Breadcrumbs.styles';
-import type { BreadcrumbItem } from './Breadcrumbs.types';
+import { ACTIVE_CRUMB, crumbFontSize, CRUMB_BOX } from './Breadcrumbs.metrics';
+import { crumbMenu, currentCrumb, linkCrumb } from './Breadcrumbs.paint';
+import { breadcrumbLinkStyles } from './Breadcrumbs.styles';
+import type { BreadcrumbItem, BreadcrumbsProps } from './Breadcrumbs.types';
 import type { BreadcrumbCopy } from '../../../copy';
-import { uiInk } from '../../../tokens/ui-ink';
-import { sheen } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
+import { roleGradient } from '../../../tokens/role-paint';
+
+type Size = NonNullable<BreadcrumbsProps['size']>;
+type Variant = NonNullable<BreadcrumbsProps['variant']>;
 
 const BreadcrumbLink = styled(Link, {
-  shouldForwardProp: (prop) => prop !== 'size' && prop !== 'active' && prop !== 'visualStyle' })<{ component?: React.ElementType; size?: string; active?: boolean; visualStyle?: string }>(
-  ({ theme, size, active, visualStyle }) => ({
-    ...breadcrumbLinkStyles({ theme, size, active, visualStyle }) }),
+  shouldForwardProp: (prop) => prop !== 'size' && prop !== 'visualStyle' })<{ component?: React.ElementType; size?: Size; visualStyle?: Variant }>(
+  ({ theme, size, visualStyle }) => breadcrumbLinkStyles({ theme, size, visualStyle }),
 );
 
 const BreadcrumbText = styled(Typography, {
-  shouldForwardProp: (prop) => prop !== 'size' && prop !== 'visualStyle' })<{ size?: string; visualStyle?: string }>(({ theme, size, visualStyle }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(CRUMB_BOX.gap),
-  fontSize: rem(theme, crumbFontSize(size, false)),
-  fontWeight: ACTIVE_CRUMB.weight,
-  color: activeInk(theme, visualStyle),
-  padding: theme.spacing(CRUMB_BOX.wide.y, CRUMB_BOX.wide.x),
-  borderRadius: theme.spacing(CRUMB_BOX.radius),
-  position: 'relative',
+  shouldForwardProp: (prop) => prop !== 'size' && prop !== 'visualStyle' })<{ size?: Size; visualStyle?: Variant }>(({ theme, size, visualStyle }) => {
+  const { ink, from, to, line } = currentCrumb(theme, visualStyle);
+  return {
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(CRUMB_BOX.gap),
+    fontSize: rem(theme, crumbFontSize(size, false)),
+    fontWeight: ACTIVE_CRUMB.weight,
+    color: ink,
+    padding: theme.spacing(CRUMB_BOX.wide.y, CRUMB_BOX.wide.x),
+    borderRadius: theme.spacing(CRUMB_BOX.radius),
+    position: 'relative',
 
-  ...(visualStyle === 'glass' && {
-    background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, CRUMB_GLASS.from)} 0%, ${alpha(theme.palette.primary.main, CRUMB_GLASS.to)} 100%)`,
-    backdropFilter: `blur(${rem(theme, 4)})`,
-    border: `1px solid ${alpha(theme.palette.primary.main, CRUMB_GLASS.border)}` }),
+    ...(visualStyle === 'glass' && {
+      background: roleGradient(135, from, to),
+      backdropFilter: `blur(${rem(theme, 4)})`,
+      border: `1px solid ${line}` }),
 
-  '& .breadcrumb-icon': {
-    color: activeInk(theme, visualStyle) },
-
-  // Mobile responsiveness
-  [theme.breakpoints.down('sm')]: {
-    fontSize: rem(theme, crumbFontSize(size, true)),
-    padding: theme.spacing(CRUMB_BOX.narrow.y, CRUMB_BOX.narrow.x) } }));
-
-// Animated separator wrapper
+    // Mobile responsiveness
+    [theme.breakpoints.down('sm')]: {
+      fontSize: rem(theme, crumbFontSize(size, true)),
+      padding: theme.spacing(CRUMB_BOX.narrow.y, CRUMB_BOX.narrow.x) } };
+});
 
 // Mobile collapsed menu component
 // The list that drops down from the "..." trigger.
 const CollapsedItemsPopover: React.FC<{
   open: boolean;
   items: BreadcrumbItem[];
-  size: string;
-  visualStyle?: string;
+  size: Size;
+  visualStyle?: Variant;
   dataTestId?: string;
   onSelect: () => void;
 }> = ({ open, items, dataTestId, onSelect }) => (
 <Fade in={open}>
     <Box
       sx={{
-        background: (theme) =>
-          theme.palette.mode === 'dark'
-            ? alpha(uiInk(theme).glassSlate, 0.95)
-            : sheen(theme, 0.95),
+        background: (theme) => crumbMenu(theme).ground,
         backdropFilter: (theme) => `blur(${rem(theme, 10)})`,
         borderRadius: 1,
         boxShadow: 3,
@@ -87,13 +84,13 @@ const CollapsedItemsPopover: React.FC<{
             display: 'block',
             px: 2,
             py: 1,
-            color: 'text.secondary',
+            color: (theme) => crumbMenu(theme).ink,
             textDecoration: 'none',
             borderRadius: 0.5,
             transition: 'all 0.2s',
             '&:hover': {
-              backgroundColor: 'action.hover',
-              color: 'primary.main' } }}
+              backgroundColor: (theme) => crumbMenu(theme).hover.ground,
+              color: (theme) => crumbMenu(theme).hover.ink } }}
           data-testid={dataTestId ? `${dataTestId}-collapsed-item-${index}` : `breadcrumbs-collapsed-item-${index}`}
         >
           {item.label}
@@ -110,8 +107,8 @@ const CollapsedMenu = ({
   copy,
   dataTestId }: {
   items: BreadcrumbItem[];
-  size: string;
-  visualStyle?: string;
+  size: Size;
+  visualStyle?: Variant;
   copy: BreadcrumbCopy;
   dataTestId?: string;
 }) => {
@@ -189,15 +186,16 @@ const crumbIcon = ({
   );
 };
 
-const EllipsisCrumb: React.FC<{ label: string; copy: BreadcrumbCopy; dataTestId?: string }> = ({
+const EllipsisCrumb: React.FC<{ label: string; visualStyle?: Variant; copy: BreadcrumbCopy; dataTestId?: string }> = ({
   label,
+  visualStyle,
   copy,
   dataTestId }) => (
   <Tooltip title={copy.moreItems} arrow>
             <Box
               sx={{
                 px: 1,
-                color: 'text.disabled',
+                color: (theme) => linkCrumb(theme, visualStyle).ink,
                 cursor: 'default',
                 userSelect: 'none' }}
               data-testid={dataTestId ? `${dataTestId}-ellipsis` : 'breadcrumbs-ellipsis'}
@@ -211,18 +209,16 @@ const ClickableCrumb: React.FC<{
   item: BreadcrumbItem;
   index: number;
   icon: React.ReactNode;
-  size: string;
-  variant: string;
-  isActive: boolean;
+  size: Size;
+  variant: Variant;
   testId: (suffix: string, own?: string) => string;
-}> = ({ item, index, icon, size, variant, isActive, testId }) => (
+}> = ({ item, index, icon, size, variant, testId }) => (
   <Tooltip title={item.tooltip || item.label} arrow disableHoverListener={!item.tooltip}>
     <BreadcrumbLink
       href={item.href || '#'}
       onClick={item.onClick}
       size={size}
       visualStyle={variant}
-      active={isActive}
       underline="none"
       aria-label={item.ariaLabel || item.label}
       data-testid={testId(`link-${index}`, item.dataTestId)}
@@ -244,8 +240,8 @@ export const BreadcrumbEntry: React.FC<{
   separator: React.ReactNode;
   showHomeIcon: boolean;
   iconSize: 'small' | 'medium';
-  size: string;
-  variant: string;
+  size: Size;
+  variant: Variant;
   copy: BreadcrumbCopy;
   dataTestId?: string;
 }> = ({
@@ -285,7 +281,7 @@ export const BreadcrumbEntry: React.FC<{
   }
 
   if (item.isEllipsis) {
-    return <EllipsisCrumb copy={copy} label={item.label} dataTestId={dataTestId} />;
+    return <EllipsisCrumb copy={copy} visualStyle={variant} label={item.label} dataTestId={dataTestId} />;
   }
 
   const icon = crumbIcon({ item, isFirst: index === 0, showHomeIcon, iconSize });
@@ -311,7 +307,6 @@ export const BreadcrumbEntry: React.FC<{
       icon={icon}
       size={size}
       variant={variant}
-      isActive={isActive}
       testId={testId}
     />
   );

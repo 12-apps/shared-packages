@@ -16,10 +16,11 @@ export const BAR_RADIUS = { default: 1, glass: 2, elevated: 1.5, outlined: 1 } a
 /** The glass bar: how see-through it is, and its shadow per step of `elevation`. */
 export const BAR_GLASS = {
   alpha: 0.7,
-  borderAlpha: 0.1,
+  hoverAlpha: 0.85,
   offsetPerStep: 4,
   blurPerStep: 8,
   shadow: { light: 0.08, dark: 0.3 },
+  hoverShadow: { light: 0.12, dark: 0.4 },
   highlight: { light: 0.8, dark: 0.1 },
 } as const;
 
@@ -37,7 +38,6 @@ export const BAR_SHADOWS = {
 export const LIST_GAP_NARROW = 0.5;
 
 export const separatorGap = (size: string | undefined): number => step(size, 0.5, 1, 1.5);
-export const SEPARATOR_ALPHA = 0.6;
 export const DEFAULT_SEPARATOR_PX = 12;
 
 export const crumbFontSize = (size: string | undefined, narrow: boolean): number =>
@@ -49,8 +49,12 @@ export const CRUMB_BOX = {
   wide: { x: 0.75, y: 0.5 },
   narrow: { x: 0.5, y: 0.375 },
 } as const;
-export const CRUMB_PRESSED_ALPHA = 0.12;
+/** How much of the primary a crumb lays under its word under a pointer, on a glass bar, and under a press. */
+export const CRUMB_WASH = { hover: 0.08, glass: 0.1, pressed: 0.12 } as const;
 export const CRUMB_FOCUS = { width: 2, offset: 2, washAlpha: 0.04 } as const;
+
+/** How opaque the paper of the collapsed crumbs' list is. */
+export const MENU_GLASS_ALPHA = 0.95;
 
 export const ACTIVE_CRUMB = { weight: 600 } as const;
 /** The current crumb on glass: a primary wash fading from one alpha to the other, inside a hairline. */

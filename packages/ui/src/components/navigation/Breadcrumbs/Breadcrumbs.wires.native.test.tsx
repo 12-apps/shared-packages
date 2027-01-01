@@ -8,7 +8,7 @@ import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { crumbHeight, tapReach, type CrumbLook } from './Breadcrumbs.look.native';
-import { CRUMB_PRESSED_ALPHA, CRUMB_TAP_FLOOR_PX, SEPARATOR_ALPHA } from './Breadcrumbs.metrics';
+import { CRUMB_TAP_FLOOR_PX, CRUMB_WASH } from './Breadcrumbs.metrics';
 import { Breadcrumbs } from './Breadcrumbs.native';
 import type { BreadcrumbItem, BreadcrumbsProps } from './Breadcrumbs.types.native';
 import { iconSize } from '../../../icons/Icon.types';
@@ -113,15 +113,15 @@ describe('Breadcrumbs wires (native)', () => {
     expect(styleOf(marks()[0]!).color).toBe(css(theme.palette.text.secondary));
     neutral.unmount();
     trail({ separatorType: 'slash', color: 'primary' });
-    expect(styleOf(marks()[0]!).color).toBe(css(theme.palette.primary.main));
+    expect(styleOf(marks()[0]!).color).toBe(css(theme.palette.primary.ink));
   });
 
-  it('hides a separator from a screen reader, faded and spaced', () => {
+  it('hides a separator from a screen reader, spaced and at its full ink', () => {
     trail({ separatorType: 'slash' });
     for (const mark of marks()) {
       const box = mark.parentElement!;
       expect(box).toHaveAttribute('aria-hidden', 'true');
-      expect(Number(styleOf(box).opacity)).toBeCloseTo(SEPARATOR_ALPHA ** 2);
+      expect(styleOf(box).opacity).toBe('');
       expect(styleOf(box).marginLeft).toBe(`${spacing(1)}px`);
     }
   });
@@ -142,7 +142,7 @@ describe('Breadcrumbs wires (native)', () => {
     trail({ items: [...three, { label: 'D' }, { label: 'E' }], maxItems: 4, collapseBehavior: 'ellipsis' });
     expect(styleOf(screen.getByText('A')).color).toBe(css(theme.palette.text.secondary));
     expect(styleOf(screen.getByTestId('t-ellipsis')).color).toBe(css(theme.palette.text.secondary));
-    expect(styleOf(screen.getByText('E')).color).toBe(css(theme.palette.primary.main));
+    expect(styleOf(screen.getByText('E')).color).toBe(css(theme.palette.primary.ink));
     const weightOf = (label: string): string => screen.getByText(label).style.fontWeight;
     expect([weightOf('A'), weightOf('E')]).toEqual(['400', '600']);
   });
@@ -170,7 +170,7 @@ describe('Breadcrumbs wires (native)', () => {
       const style = recorded(id)?.style as (state: { pressed: boolean }) => StyleProp<ViewStyle>;
       expect(StyleSheet.flatten(style({ pressed: false })).backgroundColor).toBeUndefined();
       expect(StyleSheet.flatten(style({ pressed: true })).backgroundColor).toBe(
-        alpha(theme.palette.primary.main, CRUMB_PRESSED_ALPHA),
+        alpha(theme.palette.primary.main, CRUMB_WASH.pressed),
       );
     }
   });

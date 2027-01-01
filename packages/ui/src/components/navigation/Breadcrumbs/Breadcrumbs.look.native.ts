@@ -10,17 +10,12 @@ import {
   barPaddingY,
   CRUMB_BOX,
   CRUMB_FOCUS,
-  CRUMB_GLASS,
-  CRUMB_PRESSED_ALPHA,
   crumbFontSize,
   LIST_GAP_NARROW,
 } from './Breadcrumbs.metrics';
-import { alpha } from '../../../tokens/color';
-import { GLASS_SLATE } from '../../../tokens/ink.core';
+import { currentCrumb, glassBar, linkCrumb } from './Breadcrumbs.paint';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { BLACK, WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
-import { heldOnFill } from '../../../tokens/words-on-fill';
 
 export { tapReach } from '../../../platform/tap-reach';
 
@@ -39,23 +34,18 @@ export interface CrumbLook {
   readonly currentInk?: string;
 }
 
-function glassShadow(dark: boolean, elevation: number): string {
-  const { offsetPerStep, blurPerStep, shadow, highlight } = BAR_GLASS;
-  const ink = alpha(BLACK, dark ? shadow.dark : shadow.light);
-  const sheen = alpha(WHITE, dark ? highlight.dark : highlight.light);
-  return `0px ${elevation * offsetPerStep}px ${elevation * blurPerStep}px ${ink}, inset 0px 1px 0px ${sheen}`;
-}
-
 function variantStyle({ theme, variant }: CrumbLook, elevation: Elevation): ViewStyle {
-  const dark = theme.palette.mode === 'dark';
   switch (variant) {
-    case 'glass':
+    case 'glass': {
+      const { ground, line, shadow, light } = glassBar(theme);
+      const { offsetPerStep, blurPerStep } = BAR_GLASS;
       return {
-        backgroundColor: alpha(dark ? GLASS_SLATE : WHITE, BAR_GLASS.alpha),
+        backgroundColor: ground,
         borderWidth: 1,
-        borderColor: alpha(dark ? WHITE : BLACK, BAR_GLASS.borderAlpha),
-        boxShadow: glassShadow(dark, elevation),
+        borderColor: line,
+        boxShadow: `0px ${elevation * offsetPerStep}px ${elevation * blurPerStep}px ${shadow}, inset 0px 1px 0px ${light}`,
       };
+    }
     case 'elevated':
       return { backgroundColor: theme.palette.background.paper, boxShadow: BAR_SHADOWS[elevation] };
     case 'outlined':
@@ -83,18 +73,26 @@ export function listStyle({ theme, narrow }: CrumbLook): ViewStyle {
   };
 }
 
-export const crumbInk = ({ theme, variant, currentInk }: CrumbLook, active: boolean): string => {
-  const ink = active ? (currentInk ?? theme.palette.primary.main) : theme.palette.text.secondary;
-  // These two bars paint a ground of their own; the others leave the words on what lies around.
-  return variant === 'glass' || variant === 'elevated' ? ink : heldOnFill(theme, ink);
+/** What a finger or the keyboard does to a crumb. */
+export interface CrumbState {
+  readonly pressed: boolean;
+  readonly focused: boolean;
+}
+
+/** The word of a crumb: the current one's, or a link's in the state it is in. */
+export const crumbInk = ({ theme, variant, currentInk }: CrumbLook, active: boolean, { pressed, focused }: Partial<CrumbState> = {}): string => {
+  if (active) return currentCrumb(theme, variant, currentInk).ink;
+  const link = linkCrumb(theme, variant);
+  if (pressed) return link.pressed.ink;
+  return focused ? link.focus.ink : link.ink;
 };
 
-export function crumbTextStyle(look: CrumbLook, active: boolean): TextStyle {
+export function crumbTextStyle(look: CrumbLook, active: boolean, state?: CrumbState): TextStyle {
   const { theme, size, narrow } = look;
   return {
     ...muiTypeStyle(theme, 'body1', crumbFontSize(size, narrow)),
     ...(active ? { fontWeight: `${ACTIVE_CRUMB.weight}` } : {}),
-    color: crumbInk(look, active),
+    color: crumbInk(look, active, state),
     flexShrink: 1,
   };
 }
@@ -116,27 +114,23 @@ export function crumbBoxStyle({ theme, narrow }: CrumbLook): ViewStyle {
 /** The current crumb on glass: one flat wash halfway along the web's gradient. */
 export function activeGlassStyle({ theme, variant }: CrumbLook): ViewStyle {
   if (variant !== 'glass') return {};
-  const { main } = theme.palette.primary;
-  return {
-    backgroundColor: alpha(main, (CRUMB_GLASS.from + CRUMB_GLASS.to) / 2),
-    borderWidth: 1,
-    borderColor: alpha(main, CRUMB_GLASS.border),
-  };
+  const { between, line } = currentCrumb(theme, variant);
+  return { backgroundColor: between, borderWidth: 1, borderColor: line };
 }
 
-export function pressStateStyle({ theme }: CrumbLook, state: { pressed: boolean; focused: boolean }): ViewStyle {
-  const { main } = theme.palette.primary;
+export function pressStateStyle({ theme, variant }: CrumbLook, state: CrumbState): ViewStyle {
+  const { focus, pressed, ring } = linkCrumb(theme, variant);
   return {
     ...(state.focused
       ? {
-          backgroundColor: alpha(main, CRUMB_FOCUS.washAlpha),
+          backgroundColor: focus.ground,
           outlineWidth: CRUMB_FOCUS.width,
           outlineStyle: 'solid',
-          outlineColor: main,
+          outlineColor: ring,
           outlineOffset: CRUMB_FOCUS.offset,
         }
       : { outlineWidth: 0 }),
-    ...(state.pressed ? { backgroundColor: alpha(main, CRUMB_PRESSED_ALPHA) } : {}),
+    ...(state.pressed ? { backgroundColor: pressed.ground } : {}),
   };
 }
 

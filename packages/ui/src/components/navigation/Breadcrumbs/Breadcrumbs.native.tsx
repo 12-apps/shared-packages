@@ -7,7 +7,8 @@ import { collapseItems } from './Breadcrumbs.collapse';
 import { makeTestId, resolveBreadcrumbsProps } from './Breadcrumbs.defaults';
 import { CurrentCrumbInk } from './Breadcrumbs.current.native';
 import { barStyle, listStyle, type CrumbLook } from './Breadcrumbs.look.native';
-import { DEFAULT_SEPARATOR_PX, SEPARATOR_ALPHA, separatorGap } from './Breadcrumbs.metrics';
+import { DEFAULT_SEPARATOR_PX, separatorGap } from './Breadcrumbs.metrics';
+import { separatorInk } from './Breadcrumbs.paint';
 import type { BreadcrumbItem, BreadcrumbsProps } from './Breadcrumbs.types.native';
 import { EN_US_BREADCRUMBS_LABELS } from '../../../copy/en-US.breadcrumbs';
 import { Icon } from '../../../icons/Icon.native';
@@ -37,15 +38,11 @@ interface SeparatorProps {
   custom: React.ReactNode;
 }
 
-function Separator({ look: { theme, size }, type, color, custom }: SeparatorProps): React.JSX.Element {
-  const ink = color === 'neutral' ? theme.palette.text.secondary : theme.palette[color].main;
+function Separator({ look: { theme, size, variant }, type, color, custom }: SeparatorProps): React.JSX.Element {
+  const ink = separatorInk(theme, variant, color);
   const text: TextStyle = { ...muiTypeStyle(theme, 'body1'), color: ink };
   const glyph = GLYPH[type];
-  const style: ViewStyle = {
-    marginHorizontal: theme.spacing(separatorGap(size)),
-    // The web fades a built-in mark twice, once on the glyph and once round it.
-    opacity: custom ? SEPARATOR_ALPHA : SEPARATOR_ALPHA * SEPARATOR_ALPHA,
-  };
+  const style: ViewStyle = { marginHorizontal: theme.spacing(separatorGap(size)) };
   const builtIn = 'icon' in glyph ? <Icon name={glyph.icon} size={glyph.px} color={ink} /> : renderTextChildren(glyph.text, text);
   return (
     <View aria-hidden style={style}>

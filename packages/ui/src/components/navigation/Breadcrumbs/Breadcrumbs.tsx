@@ -14,14 +14,14 @@ import { BreadcrumbEntry } from './BreadcrumbEntry';
 import { EN_US_BREADCRUMBS_LABELS } from '../../../copy/en-US.breadcrumbs';
 import { collapseItems } from './Breadcrumbs.collapse';
 import { resolveBreadcrumbsProps } from './Breadcrumbs.defaults';
-import { DEFAULT_SEPARATOR_PX, SEPARATOR_ALPHA } from './Breadcrumbs.metrics';
+import { DEFAULT_SEPARATOR_PX } from './Breadcrumbs.metrics';
 import type { BreadcrumbsProps } from './Breadcrumbs.types';
 import { sxRem } from '../../../tokens/relative';
 
 // Animation keyframes
 const StyledBreadcrumbs = styled(MuiBreadcrumbs, {
   shouldForwardProp: (prop) =>
-    prop !== 'size' && prop !== 'color' && prop !== 'visualStyle' && prop !== 'elevation' })<{ size?: string; color?: string; visualStyle?: string; elevation?: number }>(
+    prop !== 'size' && prop !== 'color' && prop !== 'visualStyle' && prop !== 'elevation' })<Pick<BreadcrumbsProps, 'size' | 'color' | 'elevation'> & { visualStyle?: BreadcrumbsProps['variant'] }>(
   ({ theme, size, color, visualStyle, elevation = 0 }) => ({
     ...breadcrumbsBarStyles({ theme, size, color, visualStyle, elevation }) }),
 );
@@ -29,11 +29,9 @@ const StyledBreadcrumbs = styled(MuiBreadcrumbs, {
 const AnimatedSeparator = styled(Box)(() => ({
   display: 'flex',
   alignItems: 'center',
-  opacity: SEPARATOR_ALPHA,
   transition: 'all 0.2s ease',
 
   '&:hover': {
-    opacity: 1,
     transform: 'scale(1.1)' } }));
 
 const getSeparator = (separatorType: string) => {
