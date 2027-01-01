@@ -43,7 +43,7 @@ export const mapInk = (theme: MapTheme, mapType: MapType, surfaces: GroundInk, a
   const { primary, text, action, background } = theme.palette;
   const { solid, quiet } = mapPanes(theme);
   const cards = [false, true].flatMap((glass) => groundStops(cardGround(background.paper, glass)));
-  const map: Paints = [cards, groundStops(surfaceGround(mapType, theme, surfaces)), groundStops(tileGround(mapType, theme, surfaces))];
+  const map: Paints = [...(theme.washes ?? []).map((wash) => [wash]), cards, groundStops(surfaceGround(mapType, theme, surfaces)), groundStops(tileGround(mapType, theme, surfaces))];
   const held = (ink: string, as: ContrastLevel, paints: Paints = map, fades?: number): string => inkOnPaint(theme, { ink, paints, as, fades });
   const brand = roleMark(theme, primary);
   return {

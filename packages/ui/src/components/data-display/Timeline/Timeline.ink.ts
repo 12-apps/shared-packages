@@ -2,10 +2,9 @@ import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import { celebrationPaint } from '../../../tokens/celebration';
 import { glassOf, paneOf } from '../../../tokens/glass';
 import type { InkLayer, InkTheme } from '../../../tokens/ink-for';
-import { inkOnPaint, markOnPaint } from '../../../tokens/painted-ground';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { maybeOver, type PaintedRole, roleMark, roleTyped, roleWash } from '../../../tokens/role-paint';
-import { statedWord } from '../../../tokens/words-on-fill';
+import { statedMark, statedWord } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A TIMELINE IS DRAWN IN, for both renderers (FUT-8239).
@@ -16,6 +15,9 @@ import { statedWord } from '../../../tokens/words-on-fill';
 
 /** A theme of either renderer, as far as the timeline reads it. */
 export type TimelineTheme = InkTheme & RendererTheme & { palette: { primary: PaintedRole } };
+
+/** The brand as a mark on what lies around the timeline: the line, a dot, the bar it is scrolled by. */
+const brandMark = (theme: TimelineTheme): string => statedMark(theme, roleMark(theme, theme.palette.primary));
 
 /** An entry's card and everything written on it. */
 export const cardInk = (theme: TimelineTheme) => {
@@ -30,8 +32,8 @@ export const cardInk = (theme: TimelineTheme) => {
     /** The timestamp and the description. */
     quiet: word(text.secondary),
     /** The glyph that opens the details, at rest and under a pointer. */
-    toggle: inkOnPaint(theme, { ink: action.active, paints: [panes, maybeOver(action.hover)], as: 'nonText' }),
-    ring: inkOnPaint(theme, { ink: roleMark(theme, primary), paints: [panes], as: 'nonText' }),
+    toggle: statedMark(theme, action.active, [panes, maybeOver(action.hover)]),
+    ring: statedMark(theme, roleMark(theme, primary), [panes]),
     chip: { ground: chipGround, border: roleTyped(primary, M.chip.borderAlpha), word: word(text.primary, chipGround) },
   };
 };
@@ -40,15 +42,15 @@ export type CardInk = ReturnType<typeof cardInk>;
 
 /** The line from one dot to the next, and what is left of it at its far end. */
 export const railStops = (theme: TimelineTheme): string[] => {
-  const mark = markOnPaint(theme, theme.palette.primary);
+  const mark = brandMark(theme);
   return [mark, glassOf(paneOf(mark, M.connector.endAlpha))];
 };
 
 /** The dot of an entry: in the `color` its data brings, else in the brand. `flat` is a renderer that paints no gradient, and shows the first of its stops alone. */
 export const dotInk = (theme: TimelineTheme, color?: string, flat = false) => {
   const { background, primary, text } = theme.palette;
-  const mark = markOnPaint(theme, primary);
-  const markOver = (ink: string, fills: readonly string[]): string => inkOnPaint(theme, { ink, paints: [fills], as: 'nonText' });
+  const mark = brandMark(theme);
+  const markOver = (ink: string, fills: readonly string[]): string => statedMark(theme, ink, [fills]);
   /** The brand's own end, held under the glyph the brand itself carries. */
   const end = mark === primary.main ? markOver(primary.light, [markOver(background.paper, [mark])]) : mark;
   const stops = color ? [color, glassOf(paneOf(color, M.dot.endAlpha))] : [mark, end];
@@ -61,7 +63,7 @@ export const dotInk = (theme: TimelineTheme, color?: string, flat = false) => {
     glow: glassOf(paneOf(fill, M.dot.shadow.alpha)),
     glyph: markOver(background.paper, color ? seen : [mark]),
     /** An icon the host wrote as text. */
-    word: inkOnPaint(theme, { ink: text.primary, paints: [seen], as: 'text' }),
+    word: statedWord(theme, text.primary, [seen]),
   };
 };
 
@@ -73,6 +75,6 @@ export const actionInk = (theme: TimelineTheme, stops: readonly string[]) => {
 
 /** The bar an overflowing timeline is scrolled by, on the web. */
 export const scrollbarInk = (theme: TimelineTheme) => {
-  const thumb = (share: number): string => glassOf(paneOf(markOnPaint(theme, theme.palette.primary), share));
+  const thumb = (share: number): string => glassOf(paneOf(brandMark(theme), share));
   return { track: glassOf(paneOf(theme.palette.action.disabled, M.scrollbar.track)), thumb: thumb(M.scrollbar.thumb), thumbHeld: thumb(M.scrollbar.thumbHeld) };
 };

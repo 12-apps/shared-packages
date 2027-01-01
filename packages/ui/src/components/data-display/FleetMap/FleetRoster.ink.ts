@@ -1,8 +1,8 @@
 import type { FleetFreshness } from './FleetMap.base';
 import { washUnderWord, wordUnderWashes } from '../pressable-ink';
 import type { InkTheme } from '../../../tokens/ink-for';
-import { inkOnPaint } from '../../../tokens/painted-ground';
 import { maybeOver, type PaintedRole, roleMark } from '../../../tokens/role-paint';
+import { statedMark } from '../../../tokens/words-on-fill';
 
 /** A theme of either renderer, as far as the roster reads it. */
 export interface FleetTheme extends InkTheme {
@@ -23,16 +23,18 @@ export const rosterInk = (theme: FleetTheme) => {
   const { primary, success, warning, text, action } = theme.palette;
   const washes = [action.hover, action.selected];
   const name = wordUnderWashes(theme, text.primary, ...washes);
-  const hover = washUnderWord(theme, name, action.hover, WASH_SHARE.hover);
-  const selected = washUnderWord(theme, name, action.selected, WASH_SHARE.selected);
-  const mark = (ink: string): string => inkOnPaint(theme, { ink, paints: [[...maybeOver(hover), selected]], as: 'nonText' });
+  /** The fainter word of a row, which the washes give way to first. */
+  const quiet = wordUnderWashes(theme, text.secondary, ...washes);
+  const hover = washUnderWord(theme, quiet, action.hover, WASH_SHARE.hover);
+  const selected = washUnderWord(theme, quiet, action.selected, WASH_SHARE.selected);
+  const mark = (ink: string): string => statedMark(theme, ink, [[...maybeOver(hover), selected]]);
   const dots: Record<FleetFreshness, string> = { live: roleMark(theme, success), lagging: roleMark(theme, warning), stale: text.disabled };
   return {
     name,
-    quiet: wordUnderWashes(theme, text.secondary, ...washes),
+    quiet,
     hover,
     selected,
-    ring: inkOnPaint(theme, { ink: roleMark(theme, primary), as: 'nonText' }),
+    ring: statedMark(theme, roleMark(theme, primary)),
     /** The dot repeats the word beside it: live, lagging, stale. */
     dot: (freshness: FleetFreshness): string => mark(dots[freshness]),
   };

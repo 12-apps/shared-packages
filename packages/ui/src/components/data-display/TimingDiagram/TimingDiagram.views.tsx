@@ -7,7 +7,7 @@ import type { FC, ReactElement } from 'react';
 import React from 'react';
 
 import { carriesLabel, formatTime, PHASE_INK, type Phase, type PhaseKey } from './timing-diagram-model';
-import { barGlow, barPaint, barWord, frameLines, frameWord, tipPaint, totalWord } from './TimingDiagram.ink';
+import { barGlow, barPaint, barWord, frameLines, frameWord, phaseMark, tipPaint, totalWord } from './TimingDiagram.ink';
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import type { TimingData } from './TimingDiagram.types';
 import type { TimingDiagramCopy } from '../../../copy';
@@ -16,16 +16,11 @@ import { sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { roleGradient } from '../../../tokens/role-paint';
 
-// Each phase's colour, from the theme's named timing set (`uiInk`).
+// Each phase's colour, from the theme's named timing set (`uiInk`), as a mark on the diagram's frame.
 export const phaseColors = (theme: Theme): Record<PhaseKey, string> => {
   const phases = uiInk(theme).timingPhases;
-  return {
-    dns: phases[PHASE_INK.dns],
-    connect: phases[PHASE_INK.connect],
-    ssl: phases[PHASE_INK.ssl],
-    request: phases[PHASE_INK.request],
-    response: phases[PHASE_INK.response],
-  };
+  const mark = (key: PhaseKey): string => phaseMark(theme, phases[PHASE_INK[key]]);
+  return { dns: mark('dns'), connect: mark('connect'), ssl: mark('ssl'), request: mark('request'), response: mark('response') };
 };
 
 export interface TimingViewProps {

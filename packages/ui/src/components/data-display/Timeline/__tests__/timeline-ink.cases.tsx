@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import * as React from 'react';
 
 import { readsOnGrounds, type Mark, type Renderer, type Word } from '../../../../tokens/__tests__/reads-on-grounds';
+import { paintsOf } from '../../../../tokens/__tests__/seen-in';
 import type { TimelineBaseProps, TimelineItem } from '../Timeline.base';
 
 /** A dot in the brand, then three colours a host brings: a light one, a mid grey and a dark one. */
@@ -30,9 +31,15 @@ export function timelineInkCases({ Timeline, inkOf, ...renderer }: TimelineRende
     screen.getAllByTestId('timeline-dot').map((dot, index) => [`dot ${index}`, inkOf(within(dot).getByTestId('item-icon-default')), dot] as const);
   const toggles = (): Mark[] =>
     screen.getAllByTestId('ExpandMoreIcon').map((glyph, index) => [`toggle ${index}`, inkOf(glyph), glyph.parentElement!] as const);
+  /** The brand's dot and the line under it, each on what lies around the timeline. A dot in a host's colour is data. */
+  const line = (): Mark[] =>
+    ['timeline-dot', 'timeline-connector'].map((id) => {
+      const part = screen.getAllByTestId(id)[0]!;
+      return [id, paintsOf(part)[0]!, part.parentElement!] as const;
+    });
   const scene = (variant: TimelineBaseProps['variant']) => (): React.JSX.Element => <Timeline items={ITEMS} variant={variant} animated={false} />;
   readsOnGrounds('Timeline', renderer, {
-    detailed: { draw: scene('detailed'), words: () => [...words(), ...chips()], marks: () => [discs()[0]!, ...toggles()], marksOnData: discs },
-    compact: { draw: scene('compact'), words, marks: () => [discs()[0]!], marksOnData: discs },
+    detailed: { draw: scene('detailed'), words: () => [...words(), ...chips()], marks: () => [discs()[0]!, ...line(), ...toggles()], marksOnData: discs },
+    compact: { draw: scene('compact'), words, marks: () => [discs()[0]!, ...line()], marksOnData: discs },
   });
 }

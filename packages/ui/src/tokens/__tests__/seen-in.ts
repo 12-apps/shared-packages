@@ -29,6 +29,13 @@ const resolved = (style: CSSStyleDeclaration, color: string): string => {
 /** Every colour named in a gradient; none where there is no gradient. */
 const stopsIn = (image: string): string[] => (image.includes('gradient(') ? (image.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi) ?? []) : []);
 
+/** What `element` itself is painted in: the stops of its gradient, or its fill. */
+export const paintsOf = (element: Element): string[] => {
+  const style = getComputedStyle(element);
+  const stops = stopsIn(style.backgroundImage);
+  return stops.length > 0 ? stops : [resolved(style, style.backgroundColor)];
+};
+
 interface Pair {
   ink: Rgb;
   ground: Rgb;

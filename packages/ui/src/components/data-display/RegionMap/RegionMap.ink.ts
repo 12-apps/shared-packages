@@ -3,7 +3,7 @@ import { washUnderWord, wordUnderWashes } from '../pressable-ink';
 import { glassOf, paneOf } from '../../../tokens/glass';
 import type { InkTheme } from '../../../tokens/ink-for';
 import { type PaintedRole, roleMark, roleTyped, roleWord } from '../../../tokens/role-paint';
-import { heldOnFill, statedWord } from '../../../tokens/words-on-fill';
+import { statedMark, statedWord } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A REGION MAP IS DRAWN IN, for both renderers (FUT-8239).
@@ -40,7 +40,7 @@ export const drawingInk = (theme: RegionMapTheme) => {
 /** The legend and the list: a quiet word, and the marks that repeat the drawing's. */
 export const aroundInk = (theme: RegionMapTheme) => {
   const { pin, circle, hatch } = drawingInk(theme);
-  const mark = (ink: string): string => heldOnFill(theme, ink, undefined, 'nonText');
+  const mark = (ink: string): string => statedMark(theme, ink);
   const quiet = theme.palette.text.secondary;
   const line = mark(quiet);
   return {
@@ -89,5 +89,5 @@ export const rowInk = (theme: RegionMapTheme, excluded: boolean, outside: boolea
   }
   const quiet = pressable(theme, text.secondary, action.hover);
   const name = outside ? quiet : pressable(theme, text.primary, action.hover);
-  return { pressedGround: name.wash, line: aroundInk(theme).line, name: name.word, detail: quiet.word };
+  return { pressedGround: quiet.wash, line: aroundInk(theme).line, name: name.word, detail: quiet.word };
 };

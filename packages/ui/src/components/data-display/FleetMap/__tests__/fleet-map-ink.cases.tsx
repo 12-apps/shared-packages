@@ -3,7 +3,8 @@ import * as React from 'react';
 
 import { FLEET, FLEET_COPY } from '../FleetMap.fixtures';
 import type { FleetUnit } from '../FleetMap.types';
-import { type Mark, readsOnGrounds, type Renderer, type Word } from '../../../../tokens/__tests__/reads-on-grounds';
+import { rosterInk } from '../FleetRoster.ink';
+import { type Mark, readsOnGrounds, readsOnWashes, type Renderer, type Word } from '../../../../tokens/__tests__/reads-on-grounds';
 
 interface BoardProps {
   units: readonly FleetUnit[];
@@ -25,5 +26,9 @@ const marks = (): Mark[] =>
 export function fleetMapInkCases({ FleetMap, ...renderer }: Renderer & { FleetMap: React.ComponentType<BoardProps> }): void {
   readsOnGrounds('FleetMap', renderer, {
     'the roster': { draw: () => <FleetMap units={FLEET} copy={FLEET_COPY} selectedId="ana" dataTestId="fleet" />, words, marks },
+  });
+  readsOnWashes('FleetMap', (theme) => {
+    const { name, quiet, hover, selected } = rosterInk(theme);
+    return [hover, selected].flatMap((wash) => [['name', name, wash], ['quiet word', quiet, wash]] as const);
   });
 }

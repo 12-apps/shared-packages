@@ -1,7 +1,7 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { PHASE_INK, type PhaseKey } from './timing-diagram-model';
-import { barGlow, frameLines, framePanes, frameWord, tipPaint, totalWord } from './TimingDiagram.ink';
+import { barGlow, frameLines, framePanes, frameWord, phaseMark, tipPaint, totalWord } from './TimingDiagram.ink';
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import { ELEVATION_SHADOWS, TIMING_PHASES } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -11,7 +11,8 @@ import type { UiTheme } from '../../../tokens/theme';
 /** A design px as the reader's font scale draws it: what `rem` is on the web. */
 export type Scale = (px: number) => number;
 
-export const phaseColor = (key: PhaseKey): string => TIMING_PHASES[PHASE_INK[key]];
+/** A phase's colour, as a mark on the diagram's frame. */
+export const phaseColor = (theme: UiTheme, key: PhaseKey): string => phaseMark(theme, TIMING_PHASES[PHASE_INK[key]]);
 
 const textStyle = (theme: UiTheme, fontSize: number, fontWeight: TextStyle['fontWeight']): TextStyle => ({
   ...muiTypeStyle(theme, 'body1', fontSize),

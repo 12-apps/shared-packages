@@ -1,12 +1,11 @@
 import type { ChartProps } from './Chart.types';
 import { glassOf, paneOf } from '../../../tokens/glass';
 import type { InkLayer, InkTheme } from '../../../tokens/ink-for';
-import { inkOnPaint } from '../../../tokens/painted-ground';
 import { overlayAlpha, RAISED_PAPER_LIFT } from '../../../tokens/raised-paper.core';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { maybeOver, type PaintedRole, roleGradient, roleMark, roleTyped } from '../../../tokens/role-paint';
 import { BLACK, WHITE } from '../../../tokens/shadow';
-import { statedWord } from '../../../tokens/words-on-fill';
+import { statedMark, statedWord } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A CHART IS DRAWN IN, for both renderers (FUT-8239).
@@ -88,9 +87,9 @@ export const chartInk = (theme: ChartTheme, look: ChartLook, paints: ChartPaints
   const isNeon = look.variant === 'neon';
   const layers = layersOf(theme, look, paints);
   const word = (ink: string): string => statedWord(theme, ink, layers);
-  const mark = (ink: string): string => inkOnPaint(theme, { ink, paints: layers, as: 'nonText' });
+  const mark = (ink: string): string => statedMark(theme, ink, layers);
   /** A role as the card takes it, which a wash or a tint of the card may take under what reads on the page. */
-  const roleHere = (role: PaintedRole): string => inkOnPaint(theme, { ink: roleMark(theme, role), typed: role.main, paints: layers, as: 'nonText' });
+  const roleHere = (role: PaintedRole): string => mark(roleMark(theme, role));
   const white = (share: number): string => glassOf(paneOf(WHITE, share));
   return {
     title: word(isNeon ? neon.accent : text.primary),

@@ -2,7 +2,8 @@ import { screen } from '@testing-library/react';
 import * as React from 'react';
 
 import { PT_BR_TIMING_DIAGRAM_COPY as copy } from '../../../../pt-BR.data-display';
-import { readsOnGrounds, type Renderer, type Word } from '../../../../tokens/__tests__/reads-on-grounds';
+import { type Mark, readsOnGrounds, type Renderer, type Word } from '../../../../tokens/__tests__/reads-on-grounds';
+import { paintsOf } from '../../../../tokens/__tests__/seen-in';
 import type { TimingDiagramBaseProps } from '../TimingDiagram.base';
 
 const DATA = { dns: 100, connect: 110, ssl: 120, request: 130, response: 140, total: 600 };
@@ -19,14 +20,21 @@ const times = (): Word[] =>
     return [`${key} time`, label.firstElementChild ?? label] as const;
   });
 
+/** The bars as they begin, on what each lies in: in the rows a bar has a part of its own. */
+const bars = (): Mark[] =>
+  PHASES.map((key) => {
+    const painted = screen.queryByTestId(`timing-bar-${key}`) ?? bar(key).querySelector('.bar') ?? bar(key);
+    return [`${key} bar`, paintsOf(painted)[0]!, painted.parentElement!];
+  });
+
 /** The three layouts, their legend and their bars' own times (FUT-8239). */
 export function timingDiagramInkCases({ TimingDiagram, ...renderer }: Renderer & { TimingDiagram: React.ComponentType<TimingDiagramBaseProps> }): void {
   const scene = (variant: 'waterfall' | 'stacked' | 'horizontal') => (): React.JSX.Element => (
     <TimingDiagram copy={copy} data={DATA} variant={variant} animated={false} />
   );
   readsOnGrounds('TimingDiagram', renderer, {
-    waterfall: { draw: scene('waterfall'), words: () => [...plain(), ...['0ms', '300ms', '600ms'].flatMap(everyText)], onData: times },
-    stacked: { draw: scene('stacked'), words: () => [...plain(), ...['0ms', copy.total('600ms')].flatMap(everyText)], onData: times },
-    horizontal: { draw: scene('horizontal'), words: () => [...plain(), ...times(), ...everyText(copy.totalTime('600ms'))] },
+    waterfall: { draw: scene('waterfall'), words: () => [...plain(), ...['0ms', '300ms', '600ms'].flatMap(everyText)], onData: times, marks: bars },
+    stacked: { draw: scene('stacked'), words: () => [...plain(), ...['0ms', copy.total('600ms')].flatMap(everyText)], onData: times, marks: bars },
+    horizontal: { draw: scene('horizontal'), words: () => [...plain(), ...times(), ...everyText(copy.totalTime('600ms'))], marks: bars },
   });
 }

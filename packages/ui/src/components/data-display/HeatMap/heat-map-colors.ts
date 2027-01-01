@@ -8,7 +8,7 @@
  */
 import { inkOnData, readableInk, tintOver } from '../../../tokens/ink-among';
 import type { InkTheme } from '../../../tokens/ink-for';
-import { inkOnPaint } from '../../../tokens/painted-ground';
+import { statedMark } from '../../../tokens/words-on-fill';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import type { HeatMapTone } from './HeatMap.base';
 
@@ -48,4 +48,4 @@ export const unmeasuredRing = (theme: RendererTheme): string =>
 
 /** The same ring round the legend's swatch, where it stands on what lies around the legend. */
 export const legendRing = (theme: InkTheme & { palette: { text: { secondary: string } } }): string =>
-  inkOnPaint(theme, { ink: theme.palette.text.secondary, as: 'nonText' });
+  statedMark(theme, theme.palette.text.secondary);

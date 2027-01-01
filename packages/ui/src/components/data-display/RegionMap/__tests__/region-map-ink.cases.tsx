@@ -1,15 +1,10 @@
 import { screen, within } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
 
 import { REGION_MAP_AREAS, REGION_MAP_CENTER, REGION_MAP_COPY } from '../RegionMap.fixtures';
 import { rowInk, toggleInk } from '../RegionMap.ink';
 import type { RegionMapCopy, RegionMapRegion } from '../RegionMap.types';
-import { wordsAsTyped } from '../../../layout/Box/box-colors';
-import { CONTRAST_SETTINGS, settingTheme } from '../../../../tokens/__tests__/contrast-settings';
-import { exactSeen } from '../../../../tokens/__tests__/measure';
-import { type Mark, readsOnGrounds, type Renderer, type Word } from '../../../../tokens/__tests__/reads-on-grounds';
-import { paintedOver } from '../../../../tokens/hold-contrast';
+import { type Mark, readsOnGrounds, readsOnWashes, type Renderer, type Word } from '../../../../tokens/__tests__/reads-on-grounds';
 
 interface MapProps {
   regions: readonly RegionMapRegion[];
@@ -60,19 +55,15 @@ export function regionMapInkCases({ RegionMap, ...renderer }: Renderer & { Regio
   });
 }
 
-/** What lies under a pressed or hovered part: its wash over the fill of the `Box`. */
+/** The words of a row and of the toggle on the wash each lays. An excluded row has a ground of its own. */
 export function regionMapWashCases(): void {
-  describe.each(CONTRAST_SETTINGS)('RegionMap under a pointer inside a filled Box, %s, words at %s', (mode, text, nonText) => {
-    const theme = settingTheme(mode, text, nonText);
-    const fill = theme.palette.primary.main;
-    const inside = wordsAsTyped(theme, fill);
-    const atRest = Math.max(exactSeen('#fff', fill), exactSeen('#000', fill));
-    it.each([
-      ['a row', rowInk(inside, false, false).name, rowInk(inside, false, false).pressedGround],
-      ['a quiet row', rowInk(inside, false, true).name, rowInk(inside, false, true).pressedGround],
-      ['the toggle', toggleInk(inside, theme.palette.action.hover).word, toggleInk(inside, theme.palette.action.hover).wash],
-    ])('%s keeps its word and reads', (_, word, wash) => {
-      expect(exactSeen(word, paintedOver([wash], [fill])[0]!)).toBeGreaterThanOrEqual(Math.min(text, atRest) - 0.01);
-    });
+  readsOnWashes('RegionMap', (theme) => {
+    const [row, quiet, toggle] = [rowInk(theme, false, false), rowInk(theme, false, true), toggleInk(theme, theme.palette.action.hover)];
+    return [
+      ['a row', row.name, row.pressedGround],
+      ["a row's detail", row.detail, row.pressedGround],
+      ['a quiet row', quiet.name, quiet.pressedGround],
+      ['the toggle', toggle.word, toggle.wash],
+    ];
   });
 }
