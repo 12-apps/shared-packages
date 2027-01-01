@@ -101,20 +101,23 @@ describe("the forms of the list on a device", () => {
 
 describe("leaving a changed form on a device", () => {
   /** From the list with no form open: what a phone holds before the form's window is built. */
-  async function askToLeave(openForm: () => Promise<void>): Promise<HTMLElement> {
-    const { Screen } = device();
-    mount(<Screen />);
+  async function askToLeave(openForm: () => Promise<void>, host = device(), before = (): void => {}): Promise<HTMLElement> {
+    mount(<host.Screen />);
     await openForm();
     const name = await screen.findByTestId("total-form-field-name");
     fireEvent.change(name, { target: { value: "Happy hour" } });
+    before();
     fireEvent.click(closeOf(screen.getByTestId("discount-dialog")));
     return screen.findByTestId("discount-leave-confirm");
   }
   const closeOf = (sheet: HTMLElement): HTMLElement => within(sheet).getByLabelText(COPY.form.dialog.close);
   const create = async (): Promise<void> => void fireEvent.click(await screen.findByTestId("new-discount-button"));
-  const edit = async (): Promise<void> => {
+  const openSaved = async (): Promise<void> => {
     fireEvent.click(await screen.findByTestId("discount-actions-d-percent"));
     fireEvent.click(await screen.findByTestId("discount-action-edit"));
+  };
+  const edit = async (): Promise<void> => {
+    await openSaved();
     fireEvent.click(await screen.findByTestId("discount-steps-identity-change"));
   };
 
@@ -151,6 +154,21 @@ describe("leaving a changed form on a device", () => {
     fireEvent.click(closeOf(screen.getByTestId("discount-dialog")));
     await waitFor(() => expect(screen.queryByTestId("discount-dialog")).toBeNull());
     await waitFor(() => expect(screen.queryByTestId("discount-leave-confirm")).toBeNull());
+  });
+
+  it("asks nothing of the next form after a save that lands while it asks", async () => {
+    const host = device();
+    let land = (): void => {};
+    host.answer(new Promise((resolve) => (land = () => resolve({ ok: true, data: null }))));
+    await askToLeave(edit, host, () => void fireEvent.click(screen.getByTestId("discount-form-submit")));
+    expect(host.sent).toHaveLength(1);
+
+    land();
+    await waitFor(() => expect(screen.queryByTestId("discount-dialog")).toBeNull());
+
+    await openSaved();
+    expect(await screen.findByTestId("discount-steps-identity-change")).toBeTruthy();
+    expect(screen.queryByTestId("discount-leave-confirm")).toBeNull();
   });
 });
 

@@ -10,7 +10,8 @@ import { PT_BR_DISCOUNTS_WEB_COPY } from "../pt-BR";
 /**
  * The keyboard and the question that guards a changed form (FUT-9322): where it
  * starts, what Escape closes, and where a discard leaves it: on the button that
- * opened the form, so the next Tab goes on from there.
+ * opened the form, so the next Tab goes on from there, and the key that
+ * discarded, still held, does not press that button.
  */
 
 const words = PT_BR_DISCOUNTS_WEB_COPY;
@@ -32,6 +33,9 @@ function Page(): JSX.Element {
     <>
       <button type="button" data-testid="opener" autoFocus onClick={() => setOpen(true)}>
         open
+      </button>
+      <button type="button" data-testid="save-lands" onClick={() => setOpen(false)}>
+        the server answered
       </button>
       <DiscountDialog open={open} onClose={() => setOpen(false)} title="Novo desconto" copy={copy}>
         <ChangedForm />
@@ -104,5 +108,91 @@ describe("after the changes are discarded", () => {
     fireEvent.keyDown(field, { key: "Escape" });
     await gone("discount-dialog");
     await gone("discount-leave-confirm");
+  });
+});
+
+describe("a save that lands while the question is open", () => {
+  it("takes the question with the form, and the next form opens with none", async () => {
+    render(<Page />);
+    await askToLeave();
+    fireEvent.click(screen.getByTestId("save-lands"));
+    await gone("discount-dialog");
+
+    fireEvent.click(screen.getByTestId("opener"));
+    await screen.findByTestId("change", undefined, { timeout: 10_000 });
+    expect(screen.queryByTestId("discount-leave-confirm")).toBeNull();
+  });
+});
+
+describe("the Enter that discarded, still held", () => {
+  /** One keydown, as a browser sends it: Enter presses the button it is on unless something kept the key. */
+  function enterDown(on: Element, repeat: boolean): void {
+    if (fireEvent.keyDown(on, { key: "Enter", repeat })) fireEvent.click(on);
+  }
+  /** Whether a repeat of `key` reaches the page. */
+  const repeats = (key: string): boolean => fireEvent.keyDown(document.body, { key, repeat: true });
+  const discardButton = (): HTMLElement => screen.getByRole("button", { name: copy.steps.chrome.leaveDiscard });
+  const cross = (): HTMLElement => screen.getByTestId("discount-leave-confirm-close-button");
+
+  /** Discarded by Enter on `button`, the key still down and the focus back on the opener. */
+  async function discardHolding(button: () => HTMLElement): Promise<HTMLElement> {
+    await askToLeave();
+    enterDown(button(), false);
+    await gone("discount-dialog");
+    const opener = screen.getByTestId("opener");
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+    return opener;
+  }
+
+  it.each([
+    ["the button that discards", discardButton],
+    ["the question's X", cross],
+  ])("presses nothing with its repeats, on %s", async (_which, button) => {
+    render(<Page />);
+    const opener = await discardHolding(button);
+    enterDown(opener, true);
+    enterDown(opener, true);
+    expect(screen.queryByTestId("discount-dialog")).toBeNull();
+  });
+
+  it.each([
+    ["once it is released", true],
+    ["when its release was lost", false],
+  ])("opens the form with a fresh press, %s", async (_when, released) => {
+    render(<Page />);
+    const opener = await discardHolding(discardButton);
+    enterDown(opener, true);
+    if (released) fireEvent.keyUp(opener, { key: "Enter" });
+    enterDown(opener, false);
+    expect(await screen.findByTestId("discount-dialog")).toBeTruthy();
+  });
+
+  it.each([
+    ["the key is released", () => void fireEvent.keyUp(document.body, { key: "Enter" })],
+    ["the window loses the focus", () => void fireEvent.blur(window)],
+    ["the page goes away", cleanup],
+  ])("is listened for no more after %s", async (_when, end) => {
+    render(<Page />);
+    await discardHolding(discardButton);
+    expect(repeats("Enter")).toBe(false);
+    end();
+    expect(repeats("Enter")).toBe(true);
+  });
+
+  it("holds back no other key", async () => {
+    render(<Page />);
+    await discardHolding(discardButton);
+    expect(repeats("Tab")).toBe(true);
+    expect(repeats("Enter")).toBe(false);
+  });
+
+  it("is not waited for after a discard by mouse", async () => {
+    render(<Page />);
+    await askToLeave();
+    enterDown(screen.getByTestId("change"), false);
+    fireEvent.keyUp(document.body, { key: "Enter" });
+    fireEvent.click(discardButton());
+    await gone("discount-dialog");
+    expect(repeats("Enter")).toBe(true);
   });
 });

@@ -22,8 +22,8 @@ export interface DeviceHost extends WebDiscounts {
   reported: string[];
   /** Makes the next list reads fail with this, or answer again with `null`. */
   failWith: (message: string | null) => void;
-  /** What the next write answers. */
-  answer: (result: DiscountsResult<unknown>) => void;
+  /** What the next write answers, or the answer it waits for. */
+  answer: (result: DiscountsResult<unknown> | Promise<DiscountsResult<unknown>>) => void;
 }
 
 const LIST = "/api/admin/my-store/discounts";
@@ -45,7 +45,10 @@ export function device(
   const asked: string[] = [];
   const sent: DeviceHost["sent"] = [];
   const reported: string[] = [];
-  const server: { failure: string | null; next: DiscountsResult<unknown> } = { failure: null, next: { ok: true, data: null } };
+  const server: { failure: string | null; next: Parameters<DeviceHost["answer"]>[0] } = {
+    failure: null,
+    next: { ok: true, data: null },
+  };
   const transport: DiscountsTransport = {
     get: async <T,>(url: string): Promise<T> => {
       const [route, search = ""] = url.split("?");
@@ -56,7 +59,7 @@ export function device(
     },
     send: async <T,>(url: string, method: string, body?: unknown): Promise<DiscountsResult<T>> => {
       sent.push({ method, path: url.replace(LIST, ""), body });
-      return server.next as DiscountsResult<T>;
+      return (await server.next) as DiscountsResult<T>;
     },
   };
   const surface = create({
