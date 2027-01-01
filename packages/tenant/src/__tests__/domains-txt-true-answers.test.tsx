@@ -79,7 +79,7 @@ function Row({ domain = item(), copy = packOf(true), busy = false, disabled = fa
         disabled={disabled}
         busy={busy}
         refusal={error ? { kind: 'other', message: error.message, testId: 'domains-error', reason: error.reason, verify: true, onDismiss: vi.fn() } : null}
-        platformAddress="app.example.org/acme"
+        platformAddress="platform/acme"
         onVerify={(settled) => run({ kind: 'verify', domain, settled })}
         onPrincipal={vi.fn()}
         onRemove={async () => undefined}
