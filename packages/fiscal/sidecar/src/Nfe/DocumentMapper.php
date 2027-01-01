@@ -260,13 +260,13 @@ final class DocumentMapper
      * acrescidos ao valor do produto ou serviço, compondo o valor informado no
      * campo vProd"). A line's `netValueCents` is the engine's `vProdLiq`,
      * written as given; `vUnComLiq` is derived from it as `vUnCom` is from
-     * `vProd`, and sped-nfe (5.2.11) sums `vProdLiqTot` from the items. Whether
+     * `vProd`, and sped-nfe (5.2.14) sums `vProdLiqTot` from the items. Whether
      * a period puts the tax inside the price is the engine's rate table's
      * call, never a date here.
      *
      * No date decides `vItem` either, so it is sent: what the line adds to the
      * note, its value less its discount, and sped-nfe sums `vNFTot` from it.
-     * Left out, sped-nfe (5.2.11) works it out from the machine's clock: from
+     * Left out, sped-nfe (5.2.14) works it out from the machine's clock: from
      * 2027 it adds the IBS and the CBS on top, and the note totals more than
      * was paid. A charge this mapper comes to write on a line (ICMS ST,
      * freight, other expenses, IPI) has to be added to it here.

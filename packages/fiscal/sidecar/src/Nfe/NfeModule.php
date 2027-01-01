@@ -17,8 +17,8 @@ use Fiscal\Sidecar\Nfe\Transport\Transport;
  */
 final class NfeModule implements Module
 {
-    /** The schema package the layout is built and validated against (Pacote de Liberação 010f). */
-    public const SCHEMES = 'PL_010_V1.30';
+    /** The schema package the layout is built and validated against (Pacote de Liberação 010i). */
+    public const SCHEMES = 'PL_010i';
     public const LIBRARY = 'nfephp-org/sped-nfe';
 
     public function __construct(private readonly Transport $transport)

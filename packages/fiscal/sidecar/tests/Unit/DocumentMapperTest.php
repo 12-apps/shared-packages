@@ -15,16 +15,18 @@ use Fiscal\Sidecar\ServiceError;
 use Fiscal\Sidecar\Tests\Support\Fixtures;
 use Fiscal\Sidecar\Tests\Support\RecordedTransport;
 use Fiscal\Sidecar\Tests\Support\ThrowawayCertificate;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The neutral shape → sped-nfe's Make → the XML, signed with a throwaway
  * certificate and validated against the schema package's own XSD
- * (`nfe_v4.00.xsd` of PL_010_V1.30, Pacote de Liberação 010f).
+ * (`nfe_v4.00.xsd` of PL_010i, Pacote de Liberação 010i).
  */
 final class DocumentMapperTest extends TestCase
 {
     private const XSD = __DIR__ . '/../../vendor/nfephp-org/sped-nfe/schemes/' . NfeModule::SCHEMES . '/nfe_v4.00.xsd';
+    private const PREVIOUS_XSD = __DIR__ . '/../../vendor/nfephp-org/sped-nfe/schemes/PL_010_V1.30/nfe_v4.00.xsd';
 
     private static ThrowawayCertificate $certificate;
 
@@ -73,9 +75,18 @@ final class DocumentMapperTest extends TestCase
         self::assertNotSame('', $x('//n:infNFeSupl/n:qrCode'), 'an NFC-e carries its QR code');
     }
 
-    public function testAPaymentStartedBeforeTheDocumentIsLinkedInGPgtoVinc(): void
+    /** @return iterable<string, array{string}> */
+    public static function issueDates(): iterable
     {
-        $document = Fixtures::document('nfce-simples');
+        yield 'November 2026' => ['2026-11-20T12:00:00-03:00'];
+        yield 'January 2027' => ['2027-01-15T12:00:00-03:00'];
+        yield 'March 2027' => ['2027-03-01T12:00:00-03:00'];
+    }
+
+    #[DataProvider('issueDates')]
+    public function testAPaymentStartedBeforeTheDocumentIsLinkedInGPgtoVinc(string $issuedAt): void
+    {
+        $document = ['issuedAt' => $issuedAt] + Fixtures::document('nfce-simples');
         $document['payments'][0] = [
             'method' => 'PIX_DYNAMIC', 'amountCents' => 4000, 'card' => null, 'description' => null,
             'linkedTransaction' => [
@@ -94,6 +105,25 @@ final class DocumentMapperTest extends TestCase
         self::assertSame('08561701', $x('//n:gPgtoVinc/n:gPgto/n:CNPJBasePSP'));
         self::assertSame('', $x('//n:gPgtoVinc/n:gPgto[@nPag="2"]/@nPag'), 'the unlinked cash payment is not in the group');
         self::assertSame('infAdic', self::nextSibling($xml), 'the group sits where the layout puts it, before infAdic');
+    }
+
+    /** @return iterable<string, array{string, Model}> */
+    public static function everyDocument(): iterable
+    {
+        yield 'NFC-e' => ['nfce-simples', Model::NFCE];
+        yield 'NFC-e with the tax inside the price' => ['nfce-2027-tax-inside', Model::NFCE];
+        yield 'NF-e' => ['nfe-normal-company-buyer', Model::NFE];
+        yield 'return' => ['nfe-return-of-nfce', Model::NFE];
+    }
+
+    /** PL_010i has fields the package before it did not (`tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`): a note carries none. */
+    #[DataProvider('everyDocument')]
+    public function testANoteUsesNoFieldThePackageBeforePl010iLacked(string $fixture, Model $model): void
+    {
+        $xml = $this->signed($fixture, $model);
+
+        self::assertXsdValid($xml);
+        self::assertTrue(self::xsdValid($xml, self::PREVIOUS_XSD), 'the note is valid against PL_010_V1.30 too');
     }
 
     public function testADocumentWithNoLinkedPaymentHasNoGPgtoVinc(): void
@@ -251,7 +281,7 @@ final class DocumentMapperTest extends TestCase
     }
 
     /** @param array{since: string, reason: string}|null $contingency */
-    #[\PHPUnit\Framework\Attributes\DataProvider('documentsBuiltBeforeTheReturn')]
+    #[DataProvider('documentsBuiltBeforeTheReturn')]
     public function testADocumentWithoutTheReturnFieldsIsUnchangedByteForByte(
         string $fixture,
         Model $model,
@@ -456,12 +486,12 @@ final class DocumentMapperTest extends TestCase
         self::assertTrue(self::xsdValid($xml), 'the signed XML is valid against ' . NfeModule::SCHEMES);
     }
 
-    private static function xsdValid(string $xml): bool
+    private static function xsdValid(string $xml, string $schema = self::XSD): bool
     {
         $dom = new DOMDocument();
         $dom->loadXML($xml);
         $previous = libxml_use_internal_errors(true);
-        $valid = $dom->schemaValidate(self::XSD);
+        $valid = $dom->schemaValidate($schema);
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
         return $valid;

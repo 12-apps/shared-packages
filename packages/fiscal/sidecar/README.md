@@ -74,7 +74,7 @@ gone with the bump to 5.2.11).
 
 **The line's total (`vItem`).** The service sends it on every line: the
 value less the discount. `vNFTot` is the sum of them, so it equals `vNF` and
-what was paid. Left out, sped-nfe 5.2.11 would add the IBS and the CBS on top
+what was paid. Left out, sped-nfe 5.2.14 would add the IBS and the CBS on top
 whenever the machine's clock is in 2027 or later.
 
 **A return document.** `operation` maps to `tpNF` (`OUT` 1, `IN` 0) and
@@ -381,6 +381,7 @@ marcelabeh/emissor-nfse-nacional `3.0.0` and chillerlan/php-qrcode `6.0.1`
 for the NFS-e, against the Produção Restrita schemas of 2026-11-24 (NFS-e
 v1.01) and the layout of NT 009 v1.02.
 
-sped-nfe `5.2.11`, schema package `PL_010_V1.30` (Pacote de Liberação 010f: NT
-2025.002 v1.50 and NT 2026.007 v1.00), which carries NT 2026.008's
-`vUnComLiq`/`vProdLiq`/`vProdLiqTot` and NT 2026.006's `gPgtoVinc`.
+sped-nfe `5.2.14`, schema package `PL_010i` (Pacote de Liberação 010i), which
+carries NT 2026.008's `vUnComLiq`/`vProdLiq`/`vProdLiqTot` and NT 2026.006's
+`gPgtoVinc`. It also has the Simples Nacional fields of the IBS and the CBS
+(`tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`); the service sends none of them.
