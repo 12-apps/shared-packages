@@ -86,3 +86,6 @@ coverage-native/
 
 # synapsys plugin state (written by the plugin on session start)
 .workflow/synapsys/.version.json
+
+# Screenshots stay on the machine that took them: no image goes to a repository
+/.verify/
