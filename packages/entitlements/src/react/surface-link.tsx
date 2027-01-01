@@ -39,7 +39,8 @@ const Anchor = BoxLink as ComponentType<AnchorProps>;
  * The words carry the ink and its line, so both follow the theme: the bare
  * anchor is the browser's blue, on a dark page too. The press area is a box of
  * its own, so the keyboard's focus ring goes round the words and not over the
- * line above.
+ * line above. It is a `pressLayer`: a device draws no view for an empty box, and
+ * would take the press on the words alone.
  */
 function DefaultLink({
   to,
@@ -52,7 +53,7 @@ function DefaultLink({
       <Text as="span" size={size} color="primary" underline>
         {children}
       </Text>
-      <Box position="absolute" {...PRESS_ROOM[size]} left={0} right={0} />
+      <Box pressLayer position="absolute" {...PRESS_ROOM[size]} left={0} right={0} />
     </Anchor>
   );
 }

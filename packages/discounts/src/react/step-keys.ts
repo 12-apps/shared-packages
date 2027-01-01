@@ -152,3 +152,11 @@ export function pendencias(
     });
   });
 }
+
+/** One chip of the status strip: a rule of the discount, opening its field. */
+export interface StripChip {
+  id: "active" | "activation" | "period" | "stacking" | "limits" | "firstOrder";
+  label: string;
+  /** Amber: a paused promotion is the one chip that is a warning. */
+  warn: boolean;
+}

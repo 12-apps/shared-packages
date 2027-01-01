@@ -167,10 +167,19 @@
         "// dist/e2e/steps/**/*.js and bddgen loads each file for its registration",
         "// side effect, the same shape as impersonation above.",
         "src/e2e/index.ts",
-        "src/e2e/steps/**/*.ts"
+        "src/e2e/steps/**/*.ts",
+        "// The device's twins of `scroll-area.tsx` and `form-pieces.tsx`, read only by",
+        "// the extensions of vitest.native.config.ts until the package publishes a",
+        "// `react-native` condition (FUT-9322).",
+        "src/react/scroll-area.native.tsx",
+        "src/react/form-pieces.native.tsx",
+        "vitest.native.config.ts"
       ],
       "ignoreDependencies": [
-        "playwright-bdd"
+        "playwright-bdd",
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import.",
+        "react-native-web"
       ]
     },
     "packages/tenant": {

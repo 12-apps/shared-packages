@@ -2,6 +2,7 @@ import type * as React from 'react';
 
 import type { BoxBelow } from './box-below-entry';
 import type { BoxCorners } from './box-corners';
+import type { BoxDeviceProps } from './box-device';
 import type { BoxLengthExpression } from './box-expression';
 import type { BoxGroupProps } from './box-group-props';
 import type { BoxHalo } from './box-halo';
@@ -126,7 +127,7 @@ export interface BoxRing {
   offset?: number;
 }
 
-export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupProps {
+export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupProps, BoxDeviceProps {
   children?: React.ReactNode;
   /** Setting any of these four makes the box a flex container. */
   direction?: BoxDirection;
@@ -333,12 +334,6 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
   left?: BoxOffset;
   zIndex?: BoxLayer;
   /**
-   * Android's `elevation`, for a layer `zIndex` alone does not raise there: it orders the box above lower
-   * elevations and draws the platform's shadow under a painted box. Unset (the default), nothing is written,
-   * so a `zIndex` box draws as it always has. Ignored on the web and on iOS.
-   */
-  androidElevation?: number;
-  /**
    * A function kept on screen but out of reach: dimmed to the theme's disabled opacity (MUI's
    * `action.disabledOpacity`, 0.38), its text not selectable, nothing inside pressable or focusable, and
    * out of the accessibility tree: the web's `inert` and `aria-disabled`, native's `pointerEvents: 'none'`,
@@ -393,7 +388,7 @@ export const BOX_BASE_KEYS = [
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'flow', 'plain', 'text', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'corners', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
-  'overflow', 'position', 'takesNoRoom', 'bleed', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'scrollMarginBottom', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
+  'overflow', 'position', 'takesNoRoom', 'bleed', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'pressLayer', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'scrollMarginBottom', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /** An `inert` box's opacity where the theme names none (MUI's default `action.disabledOpacity`); the web reads the host theme's own. */

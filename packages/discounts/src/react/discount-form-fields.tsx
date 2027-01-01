@@ -1,13 +1,10 @@
 "use client";
 
-import { useId, type JSX } from "react";
+import type { JSX } from "react";
 
-import { FormControl, FormLabel } from "@12-apps/ui/form/Form";
-import { RadioGroup } from "@12-apps/ui/form/RadioGroup";
 import { Switch } from "@12-apps/ui/form/Switch";
 import { Fields, useFormContext } from "@12-apps/ui/form/total-form";
-import { Box } from "@12-apps/ui/mui/Box";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import { Stack } from "@12-apps/ui/layout/Stack";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import { DISCOUNT_TRIGGERS } from "../engine/kinds";
@@ -18,6 +15,7 @@ import { DaysUnknownNotice, type DiscountsTimeZoneSettings } from "./days-unknow
 import type { DatesLock } from "./discount-form-values";
 import { ComboRewardFields } from "./combo-reward-fields";
 import { isComboKind, SELECTABLE_DISCOUNT_SCOPES } from "./form-kind";
+import { FieldGrid, LabelledRadios } from "./form-pieces";
 import { PercentField, WholeNumberField } from "./number-fields";
 import { PeriodPicker } from "./period-picker";
 import { ScheduleBuilder } from "./schedule-builder";
@@ -54,7 +52,7 @@ function HintedField({
   hint: string;
 }): JSX.Element {
   return (
-    <Stack spacing={0.5}>
+    <Stack gap={0.5}>
       <WholeNumberField name={name} label={label} />
       <Text variant="caption">{hint}</Text>
     </Stack>
@@ -125,14 +123,14 @@ function CodeField({ copy }: { copy: CompleteDiscountsWebCopy }): JSX.Element | 
 /** What makes the promotion fire, and the code it fires on. */
 export function TriggerFields({ copy }: { copy: CompleteDiscountsWebCopy }): JSX.Element {
   return (
-    <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
+    <FieldGrid columns={2}>
       <Fields.ToggleField
         name="trigger"
         label={copy.form.trigger}
         options={optionsFor(DISCOUNT_TRIGGERS, copy.labels.trigger)}
       />
       <CodeField copy={copy} />
-    </Box>
+    </FieldGrid>
   );
 }
 
@@ -209,7 +207,7 @@ function PeriodSection({
   timeZoneSettings: DiscountsTimeZoneSettings | undefined;
 }): JSX.Element {
   return (
-    <Stack spacing={2} data-testid="discount-period">
+    <Stack gap={2} dataTestId="discount-period">
       {datesLock === null ? null : (
         <DaysUnknownNotice
           copy={copy}
@@ -218,7 +216,7 @@ function PeriodSection({
           dataTestId="discount-days-unknown"
         />
       )}
-      <Stack spacing={0.5}>
+      <Stack gap={0.5}>
         <PeriodPicker copy={copy} wholeDays={wholeDays} datesLock={datesLock} />
         {datesLock === null ? <Text variant="caption">{copy.schedule.periodHint}</Text> : null}
       </Stack>
@@ -269,35 +267,29 @@ export function WindowFields({
   // field's own error is (FUT-4155).
   const { errors, setFieldValue } = useFormContext();
   const scheduleError = errors.schedule;
-  const repetitionLabelId = useId();
   const clearScheduleError = (): void => {
     if (scheduleError !== undefined) setFieldValue("schedule", "");
   };
   return (
-    <Stack spacing={1.5}>
+    <Stack gap={1.5}>
       <Text variant="heading">{copy.schedule.sectionTitle}</Text>
       <PeriodSection copy={copy} wholeDays={wholeDays} datesLock={datesLock} timeZoneSettings={timeZoneSettings} />
       {/* The library's plain radio list: each row is a full-height tap target (FUT-4724).
           The label stays the field label it always was, and names the group. */}
-      <FormControl>
-        <Box id={repetitionLabelId}>
-          <FormLabel>{copy.schedule.repetitionTitle}</FormLabel>
-        </Box>
-        <RadioGroup
-          aria-labelledby={repetitionLabelId}
-          name="discount-repetition"
-          value={String(scheduleEnabled)}
-          options={[
-            { value: "false", label: copy.schedule.always, dataTestId: "repetition-always" },
-            { value: "true", label: copy.schedule.specific, dataTestId: "repetition-specific" },
-          ]}
-          onChange={(_event, next) => {
-            clearScheduleError();
-            onScheduleEnabledChange(next === "true");
-          }}
-          dataTestId="repetition"
-        />
-      </FormControl>
+      <LabelledRadios
+        label={copy.schedule.repetitionTitle}
+        name="discount-repetition"
+        value={String(scheduleEnabled)}
+        options={[
+          { value: "false", label: copy.schedule.always, dataTestId: "repetition-always" },
+          { value: "true", label: copy.schedule.specific, dataTestId: "repetition-specific" },
+        ]}
+        onChange={(next) => {
+          clearScheduleError();
+          onScheduleEnabledChange(next === "true");
+        }}
+        dataTestId="repetition"
+      />
       {scheduleEnabled && (
         <>
           <ScheduleBuilder
@@ -344,11 +336,11 @@ export function LimitFields({
 }): JSX.Element {
   const Currency = currencyField;
   return (
-    <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" } }}>
+    <FieldGrid columns={3}>
       <Currency name="minSubtotal" label={copy.form.minSubtotal} />
       <WholeNumberField name="usageLimit" label={copy.form.usageLimit} />
       <WholeNumberField name="perBuyerLimit" label={copy.form.perBuyerLimit} />
-    </Box>
+    </FieldGrid>
   );
 }
 
@@ -367,17 +359,17 @@ export function DiscountSwitches({
   onStackable: (next: boolean) => void;
 }): JSX.Element {
   return (
-    <Stack spacing={1}>
+    <Stack gap={1}>
       <Switch
         checked={active}
-        onChange={(event) => onActive(event.target.checked)}
+        onChange={(_event, checked) => onActive(checked)}
         label={copy.form.active}
         description={copy.form.activeHint}
         dataTestId="discount-active"
       />
       <Switch
         checked={stackable}
-        onChange={(event) => onStackable(event.target.checked)}
+        onChange={(_event, checked) => onStackable(checked)}
         label={copy.form.stackable}
         description={copy.form.stackableHint}
         dataTestId="discount-stackable"

@@ -4,9 +4,9 @@ import { createContext, Fragment, useRef, useState, type JSX, type ReactNode } f
 
 import { AlertDialog } from "@12-apps/ui/data-display/AlertDialog";
 import { UsableModal } from "@12-apps/ui/feedback/UsableModal";
-import { Box } from "@12-apps/ui/mui/Box";
 
 import type { CompleteDiscountsWebCopy } from "./copy";
+import { ClipAcross } from "./scroll-area";
 
 /**
  * The surface the create and edit forms open in (FUT-4417): a stacked modal on
@@ -71,13 +71,9 @@ export function DiscountDialog({
       backLabel={copy.form.dialog.back}
       dataTestId="discount-dialog"
     >
-      {/* `clip`, not `hidden`: a checked switch's hit area reaches 24 px past
-          its track (the input is three tracks wide), which the sheet's 16 px
-          gutter turned into an 8 px sideways scroll of the whole form. Clipping
-          keeps that overflow out of the scroller without making a second one. */}
-      <Box sx={{ minWidth: 0, overflowX: "clip" }}>
+      <ClipAcross>
         <Fragment key={opening}>{children}</Fragment>
-      </Box>
+      </ClipAcross>
     </UsableModal>
     <AlertDialog
       open={asking}

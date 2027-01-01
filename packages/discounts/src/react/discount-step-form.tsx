@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type Dispatch, type JSX, type RefObject, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type JSX, type SetStateAction } from "react";
 
 import { StepCardList, type StepCardItem } from "@12-apps/ui/data-display/StepCardList";
 import { useFormContext } from "@12-apps/ui/form/total-form";
-import { Box } from "@12-apps/ui/mui/Box";
-import { followBlock, revealBlock, type RevealOptions } from "@12-apps/ui/utils";
+import { Box } from "@12-apps/ui/layout/Box";
+import { useMeasure } from "@12-apps/ui/layout/WidthQuery";
 
 import type { WireTargetGroup } from "./api";
 import { asideMinPx, ComboPreviewLayout } from "./combo-cart-preview";
-import { paintOf, stickyTopSx, useHeight, useInsets, useScrollArea } from "./scroll-area";
+import { StickyTop, useFormReveal, useHeight, useInsets, useScrollArea, type ChipTarget, type FrameNode } from "./scroll-area";
 import { fill, type CompleteDiscountsWebCopy } from "./copy";
 import type { CurrencyFieldComponent } from "./discount-form-fields";
 import { validate } from "./discount-form-validate";
@@ -17,7 +17,6 @@ import type { DiscountFormValues } from "./discount-form-values";
 import { isDirty } from "./form-dirty";
 import { FormChrome } from "./form-chrome";
 import type { DiscountsFormatters } from "./format";
-import { useElementWidth } from "./kind-field";
 import {
   revealWatchOf,
   shownErrors,
@@ -62,15 +61,21 @@ const ASIDE_GAP_PX = 8;
 
 const STEP_IDS: Readonly<Record<StepNumber, string>> = { 1: "identity", 2: "targets", 3: "price", 4: "rules" };
 
+/** A step card's test id, as the step list writes it. */
+const stepTestId = (step: StepNumber): string => `discount-steps-${STEP_IDS[step]}`;
+
 /** Where a strip chip scrolls to: its own block, when it is on screen (contract C4). */
-const CHIP_TARGET: Readonly<Record<StripChip["id"], string>> = {
-  active: '[data-reveal="switches"]',
-  activation: '[data-testid="total-form-field-code"], [data-reveal="activation"]',
-  period: '[data-testid="schedule-builder"], [data-reveal="window"]',
-  stacking: '[data-reveal="switches"]',
-  limits: '[data-reveal="limits"]',
-  firstOrder: '[data-reveal="firstOrder"]',
+const CHIP_TARGET: Readonly<Record<StripChip["id"], ChipTarget>> = {
+  active: { block: "switches" },
+  activation: { testId: "total-form-field-code", block: "activation" },
+  period: { testId: "schedule-builder", block: "window" },
+  stacking: { block: "switches" },
+  limits: { block: "limits" },
+  firstOrder: { block: "firstOrder" },
 };
+
+/** The form's reveals, as the scroll service answers them (`scroll-area`). */
+type Reveal = ReturnType<typeof useFormReveal>;
 
 function stepTitle(step: StepNumber, kind: string, copy: CompleteDiscountsWebCopy): string {
   const { steps } = copy;
@@ -95,47 +100,25 @@ function snapshotOf(values: Readonly<Record<string, string>>, extra: StepExtras)
 }
 
 /**
- * The field with its label above and its message below: the smallest box that
- * holds all three. One reveal of it — several smooth scrolls in a row would each
- * start from the old position — and where it is taller than the room between
- * the bars (320 × 568), its top reads first: the label, then the field.
- */
-function fieldBlock(field: HTMLElement, scope: Element | null): HTMLElement {
-  const owner = field.closest<HTMLElement>('[data-testid^="total-form-field-"]')?.dataset.testid;
-  const message = owner ? scope?.querySelector<HTMLElement>(`[data-testid="${owner}-message"]`) : null;
-  const label = field.id ? scope?.querySelector<HTMLElement>(`label[for="${CSS.escape(field.id)}"]`) : null;
-  const parts = [label, message].filter((part): part is HTMLElement => part instanceof HTMLElement);
-  let block: HTMLElement = field;
-  while (block.parentElement && block !== scope && !parts.every((part) => block.contains(part))) block = block.parentElement;
-  return block;
-}
-
-/**
  * After a pendência or a server error opens a step: the caret goes to its first
  * invalid field, and the field is revealed between the sticky bars as they
  * stand THEN — a server refusal's alert grows the foot after the step opened,
- * so the insets are read once it has rendered, never before.
+ * so the service reads them once it has rendered, never before.
  */
-function useFocusField(root: RefObject<HTMLElement | null>, insets: RevealOptions): (step: StepNumber) => void {
+function useFocusField(reveal: Reveal): (step: StepNumber) => void {
   const [request, setRequest] = useState<{ step: StepNumber; at: number } | null>(null);
   useEffect(() => {
     if (request === null) return undefined;
     let frame = 0;
-    const timer = window.setTimeout(() => {
-      frame = window.requestAnimationFrame(() => {
-        const scope = root.current?.querySelector(`[data-testid="discount-steps-${STEP_IDS[request.step]}"]`);
-        const field = scope?.querySelector<HTMLElement>('[aria-invalid="true"]');
-        if (!field) return;
-        field.focus({ preventScroll: true });
-        revealBlock(fieldBlock(field, scope ?? null), insets);
-      });
+    const timer = setTimeout(() => {
+      frame = requestAnimationFrame(() => reveal.focusField(stepTestId(request.step)));
     }, 60);
     return () => {
-      window.clearTimeout(timer);
-      window.cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
     };
-    // Once per request; `insets` reads live bars.
-  }, [request, root]);
+    // Once per request; the service reads live bars.
+  }, [request]);
   return (step) => setRequest({ step, at: Date.now() });
 }
 
@@ -144,35 +127,24 @@ function useFocusField(root: RefObject<HTMLElement | null>, insets: RevealOption
  * is revealed, and — the Pronto that had the caret being gone — the submit takes
  * the caret, never the dialog's root.
  */
-function useRevealBarOnCollapse(
-  flow: StepFlow,
-  root: RefObject<HTMLElement | null>,
-  bar: RefObject<HTMLDivElement | null>,
-  insets: RevealOptions,
-): void {
+function useRevealBarOnCollapse(flow: StepFlow, reveal: Reveal): void {
   const collapsed = flow.cur === 0 && !flow.all;
   const wasCollapsed = useRef(collapsed);
   useEffect(() => {
-    if (collapsed && !wasCollapsed.current) {
-      revealBlock(bar.current, insets);
-      const caret = document.activeElement;
-      const lost = caret === null || caret === document.body || !root.current?.contains(caret);
-      if (lost) bar.current?.querySelector<HTMLElement>('[data-testid="discount-form-submit"]')?.focus({ preventScroll: true });
-    }
+    if (collapsed && !wasCollapsed.current) reveal.bar();
     wasCollapsed.current = collapsed;
   });
 }
 
 /** A strip chip opens step 4 at its own field (contract C4); the step when the field is absent. */
-function useChipReveal(root: RefObject<HTMLElement | null>, insets: RevealOptions): (chip: StripChip) => void {
-  const [target, setTarget] = useState<{ selector: string; at: number } | null>(null);
+function useChipReveal(reveal: Reveal): (chip: StripChip) => void {
+  const [target, setTarget] = useState<{ chip: ChipTarget; at: number } | null>(null);
   useEffect(() => {
     if (target === null) return undefined;
-    const step = root.current?.querySelector<HTMLElement>(`[data-testid="discount-steps-${STEP_IDS[4]}"]`) ?? null;
-    return followBlock(step?.querySelector<HTMLElement>(target.selector) ?? step, insets);
-    // Once per chip pressed; `insets` reads live bars.
+    return reveal.followChip(target.chip, stepTestId(4));
+    // Once per chip pressed; the service reads live bars.
   }, [target]);
-  return (chip) => setTarget({ selector: CHIP_TARGET[chip.id], at: Date.now() });
+  return (chip) => setTarget({ chip: CHIP_TARGET[chip.id], at: Date.now() });
 }
 
 /** A server refusal naming fields puts the caret in the first, on the lowest step it opened. */
@@ -285,32 +257,36 @@ function chromeActions(
 
 export function DiscountStepForm(props: StepFormProps): JSX.Element {
   const { copy, formatters, groups, editing, extra, flow, setFlow } = props;
-  const root = useRef<HTMLDivElement>(null);
-  const width = useElementWidth(root);
+  // The FORM's width, never the window's: it also lives in a dialog narrower than the screen (FUT-4157).
+  const { ref: root, measureProps, width: measured } = useMeasure<FrameNode>();
+  const width = measured !== null && measured > 0 ? measured : null;
   const area = useScrollArea(root);
   const [rowMin, setRowMin] = useState(rowMinPx(FALLBACK_CARD_PX));
   const { chrome, bar, insets } = useInsets();
   const chromeHeight = useHeight(chrome);
-  const focusField = useFocusField(root, insets);
+  const reveal = useFormReveal({ root, chrome, bar, insets });
+  const focusField = useFocusField(reveal);
   const { form, dirty, merged, issues, hold, world } = useStepModel(props);
-  useRevealOnAppear(root, revealWatchOf(form), insets);
-  useRevealBarOnCollapse(flow, root, bar, insets);
+  useRevealOnAppear(revealWatchOf(form), reveal.followAppeared);
+  useRevealBarOnCollapse(flow, reveal);
   useFocusOnServerRefusal(props.server, focusField);
-  const revealChip = useChipReveal(root, insets);
+  const revealChip = useChipReveal(reveal);
   const wide = width !== null && width >= asideMinPx(rowMin);
   const { currencyField, window: windowFlags } = props;
   const onKindChange = (): void => setFlow(flowKindChanged);
-  const faceWorld: FaceWorld = { copy, currencyField, groups, extra, window: windowFlags, onKindChange, onRowMin: setRowMin };
+  const faceWorld: FaceWorld = { copy, currencyField, groups, extra, window: windowFlags, onKindChange, onRowMin: setRowMin, revealBlock: reveal.blockProps };
   const items = STEPS.map((step) => itemOf(step, { copy, flow, setFlow, merged, form, world, faceWorld }));
   const sentence = resumoSentence(form, world);
 
   return (
     <Box
-      ref={root}
-      data-testid="discount-step-form"
-      sx={{ minWidth: 0, display: "flex", flexDirection: "column", minHeight: area.height === null ? undefined : `${area.height}px` }}
+      {...measureProps}
+      dataTestId="discount-step-form"
+      minWidth={0}
+      direction="column"
+      {...(area.height === null ? {} : { minHeight: `px(${area.height})` as const })}
     >
-      <Box ref={chrome} sx={stickyTopSx(area)}>
+      <StickyTop holder={chrome} area={area}>
         <FormChrome
           copy={copy}
           editing={editing}
@@ -320,8 +296,8 @@ export function DiscountStepForm(props: StepFormProps): JSX.Element {
           seeAll={editing ? null : { all: flow.all, onToggle: () => setFlow(flowToggleAll) }}
           {...chromeActions(setFlow, focusField, revealChip)}
         />
-      </Box>
-      <Box sx={{ flex: 1, pt: 1 }}>
+      </StickyTop>
+      <Box flex={1} pt={1}>
         <ComboPreviewLayout
           copy={copy}
           formatters={formatters}
@@ -337,16 +313,14 @@ export function DiscountStepForm(props: StepFormProps): JSX.Element {
             dataTestId="discount-steps"
             items={items}
             allOpen={flow.all}
-            reveal={insets}
-            revealWatch={[chrome.current, bar.current]}
+            {...reveal.listProps}
           />
         </ComboPreviewLayout>
       </Box>
       <SubmitBar
         bar={bar}
-        reach={area.padBottom}
-        edge={area.ownBottom}
-        paint={paintOf(area)}
+        area={area}
+        reveal={reveal.barProps}
         copy={copy}
         error={props.error}
         narrowSentence={wide ? null : sentence}
