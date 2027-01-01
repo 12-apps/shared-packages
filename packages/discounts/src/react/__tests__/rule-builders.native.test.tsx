@@ -3,7 +3,7 @@
  * each imported by path under the `react-native` condition and driven by what
  * a person does on it.
  */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -28,7 +28,10 @@ const press = (testId: string): void => void fireEvent.click(screen.getByTestId(
 const type = (testId: string, value: string): void => void fireEvent.change(screen.getByTestId(testId), { target: { value } });
 const text = (testId: string): string | null => screen.getByTestId(testId).textContent;
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("the schedule builder on native", () => {
   function mount(first: DiscountSchedule, error: string | null = null): { now: () => DiscountSchedule; container: HTMLElement } {
@@ -259,13 +262,53 @@ describe("the combo's reward on native", () => {
     return <Fields.TextField name={name} label={label} />;
   }
 
-  it.each(COMBO_REWARDS)("%s: the choice is said, with its own value field", (reward) => {
-    render(
+  const draw = (reward: string): void =>
+    void render(
       <FormContainer initialValues={{ comboReward: reward }} onSubmit={() => {}}>
         <ComboRewardFields copy={copy} currencyField={CurrencyField} />
       </FormContainer>,
     );
+
+  it.each(COMBO_REWARDS)("%s: the choice is said, with its own value field", (reward) => {
+    draw(reward);
     expect(text("combo-reward-row")).toContain(copy.comboRewards.labels[reward]);
     expect(screen.queryAllByTestId("total-form-field-percentOff")).toHaveLength(reward === "PERCENTAGE" ? 1 : 0);
+  });
+
+  /** react-native-web reads `onLayout` from one shared ResizeObserver and the element's offset box; jsdom has neither. */
+  const layout: { notify?: ResizeObserverCallback } = {};
+  class LayoutObserver {
+    constructor(notify: ResizeObserverCallback) {
+      layout.notify = notify;
+    }
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  const layOut = (element: HTMLElement, width: number): void => {
+    Object.defineProperty(element, "offsetWidth", { configurable: true, value: width });
+    Object.defineProperty(element, "offsetHeight", { configurable: true, value: 100 });
+    act(() => layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+  };
+  /** The ui's measured grid gives each cell its share of the row: about 100% alone, about half beside another. */
+  const shape = (): { choice: string; columns: number[] } => ({
+    choice: screen.queryAllByTestId(/^total-form-field-comboReward-item-/u).length === COMBO_REWARDS.length ? "toggle" : "select",
+    columns: [...screen.getByTestId("combo-reward-row").children].map((cell) => Math.round(100 / parseFloat(getComputedStyle(cell).flexBasis))),
+  });
+
+  it("is a select over its value until a layout, and takes its shape from the width the layout gives", async () => {
+    vi.stubGlobal("ResizeObserver", LayoutObserver);
+    draw("PERCENTAGE");
+    const row = screen.getByTestId("combo-reward-row");
+    // The row's own layout comes first: with the box's still to come, one column fills it.
+    layOut(row, 900);
+    await waitFor(() => expect(shape()).toEqual({ choice: "select", columns: [1, 1] }));
+    // Three parts of 136px fit from 408; two columns of 408 and their 16px gap from 832.
+    // Each width changes the shape the one before it left: a layout lands a tick later, so an unchanged shape proves nothing.
+    for (const [width, choice, columns] of [[408, "toggle", 1], [407, "select", 1], [832, "toggle", 2], [831, "toggle", 1]] as const) {
+      layOut(row.parentElement as HTMLElement, width);
+      layOut(row, width);
+      await waitFor(() => expect([width, shape()]).toEqual([width, { choice, columns: [columns, columns] }]));
+    }
   });
 });

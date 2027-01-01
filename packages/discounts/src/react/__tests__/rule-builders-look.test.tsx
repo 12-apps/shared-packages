@@ -7,12 +7,13 @@ import { render, screen } from "@testing-library/react";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { FormContainer } from "@12-apps/ui/form/total-form";
+import { Fields, FormContainer } from "@12-apps/ui/form/total-form";
 
 import { STORY_GROUPS } from "../__stories__/fixtures";
 import { ClockInput } from "../clock-input";
+import { ComboRewardFields } from "../combo-reward-fields";
 import { blankSlot, ComboSlotBuilder } from "../combo-slot-builder";
-import { DaysUnknownNotice } from "../days-unknown-notice";
+import { DaysUnknownMarker, DaysUnknownNotice } from "../days-unknown-notice";
 import { FreeUnitsBuilder } from "../free-units-builder";
 import { CountInput, WholeNumberField, WholeNumberInput } from "../number-fields";
 import { PT_BR_DISCOUNTS_WEB_COPY } from "../pt-BR";
@@ -109,6 +110,29 @@ describe("the rule builders on the web", () => {
     route.remove();
     const act = draw({ onClick: nothing });
     expect([css(act).alignSelf, css(act).textDecoration, css(act).borderWidth]).toEqual(["flex-start", "underline", "0px"]);
+  });
+
+  it("the unknown-days marker is the theme's own warning.dark, unmoved", () => {
+    render(<DaysUnknownMarker copy={copy} />);
+    expect(css(screen.getByText(copy.window.daysUnknown)).color).toBe("rgb(230, 81, 0)");
+  });
+
+  it.each([[831, "1fr"], [832, "1fr 1fr"]])("at %ipx the reward and its value are laid out in %s, 16px apart", (width, columns) => {
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(private readonly tell: ResizeObserverCallback) {}
+      observe(): void {
+        this.tell([{ contentRect: { width } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+      }
+      unobserve(): void {}
+      disconnect(): void {}
+    });
+    render(
+      <FormContainer initialValues={{ comboReward: "PERCENTAGE" }} onSubmit={nothing}>
+        <ComboRewardFields copy={copy} currencyField={({ name, label }) => <Fields.TextField name={name} label={label} />} />
+      </FormContainer>,
+    );
+    const row = css(screen.getByTestId("combo-reward-row"));
+    expect([row.gridTemplateColumns, row.gap]).toEqual([columns, "16px"]);
   });
 });
 
