@@ -1,7 +1,7 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { BUTTON_WASH_ALPHA, GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESSED, GLASS_BORDER_ALPHA } from './Button.metrics';
-import { controlEdge, controlWord, layerOf, quietShade } from '../../../tokens/control-ink';
+import { controlEdge, controlWord, layerOf, pageWord, quietShade } from '../../../tokens/control-ink';
 import { resolveContrast } from '../../../tokens/contrast.core';
 import { disabledInk } from '../../../tokens/disabled-ink';
 import { controlPaint, type FillRole, type SolidPaint } from '../../../tokens/brand-fill';
@@ -91,7 +91,7 @@ const washOf = (color: string): string => layerOf(color, BUTTON_WASH_ALPHA);
  * nothing; else the role's own word or the nearest shade that does, the hue
  * kept (FUT-6887: an orange `main` on a dark card read 4.07:1).
  */
-const colorWord = (theme: Theme, palette: ColorPalette, wash?: string): string => controlWord(theme, [palette.main, roleWord(palette)], wash);
+const colorWords = (palette: ColorPalette): [string, string] => [palette.main, roleWord(palette)];
 
 /** The line round an outline: the colour asked for, held at the theme's number for a boundary. */
 const colorLine = (theme: Theme, palette: ColorPalette): string => controlEdge(theme, [palette.main, roleLine(theme, palette)]);
@@ -137,21 +137,20 @@ const VARIANT_STYLES: Record<
   // a ROLE, which turns with the mode. It used to write in grey 700, a step on
   // a ramp MUI keeps the same in dark: dark on dark, 2.18:1 on a dark bar, so a
   // live "Descartar" read as disabled. A coloured outline keeps its colour,
-  // which is the point of asking for one, held on its ground (colorWord).
+  // which is the point of asking for one, held on its ground ({@link colorWords}).
   // Its hover draws from the same role, so it does not dim to grey 800 on a dark ground.
   outline: (theme, palette, color) => {
     const neutral = color === 'neutral';
-    const write = (wash?: string): string => (neutral ? controlWord(theme, [theme.palette.text.primary], wash) : colorWord(theme, palette, wash));
-    const ink = write();
-    const wash = washOf(ink);
+    const words: [string, ...string[]] = neutral ? [theme.palette.text.primary] : colorWords(palette);
+    const wash = washOf(pageWord(theme, words[0]));
     return {
       backgroundColor: 'transparent',
-      color: ink,
+      color: controlWord(theme, words),
       border: bordered(neutral ? controlEdge(theme, [fieldEdge(theme)]) : colorLine(theme, palette)),
       '&:hover': {
         backgroundColor: wash,
         // Label and border are held over the wash too (FUT-6356).
-        color: write(wash),
+        color: controlWord(theme, words, wash),
         borderColor: controlEdge(theme, [neutral ? theme.palette.text.secondary : palette.dark], wash),
       },
     };
@@ -178,10 +177,10 @@ const VARIANT_STYLES: Record<
       backgroundColor: rest,
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: bordered(glassLine(theme, rest)),
-      color: colorWord(theme, palette, rest),
+      color: controlWord(theme, colorWords(palette), rest),
       '&:hover': {
         backgroundColor: lit,
-        color: colorWord(theme, palette, lit),
+        color: controlWord(theme, colorWords(palette), lit),
         borderColor: glassLine(theme, lit),
         transform: `translateY(${rem(theme, -2)})`,
       },

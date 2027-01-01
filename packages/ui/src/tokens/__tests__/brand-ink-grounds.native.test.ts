@@ -78,7 +78,7 @@ brandInkGroundCases(
   {
     ...reads('its own flat colour, never a brand', ['Carousel.paint.native.ts', 'InteractiveTooltip.look.native.ts', 'TimingDiagram.views.native.tsx', 'Tooltip.look.native.ts']),
     ...reads("the brand's flat colour", ['Avatar.look.native.ts', 'Card.look.native.ts', 'EmptyState.native.tsx', 'Tabs.paint.native.ts']),
-    ...reads('the paint under it, calculated in the file', ['ScrollToTopButton.native.tsx']),
+    ...reads('the paint under it, calculated in the file', ['Button.native.tsx', 'ScrollToTopButton.native.tsx']),
   },
 );
 

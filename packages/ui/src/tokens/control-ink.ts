@@ -3,6 +3,7 @@ import { alpha, darken, isReadable, lighten } from './color';
 import { type ContrastLevel, resolveContrast } from './contrast.core';
 import { dialogPaper } from './dialog-paper';
 import { absoluteOver, holdContrast, paintedOver, worstRatio } from './hold-contrast';
+import { holdContrast as steppedToHold } from './held-pair';
 import { type InkLayer, type InkTheme, nearestHeld } from './ink-for';
 import { controlFill, isAsTyped, wordGrounds } from './page-around';
 import { flatGrounds } from './page-grounds.core';
@@ -24,15 +25,19 @@ type ControlTheme = InkTheme & Parameters<typeof dialogPaper>[0];
 /** The surfaces of the page: its ground, the paper and the raised one, and by night each as a Card lifts it, and a dialog's paper. */
 const pageSurfaces = (theme: ControlTheme): string[] => {
   const flat = [...flatGrounds(theme), ...[theme.uiSurfaces?.raised ?? []].flat()].filter(isReadable);
-  if (absoluteOver(flat, ABSOLUTE_INK) !== ABSOLUTE_INK.white) return flat;
-  return [...flat, ...flat.map((ground) => raisedEdgeColor(ground, 1)), ...[dialogPaper(theme)].filter(isReadable)];
+  return absoluteOver(flat, ABSOLUTE_INK) === ABSOLUTE_INK.white ? [...flat, ...flat.map((ground) => raisedEdgeColor(ground, 1))] : flat;
 };
+
+const dialogSurface = (theme: ControlTheme, page: readonly string[]): string[] =>
+  absoluteOver(page, ABSOLUTE_INK) === ABSOLUTE_INK.white ? [dialogPaper(theme)].filter(isReadable) : [];
 
 /** What lies under a control before it paints anything: the fill around it, the grounds its surface states, or the surfaces of the page. */
 const groundsAround = (theme: ControlTheme): readonly string[] => {
   const fill = isAsTyped(theme) ? controlFill(theme) : (wordGrounds(theme) ?? theme.heldOn ?? (theme.pageTheme ? undefined : theme.grounds));
   const own = fill?.filter(isReadable);
-  return own?.length ? own : pageSurfaces(theme);
+  if (own?.length) return own;
+  const page = pageSurfaces(theme);
+  return [...page, ...dialogSurface(theme, page)];
 };
 
 /** `layers` laid over the grounds, the lowest first; one no ratio can be read from is left out. */
@@ -44,16 +49,25 @@ const under = (grounds: readonly string[], layers: readonly InkLayer[]): readonl
 
 const bothWays = (ink: string, grounds: readonly string[], min: number): string => holdContrast(alpha(ink, 1), grounds, min, ABSOLUTE_INK);
 
-/** `ink`, or its nearest shade that makes `min` on every one of `stacks`; where none does, on the first alone; and the best there is on that where none does either. */
-const heldOver = (ink: string, stacks: ReadonlyArray<readonly string[]>, min: number): string => {
+/**
+ * The word the same control writes on the page, wherever it stands: what an outline's wash is tinted with. Tinted with the word it
+ * writes inside a filled `Box`, the wash would move that fill toward the word, and the label would read less hovered than at rest.
+ * At the default number whatever the theme declares: a stricter one is for the word, and a stronger wash would only take from it.
+ */
+export const pageWord = (theme: ControlTheme, ink: string): string =>
+  isReadable(ink) ? steppedToHold(ink, pageSurfaces(theme), resolveContrast().text, ABSOLUTE_INK) : ink;
+
+/** `ink`, or its nearest shade that makes `min` on every one of `stacks`; where none does, on the first alone; and the best there is on that, `onPage` among them, where none does either. */
+const heldOver = (ink: string, stacks: ReadonlyArray<readonly string[]>, min: number, onPage: string): string => {
   const [bare = []] = stacks;
   for (const grounds of [stacks.flat(), bare]) {
     // The labels' own walk goes one way, to white or to black; between a pale and a deep stop the shade that holds may lie the other way.
     const near = [nearestHeld, bothWays].map((walk) => walk(ink, grounds, min)).find((shade) => worstRatio(shade, grounds, min) >= min);
     if (near) return near;
   }
-  // No shade makes an endless ratio, so the walk answers with the best there is, in the ink's whole opacity.
-  return bothWays(ink, bare, Infinity);
+  // No shade makes an endless ratio, so a walk answers with the best it meets, in the ink's whole opacity: from the ink, and from the word of the page.
+  const best = [bothWays(ink, bare, Infinity), bothWays(onPage, bare, Infinity), onPage];
+  return best.reduce((kept, next) => (worstRatio(next, bare, 0) > worstRatio(kept, bare, 0) ? next : kept));
 };
 
 const answers = remember<string>(300);
@@ -67,7 +81,7 @@ const heldHere = (theme: ControlTheme, inks: readonly string[], stacks: Readonly
     const laid = stacks.map((layers) => under(around, layers));
     const grounds = laid.flat();
     const min = resolveContrast(theme.contrast)[as];
-    return inks.find((ink) => isReadable(ink) && worstRatio(ink, grounds, min) >= min) ?? heldOver(first, laid, min);
+    return inks.find((ink) => isReadable(ink) && worstRatio(ink, grounds, min) >= min) ?? heldOver(first, laid, min, pageWord(theme, first));
   }, theme);
 };
 
