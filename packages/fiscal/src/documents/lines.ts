@@ -17,7 +17,10 @@
  *   2026 document is the one it was before the field existed;
  * - a pure Simples Nacional seller's line names its CST and cClassTrib alone,
  *   with no figures and no net value, and has no group at all while the
- *   period does not apply to it (every date before 1 March 2027).
+ *   period does not apply to it (every date before 1 March 2027);
+ * - the Simples figures (`gTribSN`, NT 2026.005) only as the host gives them
+ *   per line: nothing here works them out, and a line whose IBS/CBS group is
+ *   absent has nowhere to carry them, so it is refused.
  *
  * What the engine does not know — the product code, NCM, CFOP, unit, the
  * ICMS, PIS and COFINS — arrives per line id from the host. A breakdown line
@@ -25,11 +28,14 @@
  */
 
 import type { LineTax, TaxBreakdown } from "../engine/types";
-import type { LineIbsCbs, SaleLine } from "../sale/types";
+import type { LineIbsCbs, LineSimplesIbsCbs, SaleLine } from "../sale/types";
 import { FiscalDocumentError } from "./errors";
 
 /** Everything a document line needs that the breakdown does not carry. */
-export type LineDetails = Omit<SaleLine, "id" | "quantity" | "valueCents" | "netValueCents" | "ibsCbs">;
+export type LineDetails = Omit<SaleLine, "id" | "quantity" | "valueCents" | "netValueCents" | "ibsCbs"> & {
+  /** The line's `ibsCbs.simples` (`gTribSN`), the host's figures. Absent or `null`: not written. */
+  readonly simplesIbsCbs?: LineSimplesIbsCbs | null;
+};
 
 const SEGREGATED = new Set<LineTax["source"]>(["GORJETA_EXCLUDED", "INTERMEDIATION_EXCLUDED"]);
 
@@ -64,6 +70,15 @@ function ibsCbsOf(line: LineTax, breakdown: TaxBreakdown): LineIbsCbs | null {
   };
 }
 
+/** The group with the host's Simples figures on it; the same group when it gave none. */
+function withSimples(group: LineIbsCbs | null, simples: LineSimplesIbsCbs | null, lineId: string): LineIbsCbs | null {
+  if (simples === null) return group;
+  if (group === null) {
+    throw new FiscalDocumentError("INVALID_INPUT", `line ${lineId} has Simples IBS/CBS figures and no IBS/CBS group to carry them.`);
+  }
+  return { ...group, simples };
+}
+
 export function documentLines(breakdown: TaxBreakdown, details: Readonly<Record<string, LineDetails>>): SaleLine[] {
   const pureSimples = isPureSimples(breakdown);
   return breakdown.lines.map((line) => {
@@ -71,13 +86,14 @@ export function documentLines(breakdown: TaxBreakdown, details: Readonly<Record<
     if (detail === undefined) {
       throw new FiscalDocumentError("INVALID_INPUT", `breakdown line ${line.lineId} has no document details.`);
     }
+    const { simplesIbsCbs = null, ...written } = detail;
     return {
-      ...detail,
+      ...written,
       id: line.lineId,
       quantity: line.quantity,
       valueCents: line.valueCents,
       ...(pureSimples || line.netValueCents === null ? {} : { netValueCents: line.netValueCents }),
-      ibsCbs: ibsCbsOf(line, breakdown),
+      ibsCbs: withSimples(ibsCbsOf(line, breakdown), simplesIbsCbs, line.lineId),
     };
   });
 }

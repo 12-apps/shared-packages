@@ -33,6 +33,13 @@ final class DocumentMapper
         'OTHER' => 9,
     ];
     private const CRT = ['SIMPLES' => 1, 'SIMPLES_EXCESS' => 2, 'NORMAL' => 3, 'MEI' => 4];
+    /** `tpRegimeIBSCBS` (NT 2026.005). Absent or null is not written. */
+    private const IBS_CBS_REGIME = [
+        'REGULAR' => 1,
+        'PENDING_SIMPLES' => 2,
+        'PENDING_SIMPLES_EXCESS' => 3,
+        'PENDING_SIMPLES_REGULAR' => 4,
+    ];
     private const IE_STATUS = ['CONTRIBUTOR' => 1, 'EXEMPT' => 2, 'NON_CONTRIBUTOR' => 9];
     private const FREIGHT = [
         'BY_ISSUER' => 0,
@@ -116,10 +123,15 @@ final class DocumentMapper
     {
         $details = [];
         $withNetValue = 0;
+        $isSimples = $document['issuer']['taxRegime'] === 'SIMPLES';
         foreach (array_values($document['lines']) as $index => $line) {
             $quantity = (float) $line['quantity'];
             if (abs(round($quantity, 4) - $quantity) > 1e-9) {
                 $details[] = "lines[$index].quantity: at most four decimals (qCom)";
+            }
+            if ($isSimples && isset($line['ibsCbs']['simples'], $line['ibsCbs']['figures'])) {
+                $details[] = "lines[$index].ibsCbs.simples: not beside figures when the issuer is SIMPLES "
+                    . '(CRT 1 writes gTribSN, or gIBSCBS once opted for the regular regime, never both; NT 2026.005)';
             }
             $net = $line['netValueCents'] ?? null;
             if ($net !== null) {
@@ -213,6 +225,7 @@ final class DocumentMapper
             'xFant' => $issuer['tradeName'],
             'IE' => $issuer['stateRegistration'],
             'CRT' => self::CRT[$issuer['taxRegime']],
+            'tpRegimeIBSCBS' => isset($issuer['ibsCbsRegime']) ? self::IBS_CBS_REGIME[$issuer['ibsCbsRegime']] : null,
             'CNPJ' => $issuer['cnpj'],
         ]);
         $make->tagenderEmit(self::address($issuer['address']));
@@ -285,6 +298,7 @@ final class DocumentMapper
             'NCM' => $line['ncm'],
             'CEST' => $line['cest'],
             'CFOP' => $line['cfop'],
+            'cAtivSN' => $line['simplesActivity'] ?? null,
             'uCom' => $line['unit'],
             'qCom' => self::quantity($line['quantity']),
             'vUnCom' => self::unitValue($line['valueCents'], $line['quantity']),
@@ -311,6 +325,9 @@ final class DocumentMapper
         $make->tagCOFINS(self::contribution($item, $line['cofins'], 'COFINS'));
         if ($line['ibsCbs'] !== null) {
             $make->tagIBSCBS(self::ibsCbs($item, $line['ibsCbs']));
+            if (isset($line['ibsCbs']['simples'])) {
+                $make->taggTribSN(self::simples($item, $line['ibsCbs']['simples']));
+            }
         }
     }
 
@@ -372,6 +389,24 @@ final class DocumentMapper
             }
         }
         return (object) $std;
+    }
+
+    /**
+     * `gTribSN` (NT 2026.005 v1.01), as given. sped-nfe leaves `gIBSSN` out when
+     * its rate is null, and sums the note's `gTribSN` totals from the items.
+     *
+     * @param array{ibs: array{rateBp: int, cents: int}|null, cbs: array{rateBp: int, cents: int}} $simples
+     */
+    private static function simples(int $item, array $simples): object
+    {
+        $ibs = $simples['ibs'];
+        return (object) [
+            'item' => $item,
+            'pIBSSN' => $ibs === null ? null : self::percent($ibs['rateBp']),
+            'vIBSSN' => $ibs === null ? null : self::reais($ibs['cents']),
+            'pCBSSN' => self::percent($simples['cbs']['rateBp']),
+            'vCBSSN' => self::reais($simples['cbs']['cents']),
+        ];
     }
 
     /** @param array<string, mixed> $d */

@@ -8,8 +8,10 @@
  * never a missing key, so a host cannot forget one silently. The exceptions
  * are the fields added after version 1 shipped — `operation` and
  * `referencedDocuments` (the return document, FUT-2238), a payment's
- * `linkedTransaction` (NT 2026.006, FUT-2239) and a line's `netValueCents`
- * (NT 2026.008, FUT-4924): they are optional so that a document built before
+ * `linkedTransaction` (NT 2026.006, FUT-2239), a line's `netValueCents`
+ * (NT 2026.008, FUT-4924), and the three of the Simples Nacional (NT 2026.005,
+ * FUT-5039): the issuer's `ibsCbsRegime`, a line's `simplesActivity` and its
+ * IBS/CBS group's `simples`. They are optional so that a document built before
  * them stays valid and yields the same XML, byte for byte, and `version`
  * stays 1 so that a service image older than a field still reads every
  * document that does not use it.
@@ -43,6 +45,19 @@ export interface Address {
 /** The issuer's tax regime on the document (`CRT` 1, 2, 3, 4). */
 export type IssuerTaxRegime = "SIMPLES" | "SIMPLES_EXCESS" | "NORMAL" | "MEI";
 
+/**
+ * `tpRegimeIBSCBS` 1, 2, 3, 4 (NT 2026.005 v1.01): how a Simples Nacional
+ * issuer, or one whose option is still pending, settles the IBS/CBS.
+ *
+ * - `REGULAR`: CRT 1 or 2, opted for the regular IBS/CBS regime;
+ * - `PENDING_SIMPLES`: CRT 3 with the option for CRT 1 pending, not the
+ *   regular regime;
+ * - `PENDING_SIMPLES_EXCESS`: the same, for CRT 2;
+ * - `PENDING_SIMPLES_REGULAR`: CRT 3 with the option for the Simples pending,
+ *   and the regular regime.
+ */
+export type IssuerIbsCbsRegime = "REGULAR" | "PENDING_SIMPLES" | "PENDING_SIMPLES_EXCESS" | "PENDING_SIMPLES_REGULAR";
+
 export interface DocumentIssuer {
   /** 14 characters; the 2026 alphanumeric CNPJ is accepted. */
   readonly cnpj: string;
@@ -51,6 +66,8 @@ export interface DocumentIssuer {
   readonly legalName: string;
   readonly tradeName: string | null;
   readonly taxRegime: IssuerTaxRegime;
+  /** `tpRegimeIBSCBS`. Absent or `null`: not written, as for every other issuer. */
+  readonly ibsCbsRegime?: IssuerIbsCbsRegime | null;
   readonly address: Address & { readonly postalCode: string };
 }
 
@@ -142,6 +159,27 @@ export interface IbsCbsFigures {
   readonly ibsMunCents: number;
 }
 
+/** One tax of the Simples Nacional on a line: its effective rate and its amount. */
+export interface SimplesTaxFigures {
+  readonly rateBp: number;
+  readonly cents: number;
+}
+
+/**
+ * `gTribSN` (NT 2026.005 v1.01): the IBS and the CBS a Simples Nacional issuer
+ * pays inside the Simples. The caller's figures, written as given: the NT
+ * states no formula, rate source or rounding, and neither does this package.
+ */
+export interface LineSimplesIbsCbs {
+  /** `gIBSSN`; `null` leaves it out (CRT 2, whose IBS is outside the Simples). */
+  readonly ibs: SimplesTaxFigures | null;
+  /** `gCBSSN`. */
+  readonly cbs: SimplesTaxFigures;
+}
+
+/** `cAtivSN` (NT 2026.005 v1.01), the line's Simples Nacional activity code as the layout writes it. */
+export type SimplesActivity = "01" | "02" | "03" | "04" | "90";
+
 /** The IBS/CBS group of a line. `figures: null` writes the CST and class only (immunity, say). */
 export interface LineIbsCbs {
   /** `CST` of the IBS/CBS, 3 digits. */
@@ -149,6 +187,12 @@ export interface LineIbsCbs {
   /** `cClassTrib`, 6 digits. */
   readonly classCode: string;
   readonly figures: IbsCbsFigures | null;
+  /**
+   * `gTribSN`; the note's totals are the sum over the lines. Absent or `null`:
+   * not written. Refused beside `figures` when the issuer is `SIMPLES` (CRT 1),
+   * which settles the two taxes inside the Simples or outside it, never both.
+   */
+  readonly simples?: LineSimplesIbsCbs | null;
 }
 
 /** One item of the document. */
@@ -163,6 +207,8 @@ export interface SaleLine {
   readonly ncm: string;
   readonly cest: string | null;
   readonly cfop: string;
+  /** `cAtivSN`, of a Simples Nacional issuer or one whose option is pending. Absent or `null`: not written. */
+  readonly simplesActivity?: SimplesActivity | null;
   /** `uCom` and `uTrib`. */
   readonly unit: string;
   /** `qCom` and `qTrib`: positive, at most four decimals. */
