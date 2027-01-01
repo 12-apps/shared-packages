@@ -25,6 +25,7 @@ import { GRADIENT_STOPS, HOLOGRAPHIC_STOPS, spreadEvenly, type GradientRole, typ
 import type { AnimationVariant } from './AnimatedIcon.types';
 import { glassOf } from '../../../tokens/glass';
 import { shadowInk, sheen } from '../../../tokens/ink';
+import { neonLight } from '../../../tokens/neon-light';
 import { rem, rems } from '../../../tokens/relative';
 import { roleGradient, roleHalo } from '../../../tokens/role-paint';
 import { roundGlow } from '../../../tokens/round-glow';
@@ -161,7 +162,7 @@ const effectStyles = (
     ...($neon && {
       color,
       textShadow: `0 0 ${rem(theme, 10)} ${color}, 0 0 ${rem(theme, 20)} ${color}, 0 0 ${rem(theme, 30)} ${color}`,
-      filter: `brightness(1.2) contrast(1.2)`,
+      filter: neonLight(theme, color, [1.2, 1.2]),
       animation: `${animation}, ${neonFlickerAnimation(theme)} 3s ease-in-out infinite`,
     }),
     ...($holographic && {
@@ -256,7 +257,7 @@ export const iconSx = (theme: Theme, flags: IconStyleFlags): CSSObject => {
     '& svg': glyphSize,
     '&:hover': {
       transform: 'scale(1.05)',
-      filter: $neon ? `brightness(1.4) contrast(1.3)` : undefined,
+      filter: $neon ? neonLight(theme, color, [1.4, 1.3]) : undefined,
     },
   };
 };
