@@ -176,6 +176,10 @@
         "legalName": { "type": "string", "minLength": 2, "maxLength": 60 },
         "tradeName": { "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1, "maxLength": 60 }] },
         "taxRegime": { "enum": ["SIMPLES", "SIMPLES_EXCESS", "NORMAL", "MEI"] },
+        "ibsCbsRegime": {
+          "description": "tpRegimeIBSCBS 1, 2, 3, 4 (NT 2026.005 v1.01): REGULAR is a Simples Nacional issuer (CRT 1 or 2) that opted for the regular IBS/CBS regime; the PENDING ones are a CRT 3 whose option for the Simples is pending. Absent or null: not written.",
+          "enum": ["REGULAR", "PENDING_SIMPLES", "PENDING_SIMPLES_EXCESS", "PENDING_SIMPLES_REGULAR", null]
+        },
         "address": {
           "allOf": [
             { "$ref": "#/definitions/address" },
@@ -314,6 +318,25 @@
         "ibsMunCents": { "$ref": "#/definitions/cents" }
       }
     },
+    "simplesTaxFigures": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rateBp", "cents"],
+      "properties": {
+        "rateBp": { "$ref": "#/definitions/basisPoints" },
+        "cents": { "$ref": "#/definitions/cents" }
+      }
+    },
+    "simplesIbsCbs": {
+      "description": "gTribSN (NT 2026.005 v1.01): the IBS (gIBSSN, null to leave it out) and the CBS (gCBSSN) inside the Simples Nacional, the caller's figures written as given.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ibs", "cbs"],
+      "properties": {
+        "ibs": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/simplesTaxFigures" }] },
+        "cbs": { "$ref": "#/definitions/simplesTaxFigures" }
+      }
+    },
     "ibsCbs": {
       "type": "object",
       "additionalProperties": false,
@@ -321,7 +344,11 @@
       "properties": {
         "cst": { "type": "string", "pattern": "^[0-9]{3}$" },
         "classCode": { "type": "string", "pattern": "^[0-9]{6}$" },
-        "figures": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/ibsCbsFigures" }] }
+        "figures": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/ibsCbsFigures" }] },
+        "simples": {
+          "description": "Absent or null: gTribSN is not written. Refused beside figures when the issuer is SIMPLES (CRT 1).",
+          "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/simplesIbsCbs" }]
+        }
       }
     },
     "line": {
@@ -354,6 +381,10 @@
         "ncm": { "type": "string", "pattern": "^([0-9]{2}|[0-9]{8})$" },
         "cest": { "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[0-9]{7}$" }] },
         "cfop": { "type": "string", "pattern": "^[1-7][0-9]{3}$" },
+        "simplesActivity": {
+          "description": "cAtivSN (NT 2026.005 v1.01), the line's Simples Nacional activity code. Absent or null: not written.",
+          "enum": ["01", "02", "03", "04", "90", null]
+        },
         "unit": { "type": "string", "minLength": 1, "maxLength": 6 },
         "quantity": { "type": "number", "minimum": 0.0001, "maximum": 99999999999 },
         "valueCents": {

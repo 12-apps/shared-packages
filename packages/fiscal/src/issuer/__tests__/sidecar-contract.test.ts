@@ -79,6 +79,16 @@ describe("the sidecar issuer, against the service's recorded answers", () => {
     }
   });
 
+  it("sends the Simples fields of NT 2026.005, and the authorized XML carries them", async () => {
+    const { fetch, sent } = replaying("nfce-issue-simples-2027");
+    const document = RECORDINGS["nfce-issue-simples-2027"]!.request.document!;
+    expect(document.lines[0]).toMatchObject({ simplesActivity: "01", ibsCbs: { figures: null, simples: { cbs: { rateBp: 36, cents: 14 } } } });
+    const outcome = await issuerFor(fetch).issue({ model: "NFCE", environment, signing: SIGNING, document });
+    expectSentAsRecorded("nfce-issue-simples-2027", sent[0]!);
+    expect(outcome.ok && outcome.answer.authorizedXml).toContain("<cAtivSN>01</cAtivSN>");
+    expect(outcome.ok && outcome.answer.authorizedXml).toContain("<gTribSN><vIBSSN>0.02</vIBSSN><vCBSSN>0.18</vCBSSN></gTribSN>");
+  });
+
   it("maps a denial of use as an answer, not an error", async () => {
     const { fetch } = replaying("nfce-issue-denied");
     const outcome = await issuerFor(fetch).issue({ model: "NFCE", environment, signing: SIGNING, document: nfceDocument() });

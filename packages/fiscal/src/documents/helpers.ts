@@ -39,13 +39,23 @@ export function draftOf(sale: SaleForDocument): SaleDraft {
   return Object.fromEntries(Object.entries(sale).filter(([key]) => !FILLED_BY_THE_PACKAGE.has(key))) as unknown as SaleDraft;
 }
 
-export function issuerOf(profile: EmitterProfile): DocumentIssuer {
+/** The day of an instant on Brasilia's clock, `YYYY-MM-DD`, whatever offset it is written in. */
+const brasiliaDay = (instant: string): string => localIso(new Date(instant), "-03:00").slice(0, 10);
+
+/**
+ * The issuer block of the note issued at `issuedAt`. A Simples store on the
+ * regular IBS/CBS regime says so (`tpRegimeIBSCBS` 1, NT 2026.005) from the day
+ * that regime took effect; no other note names the field.
+ */
+export function issuerOf(profile: EmitterProfile, issuedAt: string): DocumentIssuer {
+  const opted = profile.regime === "SIMPLES_IBS_CBS_REGULAR" && brasiliaDay(issuedAt) >= profile.regimeEffectiveFrom;
   return {
     cnpj: profile.cnpj,
     stateRegistration: profile.stateRegistration,
     legalName: profile.legalName,
     tradeName: profile.tradeName,
     taxRegime: profile.taxRegime,
+    ...(opted ? { ibsCbsRegime: "REGULAR" as const } : {}),
     address: profile.address,
   };
 }

@@ -6,4 +6,5 @@
  */
 
 export { PAYMENT_LINK_MEANS } from "./types";
+export type * from "./simples-types";
 export type * from "./types";

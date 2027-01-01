@@ -72,6 +72,17 @@ the tax inside the price is the engine's rate table's call; the service
 refuses no date (the `NT_2026_008_NOT_SUPPORTED` refusal of sped-nfe 5.2.9 is
 gone with the bump to 5.2.11).
 
+**The Simples Nacional (NT 2026.005).** Three optional fields, each written as
+given and left out when absent or `null`, byte for byte the document it was
+before: `issuer.ibsCbsRegime` is `tpRegimeIBSCBS` (`REGULAR` 1,
+`PENDING_SIMPLES` 2, `PENDING_SIMPLES_EXCESS` 3, `PENDING_SIMPLES_REGULAR` 4), a
+line's `simplesActivity` is `cAtivSN`, and its `ibsCbs.simples` is `gTribSN`
+(`ibs` may be `null`, `cbs` may not). The note's `gTribSN` totals are the sum of
+the items, written as soon as one item has the group, zero included. The
+service states no rate and no rounding: the NT has none. It is `INVALID` to
+send `ibsCbs.simples` beside `ibsCbs.figures` when the issuer is `SIMPLES`
+(CRT 1).
+
 **The line's total (`vItem`).** The service sends it on every line: the
 value less the discount. `vNFTot` is the sum of them, so it equals `vNF` and
 what was paid. Left out, sped-nfe 5.2.14 would add the IBS and the CBS on top
@@ -100,7 +111,7 @@ Every failure is `{ error: { class, code, message, details, accessKey, signedXml
 | `RETRYABLE` | 503 | try again: nothing reached SEFAZ outside NFC-e issuing, a receipt with no protocol yet (103, 105), SEFAZ unable to reach a revocation list (286, 296), rate limiting (656), 999, SEFAZ stopped (108, 109) outside issuing, a reply with no status, a 4xx that is not SEFAZ's. With `outcomeUnknown: true`, look the key up before sending again. |
 | `CONTINGENCY` | 503 | issuing an NFC-e: nothing reached SEFAZ, or SEFAZ is stopped (108, 109), or a request with no answer could not be settled by a lookup. Go offline through `/nfce/sign-contingency`. **On an NF-e (model 55)** there is no offline path in this service (no SVC, no EPEC): only 108/109 answer `CONTINGENCY` there, and the host treats it as "retry later". |
 | `AUTH` | 401 | the `.pfx` does not open (wrong password, not PKCS#12), the certificate expired, the client certificate was refused at the TLS handshake or by an HTTP 403 from a verified SEFAZ host, or by code (213, 280–285, 290–295). Codes from sped-nfe's `storage/cstat.json`. An HTTP refusal's message names the IIS substatus (403.6 is an IP block, 403.7 a missing client certificate) or quotes the start of SEFAZ's page. |
-| `INVALID` | 400 | the request is malformed: the schema, a missing CSC, an XML the layout's XSD refuses, a quantity with more than four decimals, a net value (`netValueCents`) on some lines only or above the line's `valueCents`. Never retry it as is. |
+| `INVALID` | 400 | the request is malformed: the schema, a missing CSC, an XML the layout's XSD refuses, a quantity with more than four decimals, a net value (`netValueCents`) on some lines only or above the line's `valueCents`, the Simples figures (`ibsCbs.simples`) beside the regular ones on a `SIMPLES` issuer. Never retry it as is. |
 | `INTERNAL` | 500 | a defect of the service, or a 4xx other than 403/408/429 from the verified SEFAZ host (a wrong web-service address); a retry would repeat it. |
 
 When the call got as far as signing, `accessKey` and `signedXml` come back

@@ -8,8 +8,10 @@
  * never a missing key, so a host cannot forget one silently. The exceptions
  * are the fields added after version 1 shipped — `operation` and
  * `referencedDocuments` (the return document, FUT-2238), a payment's
- * `linkedTransaction` (NT 2026.006, FUT-2239) and a line's `netValueCents`
- * (NT 2026.008, FUT-4924): they are optional so that a document built before
+ * `linkedTransaction` (NT 2026.006, FUT-2239), a line's `netValueCents`
+ * (NT 2026.008, FUT-4924), and the three of the Simples Nacional (NT 2026.005,
+ * FUT-5039): the issuer's `ibsCbsRegime`, a line's `simplesActivity` and its
+ * IBS/CBS group's `simples`. They are optional so that a document built before
  * them stays valid and yields the same XML, byte for byte, and `version`
  * stays 1 so that a service image older than a field still reads every
  * document that does not use it.
@@ -19,6 +21,8 @@
  * it and these types in step. Whether the sale becomes an NF-e (model 55) or
  * an NFC-e (model 65) is the request path's choice, never this document's.
  */
+
+import type { IssuerIbsCbsRegime, LineSimplesIbsCbs, SimplesActivity } from "./simples-types";
 
 /** The 27 federative units. */
 export type Uf =
@@ -51,6 +55,8 @@ export interface DocumentIssuer {
   readonly legalName: string;
   readonly tradeName: string | null;
   readonly taxRegime: IssuerTaxRegime;
+  /** `tpRegimeIBSCBS`. Absent or `null`: not written, as for every other issuer. */
+  readonly ibsCbsRegime?: IssuerIbsCbsRegime | null;
   readonly address: Address & { readonly postalCode: string };
 }
 
@@ -149,6 +155,12 @@ export interface LineIbsCbs {
   /** `cClassTrib`, 6 digits. */
   readonly classCode: string;
   readonly figures: IbsCbsFigures | null;
+  /**
+   * `gTribSN`; the note's totals are the sum over the lines. Absent or `null`:
+   * not written. Refused beside `figures` when the issuer is `SIMPLES` (CRT 1),
+   * which settles the two taxes inside the Simples or outside it, never both.
+   */
+  readonly simples?: LineSimplesIbsCbs | null;
 }
 
 /** One item of the document. */
@@ -163,6 +175,8 @@ export interface SaleLine {
   readonly ncm: string;
   readonly cest: string | null;
   readonly cfop: string;
+  /** `cAtivSN`, of a Simples Nacional issuer or one whose option is pending. Absent or `null`: not written. */
+  readonly simplesActivity?: SimplesActivity | null;
   /** `uCom` and `uTrib`. */
   readonly unit: string;
   /** `qCom` and `qTrib`: positive, at most four decimals. */
