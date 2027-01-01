@@ -154,10 +154,10 @@ describe('the settings in a store the host hands in', () => {
     ['says nothing', () => undefined],
   ])('keeps the choice while the app is open when a store refuses it and %s', (_how, setItem) => {
     const { storage } = hostStore({ [KEY]: FROM_MAIN });
-    const store = createAttentionPreferences({ storageKey: KEY, storage: { ...storage, setItem } });
-    store.write({ sound: 'late' });
-    store.write({ push: 'late' });
-    expect(store.read()).toEqual({ ...AS_READ, sound: 'late', push: 'late' });
+    const refused = createAttentionPreferences({ storageKey: KEY, storage: { ...storage, setItem } });
+    refused.write({ sound: 'late' });
+    refused.write({ push: 'late' });
+    expect(refused.read()).toEqual({ ...AS_READ, sound: 'late', push: 'late' });
   });
 
   it('lets a newer write by somebody else win over a refused choice', () => {

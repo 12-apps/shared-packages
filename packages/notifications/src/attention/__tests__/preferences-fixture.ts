@@ -39,20 +39,20 @@ export function hostStore(initial: Record<string, string> = {}) {
  */
 export function lateStore({ deaf = false } = {}) {
   const store = hostStore();
-  let loading = true;
+  const disk = { loading: true };
   const storage: UiStorage = {
     ...store.storage,
     setItem: (key, value) => {
-      if (!(deaf && loading)) store.storage.setItem(key, value);
+      if (!(deaf && disk.loading)) store.storage.setItem(key, value);
     },
   };
   const answer = (key: string, value: string | null): void => {
-    loading = false;
+    disk.loading = false;
     if (value !== null) return store.land(key, value);
     store.kept.delete(key);
     for (const reader of [...store.readers]) reader(null);
   };
-  return { ...store, storage, answer, storageLoading: () => loading };
+  return { ...store, storage, answer, storageLoading: () => disk.loading };
 }
 
 /** Two tabs over one store: each hears what the OTHER one writes, as in a browser. */

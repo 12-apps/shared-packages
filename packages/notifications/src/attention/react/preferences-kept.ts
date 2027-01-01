@@ -70,6 +70,18 @@ export function keptByHost(
   // `owed` is a late answer with the early choices over it, not stored yet.
   let held: { readonly value: string; readonly instead: string | null; readonly owed: boolean } | null = null;
 
+  /** What to show while the store holds `raw`. Once it has loaded, the early choices are settled. */
+  const shownOver = (raw: string | null): string | null => {
+    if (early !== null) {
+      const value = raw === null ? early.whole : over(raw, early.patch);
+      if (loading()) return value;
+      early = null;
+      held = { value, instead: raw, owed: true };
+    }
+    if (held?.instead !== raw) held = null;
+    return held === null ? raw : held.value;
+  };
+
   /** Writes nothing: React reads while it renders, where telling other readers is not allowed. */
   const read = (): string | null => {
     let raw: string | null;
@@ -79,14 +91,7 @@ export function keptByHost(
       // Not a word from the store, so nothing is settled by it.
       return early?.whole ?? held?.value ?? null;
     }
-    if (early !== null) {
-      const value = raw === null ? early.whole : over(raw, early.patch);
-      if (loading()) return value;
-      early = null;
-      held = { value, instead: raw, owed: true };
-    }
-    if (held?.instead !== raw) held = null;
-    return held === null ? raw : held.value;
+    return shownOver(raw);
   };
 
   const keep = (next: string): void => {
