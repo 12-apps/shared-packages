@@ -5,7 +5,7 @@
    before reading them, so nothing leaks between cases. */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { JSX } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { DiscountBulkResult, DiscountBulkRow, DiscountBulkState } from "../../bulk";
 import type { DiscountsApiClient } from "../api";
@@ -199,7 +199,19 @@ describe("running a batch", () => {
  */
 const SURFACE_LOADED = { timeout: 10_000 };
 
+/** The month these cases were written in: the dialog refuses an end date before today, and they type 31/12/2026. */
+const DECEMBER_2026 = new Date("2026-12-15T15:00:00.000Z");
+
 describe("Estender validade…", () => {
+  // Only `Date` is faked, so `waitFor` and `findBy` keep their real timers.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(DECEMBER_2026);
+  });
+  afterAll(() => {
+    vi.useRealTimers();
+  });
+
   function open(bulk: ReturnType<typeof vi.fn>): { settled: Promise<unknown> } {
     render(<Probe api={apiWith(bulk)} refresh={() => {}} />);
     let settled: Promise<unknown> = Promise.resolve();

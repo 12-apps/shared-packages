@@ -31,6 +31,8 @@ export interface TutorialStageProps {
   animated: boolean;
   /** Told once the card is placed, so the focus can follow a step to it. */
   onPlaced?: () => void;
+  onShown?: () => void;
+  onTargetLost?: () => void;
   children: React.ReactNode;
 }
 
@@ -183,11 +185,17 @@ function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableN
  * under that key) keeps the card hidden, as the web's does for a selector that
  * finds nothing.
  */
-export function TutorialStage({ step, currentStep, layerRef, variant, animated, onPlaced, children }: TutorialStageProps): React.JSX.Element {
+export function TutorialStage({ step, currentStep, layerRef, variant, animated, onPlaced, onShown, onTargetLost, children }: TutorialStageProps): React.JSX.Element {
   const theme = useUiTheme();
   const { box, layer, placed, arrow, onLayout, onBodyLayout } = useStagePlace(step, layerRef);
   const shown = placed !== null;
   const motion = useCardMotion(shown, animated);
+  const wasShown = React.useRef(false);
+  React.useEffect(() => {
+    if (shown) onShown?.();
+    else if (wasShown.current) onTargetLost?.();
+    wasShown.current = shown;
+  }, [shown, onShown, onTargetLost]);
   React.useEffect(() => {
     if (shown) onPlaced?.();
   }, [shown, onPlaced]);

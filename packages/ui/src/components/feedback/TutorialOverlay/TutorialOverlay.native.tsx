@@ -127,6 +127,7 @@ export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: T
   const tour = useTutorialSteps({
     steps,
     initialStep: props.initialStep,
+    onNavigate: props.onNavigate,
     onComplete: props.onComplete,
     onSkip: props.onSkip,
     onStepComplete: props.onStepComplete,
@@ -159,6 +160,8 @@ export const TutorialOverlay = asPage(function TutorialOverlay(componentProps: T
           variant={variant}
           animated={animated}
           onPlaced={focus.onPlaced}
+          onShown={props.onShown}
+          onTargetLost={props.onTargetLost}
         >
           <TutorialStepBody
             copy={copy}

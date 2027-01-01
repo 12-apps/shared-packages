@@ -1,6 +1,7 @@
 import { createOnboardingRepository, type OnboardingRepository } from "../repository";
 
 import type { OnboardingRoute, OnboardingServerConfig } from "./context";
+import { journeyRoutes } from "./journeys";
 import { onboardingRoutes } from "./routes";
 
 /**
@@ -36,5 +37,5 @@ export interface ApiOnboarding {
 
 export function createApiOnboarding(config: OnboardingServerConfig): ApiOnboarding {
   const repository = createOnboardingRepository(config.db);
-  return { routes: onboardingRoutes({ config, repository }), repository };
+  return { routes: [...onboardingRoutes({ config, repository }), ...journeyRoutes(config, repository)], repository };
 }

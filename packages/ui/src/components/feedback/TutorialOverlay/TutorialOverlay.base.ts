@@ -33,6 +33,12 @@ export interface TutorialOverlayBaseProps {
   onComplete?: () => void;
   onSkip?: () => void;
   onStepComplete?: (stepId: string) => void;
+  /** Delegate navigation to the owner. Remount with the acknowledged initialStep. */
+  /** Called when the current card is visible. */
+  onShown?: () => void;
+  /** Allow a controlled tour to recover if the target unmounts. */
+  onTargetLost?: () => void;
+  onNavigate?: (index: number) => void;
   initialStep?: number;
   active?: boolean;
   showProgress?: boolean;

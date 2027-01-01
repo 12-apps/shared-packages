@@ -8,6 +8,7 @@ export const TUTORIAL_METRICS = {
   edge: 16,
   /** The card's widest, on a screen wider than this plus twice `edge`. */
   cardMaxWidth: 360,
+  controlMin: 40,
   /** The ring's clearance around the target when the step names none. */
   spotlightPadding: 8,
   ringRadius: 8,

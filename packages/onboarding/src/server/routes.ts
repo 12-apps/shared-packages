@@ -1,3 +1,4 @@
+import { journeyPrefix } from "../journey";
 import type { OnboardingRepository } from "../repository";
 import type { OnboardingStatePatch, OnboardingStateSnapshot, OnboardingStatus } from "../types";
 
@@ -58,7 +59,7 @@ function requireFeatureKey(
   locale: string | undefined,
 ): string {
   const featureKey = params.featureKey;
-  if (!featureKey) {
+  if (!featureKey || (config.journeys?.length && featureKey.startsWith(journeyPrefix))) {
     throw new OnboardingApiError(404, messagesOf(config, locale).unknownFeature);
   }
   if (config.featureKeys && !config.featureKeys.includes(featureKey)) {

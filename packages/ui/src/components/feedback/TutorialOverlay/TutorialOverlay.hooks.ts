@@ -14,9 +14,11 @@ import { useTutorialSteps } from './useTutorialSteps';
 const useTargetBounds = ({
   active,
   target,
+  onTargetLost,
 }: {
   active: boolean;
   target?: string;
+  onTargetLost?: () => void;
 }) => {
   const [targetBounds, setTargetBounds] = useState<globalThis.DOMRect | null>(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -31,15 +33,23 @@ const useTargetBounds = ({
     };
 
     updateBounds();
+    const observer = onTargetLost && new MutationObserver((_, subscription) => {
+      if (document.querySelector(target)) return;
+      subscription.disconnect();
+      onTargetLost();
+    });
+    if (document.querySelector(target)) observer?.observe(document.body, { childList: true, subtree: true });
+    else onTargetLost?.();
 
     window.addEventListener('resize', updateBounds);
     window.addEventListener('scroll', updateBounds, true);
 
     return () => {
+      observer?.disconnect();
       window.removeEventListener('resize', updateBounds);
       window.removeEventListener('scroll', updateBounds, true);
     };
-  }, [active, target]);
+  }, [active, target, onTargetLost]);
 
   return { targetBounds, isVisible };
 };
@@ -76,6 +86,13 @@ const useTooltipPlacement = ({
   return { tooltipRef, tooltipPosition, actualPlacement };
 };
 
+function handlesOwnArrows(target: EventTarget | null) {
+  if (!(target instanceof Element)) return false;
+  return Boolean(target.closest(
+    'input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="listbox"], [role="grid"]',
+  ));
+}
+
 // Arrow keys step through the tour, Escape skips it.
 const useTutorialKeyboard = ({
   enabled,
@@ -84,7 +101,7 @@ const useTutorialKeyboard = ({
   onSkip,
 }: {
   enabled: boolean;
-  onNext: () => void;
+  onNext?: () => void;
   onPrev: () => void;
   onSkip: () => void;
 }) => {
@@ -92,12 +109,14 @@ const useTutorialKeyboard = ({
     if (!enabled) return;
 
     const handleKeyPress = (e: globalThis.KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing) return;
+      if (e.key !== 'Escape' && handlesOwnArrows(e.target)) return;
       switch (e.key) {
         case 'ArrowLeft':
           onPrev();
           break;
         case 'ArrowRight':
-          onNext();
+          onNext?.();
           break;
         case 'Escape':
           onSkip();
@@ -118,6 +137,8 @@ export const useTutorialOverlay = ({
   onComplete,
   onSkip,
   onStepComplete,
+  onNavigate,
+  onTargetLost,
 }: {
   steps: TutorialOverlayProps['steps'];
   initialStep: number;
@@ -125,14 +146,17 @@ export const useTutorialOverlay = ({
   allowKeyboardNavigation: boolean;
   onComplete?: () => void;
   onSkip?: () => void;
+  onTargetLost?: () => void;
+  onNavigate?: (index: number) => void;
   onStepComplete?: (stepId: string) => void;
 }) => {
   const { currentStep, currentStepData, isLastStep, progress, handleNext, handlePrev, handleSkip, handleRestart } =
-    useTutorialSteps({ steps, initialStep, onComplete, onSkip, onStepComplete });
+    useTutorialSteps({ steps, initialStep, onComplete, onSkip, onStepComplete, onNavigate });
 
   const { targetBounds, isVisible } = useTargetBounds({
     active,
     target: currentStepData?.target,
+    onTargetLost,
   });
 
   const { tooltipRef, tooltipPosition, actualPlacement } = useTooltipPlacement({
@@ -143,7 +167,7 @@ export const useTutorialOverlay = ({
 
   useTutorialKeyboard({
     enabled: allowKeyboardNavigation && active,
-    onNext: handleNext,
+    onNext: currentStepData?.requiresAction && !isLastStep ? undefined : handleNext,
     onPrev: handlePrev,
     onSkip: handleSkip,
   });

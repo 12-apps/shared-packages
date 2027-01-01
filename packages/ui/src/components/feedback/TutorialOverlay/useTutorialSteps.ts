@@ -12,38 +12,42 @@ export const useTutorialSteps = <S extends TutorialStepBase>({
   onComplete,
   onSkip,
   onStepComplete,
+  onNavigate,
 }: {
   steps: S[];
   initialStep: number;
   onComplete?: () => void;
   onSkip?: () => void;
+  onNavigate?: (index: number) => void;
   onStepComplete?: (stepId: string) => void;
 }) => {
   const [currentStep, setCurrentStep] = useState(initialStep);
+
+  const navigate = onNavigate ?? setCurrentStep;
 
   const handleNext = useCallback(() => {
     const currentStepId = steps[currentStep]?.id;
     if (currentStepId) onStepComplete?.(currentStepId);
 
     if (currentStep < steps.length - 1) {
-      setCurrentStep(currentStep + 1);
+      navigate(currentStep + 1);
       return;
     }
 
     onComplete?.();
-  }, [currentStep, steps, onComplete, onStepComplete]);
+  }, [currentStep, steps, onComplete, onStepComplete, navigate]);
 
   const handlePrev = useCallback(() => {
-    setCurrentStep((step) => Math.max(step - 1, 0));
-  }, []);
+    if (currentStep > 0) navigate(currentStep - 1);
+  }, [currentStep, navigate]);
 
   const handleSkip = useCallback(() => {
     onSkip?.();
   }, [onSkip]);
 
   const handleRestart = useCallback(() => {
-    setCurrentStep(0);
-  }, []);
+    navigate(0);
+  }, [navigate]);
 
   return {
     currentStep,
