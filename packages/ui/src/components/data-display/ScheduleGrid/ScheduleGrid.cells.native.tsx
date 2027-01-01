@@ -23,6 +23,7 @@ import { breakInside, titleOf } from './schedule-grid-text';
 import type { ScheduleGridLabels } from './schedule-grid-words.native';
 import type { GridPlace } from './ScheduleGrid.keyboard';
 import { nativeBlockPaint } from './block-paint.native';
+import { blockGround, type BlockTonePaint } from './schedule-tones.base';
 import { ScheduleHatch } from './ScheduleHatch.native';
 import type { GridFocus } from './useGridFocus.native';
 import type { GridGestures } from './useGridGestures.native';
@@ -93,15 +94,16 @@ const WHOLE_BAND = [{ top: 0, bottom: 0 }] as const;
 const paddingStrips = (height: number) => [{ top: 0, height }, { bottom: 0, height }] as const;
 
 /**
- * The block's break: the page's own ground, hatched, across its height and under its words. Where `ink` does not read on
- * the hatch, only the block's top and bottom padding are hatched, and the words lie on the block's own fill (FUT-8238).
+ * The block's break: the page's own ground, hatched, across its height and under its words. Where the hatch would
+ * leave the words under the declared `text` and lower than the block's own fill does, only the block's top and bottom
+ * padding are hatched, and the words lie on that fill (FUT-8238).
  */
-function BreakBand({ span, ink, look, testId }: { span: ScheduleBlockBreak; ink: string; look: GridLook; testId: string }): React.JSX.Element | null {
+function BreakBand({ span, paint, look, testId }: { span: ScheduleBlockBreak; paint: BlockTonePaint; look: GridLook; testId: string }): React.JSX.Element | null {
   const inside = breakInside(span);
   if (!inside) return null;
   const { background } = look.theme.palette;
   const stripe = M.breakStripe;
-  const strips = readsOnHatch(look.theme, ink) ? WHOLE_BAND : paddingStrips(look.scale(M.blockPadding.y));
+  const strips = readsOnHatch(look.theme, paint.ink, blockGround(look.theme, paint.background)) ? WHOLE_BAND : paddingStrips(look.scale(M.blockPadding.y));
   return (
     <View
       aria-hidden
@@ -215,7 +217,7 @@ function Block({ block, row, day, where, first, last, context }: BlockProps): Re
         pressed ? { opacity: PRESSED_OPACITY } : null,
       ]}
     >
-      {block.breakSpan ? <BreakBand span={block.breakSpan} ink={paint.ink} look={look} testId={`${testId}-break-${block.id}`} /> : null}
+      {block.breakSpan ? <BreakBand span={block.breakSpan} paint={paint} look={look} testId={`${testId}-break-${block.id}`} /> : null}
       <Text {...webData({ sgLine: 'label' })} numberOfLines={1} style={blockTextStyle(look, paint.ink, 'medium')}>
         {block.label}
       </Text>

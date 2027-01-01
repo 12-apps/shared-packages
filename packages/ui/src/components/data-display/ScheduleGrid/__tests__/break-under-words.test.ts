@@ -15,8 +15,8 @@ import type { UiTheme } from '../../../../tokens/theme';
 import { SCHEDULE_GRID_METRICS as M } from '../ScheduleGrid.metrics';
 import { breakSx } from '../ScheduleGrid.styles';
 import type { ScheduleBlockTone } from '../ScheduleGrid.types';
-import { blockToneStyles, breakHatch, cellGround } from '../schedule-tones';
-import { BODY_TONES, CASES, DEFAULT, SIGNAL_TONES, solvedThemes, SPAN, themesOf, TONES } from './break-under-words.fixture';
+import { blockGround, blockToneStyles, breakHatch, cellGround } from '../schedule-tones';
+import { BODY_TONES, CASES, DEFAULT, SIGNAL_TONES, solvedThemes, SPAN, themesOf, TONES, TYPED_WARNINGS, typedTheme } from './break-under-words.fixture';
 
 const webOf = (theme: UiTheme): Theme => createTheme(muiThemeOptionsFrom(theme));
 const bandOf = (theme: Theme, tone: ScheduleBlockTone): CSSObject => (breakSx(SPAN, tone) as (theme: Theme) => CSSObject)(theme);
@@ -39,11 +39,11 @@ describe.each(CASES)('a break under the words, $name', ({ mode, contrast }) => {
     }
   });
 
-  it('in no theme reads under the declared text and lower than over the whole hatch', () => {
+  it('in no theme reads under the declared text and lower than on the better of the hatch and the fill', () => {
     for (const theme of themesOf(mode, contrast).map(webOf)) {
       for (const tone of TONES) {
-        const [now, whole] = [underWords(theme, tone), hatchGrounds(theme)].map((grounds) => worstRatio(inkOf(theme, tone), grounds, 1));
-        expect(now, tone).toBeGreaterThanOrEqual(Math.min(contrast.text, whole!));
+        const [now, whole, own] = [underWords(theme, tone), hatchGrounds(theme), [ownFill(theme, tone)]].map((grounds) => worstRatio(inkOf(theme, tone), grounds, 1));
+        expect(now, `${tone} on ${theme.palette.warning.main}`).toBeGreaterThanOrEqual(Math.min(contrast.text, Math.max(whole!, own!)));
       }
     }
   });
@@ -78,29 +78,63 @@ describe.each(['light', 'dark'] as const)('at the default contrast, %s', (mode) 
   });
 });
 
+describe.each(['light', 'dark'] as const)('a typed warning whose ink reads better on the hatch, at 7, %s', (mode) => {
+  it.each(TYPED_WARNINGS[mode])('keeps the whole hatch under the hours on $main, and the typed colours', (warning) => {
+    const theme = webOf(typedTheme(mode, { text: 7, nonText: 3 }, warning));
+    expect(blockToneStyles(theme, 'late')).toMatchObject({ backgroundColor: warning.main, color: warning.contrastText });
+    expect(bandOf(theme, 'late').background).toBe(hatchOf(theme));
+    for (const tone of ['away', 'uncovered'] as const) expect(bandOf(theme, tone).background, tone).toBeUndefined();
+  });
+});
+
 describe('readsOnHatch', () => {
   const [theme] = solvedThemes('light', DEFAULT);
   const page = theme!.palette.background.default;
+  /** A fill every ink here but the page's own reads on, and one the page's own does. */
+  const [pale, deep] = ['#ffffff', '#000000'];
 
   it('asks the stripe and the gap both', () => {
-    expect(readsOnHatch(theme!, theme!.palette.text.primary)).toBe(true);
+    expect(readsOnHatch(theme!, theme!.palette.text.primary, pale)).toBe(true);
     expect(worstRatio(page, [markOnPage(theme!)], 1)).toBeLessThan(4.5);
-    expect(readsOnHatch(theme!, page)).toBe(false);
-    expect(readsOnHatch({ ...theme!, contrast: { text: 1.5, nonText: 1 } }, page)).toBe(false);
-    expect(readsOnHatch({ ...theme!, contrast: { text: 3.5, nonText: 3 } }, markOnPage(theme!))).toBe(false);
+    expect(readsOnHatch(theme!, page, deep)).toBe(false);
+    expect(readsOnHatch({ ...theme!, contrast: { text: 1.5, nonText: 1 } }, page, deep)).toBe(false);
+    expect(readsOnHatch({ ...theme!, contrast: { text: 3.5, nonText: 3 } }, markOnPage(theme!), pale)).toBe(false);
   });
 
   it('asks the number the theme declares', () => {
     const ink = theme!.palette.text.primary;
     const reads = worstRatio(ink, [markOnPage(theme!)], 1);
-    expect(readsOnHatch({ ...theme!, contrast: { text: reads - 0.01, nonText: 3 } }, ink)).toBe(true);
-    expect(readsOnHatch({ ...theme!, contrast: { text: reads + 0.01, nonText: 3 } }, ink)).toBe(false);
+    expect(readsOnHatch({ ...theme!, contrast: { text: reads - 0.01, nonText: 3 } }, ink, pale)).toBe(true);
+    expect(readsOnHatch({ ...theme!, contrast: { text: reads + 0.01, nonText: 3 } }, ink, pale)).toBe(false);
   });
 
   it('measures a see-through mark as it shows over the page', () => {
     const faint = { ...theme!, palette: { ...theme!.palette, action: { ...theme!.palette.action, disabled: 'rgba(0, 0, 0, 0.1)' } } };
     const ink = '#595959';
     expect(worstRatio(ink, ['#000000'], 1)).toBeLessThan(4.5);
-    expect(readsOnHatch(faint, ink)).toBe(true);
+    expect(readsOnHatch(faint, ink, pale)).toBe(true);
+  });
+
+  it('keeps the hatch where the fill reads no better, and clears it where the fill does', () => {
+    const ink = markOnPage(theme!);
+    const onStripe = worstRatio(ink, [ink], 1);
+    expect(onStripe).toBeLessThan(4.5);
+    expect(readsOnHatch(theme!, ink, ink)).toBe(true);
+    expect(readsOnHatch(theme!, ink, page)).toBe(false);
+  });
+});
+
+describe('blockGround', () => {
+  const theme = solvedThemes('light', DEFAULT)[0]!;
+
+  it('is an opaque fill itself, on a page nobody can read too', () => {
+    expect(blockGround(theme, '#ff9800')).toBe('#ff9800');
+    const unread = { ...theme, palette: { ...theme.palette, background: { ...theme.palette.background, default: 'var(--page)' } } };
+    expect(blockGround(unread, '#ff9800')).toBe('#ff9800');
+  });
+
+  it('is the cell under no fill, and the fill over the cell where it is see-through', () => {
+    expect(blockGround(theme, 'transparent')).toBe(cellGround(theme));
+    expect(blockGround(theme, 'rgba(0, 0, 0, 0.5)')).toBe(inkOn('rgba(0, 0, 0, 0.5)', cellGround(theme)));
   });
 });

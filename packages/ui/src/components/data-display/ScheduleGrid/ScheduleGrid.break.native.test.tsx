@@ -9,7 +9,7 @@ import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
 import type { ScheduleBlockTone } from './ScheduleGrid.types';
 import { nativeBlockPaint } from './block-paint.native';
 import { cellGround } from './schedule-tones.base';
-import { BODY_TONES, CASES, DEFAULT, SIGNAL_TONES, solvedThemes, SPAN, themesOf, TONES } from './__tests__/break-under-words.fixture';
+import { BODY_TONES, CASES, DEFAULT, SIGNAL_TONES, solvedThemes, SPAN, themesOf, TONES, TYPED_WARNINGS, typedTheme } from './__tests__/break-under-words.fixture';
 import { at, draw } from './__tests__/native-grid.native';
 
 afterEach(cleanup);
@@ -59,6 +59,28 @@ describe.each(CASES)('a break under the words on a device, $name', ({ mode, cont
         expect(worstRatio(nativeBlockPaint(theme, tone).ink, whole ? [mark, page] : [ownFill(theme, tone)], 1), tone).toBeGreaterThanOrEqual(contrast.text);
       }
     }
+  });
+
+  it('in no theme reads under the declared text and lower than on the better of the hatch and the fill', () => {
+    for (const theme of themesOf(mode, contrast)) {
+      const page = theme.palette.background.default;
+      for (const [tone, hatches] of drawn(theme)) {
+        const reads = (grounds: string[]): number => worstRatio(nativeBlockPaint(theme, tone).ink, grounds, 1);
+        const [onHatch, onFill] = [reads([inkOn(markOnPage(theme), page), page]), reads([ownFill(theme, tone)])];
+        const now = hatches.some(({ strip }) => strip === WHOLE) ? onHatch : onFill;
+        expect(now, `${tone} on ${theme.palette.warning.main}`).toBeGreaterThanOrEqual(Math.min(contrast.text, Math.max(onHatch, onFill)));
+      }
+    }
+  });
+});
+
+describe.each(['light', 'dark'] as const)('a typed warning whose ink reads better on the hatch, on a device at 7, %s', (mode) => {
+  it.each(TYPED_WARNINGS[mode])('keeps the whole hatch under the hours on $main, and the typed colours', (warning) => {
+    const theme = typedTheme(mode, { text: 7, nonText: 3 }, warning);
+    expect(nativeBlockPaint(theme, 'late')).toMatchObject({ background: warning.main, ink: warning.contrastText });
+    const read = drawn(theme);
+    expect(read.get('late')?.map(({ strip }) => strip)).toEqual([WHOLE]);
+    for (const tone of ['away', 'uncovered'] as const) expect(read.get(tone)?.map(({ strip }) => strip), tone).toEqual(STRIPS);
   });
 });
 

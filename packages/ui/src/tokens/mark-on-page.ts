@@ -57,13 +57,16 @@ export function markUnder(theme: RendererTheme & InkTheme, fill: string, share: 
 }
 
 /**
- * Whether words in `ink` read at the theme's declared `text` on a hatch of {@link markOnPage}: on its stripes, and on the
- * page between them. Where they do not, no quieter or louder mark is the answer: a stripe at `nonText` from the page with
- * the ink at `text` from it asks the product of the two between ink and page (21:1 at 7 and 3), and an ink calculated for
- * another fill may not read on the page at all. The hatch then has to keep clear of the words.
+ * Whether a hatch of {@link markOnPage} may lie under words in `ink`, in a block painted `fill` (opaque, as it is seen):
+ * the ink reads at the theme's declared `text` on the stripes and on the page between them, or it reads on them at least
+ * as well as on `fill`, where clearing the hatch away would leave the words lower. Otherwise the hatch has to keep clear
+ * of the words, and no quieter or louder mark is the answer: a stripe at `nonText` from the page with the ink at `text`
+ * from it asks the product of the two between ink and page (21:1 at 7 and 3), and an ink calculated for another fill may
+ * not read on the page at all.
  */
-export function readsOnHatch(theme: RendererTheme & InkTheme, ink: string): boolean {
+export function readsOnHatch(theme: RendererTheme & InkTheme, ink: string, fill: string): boolean {
   const page = theme.palette.background.default;
   const { text } = resolveContrast(theme.contrast);
-  return worstRatio(ink, [inkOn(markOnPage(theme), page), page], text) >= text;
+  const onHatch = worstRatio(ink, [inkOn(markOnPage(theme), page), page], text);
+  return onHatch >= Math.min(text, worstRatio(ink, [fill], text));
 }
