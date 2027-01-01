@@ -4,7 +4,7 @@ import { styled } from '@mui/material/styles/index.js';
 import React, { forwardRef, useCallback } from 'react';
 
 import type { StepColors } from './WorkflowStep.helpers';
-import { indicatorSizeFor, pendingLine, stepColors, stepMark, stepPalette, workflowLabels } from './WorkflowStep.helpers';
+import { contentInk, indicatorSizeFor, pendingLine, stepColors, stepMark, stepPalette, workflowLabels } from './WorkflowStep.helpers';
 import { indicatorContent } from './WorkflowStep.logic';
 import type {
   StepConnectorProps,
@@ -13,7 +13,6 @@ import type {
   WorkflowStepProps,
 } from './WorkflowStep.types';
 import { rem } from '../../../tokens/relative';
-import { statedWord } from '../../../tokens/words-on-fill';
 
 // `outlined` shows the surface through a coloured rim; the other three fill it and
 // differ only in what border they keep.
@@ -77,6 +76,7 @@ const StepIndicator = styled(Box, {
     isActive,
     isCompleted,
     isError,
+    isDisabled: disabled,
     variant,
   });
 
@@ -142,7 +142,7 @@ const StepContent = styled(Box, {
   '& .step-title': {
     fontSize: rem(theme, 14),
     fontWeight: theme.typography.fontWeightMedium,
-    color: statedWord(theme, theme.palette.text.primary),
+    color: contentInk(theme, 'primary', disabled),
     marginBottom: theme.spacing(0.5),
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -152,7 +152,7 @@ const StepContent = styled(Box, {
 
   '& .step-description': {
     fontSize: rem(theme, 12),
-    color: statedWord(theme, theme.palette.text.secondary),
+    color: contentInk(theme, 'secondary', disabled),
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',

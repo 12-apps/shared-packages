@@ -12,13 +12,12 @@ import {
   MINIMAL_CONNECTOR_OPACITY,
   TITLE_FONT_SIZE,
 } from './WorkflowStep.metrics';
-import { neutralStepPalette, pendingLine, stepColorsFor, stepMark, type StepColors, type StepPalette } from './WorkflowStep.paint';
+import { contentInk, neutralStepPalette, pendingLine, stepColorsFor, stepMark, type StepColors, type StepPalette } from './WorkflowStep.paint';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { tapReach } from '../../../platform/tap-reach';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
-import { statedWord } from '../../../tokens/words-on-fill';
 
 /** The step's colour pair: `danger` is the theme's own, `neutral` comes off the grey ramp as on the web. */
 export function stepPaletteOf(theme: UiTheme, color: WorkflowStepColor): StepPalette {
@@ -70,7 +69,7 @@ const StepIndicatorComponent = React.forwardRef<View, StepIndicatorProps>(functi
   const ring = useFocusRing();
   const isDisabled = Boolean(disabled || step.disabled);
   const palette = stepPaletteOf(theme, color);
-  const colors = stepColorsFor(theme, palette, theme.palette.danger, { isActive, isCompleted, isError, variant });
+  const colors = stepColorsFor(theme, palette, theme.palette.danger, { isActive, isCompleted, isError, isDisabled, variant });
   // An outlined circle is paper: its digit is the paper's body colour.
   const ink = variant === 'outlined' ? theme.palette.text.primary : colors.textColor;
   const content = indicatorContent(props, step, index);
@@ -141,15 +140,15 @@ const StepConnectorComponent = React.forwardRef<View, StepConnectorProps>(functi
 
 StepConnectorComponent.displayName = 'StepConnector';
 
-function contentText(theme: UiTheme): { title: TextStyle; description: TextStyle } {
+function contentText(theme: UiTheme, isDisabled: boolean): { title: TextStyle; description: TextStyle } {
   return {
     title: {
       ...muiTypeStyle(theme, 'body1', TITLE_FONT_SIZE),
       fontWeight: `${MUI_FONT_WEIGHT_MEDIUM}`,
-      color: statedWord(theme, theme.palette.text.primary),
+      color: contentInk(theme, 'primary', isDisabled),
       marginBottom: theme.spacing(0.5),
     },
-    description: { ...muiTypeStyle(theme, 'body1', DESCRIPTION_FONT_SIZE), color: statedWord(theme, theme.palette.text.secondary) },
+    description: { ...muiTypeStyle(theme, 'body1', DESCRIPTION_FONT_SIZE), color: contentInk(theme, 'secondary', isDisabled) },
   };
 }
 
@@ -181,12 +180,13 @@ const StepContentComponent = React.forwardRef<View, StepContentProps>(function S
   ref,
 ) {
   const theme = useUiTheme();
-  const text = contentText(theme);
+  const isDisabled = Boolean(disabled || step.disabled);
+  const text = contentText(theme, isDisabled);
   const vertical = orientation === 'vertical';
   const align: TextStyle = { textAlign: vertical ? 'left' : 'center' };
   const lines = vertical ? undefined : 1;
   return (
-    <View ref={ref} testID={testID} style={contentStyle(theme, orientation, Boolean(disabled || step.disabled))}>
+    <View ref={ref} testID={testID} style={contentStyle(theme, orientation, isDisabled)}>
       <RNText numberOfLines={lines} style={[text.title, align]}>
         {step.title}
       </RNText>

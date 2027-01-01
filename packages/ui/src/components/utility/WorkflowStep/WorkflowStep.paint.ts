@@ -4,7 +4,7 @@ import { augmentColor } from '../../../tokens/palette-role';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleLine, roleWordOver } from '../../../tokens/role-paint';
 import { stepFills } from '../../../tokens/step-tones';
-import { markHere } from '../../../tokens/words-on-fill';
+import { markHere, statedWord, wordHere } from '../../../tokens/words-on-fill';
 import { idleLine } from '../../navigation/quiet-and-lit';
 
 /**
@@ -27,8 +27,13 @@ export interface StepState {
   isActive: boolean;
   isCompleted: boolean;
   isError: boolean;
+  isDisabled: boolean;
   variant?: WorkflowStepVariant;
 }
+
+/** A step's word on its own ground, at the theme's number. One that is off keeps the role as typed: a disabled word is not held to a number. */
+const wordOn = (theme: RendererTheme, role: PaintedRole, ground: string, isDisabled: boolean): string =>
+  isDisabled ? role.main : roleWordOver(theme, role, ground);
 
 /** `neutral` lands on the grey ramp, which has no `main`, so its pair is derived from the ramp's tone. */
 export function neutralStepPalette(theme: RendererTheme): StepPalette {
@@ -49,21 +54,25 @@ export const pendingLine = (theme: RendererTheme): string => idleLine(theme, pen
  * light text (1.22:1), so the fill is the idle step's (FUT-8133), and its number the strong ink. `outlined`
  * paints no fill, and keeps its border.
  */
-function pendingColors(theme: RendererTheme, variant: WorkflowStepVariant | undefined): StepColors {
+function pendingColors(theme: RendererTheme, variant: WorkflowStepVariant | undefined, isDisabled: boolean): StepColors {
   const { mode, text } = theme.palette;
   const fill = pendingFill(theme);
   const night = mode === 'dark';
   return {
     backgroundColor: fill,
     borderColor: night && variant === 'outlined' ? neutralTones(theme).track : fill,
-    textColor: roleWordOver(theme, { main: night ? text.primary : text.secondary }, fill),
+    textColor: wordOn(theme, { main: night ? text.primary : text.secondary }, fill, isDisabled && !night),
   };
 }
 
 /** A solid circle: the colour as typed, and the ink that reads on it. */
-function solidColors(theme: RendererTheme, { main, contrastText }: StepPalette): StepColors {
-  return { backgroundColor: main, borderColor: main, textColor: roleWordOver(theme, { main: contrastText }, main) };
+function solidColors(theme: RendererTheme, { main, contrastText }: StepPalette, isDisabled: boolean): StepColors {
+  return { backgroundColor: main, borderColor: main, textColor: wordOn(theme, { main: contrastText }, main, isDisabled) };
 }
+
+/** The ink of a step's title and description, held on what lies around the bar. One that is off gives way only where a fill lies there. */
+export const contentInk = (theme: RendererTheme, ink: 'primary' | 'secondary', isDisabled: boolean): string =>
+  isDisabled ? wordHere(theme, ink) : statedWord(theme, theme.palette.text[ink]);
 
 /** The step's colour where it stands on what lies around the bar: the focus ring and the rule after a done step. */
 export const stepMark = (theme: RendererTheme, palette: StepPalette): string => markHere(theme, palette);
@@ -77,12 +86,16 @@ export function stepColorsFor(
   theme: RendererTheme,
   palette: StepPalette,
   failed: StepPalette,
-  { isActive, isCompleted, isError, variant }: StepState,
+  { isActive, isCompleted, isError, isDisabled, variant }: StepState,
 ): StepColors {
-  if (isError) return solidColors(theme, failed);
-  if (isCompleted || (isActive && variant === 'filled')) return solidColors(theme, palette);
-  if (!isActive) return pendingColors(theme, variant);
+  if (isError) return solidColors(theme, failed, isDisabled);
+  if (isCompleted || (isActive && variant === 'filled')) return solidColors(theme, palette, isDisabled);
+  if (!isActive) return pendingColors(theme, variant, isDisabled);
 
   const { paper } = theme.palette.background;
-  return { backgroundColor: paper, borderColor: roleLine(theme, palette), textColor: roleWordOver(theme, palette, paper) };
+  return {
+    backgroundColor: paper,
+    borderColor: isDisabled ? palette.main : roleLine(theme, palette),
+    textColor: wordOn(theme, palette, paper, isDisabled),
+  };
 }
