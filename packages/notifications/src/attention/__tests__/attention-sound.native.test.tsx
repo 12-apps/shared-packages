@@ -1,6 +1,6 @@
 import { cleanup } from '@testing-library/react';
 import { AppState, Vibration } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import * as webSound from '../react/attention-sound';
 import { useAttentionAlerts } from '../react/alerts';
@@ -9,16 +9,19 @@ import * as vibration from '../react/attention-vibration.native';
 
 import { entry, openQueue } from './alerts-fixture';
 
-const vibrate = vi.spyOn(Vibration, 'vibrate');
+let vibrate: MockInstance<typeof Vibration.vibrate>;
 const appIs = (state: string): void => {
   Object.defineProperty(AppState, 'currentState', { get: () => state, configurable: true });
 };
 
 beforeEach(() => {
-  vibrate.mockReset();
+  vibrate = vi.spyOn(Vibration, 'vibrate').mockReturnValue(undefined);
   appIs('active');
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("the phone's sound and vibration", () => {
   it('are the files the phone resolves', () => {
