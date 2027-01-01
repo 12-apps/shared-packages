@@ -48,3 +48,4 @@ export { PT_BR_ONBOARDING_MESSAGES, PT_BR_ONBOARDING_UNAUTHENTICATED } from './p
 export { EN_US_ONBOARDING_MESSAGES, EN_US_ONBOARDING_UNAUTHENTICATED } from './en-US';
 export type { JourneyDefinition, JourneyProgress, JourneyAction } from "../journey";
 export { ONBOARDING_MESSAGES, ONBOARDING_UNAUTHENTICATED } from './locales';
+export type { PageTutorialDefinition, PageProgress, PageAction, PageTutorialClient } from "../page-tutorial";

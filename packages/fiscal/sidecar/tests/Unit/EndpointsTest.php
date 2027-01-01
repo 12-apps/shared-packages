@@ -53,8 +53,8 @@ final class EndpointsTest extends TestCase
 
         self::assertSame(200, $response->status);
         self::assertSame('ok', $response->body['status']);
-        self::assertSame('v5.2.11', $response->body['libraries']['nfephp-org/sped-nfe']);
-        self::assertSame('PL_010_V1.30', $response->body['nfeSchemas']);
+        self::assertSame('v5.2.14', $response->body['libraries']['nfephp-org/sped-nfe']);
+        self::assertSame('PL_010i', $response->body['nfeSchemas']);
         self::assertSame('v3.0.0', $response->body['libraries']['marcelabeh/emissor-nfse-nacional']);
         self::assertSame('NFSe_v1.01-20261124', $response->body['nfseSchemas']);
         self::assertSame('NT009-v1.02', $response->body['nfseLayout']);
@@ -169,12 +169,20 @@ final class EndpointsTest extends TestCase
         self::assertStringContainsString('<tpEvento>110111</tpEvento>', $transport->sent[0]['envelope']);
     }
 
-    public function testLinkPaymentSendsEvent110300WithTheTransaction(): void
+    /** @return iterable<string, array{string}> the access key of a note issued in that month */
+    public static function linkedNotes(): iterable
+    {
+        yield 'a note of November 2026' => ['35261111222333000181650010000012011482139076'];
+        yield 'a note of January 2027' => ['35270111222333000181650010000012011482139078'];
+    }
+
+    #[DataProvider('linkedNotes')]
+    public function testLinkPaymentSendsEvent110300WithTheTransaction(string $accessKey): void
     {
         $transport = new RecordedTransport('link-payment-135-registered');
         [$kernel] = Fixtures::kernel($transport);
 
-        $response = Fixtures::call($kernel, 'POST', '/nfce/link-payment', $this->keyed($this->link()));
+        $response = Fixtures::call($kernel, 'POST', '/nfce/link-payment', ['accessKey' => $accessKey] + $this->keyed($this->link()));
 
         self::assertSame(200, $response->status, json_encode($response->body) ?: '');
         self::assertSame('REGISTERED', $response->body['status']);
@@ -183,6 +191,7 @@ final class EndpointsTest extends TestCase
         self::assertSame('7f3c2a91e04b4c1d9a0b11c2d3e4f5a6', $response->body['transaction']['transactionId']);
         $envelope = $transport->sent[0]['envelope'];
         self::assertStringContainsString('<tpEvento>110300</tpEvento>', $envelope);
+        self::assertStringContainsString("<chNFe>$accessKey</chNFe>", $envelope);
         self::assertStringContainsString('<nSeqEvento>2</nSeqEvento>', $envelope);
         self::assertStringContainsString('<descEvento>Vinculação Pagamento</descEvento>', $envelope);
         self::assertStringContainsString(

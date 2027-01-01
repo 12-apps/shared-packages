@@ -1,5 +1,6 @@
+export { PageTutorial, type PageTutorialProps } from "./page-surface";
 export { TutorialJourney, type TutorialJourneyProps } from "./tutorial-journey";
-export { createJourneyClient, type JourneyClient } from "./journey-client";
+export { createPageTutorialClient, createJourneyClient, type JourneyClient } from "./journey-client";
 export type { JourneyDefinition, JourneyProgress, JourneyAction } from "./journey";
 export { OnboardingProvider, useOnboarding } from "./onboarding-context";
 export { GuidedSection, type GuidedSectionProps } from "./guided-section";
@@ -34,3 +35,4 @@ export type {
   OnboardingStatus,
   OnboardingStore,
 } from "./types";
+export type { PageTutorialDefinition, PageProgress, PageAction, PageTutorialClient } from "./page-tutorial";

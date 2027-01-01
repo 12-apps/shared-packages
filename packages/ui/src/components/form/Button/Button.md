@@ -73,6 +73,7 @@ import { Button } from '@procurement/ui';
 | `borderStyle` | `'solid' \| 'dashed'`                                                        | `'solid'`   | The border line, as `Box`'s `borderStyle`: `dashed` for an "add another" action. Shows where the variant draws a border (`outline`, `glass`), hovered, held, disabled and loading too. Both renderers |
 | `minTapHeight` | `number \| px(N)`                                                           | -           | A floor under the height in design px (`40` keeps a 40px touch target under a compact density). The web writes `max(<size's height>, <px through the type scale>)`, native `Math.max`, so it never lowers a taller size. `'px(40)'` is exactly 40px in the place of the size's height, and the least width of an icon-only button. See [A label size, a side padding and an exact px](#a-label-size-a-side-padding-and-an-exact-px) |
 | `inline`     | `boolean`                                                                     | `false`     | A text action inside a sentence: the sentence's type (`font: inherit`) on its baseline, no padding, no minimum width. Under `md` or on a coarse pointer it takes its own 40px line, as wide as its label; native always does. See [Inline action](#inline-action) |
+| `minTapWidth` | `number \| px(N)` | - | The least width of an `inline` button on its own 40px line (under `md`, on a coarse pointer, always on native), in design px or exactly (`'px(40)'`): `40` keeps a whole touch target under a very short label. Beside a mouse, with a wider label and on a button that is not `inline`, nothing changes. Both renderers. See [Inline action](#inline-action) |
 | `labelAlign` | `'start' \| 'center'`                                                       | `'center'`  | Where the icon and the label sit in a button wider than they are. See [Label at the start](#label-at-the-start) |
 | `wrapLabel` | `boolean` | `false` | A label that does not fit breaks onto more lines inside the button. The web label already wraps; on native it is otherwise one line with an ellipsis. Needs a capped width (`fullWidth`, a `maxWidth`, a parent's width) |
 | `tapSize` | `number \| px(N)` | - | The button as a square of that many design px (`44`; `'px(44)'` is exactly 44px at any text size and density), with no padding and no minimum width, its label or icon centred: a stepper's "+", an icon whose square is not the size's own. Wins over `minTapHeight`, `fullWidth` and `dense`; ignored on an `inline` button. Web: through the type scale; native: the number. See [Square, dense and one-line](#square-dense-and-one-line) |
@@ -271,8 +272,11 @@ integração") sits in the sentence's own type with `inline`:
   `{ phoneOrTouch: true, hidden: true }`); both read `phoneOrTouchQuery`.
 - **React Native:** always a touch screen: its own 40px line, as wide as its
   label (`alignSelf: 'flex-start'`), no horizontal padding.
+- **A label that can be very short** (a place's name): `minTapWidth={40}` keeps
+  that own line at least 40px wide, the label centred in it. The line beside a
+  mouse and a label already that wide draw as without it.
 
-Stories: `Form/Button` › "Inline".
+Stories: `Form/Button` › "Inline", "Inline Tap Width".
 
 ## Square, dense and one-line
 

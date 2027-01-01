@@ -4,7 +4,7 @@ import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/tes
 
 import { ScheduleGrid } from './ScheduleGrid';
 import { SCHEDULE_GRID_LABELS } from './ScheduleGrid.labels';
-import type { ScheduleGridCell } from './ScheduleGrid.types';
+import type { ScheduleGridBlock, ScheduleGridCell } from './ScheduleGrid.types';
 
 /**
  * The week grid's gestures in a real browser (FUT-3825): real layout, real
@@ -85,6 +85,31 @@ const over = (el: Element): void => {
 const lift = (el: Element): void => {
   fireEvent.pointerUp(el, { pointerType: 'mouse', isPrimary: true });
   fireEvent.click(el);
+};
+
+const TONES: ScheduleGridBlock['tone'][] = ['plan', 'onduty', 'late', 'away', 'uncovered'];
+const OVER_WORDS = { start: 0.1, end: 0.7 };
+const toneCell = (tone: string, day: number): ScheduleGridCell => {
+  const drawn = TONES.find((known) => known === tone);
+  if (!drawn || day > 1) return { blocks: [] };
+  const note = day === 1 ? 'pausa 14:00–15:00 e de volta' : undefined;
+  return { blocks: [{ id: `${tone}-${day}`, label: '11:00–19:00', note, tone: drawn, breakSpan: OVER_WORDS }] };
+};
+
+/** FUT-8238: a break under the words of every tone, in the shortest block and in one whose note wraps. */
+export const BreakUnderEveryTone: Story = {
+  args: { groups: [{ title: 'Tons', rows: TONES.map((tone) => ({ id: tone, label: tone })) }], cell: toneCell },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const tone of TONES) {
+      for (const day of [0, 1]) {
+        const block = canvas.getByTestId(`sg-block-${tone}-${day}`).getBoundingClientRect();
+        const band = canvas.getByTestId(`sg-break-${tone}-${day}`).getBoundingClientRect();
+        await expect(Math.abs(block.height - band.height)).toBeLessThanOrEqual(3);
+        await expect(band.width).toBeGreaterThan(0);
+      }
+    }
+  },
 };
 
 /** G-C2 + G-R1: a drag across Ana's row creates on each crossed open day, never on her taken Wednesday. */

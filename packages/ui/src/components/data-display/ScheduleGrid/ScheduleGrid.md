@@ -84,7 +84,10 @@ lists events on one axis). For one day by the hour, or for a phone, use `DayRule
 
 A block's `breakSpan` is drawn as a band of diagonal stripes in the page's ground across the
 block's height, under its text, so the block reads as cut there in every tone; it is decorative
-(`aria-hidden`), and the block's `note` says it in words ("pausa 14:00–15:00"). Values outside
+(`aria-hidden`), and the block's `note` says it in words ("pausa 14:00–15:00"). Where the tone's ink
+reads on the stripes and the page between them under the theme's declared `contrast.text`, and lower
+than on the block's own fill, the stripes keep to the block's top and bottom padding and the words lie
+on that fill: in a palette solved at the default contrast that is `late`, `away` and `uncovered`. Values outside
 0…1 are clamped to the block; a span that is empty or reversed (`end <= start`) draws nothing. A row's
 `nameAdornment` and `chips` are the host's nodes (an `@12-apps/ui` `Chip` fits): the grid only
 places them.

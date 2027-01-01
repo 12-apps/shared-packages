@@ -85,7 +85,7 @@ function signedDocument(
 ): FiscalDocument {
   const { note, draft } = input;
   const at = deps.ctx.nowIso();
-  const sale = { ...draft, series: note.series, number: note.number, keyCode: note.keyCode, issuedAt: note.issuedAt, issuer: issuerOf(profile) };
+  const sale = { ...draft, series: note.series, number: note.number, keyCode: note.keyCode, issuedAt: note.issuedAt, issuer: issuerOf(profile, note.issuedAt) };
   return {
     id: deps.config.newId(),
     ownerId: input.ownerId,

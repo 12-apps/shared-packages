@@ -262,7 +262,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       active,
       underline,
       shape: ends, borderStyle,
-      weight, minTapHeight, inline, labelAlign,
+      weight, minTapHeight, minTapWidth, inline, labelAlign,
       tapSize, labelSize, paddingX, paddingY, dense, equalPart, noWrap, flex, below, ground,
       // The web label already wraps: nothing to do, and it never reaches the element.
       wrapLabel: _wrapLabel,
@@ -312,7 +312,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         startIcon={iconPosition === 'left' ? iconWithTestId : undefined}
         endIcon={iconPosition === 'right' ? iconWithTestId : undefined}
         onClick={press.onClick}
-        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight, iconOnly), buttonShape(size, shape), ...buttonBelow(size, below, shape), labelStyles(size, shape), edgeSx(ends, borderStyle)]}
+        sx={[inline ? buttonInline(minTapWidth) : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight, iconOnly), buttonShape(size, shape), ...buttonBelow(size, below, shape), labelStyles(size, shape), edgeSx(ends, borderStyle)]}
         data-testid={ownTestId}
         data-variant={variant}
         {...props}
