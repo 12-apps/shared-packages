@@ -13,9 +13,10 @@ import { EmptyState } from '../../EmptyState/EmptyState';
 import { ERROR_ICON_BOX_OPACITY, errorDisc } from '../../ErrorState/ErrorState.metrics';
 import { LoadingState } from '../../LoadingState/LoadingState';
 import { Progress } from '../Progress';
-import { progressPalette } from '../Progress.metrics';
+import { progressPalette, SEGMENT_GLOW } from '../Progress.metrics';
 import { progressPaint } from '../Progress.paint';
 import { getColorFromTheme } from '../Progress.styles';
+import { timedFillStyles } from '../Progress.timed.styles';
 
 const COLORS = ['primary', 'secondary', 'neutral', 'success', 'warning', 'info', 'danger'] as const;
 const FILLS = [undefined, '#6366f1', '#1b2a4a', '#fdf3d8'];
@@ -99,6 +100,23 @@ describe('the label a dial draws', () => {
     render(<ThemeProvider theme={mui}><Progress variant="circular" color="warning" value={100} showLabel dataTestId="d" /></ThemeProvider>);
     const { fill } = progressPaint(mui, mui.palette.warning);
     expect(worstRatio(getComputedStyle(screen.getByTestId('d-label')).color, [fill], 4.5)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('what a progress draws only in one state', () => {
+  const mui = createTheme(muiThemeOptionsFrom(createUiTheme({ mode: 'light' })));
+
+  it('lights each filled step of a segmented bar in its own colour, and no other step', () => {
+    render(<ThemeProvider theme={mui}><Progress variant="segmented" segments={2} value={50} glow dataTestId="s" /></ThemeProvider>);
+    const [lit = '', unlit] = [0, 1].map((step) => getComputedStyle(screen.getByTestId(`s-segment-${step}`)).boxShadow);
+    expect(lit).toContain(progressPaint(mui, mui.palette.primary).glow(SEGMENT_GLOW.alpha));
+    expect(unlit).toBe('');
+  });
+
+  it.each(FILLS.slice(1))('keeps a paused bar in sight inside a Box filled with %s', (fill = '') => {
+    const styles = timedFillStyles(paintedBy(mui, { own: [fill] }), { fillMs: 4000, paused: true });
+    const bar = styles['& .MuiLinearProgress-bar'] as { background: string };
+    expect(worstRatio(bar.background, [fill], 3)).toBeGreaterThanOrEqual(3);
   });
 });
 
