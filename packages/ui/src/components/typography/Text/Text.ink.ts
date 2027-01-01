@@ -149,13 +149,14 @@ interface InkPlan {
 function onFillPlan(role: InkRole, [color, ink]: readonly [ColorValue, TextInk], source: InkSource): InkPlan {
   const { contrastText } = role;
   const theme = themeOf(source);
+  const min = resolveContrast(theme.contrast).text;
   // The brand's own fill never moves, so its ink is the brand's answer; a signal's fill moves under its ink.
-  if (isOnOwnFill(theme)) return { ink: ink === 'onSolid' ? controlPaint(theme, color, role, () => solidLook(role), 'text').ink : contrastText };
+  if (isOnOwnFill(theme)) return { ink: ink === 'onSolid' ? controlPaint(theme, color, role, () => solidLook(role, min), 'text').ink : contrastText };
   const around = fillAround(theme);
   const on = around && [around];
   const reads = (shade: string): boolean => inkFor(theme, { ink: shade, on }) === shade;
   if (reads(contrastText)) return { ink: contrastText, on };
-  return { ink: around ? inkOver(around, contrastText) : solidLook(role).ink, on };
+  return { ink: around ? inkOver(around, contrastText) : solidLook(role, min).ink, on };
 }
 
 /** The lightest and the strongest wash a text named `onTint` stands on: a soft ground's, and the strongest `tint` the products give a `Box`. */

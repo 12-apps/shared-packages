@@ -3,15 +3,17 @@ import { alpha, blend } from '../../../tokens/color';
 import { isBrand } from '../../../tokens/brand-fill';
 import { tintOf as typedMain } from '../../../tokens/declared-role';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { resolveContrast } from '../../../tokens/contrast.core';
 import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
 import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped, onWash, unwashed } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
+import { maybeOver, roleMark } from '../../../tokens/role-paint';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
-import { numberOn } from '../../../tokens/words-on-fill';
+import { markHere, numberOn, statedMark } from '../../../tokens/words-on-fill';
 
 /**
  * EVERY COLOUR A BOX DRAWS, resolved once for both renderers: `box-layout.ts`
@@ -107,7 +109,8 @@ export function contentTheme<T extends InkTheme>(theme: T, { bg, tint, ...look }
 }
 
 /** What `bgStep="solid"` paints: a brand's colour as typed, a signal's moved until its ink reads. `Text`'s `ink="onSolid"` is calculated on it. */
-export const solidFill = ({ palette }: UiTheme, bg: keyof typeof palette & ColorValue): string => (isBrand(bg) ? typedMain(palette[bg]) : solidLook(palette[bg]).ground);
+export const solidFill = ({ palette, contrast }: UiTheme, bg: keyof typeof palette & ColorValue): string =>
+  isBrand(bg) ? typedMain(palette[bg]) : solidLook(palette[bg], resolveContrast(contrast).text).ground;
 
 const isOwnGround = (bg: string): bg is 'selected' | 'hover' | 'divider' => bg === 'selected' || bg === 'hover' || bg === 'divider';
 
@@ -126,6 +129,12 @@ export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, 
   return step === 'solid' ? solidFill(theme, bg) : theme.palette[bg].main;
 }
 
+/** What a Box paints inside its border, where the border is read beside it too: a wash, or the page's own paper. A role's fill is its own edge. */
+export function groundInside(theme: UiTheme, { bg, bgStep, tint }: Pick<BoxBaseProps, 'bg' | 'bgStep' | 'tint'>): string | undefined {
+  if (tint !== undefined) return tintOf(theme, tint);
+  return bg === undefined || bg === 'transparent' || (!WASHES.includes(bg) && leavesThePage(bg, theme)) ? undefined : background(theme, bg, bgStep);
+}
+
 /** The theme inks a tint or a border may name: the body ink, the secondary one and (a border only) the disabled one. */
 const TEXT_INK = { text: 'primary', 'text-secondary': 'secondary', 'text-disabled': 'disabled' } as const;
 
@@ -140,15 +149,30 @@ export function tintOf(theme: UiTheme, tint: BoxTint): string {
 const atAlpha = (color: string, borderAlpha: number | undefined): string =>
   borderAlpha === undefined || !Number.isFinite(borderAlpha) ? color : alpha(color, borderAlpha);
 
+/** How a line is asked for: its step, its own `alpha`, what the Box paints `inside` it, and the theme that carries what is painted `around`. */
+interface LineLook {
+  step?: BoxBorderStep;
+  alpha?: number;
+  inside?: string;
+  around?: InkTheme;
+}
+
 /**
  * A border or ring colour: the divider, a theme ink, none (`transparent`), or
  * a palette slot's step (`main` unless named). `borderAlpha` sets the alpha of
  * an ink or a palette step, and of nothing else. `on-sunken` is the divider
  * here: the web Box draws the host's `borderOnSunken` over it on a border.
+ * A line in a colour tells a state (picked, focused), so it is held at the theme's `nonText` on what lies around the Box,
+ * and on the wash or the paper the Box paints `inside` its border.
  */
-export function borderColorOf(theme: UiTheme, color: BoxBorderColor, step: BoxBorderStep = 'main', borderAlpha?: number): string {
+export function borderColorOf(theme: UiTheme, color: BoxBorderColor, { step = 'main', alpha: borderAlpha, inside, around = theme }: LineLook = {}): string {
   if (color === 'divider' || color === 'on-sunken') return theme.palette.divider;
   if (color === 'field') return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
   if (color === 'transparent') return 'transparent';
-  return atAlpha(isTextInk(color) ? theme.palette.text[TEXT_INK[color]] : theme.palette[color][step], borderAlpha);
+  const typed = isTextInk(color) ? theme.palette.text[TEXT_INK[color]] : theme.palette[color][step];
+  // An edge drawn faint on purpose is as the caller asked, and so is the disabled ink.
+  if (color === 'text-disabled' || (borderAlpha !== undefined && Number.isFinite(borderAlpha))) return atAlpha(typed, borderAlpha);
+  const role = !isTextInk(color) && step === 'main' ? theme.palette[color] : undefined;
+  if (inside === undefined) return role ? markHere(around, role) : statedMark(around, typed);
+  return statedMark(around, role ? roleMark(around, role) : typed, [maybeOver(inside)]);
 }

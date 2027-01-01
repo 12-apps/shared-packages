@@ -8,6 +8,7 @@ import { contentWidth } from './box-grid';
 import { nativeBoxLayout, resolveBoxLayout } from './box-layout';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { createUiTheme } from '../../../tokens/theme';
+import { statedMark } from '../../../tokens/words-on-fill';
 
 /**
  * The native half of the grid, container, ring, border width, overflow axis
@@ -478,7 +479,7 @@ describe('Box (native): inverse ground, wide and side borders, alignSelf, auto m
 
   it('draws an 8 px side stripe in a palette step, and a transparent edge that holds its width', () => {
     expect(nativeBoxLayout(resolveBoxLayout({ bordered: 'left', borderWidth: 8, borderColor: 'info', borderStep: 'light' }, theme))).toMatchObject({
-      borderWidth: 0, borderLeftWidth: 8, borderColor: theme.palette.info.light,
+      borderWidth: 0, borderLeftWidth: 8, borderColor: statedMark(theme, theme.palette.info.light),
     });
     render(<Box bordered borderWidth={5} borderColor="transparent" dataTestId="row" />);
     const { style } = screen.getByTestId('row');

@@ -10,6 +10,7 @@ import type { BoxBaseProps } from './Box.base';
 import { resolveBoxLayout } from './box-layout';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { createUiTheme } from '../../../tokens/theme';
+import { statedMark } from '../../../tokens/words-on-fill';
 
 /**
  * The web half of the grid, container, ring, border width, overflow axis and
@@ -242,13 +243,14 @@ describe('Box (web): inverse ground, wide and side borders, alignSelf, auto marg
   it('draws a border 5, 6 or 8 px thick, and a side stripe in a palette step', () => {
     render(<Box bordered="left" borderWidth={8} borderColor="danger" dataTestId="late" />);
     expect(screen.getByTestId('late')).toHaveStyle({ borderLeftWidth: '8px', borderTopWidth: '0px', borderLeftColor: ui.palette.danger.main });
+    // The step named, held at the theme's number for a mark.
     expect(resolveBoxLayout({ bordered: 'left', borderWidth: 6, borderColor: 'info', borderStep: 'light' }, ui)).toMatchObject({
       borderLeftWidth: 6,
-      borderColor: ui.palette.info.light,
+      borderColor: statedMark(ui, ui.palette.info.light),
     });
     expect(resolveBoxLayout({ bordered: true, borderWidth: 5, borderColor: 'danger', borderStep: 'dark' }, ui)).toMatchObject({
       borderWidth: 5,
-      borderColor: ui.palette.danger.dark,
+      borderColor: statedMark(ui, ui.palette.danger.dark),
     });
     // A step names a palette colour's shade: the divider and the body ink have none.
     expect(resolveBoxLayout({ bordered: true, borderColor: 'divider', borderStep: 'light' }, ui)).toMatchObject({ borderColor: ui.palette.divider });

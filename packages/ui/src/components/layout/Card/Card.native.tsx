@@ -142,8 +142,8 @@ export function dashedCardLook(theme: UiTheme): ViewStyle {
 /** The one colour a `halo` gives the card's border and an accent's edge; no `halo`, none. */
 const haloEdge = (theme: UiTheme, halo: CardProps['halo']): ViewStyle | null => {
   if (!halo) return null;
-  const { main } = theme.palette[halo.color];
-  return { borderColor: main, borderLeftColor: main };
+  const edge = markHere(theme, theme.palette[halo.color]);
+  return { borderColor: edge, borderLeftColor: edge };
 };
 
 /** The spinner a loading card centres over itself; `role` comes from `ActivityIndicator`. */

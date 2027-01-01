@@ -2,20 +2,22 @@ import * as React from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { useUnnamedRowWarning } from './RowButton.name';
-import { rowSelected, rowState } from './RowButton.state';
+import { rowSelected, rowState, rowWash } from './RowButton.state';
 import type { RowButtonProps } from './RowButton.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
+import { contentTheme } from '../Box/box-colors';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { OptionPressable, OptionSlotContext } from '../ChoiceRow/option-slot.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import type { TooltipHold } from '../../../platform/tooltip-press';
 
-/** The wash over a row while a finger is down: the web's hover ground, none while disabled or `plain`. */
-export function rowPressWash(theme: UiTheme, down: boolean, disabled: boolean | undefined, plain: boolean | undefined): ViewStyle | null {
-  return down && !disabled && !plain ? { backgroundColor: theme.palette.action.hover } : null;
+/** The wash over a row while a finger is down: the web's hover ground (`painted` where the row has its own), none while disabled or `plain`. */
+export function rowPressWash(theme: UiTheme, down: boolean, disabled: boolean | undefined, plain: boolean | undefined, painted = theme.palette.action.hover): ViewStyle | null {
+  return down && !disabled && !plain ? { backgroundColor: painted } : null;
 }
 
 /**
@@ -28,7 +30,10 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
   const theme = useUiTheme();
   useUnnamedRowWarning(label, children);
   const { layout } = splitBoxProps(props);
-  const resolved = nativeBoxLayout(resolveBoxLayout(layout, theme));
+  const box = resolveBoxLayout(layout, theme);
+  const resolved = nativeBoxLayout(box);
+  // The words stand on the row's own ground, as in a `Box` of the same `bg`.
+  const inside = contentTheme(theme, layout, box.backgroundColor);
   const { onPressIn, onLongPress } = props as TooltipHold;
   const button = {
     role: 'button',
@@ -45,11 +50,15 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
     onLongPress,
     testID: resolveTestId(layout),
   } as const;
-  const wash = (down: boolean) => rowPressWash(theme, down, disabled, plain || hover === 'ink');
+  const washed = (down: boolean, painted?: string) => rowPressWash(theme, down, disabled, plain || hover === 'ink', painted);
   // What a row holds is its content, never an option of its own.
-  const content = <OptionSlotContext.Provider value={null}>{children}</OptionSlotContext.Provider>;
+  const content = (
+    <UiThemeContext.Provider value={inside}>
+      <OptionSlotContext.Provider value={null}>{children}</OptionSlotContext.Provider>
+    </UiThemeContext.Provider>
+  );
   if (cover) {
-    const over = ({ pressed: down }: { pressed: boolean }) => [styles.cover, wash(down)];
+    const over = ({ pressed: down }: { pressed: boolean }) => [styles.cover, washed(down)];
     if (label?.trim()) {
       return (
         <>
@@ -66,7 +75,7 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
     );
   }
   return (
-    <OptionPressable copy={children} {...button} style={({ pressed: down }) => [resolved as ViewStyle, wash(down)]}>
+    <OptionPressable copy={children} {...button} style={({ pressed: down }) => [resolved as ViewStyle, washed(down, rowWash(theme, inside, box.backgroundColor))]}>
       {content}
     </OptionPressable>
   );

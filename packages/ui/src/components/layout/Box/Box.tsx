@@ -33,6 +33,7 @@ import { wordsInside } from '../../../platform/words-around';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem } from '../../../tokens/relative';
+import { markHere } from '../../../tokens/words-on-fill';
 import { onOwnFill } from '../../../tokens/page-around';
 import { APP_FRAME_MAIN_SCOPE, appFrameMainEndBleed } from '../AppFrame/AppFrame.metrics';
 
@@ -176,7 +177,7 @@ function showSx(entries: readonly BoxBelow[], theme: Theme) {
 
 /** `focusRing`: the ring while the keyboard holds the focus, and only then. */
 export function focusRingSx(props: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>): SxProps<Theme>[] {
-  return props.focusRing === undefined ? [] : [{ '&:focus-visible': layoutToSx(ringLayout(props.focusRing, uiTheme), theme) }];
+  return props.focusRing === undefined ? [] : [{ '&:focus-visible': layoutToSx(ringLayout(props.focusRing, uiTheme, theme), theme) }];
 }
 
 /**
@@ -188,7 +189,7 @@ export function focusRingSx(props: BoxBaseProps, theme: Theme, uiTheme: ReturnTy
  */
 function doneRingSx(theme: Theme, shadow?: string) {
   const { width, alpha: peakAlpha, peakAt, durationMs } = BOX_DONE_RING;
-  const ink = theme.palette.success.main;
+  const ink = markHere(theme, theme.palette.success);
   const under = shadow === undefined ? '' : `, ${shadow}`;
   const still = shadow === undefined ? 'none' : `0 0 0 0 ${alpha(ink, 0)}${under}`;
   const ring = keyframes`
@@ -304,7 +305,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const muiTheme = useTheme();
     const { layout: own, rest } = splitBoxProps(props);
     const [layout, pointer, lifted] = useHover(own, props);
-    const boxLayout = resolveBoxLayout(layout, theme);
+    const boxLayout = resolveBoxLayout(layout, theme, muiTheme);
     // The rem gap first: written after `rowGap`, the `gap` shorthand would reset it.
     const resolved = { ...remGapSx(layout.gap, muiTheme), ...layoutToSx(boxLayout, muiTheme) } as SxProps<Theme>;
     const testId = resolveTestId(layout);
