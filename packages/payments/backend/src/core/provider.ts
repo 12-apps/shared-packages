@@ -27,7 +27,7 @@ import type { CredentialExpiry } from './credential-expiry';
 import type { InstallmentCapability } from './installments';
 import type { ProviderWebhookHandling } from './provider-webhook';
 import type { ProviderReadOptions } from './refresh-options';
-import type { SettlementHints } from './settlement-hints';
+import type { ChargeLookup, SettlementHints } from './settlement-hints';
 import type {
   VaultBeginInput,
   VaultCompleteInput,
@@ -231,22 +231,22 @@ export interface PaymentProviderAdapterBase {
    * the gateway calls this before touching the next provider:
    *
    *   resolves to a snapshot → that charge EXISTS. Adopt it; do not fail over.
-   *   resolves to null       → proven no charge. Safe to fail over.
-   *   THROWS                 → the probe itself failed. The gateway stops the
-   *                            walk with an `AmbiguousChargeError` rather than
-   *                            guess. Do NOT swallow errors here and return
-   *                            null: that would convert "unknown" into
-   *                            "proven safe" and re-open the double-charge.
+   *   resolves to null       → proven: no charge from `attemptedFrom` to
+   *                            `attemptedUntil`, nor at a `required` `alsoAround`.
+   *   THROWS                 → cannot say, and the gateway stops the walk. The
+   *                            probe failed, or the adapter cannot look back
+   *                            that far, or needs the time and was not given it
+   *                            ({@link ChargeLookup}). NEVER null for these:
+   *                            "unknown" read as "proven" is a double charge.
    *
-   * OPTIONAL, and its absence has a real routing consequence: a provider that
-   * cannot answer this question can never be failed over FROM on an ambiguous
-   * error, so in practice it should sit LAST in a merchant's chain. The
-   * gateway surfaces the gap as `probeResult: 'UNSUPPORTED'`.
+   * OPTIONAL: a provider without it can never be failed over FROM on an
+   * ambiguous error (`probeResult: 'UNSUPPORTED'`), so it should sit LAST in a
+   * merchant's chain.
    */
   findChargeByReference?(
     reference: string,
     credentials: ResolvedCredentials,
-    hints?: SettlementHints,
+    hints?: ChargeLookup,
   ): Promise<ChargeSnapshot | null>;
 
   /**

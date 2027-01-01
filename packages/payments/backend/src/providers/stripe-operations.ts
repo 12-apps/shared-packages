@@ -8,7 +8,6 @@ import type {
 } from '../core/types';
 import type { StripeCopy } from './copy';
 import { stubCapturedSnapshot, stubCharge, stubPendingSnapshot, stubRefund } from './shared';
-import { stubFindChargeByReference } from './stub-fault';
 import {
   declineReasonOf,
   declineRetriableOf,
@@ -200,84 +199,6 @@ export const getCharge: PaymentProviderAdapter['getCharge'] = async (
     'GET',
     providerChargeId,
     credentials,
-  );
-};
-
-/**
- * How far back the reconciliation probe looks, and how many pages it will
- * read. The window only has to cover the gap between sending a charge and
- * noticing it failed, which is seconds; 15 minutes is generous slack for a
- * hung socket.
- */
-const PROBE_WINDOW_SECONDS = 900;
-const PROBE_PAGE_SIZE = 100;
-const PROBE_MAX_PAGES = 5;
-
-/**
- * Reconciliation probe.
- *
- * Deliberately built on `GET /v1/payment_intents` (the LIST endpoint) rather
- * than `/v1/payment_intents/search`, even though search can filter on
- * metadata directly and would be one call instead of several. Stripe's search
- * index is documented as lagging behind by up to a minute for newly created
- * objects — and this probe runs seconds after a charge was attempted, which
- * is precisely the interval search cannot see. A stale "no results" would be
- * read as proof that nothing was charged, and the walk would go create a
- * second charge on the next provider. The list endpoint reads the primary
- * datastore, so it has no such window.
- *
- * If the page budget runs out before a verdict, this THROWS rather than
- * returning null: not finding a charge in the first 500 intents of the last
- * quarter hour is inconclusive, not proof of absence, and the walk must treat
- * it as such.
- */
-async function probePage(
-  credentials: Parameters<PaymentProviderAdapter['getCharge']>[1],
-  createdGte: number,
-  startingAfter: string | undefined,
-): Promise<{ intents: StripePaymentIntent[]; hasMore: boolean }> {
-  const res = await stripeRequest<{ data?: StripePaymentIntent[]; has_more?: boolean }>(
-    '/v1/payment_intents',
-    credentials,
-    {
-      method: 'GET',
-      body: {
-        limit: PROBE_PAGE_SIZE,
-        created: { gte: createdGte },
-        ...(startingAfter ? { starting_after: startingAfter } : {}),
-      },
-    },
-  );
-  return { intents: res.data ?? [], hasMore: res.has_more === true };
-}
-
-export const findChargeByReference: NonNullable<
-  PaymentProviderAdapter['findChargeByReference']
-> = async (reference, credentials) => {
-  if (credentials.stub) return stubFindChargeByReference(NAME, credentials);
-  const createdGte = Math.floor(Date.now() / 1000) - PROBE_WINDOW_SECONDS;
-  let startingAfter: string | undefined;
-
-  for (let page = 0; page < PROBE_MAX_PAGES; page += 1) {
-    const { intents, hasMore } = await probePage(credentials, createdGte, startingAfter);
-    const hit = intents.find((intent) => intent.metadata?.['reference'] === reference);
-    if (hit) {
-      return intentSnapshot(hit, {
-        currency: (hit.currency ?? 'brl').toUpperCase(),
-        method: methodOf(hit),
-        id: hit.id ?? reference,
-      });
-    }
-    startingAfter = intents[intents.length - 1]?.id;
-    // A complete read of the window with no match IS proof of absence.
-    if (!hasMore || !startingAfter) return null;
-  }
-
-  throw new ProviderRequestError(
-    NAME,
-    `Reconciliation probe for reference ${reference} exceeded ${PROBE_MAX_PAGES} pages; ` +
-      'the outcome is undetermined, not absent',
-    { retriable: true },
   );
 };
 

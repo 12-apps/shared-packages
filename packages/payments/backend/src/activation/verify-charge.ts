@@ -3,6 +3,7 @@ import { mintBrowserKey, storedBrowserKey } from '../config/browser-key';
 import { stubResolvedFor } from '../core/stub-mode';
 import { classifyFailure } from '../core/failover';
 import type { PaymentProviderAdapter } from '../core/provider';
+import type { PendingVerification } from '../config/types';
 import type { MerchantRef, ResolvedCredentials } from '../core/types';
 import {
   cardAttemptRecord,
@@ -174,6 +175,7 @@ async function verifyProviderChargeNow(
   // `--attempt` suffix is the redirect flow's own mechanism, already stripped
   // by `ownsVerificationReference` / `parseVerificationReference` everywhere.
   const reference = verificationReference(provider, merchant.id, verificationAttemptId());
+  const attempt = cardAttemptRecord(reference);
 
   // Write-ahead intent, gated on the adapter declaring the probe that could
   // ever resolve it: recorded before the create, this row is what still
@@ -182,7 +184,7 @@ async function verifyProviderChargeNow(
   // its durable proofs (no stored charge; PagBank's webhook `verify` proves
   // the sender, not the payment).
   if (adapter.findChargeByReference) {
-    await ctx.settings.setPendingVerification(merchant, provider, cardAttemptRecord(reference));
+    await ctx.settings.setPendingVerification(merchant, provider, attempt);
   }
 
   let snapshot;
@@ -199,7 +201,7 @@ async function verifyProviderChargeNow(
       credentials,
     );
   } catch (error) {
-    return settleFailedCreate(phase, reference, error);
+    return settleFailedCreate(phase, attempt, error);
   }
 
   // The provider answered: the attempt is settled, whatever the answer was.
@@ -239,7 +241,7 @@ async function resolveEarlierAttempt(phase: CardPhase): Promise<VerifyChargeResu
   // the fresh attempt simply overwrites it.
   if (!ownsVerificationReference(pending.reference, provider, merchant.id)) return null;
 
-  const outcome = await probeLostCardAttempt(adapter, pending.reference, credentials);
+  const outcome = await probeLostCardAttempt(adapter, pending, credentials);
   if (outcome.kind === 'PROVEN') return adoptProvenAttempt(phase, outcome);
   // DECLINED was the EARLIER attempt's own answer, arrived late — the owner
   // is retrying with another card, and replaying an old refusal onto it is
@@ -280,11 +282,11 @@ function refundReport(phase: CardPhase) {
  */
 async function settleFailedCreate(
   phase: CardPhase,
-  reference: string,
+  attempt: PendingVerification,
   error: unknown,
 ): Promise<VerifyChargeResult> {
   const { adapter, credentials } = phase;
-  reportActivationFailure(phase.ctx.onProviderFailure, phase, 'ACTIVATION', { error, reference });
+  reportActivationFailure(phase.ctx.onProviderFailure, phase, 'ACTIVATION', { error, reference: attempt.reference });
   const failure: VerifyChargeResult = { ok: false, ...failureFor(error, phase.copy) };
   if (!adapter.findChargeByReference) return failure;
 
@@ -293,7 +295,7 @@ async function settleFailedCreate(
     return failure;
   }
 
-  const outcome = await probeLostCardAttempt(adapter, reference, credentials);
+  const outcome = await probeLostCardAttempt(adapter, attempt, credentials);
   if (outcome.kind === 'PROVEN') return adoptProvenAttempt(phase, outcome);
   if (outcome.kind === 'DECLINED') {
     await clearCardAttempt(phase);

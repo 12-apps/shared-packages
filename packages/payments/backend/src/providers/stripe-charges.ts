@@ -20,6 +20,7 @@ import { boletoTaxId, NAME } from './stripe-http';
 /** The slice of a PaymentIntent this adapter reads. */
 export interface StripePaymentIntent {
   id?: string;
+  created?: number; // seconds since the epoch
   status?: string;
   amount?: number;
   currency?: string;
