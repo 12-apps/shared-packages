@@ -55,6 +55,9 @@ export const layersHere = (theme: InkTheme): InkLayer[] => {
   return [...(fill ? [fill] : []), ...(theme.washes ?? [])];
 };
 
+/** `ink`, a colour a host states for a mark, held at the theme's `nonText` on what lies around the part and on the layers `over` it that the part paints. */
+export const statedMark = (theme: InkTheme, ink: string, over: readonly InkLayer[] = []): string => inkFor(theme, { ink, on: [...layersHere(theme), ...over], as: 'nonText' });
+
 /** `ink` as a word on the layers `over` what lies around the part, held at the theme's `text` there. */
 export const statedWord = (theme: InkTheme, ink: string, over: readonly InkLayer[] = []): string => inkFor(theme, { ink, on: [...layersHere(theme), ...over] });
 
