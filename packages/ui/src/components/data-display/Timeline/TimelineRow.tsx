@@ -11,15 +11,16 @@ import Fade from '@mui/material/Fade/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Stack from '@mui/material/Stack/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, keyframes, styled, type Theme } from '@mui/material/styles/index.js';
+import { keyframes, styled, type Theme, useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { areDetailsOpen, entranceDelayMs, hasToggle, isMirrored, metadataLines, type TimelineOrientation, type TimelineVariant } from './timeline-model';
+import { actionInk, type CardInk, cardInk, dotInk, railStops } from './Timeline.ink';
 import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import type { TimelineItem } from './Timeline.types';
-import { uiInk } from '../../../tokens/ui-ink';
-import { onMedia } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { roleGradient } from '../../../tokens/role-paint';
+import { uiInk } from '../../../tokens/ui-ink';
 import { OnPage } from '../../../platform/on-page';
 
 const slideInAnimation = (theme: Theme) =>
@@ -59,7 +60,7 @@ const TimelineConnector = styled(Box, {
   isLast: boolean;
 }>(({ theme, orientation, isLast }) => ({
   position: 'absolute',
-  background: `linear-gradient(180deg, ${theme.palette.primary.main} 0%, ${alpha(theme.palette.primary.main, 0.3)} 100%)`,
+  background: roleGradient(180, ...railStops(theme)),
   ...(orientation === 'vertical'
     ? {
         width: rem(theme, M.connector.thickness),
@@ -77,18 +78,19 @@ const TimelineConnector = styled(Box, {
 
 const TimelineDot = styled(Box, {
   shouldForwardProp: (prop) => !['dotColor', 'hasIcon', 'animated'].includes(prop as string),
-})<{ dotColor?: string; hasIcon: boolean; animated: boolean }>(({ theme, dotColor, hasIcon, animated }) => ({
+})<{ dotColor?: string; hasIcon: boolean; animated: boolean }>(({ theme, dotColor, hasIcon, animated }) => {
+  const ink = dotInk(theme, dotColor);
+  return {
   width: rem(theme, M.dot.size),
   height: rem(theme, M.dot.size),
   borderRadius: '50%',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  background: dotColor
-    ? `linear-gradient(135deg, ${dotColor} 0%, ${alpha(dotColor, 0.8)} 100%)`
-    : `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.light} 100%)`,
-  boxShadow: `${rems(theme, 0, M.dot.shadow.offsetY, M.dot.shadow.blurRadius)} ${alpha(dotColor || theme.palette.primary.main, M.dot.shadow.alpha)}`,
-  border: `${rem(theme, M.dot.borderWidth)} solid ${theme.palette.background.paper}`,
+  background: roleGradient(135, ...ink.stops),
+  color: ink.word,
+  boxShadow: `${rems(theme, 0, M.dot.shadow.offsetY, M.dot.shadow.blurRadius)} ${ink.glow}`,
+  border: `${rem(theme, M.dot.borderWidth)} solid ${ink.border}`,
   zIndex: 1,
   flexShrink: 0,
   ...(animated && {
@@ -96,21 +98,22 @@ const TimelineDot = styled(Box, {
   }),
   '& svg': {
     fontSize: rem(theme, hasIcon ? M.dot.iconSize : M.dot.plainIconSize),
-    color: theme.palette.background.paper,
+    color: ink.glyph,
   },
-}));
+};
+});
 
 const TimelineCard = styled(Card, {
-  shouldForwardProp: (prop) => !['timelineVariant', 'isClickable'].includes(prop as string),
-})<{ timelineVariant: TimelineVariant; isClickable: boolean }>(
-  ({ theme, timelineVariant, isClickable }) => ({
+  shouldForwardProp: (prop) => !['timelineVariant', 'isClickable', 'ink'].includes(prop as string),
+})<{ timelineVariant: TimelineVariant; isClickable: boolean; ink: CardInk }>(
+  ({ theme, timelineVariant, isClickable, ink }) => ({
     flex: 1,
     // Side by side the card is centred in its column, and one wider than that would cover its neighbours.
     maxWidth: '100%',
-    background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, M.card.paperAlpha)} 0%, ${alpha(theme.palette.background.paper, 0.8)} 100%)`,
+    background: roleGradient(135, ...ink.panes),
     backdropFilter: `blur(${rem(theme, 10)})`,
     WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
-    border: `1px solid ${alpha(theme.palette.divider, M.card.borderAlpha)}`,
+    border: `1px solid ${ink.border}`,
     // The card hides what runs past it, so a word longer than its line breaks.
     overflowWrap: 'break-word',
     transition: theme.transitions.create(['transform', 'box-shadow']),
@@ -134,19 +137,19 @@ const TimelineCard = styled(Card, {
 );
 
 const TimelineTimestamp = styled(Typography)(({ theme }) => ({
-  color: theme.palette.text.secondary,
   fontSize: rem(theme, M.timestamp.fontSize),
   fontWeight: 500,
   letterSpacing: rem(theme, M.timestamp.letterSpacing),
   textTransform: 'uppercase',
 }));
 
-const MetadataChip = styled(Chip)(({ theme }) => ({
+const MetadataChip = styled(Chip, { shouldForwardProp: (prop) => prop !== 'ink' })<{ ink: CardInk['chip'] }>(({ theme, ink }) => ({
   height: 'auto',
   minHeight: rem(theme, M.chip.minHeight),
   fontSize: rem(theme, M.chip.fontSize),
-  background: alpha(theme.palette.primary.main, M.chip.fillAlpha),
-  border: `1px solid ${alpha(theme.palette.primary.main, M.chip.borderAlpha)}`,
+  background: ink.ground,
+  color: ink.word,
+  border: `1px solid ${ink.border}`,
   // Words too long for the card go on to the next line, off the chip's edge.
   '& .MuiChip-label': {
     paddingBlock: rem(theme, M.chip.paddingVertical),
@@ -162,7 +165,8 @@ const TimelineDetails: React.FC<{
   isExpanded: boolean;
   variant: TimelineVariant;
   reduced: boolean;
-}> = ({ item, isExpanded, variant, reduced }) => {
+  ink: CardInk;
+}> = ({ item, isExpanded, variant, reduced, ink }) => {
   const open = areDetailsOpen(isExpanded, variant);
   const timeout = reduced ? 0 : undefined;
 
@@ -171,7 +175,7 @@ const TimelineDetails: React.FC<{
       <Fade in={open} timeout={timeout}>
         <Stack spacing={1.5} sx={{ mt: 1 }}>
           {item.description && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{ color: ink.quiet }}>
               {item.description}
             </Typography>
           )}
@@ -179,7 +183,7 @@ const TimelineDetails: React.FC<{
           {item.metadata && (
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {metadataLines(item).map(({ key, text }) => (
-                <MetadataChip key={key} label={text} size="small" />
+                <MetadataChip key={key} ink={ink.chip} label={text} size="small" />
               ))}
             </Box>
           )}
@@ -193,10 +197,7 @@ const TimelineDetails: React.FC<{
                   e.stopPropagation();
                   item.action!.onClick();
                 }}
-                sx={(theme) => ({
-                  background: `linear-gradient(135deg, ${uiInk(theme).celebration.violet[0]} 0%, ${uiInk(theme).celebration.violet[1]} 100%)`,
-                  color: onMedia(theme),
-                })}
+                sx={actionSx}
               >
                 {item.action.label}
               </Button>
@@ -208,6 +209,12 @@ const TimelineDetails: React.FC<{
   );
 };
 
+/** The sweep the host's theme names. */
+const actionSx = (theme: Theme) => {
+  const { fills, label } = actionInk(theme, uiInk(theme).celebration.violet);
+  return { background: roleGradient(135, ...fills), color: label };
+};
+
 // Timestamp, title and the expand toggle.
 const TimelineCardHeader: React.FC<{
   item: TimelineItem;
@@ -216,18 +223,19 @@ const TimelineCardHeader: React.FC<{
   reduced: boolean;
   onExpandClick: (itemId: string, event: React.MouseEvent) => void;
   labels: TimelineLabels;
-}> = ({ item, variant, isExpanded, reduced, onExpandClick, labels }) => (
+  ink: CardInk;
+}> = ({ item, variant, isExpanded, reduced, onExpandClick, labels, ink }) => (
   <Box
     sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}
   >
     <Box sx={{ flex: 1, minWidth: 0 }}>
-      <TimelineTimestamp data-testid="timeline-timestamp">
+      <TimelineTimestamp data-testid="timeline-timestamp" sx={{ color: ink.quiet }}>
         {item.timestamp}
       </TimelineTimestamp>
       <Typography
         variant={variant === 'compact' ? 'body2' : 'h6'}
         fontWeight={variant === 'compact' ? 500 : 600}
-        sx={{ mt: 0.5 }}
+        sx={{ mt: 0.5, color: ink.title }}
       >
         {item.title}
       </Typography>
@@ -238,6 +246,7 @@ const TimelineCardHeader: React.FC<{
         onClick={(e) => onExpandClick(item.id, e)}
         aria-label={isExpanded ? labels.collapseDetails : labels.expandDetails}
         sx={{
+          color: ink.toggle,
           transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
           transition: reduced ? 'none' : `transform ${M.turnMs / 1000}s ease`,
         }}
@@ -259,11 +268,14 @@ const TimelineRowCard: React.FC<{
   onItemClick?: (item: TimelineItem) => void;
   onExpandClick: (itemId: string, event: React.MouseEvent) => void;
   labels: TimelineLabels;
-}> = ({ item, variant, isClickable, isExpanded, reduced, onItemClick, onExpandClick, labels }) => (
+  /** Held on the card as what lies around shows through it, which the theme inside no longer says. */
+  ink: CardInk;
+}> = ({ item, variant, isClickable, isExpanded, reduced, onItemClick, onExpandClick, labels, ink }) => (
   <OnPage>
     <TimelineCard
       timelineVariant={variant}
       isClickable={isClickable}
+      ink={ink}
       onClick={onItemClick ? () => onItemClick(item) : undefined}
       sx={reduced ? { transition: 'none' } : undefined}
       role="article"
@@ -279,16 +291,17 @@ const TimelineRowCard: React.FC<{
             reduced={reduced}
             onExpandClick={onExpandClick}
             labels={labels}
+            ink={ink}
           />
 
           {variant === 'compact' && item.description && (
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" sx={{ color: ink.quiet }}>
               {item.description}
             </Typography>
           )}
 
           {variant !== 'compact' && (
-            <TimelineDetails item={item} isExpanded={isExpanded} variant={variant} reduced={reduced} />
+            <TimelineDetails item={item} isExpanded={isExpanded} variant={variant} reduced={reduced} ink={ink} />
           )}
         </Stack>
       </CardContent>
@@ -328,6 +341,7 @@ export const TimelineRow: React.FC<{
 }) => {
   // The toggle has its own press: a card that only opens does nothing when it is pressed itself.
   const isClickable = !!onItemClick;
+  const ink = cardInk(useTheme());
 
   return (
     <TimelineItemContainer
@@ -369,6 +383,7 @@ export const TimelineRow: React.FC<{
         onItemClick={onItemClick}
         onExpandClick={onExpandClick}
         labels={labels}
+        ink={ink}
       />
     </TimelineItemContainer>
   );

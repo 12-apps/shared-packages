@@ -21,6 +21,8 @@ interface Scene {
   draw: (theme: UiTheme) => React.ReactNode;
   words?: () => readonly Word[];
   marks?: () => readonly Mark[];
+  /** As {@link Scene.onData}, for marks. */
+  marksOnData?: () => readonly Mark[];
   /** Words on a colour the data brings, which may be too near mid grey for the number: there, as well as the better of black and white. */
   onData?: () => readonly Word[];
 }
@@ -30,14 +32,13 @@ const BRANDS = [undefined, '#f2c94c', '#1565c0', '#90caf9', '#777777'];
 
 /** Every word and mark of `scenes` read at the theme's number, in both modes and at both settings: on the page under any brand, and inside a `Box` filled with the brand. */
 export const readsOnGrounds = (component: string, { Box, wrap }: Renderer, scenes: Readonly<Record<string, Scene>>): void => {
-  const check = ({ words, marks, onData }: Scene, theme: UiTheme, text: number, nonText: number): void => {
+  const check = ({ words, marks, onData, marksOnData }: Scene, theme: UiTheme, text: number, nonText: number): void => {
     const pages = pagesOf(theme);
     for (const [name, element] of words?.() ?? []) expect(seenIn(element, pages), name).toBeGreaterThanOrEqual(text);
     for (const [name, ink, on] of marks?.() ?? []) expect(seenIn(on, pages, () => ink), name).toBeGreaterThanOrEqual(nonText);
-    for (const [name, element] of onData?.() ?? []) {
-      const best = Math.max(...['#fff', '#000'].map((ink) => seenIn(element, pages, () => ink)));
-      expect(seenIn(element, pages), name).toBeGreaterThanOrEqual(Math.min(text, best - 0.01));
-    }
+    const bestOn = (element: Element): number => Math.max(...['#fff', '#000'].map((ink) => seenIn(element, pages, () => ink))) - 0.01;
+    for (const [name, element] of onData?.() ?? []) expect(seenIn(element, pages), name).toBeGreaterThanOrEqual(Math.min(text, bestOn(element)));
+    for (const [name, ink, on] of marksOnData?.() ?? []) expect(seenIn(on, pages, () => ink), name).toBeGreaterThanOrEqual(Math.min(nonText, bestOn(on)));
   };
   describe.each(CONTRAST_SETTINGS)(`${component}, %s, words at %s and marks at %s`, (mode, text, nonText) => {
     /** As a page's own baseline does, whose ink the words that name none inherit. */
