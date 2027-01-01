@@ -85,11 +85,15 @@ export interface Drawn extends Look {
 /** The number `part` is held at; a brand's fill is painted as typed, so its word is asked for the theme's number for a brand. */
 const numberOf = (theme: Case['theme'], { part }: Drawn): number => resolveContrast(theme.contrast)[part === 'word' ? 'text' : 'nonText'];
 
-/** A line has to be seen against what lies around it; against its own fill too, where one ink is seen against both. */
-const bestOf = ({ part, fills }: Drawn, grounds: readonly string[]): number =>
-  part === 'edge' && fills.length > 0 ? bestWorst([], [...grounds, ...paintedOver(fills, grounds)]) : bestWorst(fills, grounds);
+/** The ratio an ink on `each` ground could make: one colour for all of them. */
+const reachable = ({ part, fills }: Drawn, grounds: readonly string[], min: number): number => {
+  if (part !== 'edge' || fills.length === 0) return bestWorst(fills, grounds);
+  // A line is seen against what lies around it, its own row; against the fill it encloses too, wherever one colour makes the number on both.
+  const both = bestWorst([], [...grounds, ...paintedOver(fills, grounds)]);
+  return both < min ? 0 : both;
+};
 
-const isLost = (ratio: number, min: number, drawn: Drawn, grounds: readonly string[]): boolean => ratio < min && ratio < bestOf(drawn, grounds) - ONE_STEP;
+const isLost = (ratio: number, min: number, drawn: Drawn, grounds: readonly string[]): boolean => ratio < min && ratio < reachable(drawn, grounds, min) - ONE_STEP;
 
 /** With `BUTTON_PAIRS` set to a file, each pair is written there too: the table a change is compared with main by. */
 const kept: string[] = [];

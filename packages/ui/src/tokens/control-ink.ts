@@ -42,15 +42,18 @@ const under = (grounds: readonly string[], layers: readonly InkLayer[]): readonl
     return colors.length > 0 ? paintedOver(colors, below) : below;
   }, grounds);
 
+const bothWays = (ink: string, grounds: readonly string[], min: number): string => holdContrast(alpha(ink, 1), grounds, min, ABSOLUTE_INK);
+
 /** `ink`, or its nearest shade that makes `min` on every one of `stacks`; where none does, on the first alone; and the best there is on that where none does either. */
 const heldOver = (ink: string, stacks: ReadonlyArray<readonly string[]>, min: number): string => {
   const [bare = []] = stacks;
   for (const grounds of [stacks.flat(), bare]) {
-    const near = nearestHeld(ink, grounds, min);
-    if (worstRatio(near, grounds, min) >= min) return near;
+    // The labels' own walk goes one way, to white or to black; between a pale and a deep stop the shade that holds may lie the other way.
+    const near = [nearestHeld, bothWays].map((walk) => walk(ink, grounds, min)).find((shade) => worstRatio(shade, grounds, min) >= min);
+    if (near) return near;
   }
   // No shade makes an endless ratio, so the walk answers with the best there is, in the ink's whole opacity.
-  return holdContrast(alpha(ink, 1), bare, Infinity, ABSOLUTE_INK);
+  return bothWays(ink, bare, Infinity);
 };
 
 const answers = remember<string>(300);
