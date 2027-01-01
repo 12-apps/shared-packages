@@ -3,7 +3,7 @@ import { neutralTones } from '../../../tokens/neutral-tones';
 import { augmentColor } from '../../../tokens/palette-role';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleLine, roleWordOver } from '../../../tokens/role-paint';
-import { stepFills } from '../../../tokens/step-tones';
+import { stepFills, stepInkOver } from '../../../tokens/step-tones';
 import { markHere, statedWord, wordHere } from '../../../tokens/words-on-fill';
 import { idleLine } from '../../navigation/quiet-and-lit';
 
@@ -61,7 +61,7 @@ function pendingColors(theme: RendererTheme, variant: WorkflowStepVariant | unde
   return {
     backgroundColor: fill,
     borderColor: night && variant === 'outlined' ? neutralTones(theme).track : fill,
-    textColor: wordOn(theme, { main: night ? text.primary : text.secondary }, fill, isDisabled && !night),
+    textColor: isDisabled ? stepInkOver(theme, fill, text.secondary) : roleWordOver(theme, { main: night ? text.primary : text.secondary }, fill),
   };
 }
 
