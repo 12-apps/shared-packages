@@ -27,7 +27,8 @@ import {
   type TenantOverviewNoticeGroup,
   type TenantOverviewValues,
 } from './model';
-import { columnCell, DEPTH_STEP, depthIndent, FIGURE_CELL, FIGURE_ONE_LINE, figureCell, rowLine, TOGGLE_CELL } from './row-line';
+import { useFigureColumns, type FigureColumns } from './figure-columns';
+import { columnCell, DEPTH_STEP, depthIndent, FIGURE_ONE_LINE, figureCell, rowLine, TOGGLE_CELL } from './row-line';
 import { TableLine } from './table-line';
 
 /** One number the frame shows, defined by the host. */
@@ -108,7 +109,8 @@ export function OverviewFigures({ scope, figures, values }: FiguresProps): JSX.E
                 <Text color="secondary" size="sm">
                   {figure.label}
                 </Text>
-                <Text variant="figure" size={index === 0 ? 44 : undefined} tabularNums wrapAnywhere>
+                {/* The lead is whole on one line, smaller only where it would not fit: 44 px broke "R$ 11.234.566,99" at 390 (FUT-9782). */}
+                <Text variant="figure" tabularNums {...(index === 0 ? { size: 44, fitLine: true } : { wrapAnywhere: true })}>
                   {figure.format(total, units)}
                 </Text>
               </Stack>
@@ -134,12 +136,14 @@ interface RowProps {
   readonly hasGroups: boolean;
   readonly compact: boolean;
   readonly columns: readonly TenantOverviewFigure[];
+  /** The one decision of the table: its columns' widths, and whether they are stacked. */
+  readonly layout: FigureColumns;
   readonly values: TenantOverviewValues;
   readonly onToggle: () => void;
   readonly onOpen: () => void;
 }
 
-function RowName({ copy, node, depth, open, hasGroups, compact, onToggle, onOpen }: Omit<RowProps, 'columns' | 'values'>): JSX.Element {
+function RowName({ copy, node, depth, open, hasGroups, compact, onToggle, onOpen }: Omit<RowProps, 'columns' | 'layout' | 'values'>): JSX.Element {
   const { place } = node;
   const unit = !isContainer(node);
   const count = rowUnitCount(node);
@@ -192,7 +196,7 @@ function RowName({ copy, node, depth, open, hasGroups, compact, onToggle, onOpen
 }
 
 function Row(props: RowProps): JSX.Element {
-  const { copy, node, depth, compact, columns, values, hasGroups } = props;
+  const { copy, node, depth, compact, columns, layout, values, hasGroups } = props;
   const indent = depthIndent(depth, compact ? 'compact' : 'wide');
   return (
     <List.Item bordered="bottom" py={1} dataTestId={`tenant-overview-row-${node.place.id}`}>
@@ -201,13 +205,14 @@ function Row(props: RowProps): JSX.Element {
           Only where the row is too narrow to leave the name NAME_CELL_MIN does the line wrap: a name that fits on one
           line stays beside its figures, and a longer one takes the row, the figures under it at their columns. */}
       <TableLine
-        wrapsUnder={rowLine(hasGroups || opensRow(node), columns.length, FIGURE_CELL, indent)}
+        wrapsUnder={rowLine(hasGroups || opensRow(node), layout, indent)}
+        stacked={layout.stacked}
         dataTestId={`tenant-overview-line-${node.place.id}`}
         lead={<RowName {...props} />}
-        cells={columns.map((figure) => (
-          <Box key={figure.key} {...figureCell(FIGURE_CELL)}>
+        cells={columns.map((figure, index) => (
+          <Box key={figure.key} {...figureCell(layout.widths[index]!)}>
             {/* A figure is never cut: one line where its cell holds it, whole on two where the reader's font outgrows it. */}
-            <Text align="end" tabularNums noWrap={FIGURE_ONE_LINE} dataTestId={`tenant-overview-cell-${node.place.id}-${figure.key}`}>
+            <Text align="end" tabularNums noWrap={FIGURE_ONE_LINE} dataTestId={`tenant-overview-cell-${node.place.id}-${figure.key}`} {...layout.figure(node.place.id, figure.key)}>
               {cellText(node, values, figure, copy.noFigure)}
             </Text>
           </Box>
@@ -234,40 +239,39 @@ interface TableProps {
   readonly onOpenUnit: (id: string) => void;
 }
 
+interface DrawnRow {
+  readonly node: TenantNetworkNode;
+  readonly depth: number;
+  readonly isOpen: boolean;
+}
+
+/** The rows on the screen, in order: each place, and under an open group its own, at any depth. */
+function drawnRows(nodes: readonly TenantNetworkNode[], open: ReadonlySet<string>, depth: number): DrawnRow[] {
+  return nodes.flatMap((node) => {
+    const isOpen = opensRow(node) && open.has(node.place.id);
+    return [{ node, depth, isOpen }, ...(isOpen ? drawnRows(node.children, open, depth + 1) : [])];
+  });
+}
+
 /** The open place's table: its places, a group's rows summed at any depth. */
 export function OverviewTable(props: TableProps): JSX.Element {
   const { copy, node, root, compact, figures, values, open, onToggle, onOpenPlace, onOpenUnit } = props;
   const columns = figures.filter((figure) => figure.column !== undefined);
   const hasGroups = props.rows.some(opensRow);
-  const rows = (nodes: readonly TenantNetworkNode[], depth: number): JSX.Element[] =>
-    nodes.flatMap((child) => {
-      const { id } = child.place;
-      const isOpen = opensRow(child) && open.has(id);
-      return [
-        <Row
-          key={id}
-          copy={copy}
-          node={child}
-          depth={depth}
-          open={isOpen}
-          hasGroups={hasGroups || depth > 0}
-          compact={compact}
-          columns={columns}
-          values={values}
-          onToggle={() => onToggle(id)}
-          onOpen={() => (isContainer(child) ? onOpenPlace(id) : onOpenUnit(id))}
-        />,
-        ...(isOpen ? rows(child.children, depth + 1) : []),
-      ];
-    });
+  const rows = drawnRows(props.rows, open, 0);
+  const layout = useFigureColumns(
+    rows.map(({ node: { place } }) => place.id),
+    columns.map(({ key }) => key),
+  );
   return (
     <Card variant="outlined" dataTestId="tenant-overview-table">
       <CardContent>
-        <Box pb={1} bordered="bottom">
+        <Box pb={1} bordered="bottom" {...layout.line}>
           {/* The header is a line as a row is: an open group's name, too long to sit beside the columns, takes the
               line above them (FUT-9635 R1-U1: it had 60 px at 390 and broke into five lines). */}
           <TableLine
-            wrapsUnder={rowLine(false, columns.length, FIGURE_CELL)}
+            wrapsUnder={rowLine(false, layout)}
+            stacked={layout.stacked}
             lead={
               <Box grow={1} minWidth={0}>
                 <Text color="secondary" size="sm" weight="medium" wrapAnywhere dataTestId="tenant-overview-places-column">
@@ -275,8 +279,8 @@ export function OverviewTable(props: TableProps): JSX.Element {
                 </Text>
               </Box>
             }
-            cells={columns.map((figure) => (
-              <Box key={figure.key} {...columnCell(FIGURE_CELL)}>
+            cells={columns.map((figure, index) => (
+              <Box key={figure.key} {...columnCell(layout.widths[index]!)}>
                 <Text color="secondary" size="sm" weight="medium" align="end">
                   {figure.column}
                 </Text>
@@ -284,7 +288,27 @@ export function OverviewTable(props: TableProps): JSX.Element {
             ))}
           />
         </Box>
-        <List dataTestId="tenant-overview-rows">{rows(props.rows, 0)}</List>
+        <List dataTestId="tenant-overview-rows">
+          {rows.map(({ node: child, depth, isOpen }) => {
+            const { id } = child.place;
+            return (
+              <Row
+                key={id}
+                copy={copy}
+                node={child}
+                depth={depth}
+                open={isOpen}
+                hasGroups={hasGroups || depth > 0}
+                compact={compact}
+                columns={columns}
+                layout={layout}
+                values={values}
+                onToggle={() => onToggle(id)}
+                onOpen={() => (isContainer(child) ? onOpenPlace(id) : onOpenUnit(id))}
+              />
+            );
+          })}
+        </List>
       </CardContent>
     </Card>
   );

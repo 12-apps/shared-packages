@@ -306,3 +306,29 @@ test('keeps the two figure columns side by side at 320 px, in the header and in 
   expect(tops.visits).toEqual(tops.open);
   expect(await strayCells(page)).toEqual([]);
 });
+
+for (const [width, stacked] of [[320, true], [390, false]] as const) {
+  test(`keeps each figure under its label beside one wider than its column at ${String(width)} px`, async ({ page }, testInfo) => {
+    await open(page, width, '&screen=network&state=wide');
+    await expect(page.getByTestId('tenant-overview-cell-harbour-visits')).toHaveText('R$ 99.999.999,00');
+    // FUT-9782: that row stacked its figures alone, under a header that stayed side by side.
+    const arranged = (): Promise<string[]> =>
+      page.getByTestId('tenant-overview-table').evaluate((card) => {
+        const top = (one: Element | undefined | null): number => one?.getBoundingClientRect().top ?? Number.NaN;
+        const way = (first: number, second: number): string => (Math.abs(first - second) <= 1 ? 'side by side' : first < second ? 'stacked' : 'out of order');
+        const head = (title: string): number => top(Array.from(card.querySelectorAll('[dir="auto"]')).find((one) => one.textContent === title));
+        const rows = Array.from(card.querySelectorAll('[data-testid^="tenant-overview-cell-"][data-testid$="-visits"]')).map((one) =>
+          way(top(one), top(card.querySelector(`[data-testid="${(one.getAttribute('data-testid') ?? '').replace(/-visits$/, '-open')}"]`))),
+        );
+        return [way(head('Visits'), head('Open')), ...rows];
+      });
+    await expect.poll(async () => [...new Set(await arranged())]).toEqual([stacked ? 'stacked' : 'side by side']);
+    expect((await arranged()).length).toBeGreaterThan(3);
+    await testInfo.attach('wide', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+    for (const [header, key] of [['Visits', 'visits'], ['Open', 'open']] as const) {
+      for (const offset of await offHeader(page, header, key)) expect(offset).toBeLessThanOrEqual(1);
+    }
+    expect(await strayCells(page)).toEqual([]);
+    expect(await rightEdge(page)).toBeLessThanOrEqual(width);
+  });
+}
