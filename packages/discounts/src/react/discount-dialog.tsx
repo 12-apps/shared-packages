@@ -39,8 +39,10 @@ import { ClipAcross } from "./scroll-area";
  * on top: written beside the modal, the question came up under the sheet. In a
  * browser both are drawn on the page's body and look the same, but the question
  * now leaves with the form: a discard gives the focus back to the button that
- * opened it (`useHeldEnter` keeps a held Enter from pressing that button), and
- * a save that lands while the question is open closes both.
+ * opened it, and a save that lands while the question is open closes both. The
+ * modal also takes a key pressed in the question for its own, so
+ * `useHeldEnter` keeps an Enter that answered it, still held, from pressing
+ * that button or, after "stay", from saving the form.
  */
 export function DiscountDialog({
   open,
@@ -95,7 +97,10 @@ export function DiscountDialog({
         closeLabel={copy.form.dialog.close}
         initialFocus="confirm"
         emphasis="confirm"
-        onConfirm={() => setAsking(false)}
+        onConfirm={() => {
+          setAsking(false);
+          ignoreHeldEnter();
+        }}
         onCancel={() => {
           setAsking(false);
           dirty.current = false;

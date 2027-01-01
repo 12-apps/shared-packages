@@ -3,12 +3,15 @@ import { useEffect, useRef } from "react";
 /**
  * A browser's half (a device's is `held-enter.native.ts`): the Enter that
  * answers a question, still held, presses nothing after it (FUT-9322). The
- * answer closes the form, the focus goes back to the button that opened it, and
- * the key's repeats would press that button and open the form again. Space needs
- * none of this: it presses on its release.
+ * focus moves as the question closes, and the key's repeats would go on there:
+ * after a discard, on the button that opened the form, opening it again; after
+ * "stay", in the form's own field, saving it. Space needs none of this: it
+ * presses on its release.
  *
  * Returns what to call as the question is answered. While `asking`, it notes
- * whether an Enter is down, so an answer by mouse waits for no key.
+ * whether an Enter was pressed and is down, so an answer by mouse waits for no
+ * key. The repeats of the Enter that asked are not a press: kept back, they
+ * would leave the form with its question gone unanswered.
  */
 export function useHeldEnter(asking: boolean): () => void {
   const down = useRef(false);
@@ -18,7 +21,7 @@ export function useHeldEnter(asking: boolean): () => void {
     if (!asking) return;
     down.current = false;
     return hearEnter((event) => {
-      down.current = event.type === "keydown";
+      if (!event.repeat) down.current = event.type === "keydown";
     });
   }, [asking]);
 

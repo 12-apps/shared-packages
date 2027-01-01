@@ -10,8 +10,8 @@ import { PT_BR_DISCOUNTS_WEB_COPY } from "../pt-BR";
 /**
  * The keyboard and the question that guards a changed form (FUT-9322): where it
  * starts, what Escape closes, and where a discard leaves it: on the button that
- * opened the form, so the next Tab goes on from there, and the key that
- * discarded, still held, does not press that button.
+ * opened the form, so the next Tab goes on from there. The Enter that answered,
+ * still held, presses nothing: not that button, and not the save of a form kept.
  */
 
 const words = PT_BR_DISCOUNTS_WEB_COPY;
@@ -27,7 +27,24 @@ function ChangedForm(): JSX.Element {
   );
 }
 
-function Page(): JSX.Element {
+const sent = vi.fn();
+
+/** A saved discount: complete, so Enter in its field saves it. */
+function SavedForm(): JSX.Element {
+  const report = useContext(DirtyReportContext);
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        sent();
+      }}
+    >
+      <input data-testid="change" defaultValue="Esgotada" onChange={() => report?.(true)} />
+    </form>
+  );
+}
+
+function Page({ form = <ChangedForm /> }: { form?: JSX.Element }): JSX.Element {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -38,13 +55,16 @@ function Page(): JSX.Element {
         the server answered
       </button>
       <DiscountDialog open={open} onClose={() => setOpen(false)} title="Novo desconto" copy={copy}>
-        <ChangedForm />
+        {form}
       </DiscountDialog>
     </>
   );
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  sent.mockClear();
+});
 
 /** The form opened from its button, changed, and the way out asked for. */
 async function askToLeave(): Promise<HTMLElement> {
@@ -55,6 +75,13 @@ async function askToLeave(): Promise<HTMLElement> {
   fireEvent.keyDown(change, { key: "Escape" });
   return screen.findByTestId("discount-leave-confirm");
 }
+/** One keydown, as a browser sends it: Enter presses the button it is on, or saves from a field, unless something kept the key. */
+function enterDown(on: Element, repeat: boolean): void {
+  if (!fireEvent.keyDown(on, { key: "Enter", repeat })) return;
+  if (on instanceof HTMLInputElement) on.form?.requestSubmit();
+  else fireEvent.click(on);
+}
+
 const gone = (testId: string): Promise<void> => waitFor(() => expect(screen.queryByTestId(testId)).toBeNull());
 
 describe("the keyboard in the question", () => {
@@ -125,10 +152,6 @@ describe("a save that lands while the question is open", () => {
 });
 
 describe("the Enter that discarded, still held", () => {
-  /** One keydown, as a browser sends it: Enter presses the button it is on unless something kept the key. */
-  function enterDown(on: Element, repeat: boolean): void {
-    if (fireEvent.keyDown(on, { key: "Enter", repeat })) fireEvent.click(on);
-  }
   /** Whether a repeat of `key` reaches the page. */
   const repeats = (key: string): boolean => fireEvent.keyDown(document.body, { key, repeat: true });
   const discardButton = (): HTMLElement => screen.getByRole("button", { name: copy.steps.chrome.leaveDiscard });
@@ -243,5 +266,55 @@ describe("the Enter that discarded, still held", () => {
     expect([keyup - left("keyup"), blur - left("blur")]).toEqual([1, 1]);
     listen.mockRestore();
     unlisten.mockRestore();
+  });
+});
+
+describe("the Enter that stayed, still held", () => {
+  const stay = (): HTMLElement => screen.getByRole("button", { name: copy.steps.chrome.leaveStay });
+
+  /** A saved discount renamed, the way out asked for, and "stay" pressed with an Enter that is still down. */
+  async function stayHolding(): Promise<HTMLInputElement> {
+    render(<Page form={<SavedForm />} />);
+    fireEvent.click(screen.getByTestId("opener"));
+    const field = await screen.findByTestId<HTMLInputElement>("change", undefined, { timeout: 10_000 });
+    fireEvent.change(field, { target: { value: "Xis" } });
+    fireEvent.keyDown(field, { key: "Escape" });
+    await screen.findByTestId("discount-leave-confirm");
+    enterDown(stay(), false);
+    await gone("discount-leave-confirm");
+    return field;
+  }
+
+  it("saves nothing with its repeats: the form stays, with what was typed", async () => {
+    const field = await stayHolding();
+    enterDown(field, true);
+    enterDown(field, true);
+    expect(sent).not.toHaveBeenCalled();
+    expect(screen.getByTestId("discount-dialog")).toBeTruthy();
+    expect(field.value).toBe("Xis");
+  });
+
+  it("saves once with a fresh press, after the release", async () => {
+    const field = await stayHolding();
+    enterDown(field, true);
+    fireEvent.keyUp(field, { key: "Enter" });
+    enterDown(field, false);
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the Enter that asked, still held", () => {
+  it("ends with the question up, though a repeat answered it", async () => {
+    render(<Page />);
+    fireEvent.click(screen.getByTestId("opener"));
+    fireEvent.click(await screen.findByTestId("change", undefined, { timeout: 10_000 }));
+    const cross = screen.getByTestId("discount-dialog-close-button");
+
+    enterDown(cross, false);
+    enterDown(await screen.findByRole("button", { name: copy.steps.chrome.leaveStay }), true);
+    await gone("discount-leave-confirm");
+    enterDown(cross, true);
+
+    expect(await screen.findByTestId("discount-leave-confirm")).toBeTruthy();
   });
 });
