@@ -1,5 +1,5 @@
 /** What a Badge is painted in, and that the web and the native read it from the one place (FUT-8232). */
-import { createTheme } from '@mui/material/styles/index.js';
+import { createTheme, type Theme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
 import type { BadgeVariant } from '../Badge.base';
@@ -30,9 +30,12 @@ const inside = (theme: UiTheme, fill: string): Placed => ({ ...theme, paintedOn:
 
 const colours = (theme: Placed, variant: BadgeVariant, color: (typeof COLOURS)[number]) => badgeColours(theme, variant, color, theme.palette.neutral);
 
-/** The chip the web draws, out of the theme the provider makes of `theme`. */
-const web = (theme: Placed, look: Parameters<typeof badgeStyles>[1]): Record<string, string | undefined> =>
-  (badgeStyles({ ...createTheme(muiThemeOptionsFrom(theme)), paintedOn: theme.paintedOn }, look) as Record<string, Record<string, string>>)['& .MuiBadge-badge'] ?? {};
+/** The theme the provider makes of `theme` for the web. Dear to build, so each theme is built once. */
+const provided = (theme: UiTheme): Theme => createTheme(muiThemeOptionsFrom(theme));
+
+/** The chip the web draws out of a {@link provided} theme. */
+const web = (theme: Theme, look: Parameters<typeof badgeStyles>[1]): Record<string, string | undefined> =>
+  (badgeStyles(theme, look) as Record<string, Record<string, string>>)['& .MuiBadge-badge'] ?? {};
 
 describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, nonText) => {
   const plain = themeAt(mode, [text, nonText]);
@@ -42,18 +45,21 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
     ['the default brand, solved', solved(plain.palette.primary.main)],
     ...SEEDS.flatMap((seed): [string, UiTheme][] => [[`${seed} typed`, themeAt(mode, [text, nonText], seed)], [`${seed} solved`, solved(seed)]]),
   ];
-  /** The page, and a `Box` filled with each role. */
-  const placed = (theme: UiTheme): [string, Placed][] => [['the page', theme], ...COLOURS.map((role): [string, Placed] => [`a ${role} Box`, inside(theme, theme.palette[role].main)])];
+  const plainWeb = provided(plain);
+  /** Every theme on the page and in a `Box` filled with each role, as native reads it and as the web does. */
+  const PLACED = THEMES.flatMap(([name, theme]) => {
+    const mui = provided(theme);
+    const places: [string, Placed][] = [['the page', theme], ...COLOURS.map((role): [string, Placed] => [`a ${role} Box`, inside(theme, theme.palette[role].main)])];
+    return places.map(([place, here]) => ({ at: `${name}, ${place}`, here, onWeb: { ...mui, paintedOn: here.paintedOn } as Theme }));
+  });
 
   it.each(VARIANTS)('%s reads in every colour on the ground it paints, on the page and inside a filled Box', (variant) => {
-    for (const [name, theme] of THEMES) {
-      for (const [place, here] of placed(theme)) {
-        for (const color of COLOURS) {
-          const { ground, end, words } = colours(here, variant, color);
-          const stops = end ? [ground, end] : [ground];
-          expect(stops.some(isTranslucent), `${name}, ${place}, ${color}: an opaque ground`).toBe(false);
-          expect(lowest(words, stops), `${name}, ${place}, ${color}: ${words} on ${stops.join()}`).toBeGreaterThanOrEqual(reachable(text, stops));
-        }
+    for (const { at, here } of PLACED) {
+      for (const color of COLOURS) {
+        const { ground, end, words } = colours(here, variant, color);
+        const stops = end ? [ground, end] : [ground];
+        expect(stops.some(isTranslucent), `${at}, ${color}: an opaque ground`).toBe(false);
+        expect(lowest(words, stops), `${at}, ${color}: ${words} on ${stops.join()}`).toBeGreaterThanOrEqual(reachable(text, stops));
       }
     }
   });
@@ -84,13 +90,11 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
 
   it('keeps the outline the theme gives a fill the page swallows, and draws none round any other', () => {
     const lines = new Set<string | undefined>();
-    for (const [name, theme] of THEMES) {
-      for (const [place, here] of placed(theme)) {
-        for (const color of COLOURS) {
-          const { line } = colours(here, 'default', color);
-          expect(line, `${name}, ${place}, ${color}`).toBe(chipColours(here, { variant: 'filled', color }, 'rest', { ...theme.palette.neutral, ink: undefined }).edge);
-          lines.add(line);
-        }
+    for (const { at, here } of PLACED) {
+      for (const color of COLOURS) {
+        const { line } = colours(here, 'default', color);
+        expect(line, `${at}, ${color}`).toBe(chipColours(here, { variant: 'filled', color }, 'rest', { ...here.palette.neutral, ink: undefined }).edge);
+        lines.add(line);
       }
     }
     expect(lines.has(undefined)).toBe(true);
@@ -136,31 +140,34 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
   });
 
   it('draws the same colours on the web and on native, each as the one function says', () => {
-    for (const [name, theme] of THEMES) {
-      for (const [place, here] of placed(theme)) {
-        for (const variant of VARIANTS) {
-          for (const color of COLOURS) {
-            const said = colours(here, variant, color);
-            const at = `${name}, ${place}, ${variant} ${color}`;
-            const css = web(here, { variant, color });
-            const box = badgeBoxStyle(here, { variant, size: 'md', color, glow: false });
-            expect(css.color, at).toBe(said.words);
-            expect(css.backgroundColor, at).toBe(said.ground);
-            const run = said.end ? `linear-gradient(135deg, ${said.ground} 0%, ${said.end} 100%)` : said.ground;
-            expect(css.background, at).toBe(variant === 'gradient' ? run : undefined);
-            expect(css.borderColor, at).toBe(said.line);
-            expect(css.border, at).toContain(here.palette.background.paper);
-            expect(badgeTextStyle(here, variant, 'md', color).color, at).toBe(said.words);
-            expect(box.backgroundColor, at).toBe(said.ground);
-            expect(box.borderColor, at).toBe(said.line ?? here.palette.background.paper);
-          }
+    const wrong: string[] = [];
+    for (const { at, here, onWeb } of PLACED) {
+      const ring = here.palette.background.paper;
+      for (const variant of VARIANTS) {
+        for (const color of COLOURS) {
+          const { ground, end, words, line } = colours(here, variant, color);
+          const css = web(onWeb, { variant, color });
+          const box = badgeBoxStyle(here, { variant, size: 'md', color, glow: false });
+          const run = end ? `linear-gradient(135deg, ${ground} 0%, ${end} 100%)` : ground;
+          const pairs: [string, unknown, unknown][] = [
+            ['web words', css.color, words],
+            ['web ground', css.backgroundColor, ground],
+            ['web run', css.background, variant === 'gradient' ? run : undefined],
+            ['web line', css.borderColor, line],
+            ['web ring', css.border, `0.125rem solid ${ring}`],
+            ['native words', badgeTextStyle(here, variant, 'md', color).color, words],
+            ['native ground', box.backgroundColor, ground],
+            ['native line', box.borderColor, line ?? ring],
+          ];
+          for (const [what, drawn, asked] of pairs) if (drawn !== asked) wrong.push(`${at}, ${variant} ${color}: ${what} ${String(drawn)}, not ${String(asked)}`);
         }
       }
     }
+    expect(wrong).toEqual([]);
   });
 
   it('keeps the width of each line: a hairline round a tint, two round an outline, the ring of the card round the rest', () => {
-    const width = (variant: BadgeVariant) => [web(plain, { variant }).borderWidth, badgeBoxStyle(plain, { variant, size: 'md', color: 'primary', glow: false }).borderWidth];
+    const width = (variant: BadgeVariant) => [web(plainWeb, { variant }).borderWidth, badgeBoxStyle(plain, { variant, size: 'md', color: 'primary', glow: false }).borderWidth];
     expect(width('glass')).toEqual([1, 1]);
     expect(width('secondary')).toEqual([1, 1]);
     expect(width('outline')).toEqual(['0.125rem', 2]);
@@ -172,7 +179,7 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
     for (const variant of VARIANTS) {
       for (const color of COLOURS) {
         const { ground, end } = colours(plain, variant, color);
-        const css = web(plain, { variant, color, shimmer: true }) as unknown as { background: string; '&::after': { background: string } };
+        const css = web(plainWeb, { variant, color, shimmer: true }) as unknown as { background: string; '&::after': { background: string } };
         expect(css.background, `${variant} ${color}`).toBe(end ? `linear-gradient(135deg, ${ground} 0%, ${end} 100%)` : ground);
         expect(css['&::after'].background).toMatch(/^linear-gradient\(90deg, transparent, .+, transparent\)$/u);
       }
@@ -182,11 +189,11 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
   it('glows in the colour of its role and leaves its own colours as they are', () => {
     for (const color of COLOURS) {
       const role = color === 'neutral' ? plain.palette.neutral : plain.palette[color];
-      const css = web(plain, { variant: 'default', color, glow: true }) as unknown as { boxShadow: string; filter?: string; '&:hover': { boxShadow: string } };
+      const css = web(plainWeb, { variant: 'default', color, glow: true }) as unknown as { boxShadow: string; filter?: string; '&:hover': { boxShadow: string } };
       expect(css.boxShadow, color).toContain(roleHalo(role, GLOW.alpha));
       expect(css['&:hover'].boxShadow, color).toContain(roleHalo(role, GLOW.hoverAlpha));
       expect(css.filter, color).toBeUndefined();
-      expect(web(plain, { variant: 'default', color, glow: true, pulse: true }).filter, color).toBeUndefined();
+      expect(web(plainWeb, { variant: 'default', color, glow: true, pulse: true }).filter, color).toBeUndefined();
       expect(badgeBoxStyle(plain, { variant: 'default', size: 'md', color, glow: true }).boxShadow, color).toBe(`0 0 ${GLOW.blur}px ${GLOW.spread}px ${roleHalo(role, GLOW.alpha)}`);
     }
   });
