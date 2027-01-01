@@ -40,7 +40,8 @@ export const nativeShell: Shell = {
         fireEvent.pointerEnter(part);
         fireEvent.mouseEnter(part);
       } else if (state === 'focus-visible') fireEvent.focus(part);
-      else fireEvent.mouseDown(part, { button: 0 });
+      // The key a screen reader or a keyboard presses with: a finger presses one part at a time, and only after a while.
+      else fireEvent.keyDown(part, { key: 'Enter' });
     }
   },
 };

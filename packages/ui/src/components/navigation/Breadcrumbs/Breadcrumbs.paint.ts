@@ -4,9 +4,10 @@ import { glassOf } from '../../../tokens/glass';
 import type { InkLayer } from '../../../tokens/ink-for';
 import { paintedBy } from '../../../tokens/page-around';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
-import { rolePressedWash, roleTyped, roleWash, roleWord } from '../../../tokens/role-paint';
+import { roleTyped, roleWord } from '../../../tokens/role-paint';
 import { shadowAt } from '../../../tokens/shadow';
 import { markHere, statedWord } from '../../../tokens/words-on-fill';
+import { washHere } from '../quiet-and-lit';
 
 /** The trail's colours, for both renderers: each is the theme's, held on what the bar paints over what lies around it. */
 
@@ -54,9 +55,9 @@ export const linkCrumb = (theme: RendererTheme, variant: Variant) => {
   const { primary, text } = inside.palette;
   const sheen = [roleTyped(primary, 0), roleTyped(primary, CRUMB_GLASS.to)] as const;
   const ground = {
-    hover: roleWash(primary, variant === 'glass' ? CRUMB_WASH.glass : CRUMB_WASH.hover),
-    pressed: rolePressedWash(primary, { rest: CRUMB_WASH.hover, pressed: CRUMB_WASH.pressed }),
-    focus: roleWash(primary, CRUMB_FOCUS.washAlpha),
+    hover: washHere(inside, primary, variant === 'glass' ? CRUMB_WASH.glass : CRUMB_WASH.hover),
+    pressed: washHere(inside, primary, { rest: CRUMB_WASH.hover, pressed: CRUMB_WASH.pressed }),
+    focus: washHere(inside, primary, CRUMB_FOCUS.washAlpha),
   };
   const on = (ink: string, wash: string): string => statedWord(inside, ink, variant === 'glass' ? [wash, sheen] : [wash]);
   return {

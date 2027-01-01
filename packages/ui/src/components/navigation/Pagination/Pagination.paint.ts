@@ -4,9 +4,9 @@ import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
 import { neutralTones } from '../../../tokens/neutral-tones';
 import { augmentColor, solidRole } from '../../../tokens/palette-role';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
-import { type PaintedRole, roleHalo, roleTyped, roleWash, roleWord } from '../../../tokens/role-paint';
+import { type PaintedRole, roleHalo, roleTyped, roleWord } from '../../../tokens/role-paint';
 import { edgeOnFill, layersHere, markHere, statedMark, statedWord } from '../../../tokens/words-on-fill';
-import { markBeside } from '../quiet-and-lit';
+import { markBeside, washHere } from '../quiet-and-lit';
 
 /** The pagination's colours, for both renderers: each is the theme's, and follows the `color` the caller picked. */
 
@@ -32,7 +32,7 @@ const currentEdge = (theme: RendererTheme, color: PaginationColor, { fill, ink }
 
 /** What a pointer lays on a page. A dot has nothing else to show, so on a fill or a tint, which may be the role's own, it is a shade of the mark that is seen there. */
 const pointerWash = (theme: RendererTheme, variant: PaginationVariant, role: PaintedRole): string => {
-  if (variant !== 'dots') return roleWash(role, POINTER_WASH[variant]);
+  if (variant !== 'dots') return washHere(theme, role, POINTER_WASH[variant]);
   return roleTyped(layersHere(theme).length > 0 ? { main: markHere(theme, role) } : role, POINTER_WASH.dots);
 };
 

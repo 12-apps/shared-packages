@@ -9,7 +9,7 @@ import { solidRole } from '../../../tokens/palette-role';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleHalo, roleWash, roleWord } from '../../../tokens/role-paint';
 import { markHere, statedMark, statedWord } from '../../../tokens/words-on-fill';
-import { idleLine, markBeside } from '../quiet-and-lit';
+import { idleLine, markBeside, plainWash, washHere } from '../quiet-and-lit';
 
 /**
  * The strip's colours, for both renderers: each is the theme's, held on what the tab paints over what lies around it.
@@ -46,12 +46,12 @@ export const selectedPill = (theme: RendererTheme): SolidPaint & { glow: string 
 
 /** What a tab paints under its label, at rest and hot. The web's plain tab never turns hot: a pointer lays nothing there. */
 export const tabGround = (theme: RendererTheme, { variant, selected }: TabPlace): { rest: string; hot: string } => {
-  const { action, background, primary } = theme.palette;
-  if (variant === 'enclosed') return selected ? { rest: background.paper, hot: background.paper } : { rest: action.hover, hot: action.selected };
-  if (variant === 'default') return { rest: NOTHING, hot: action.hover };
+  const { background, primary } = theme.palette;
+  if (variant === 'enclosed') return selected ? { rest: background.paper, hot: background.paper } : { rest: plainWash(theme, 'hover'), hot: plainWash(theme, 'selected') };
+  if (variant === 'default') return { rest: NOTHING, hot: plainWash(theme, 'hover') };
   if (variant === 'underline') return { rest: NOTHING, hot: NOTHING };
   const { fill, hover } = selectedPill(theme);
-  return selected ? { rest: fill, hot: hover } : { rest: NOTHING, hot: roleWash(primary, PILL_TAB.hoverWash) };
+  return selected ? { rest: fill, hot: hover } : { rest: NOTHING, hot: washHere(theme, primary, PILL_TAB.hoverWash) };
 };
 
 const layer = (ground: string): InkLayer[] => (ground === NOTHING ? [] : [ground]);
@@ -78,9 +78,9 @@ export const tabInk = (theme: RendererTheme, place: TabPlace, color: Color = 'pr
 
 /** The selected tab's bar: `from` one end `to` the other where it runs, flat in `from` or in the colour the caller `stated` where it does not. */
 export const indicatorPaint = (theme: RendererTheme, stated?: string): { from: string; to: string } => {
-  const { action, primary } = theme.palette;
+  const { primary } = theme.palette;
   // The tab over the bar may be washed, and what lies under the bar is not.
-  const held = (ink: string | PaintedRole): string => markBeside(theme, ink, action.hover);
+  const held = (ink: string | PaintedRole): string => markBeside(theme, ink, plainWash(theme, 'hover'));
   return stated === undefined
     ? { from: held(primary), to: held(primary.dark) }
     : { from: held(stated), to: held(stated) };
@@ -106,8 +106,10 @@ export const countLook = (theme: RendererTheme, tone: Tone, alarm: Parameters<ty
   const { action, background, text, warning } = theme.palette;
   if (tone === 'danger') return alarmLook(theme, alarm);
   const ink = tone === 'warning' ? roleWord(warning) : text.secondary;
-  const wash = tone === 'warning' ? roleWash(warning, COUNT_PILL.warningWash) : action.selected;
-  const ground = onPaper ? paintedOver([wash], [background.paper]).join() : wash;
+  // Over the page's paper the wash is the page's.
+  const onPage = (): string => (tone === 'warning' ? roleWash(warning, COUNT_PILL.warningWash) : action.selected);
+  const here = (): string => (tone === 'warning' ? washHere(theme, warning, COUNT_PILL.warningWash) : plainWash(theme, 'selected'));
+  const ground = onPaper ? paintedOver([onPage()], [background.paper]).join() : here();
   return { ground, ink: statedWord(theme, ink, [...underPart(theme, place), ground]) };
 };
 
@@ -121,7 +123,7 @@ export const closeLook = (theme: RendererTheme & SurfaceKeys, alarm: PaintedRole
     const ground = glassOf({ color: ink, share: TAB_CLOSE.hoverWash });
     return { rest: { ground: NOTHING, ink }, hot: { ground, ink: statedMark(theme, ink, [...under, ground]) } };
   }
-  const ground = roleWash(alarm, TAB_CLOSE.hoverWash);
+  const ground = washHere(theme, alarm, TAB_CLOSE.hoverWash);
   return {
     rest: { ground: NOTHING, ink: statedMark(theme, theme.palette.action.active, under) },
     hot: { ground, ink: markHere(theme, alarm, [...under, ground]) },

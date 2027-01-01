@@ -15,7 +15,7 @@ import { headerPaint } from '../../layout/Accordion/Accordion.paint';
 import { pendingLine, stepMark } from '../../utility/WorkflowStep/WorkflowStep.paint';
 import { linkCrumb } from '../Breadcrumbs/Breadcrumbs.paint';
 import { paginationPaint } from '../Pagination/Pagination.paint';
-import { indicatorPaint, stripLine, tabGround } from '../Tabs/Tabs.inks';
+import { closeLook, countLook, indicatorPaint, stripLine, tabGround } from '../Tabs/Tabs.inks';
 
 /** A caller's own colour for the bar, which no theme solved. */
 const STATED = '#f2c94c';
@@ -53,6 +53,26 @@ const IDLE: Record<string, (theme: UiTheme) => readonly [idle: string, lit: stri
   'the dot of another page, pointed at': (theme) => [dots(theme).idle.wash, dots(theme).current.fill],
 };
 
+const TAB = { variant: 'default', selected: false, hot: false } as const;
+/** A pane a part lays under its words, at rest, under a pointer or under the keyboard. */
+const PANES: Record<string, (theme: UiTheme) => string> = {
+  'an idle enclosed tab': (theme) => tabGround(theme, { variant: 'enclosed', selected: false }).rest,
+  'an idle enclosed tab, pointed at': (theme) => tabGround(theme, { variant: 'enclosed', selected: false }).hot,
+  'a tab, pointed at': (theme) => tabGround(theme, TAB).hot,
+  'an idle pill, pointed at': (theme) => tabGround(theme, { variant: 'pills', selected: false }).hot,
+  'a count': (theme) => countLook(theme, 'neutral', theme.palette.danger, TAB).ground,
+  'a count that warns': (theme) => countLook(theme, 'warning', theme.palette.danger, TAB).ground,
+  'the close of a tab, pointed at': (theme) => closeLook(theme, theme.palette.warning, TAB).hot.ground,
+  'a page, pointed at': (theme) => paginationPaint(theme, 'default', 'primary').idle.wash,
+  'a minimal page, pointed at': (theme) => minimal(theme).idle.wash,
+  'a crumb, pointed at': (theme) => linkCrumb(theme, 'default').hover.ground,
+  'a crumb, pressed': (theme) => linkCrumb(theme, 'default').pressed.ground,
+  'a crumb, focused': (theme) => linkCrumb(theme, 'default').focus.ground,
+  'an accordion header, focused': (theme) => headerPaint(theme).focus.ground,
+};
+/** The least a pane shows at on a tint, and the most it does on any `Box`: a solved wash is the page's tint, which a tint hides and a dark fill makes a second fill of. */
+const PANE = { seen: 1.035, quiet: 1.7 };
+
 /** Whether any one ink makes the number on all of `grounds`: a pale opaque wash on a dark `Box` leaves none, and the line is then held at rest. */
 const oneInkHolds = ({ nonText }: Setting, grounds: readonly string[]): boolean =>
   ['#000000', '#ffffff'].some((ink) => grounds.every((ground) => getContrastRatio(ink, ground) >= nonText));
@@ -77,6 +97,9 @@ export const marksShow = (shell: Shell, useTheme: () => unknown): void => {
           const [idle, lit] = of(theme);
           return [<Line key={name} name={`idle: ${name}`} ink={idle} />, <Line key={`${name}, lit`} name={`lit: ${name}`} ink={lit} />];
         })}
+        {Object.entries(PANES).map(([name, of]) => (
+          <Line key={name} name={`pane: ${name}`} ink={of(theme)} />
+        ))}
       </>
     );
   };
@@ -91,7 +114,7 @@ export const marksShow = (shell: Shell, useTheme: () => unknown): void => {
   afterEach(cleanup);
   describe.each(SETTINGS)('$name', (setting) => {
     it.each(Object.keys(shell.places))('every line shows on the %s', (place) => {
-      const lines = read(setting, place).filter(({ name }) => !/^(idle|lit): /.test(name));
+      const lines = read(setting, place).filter(({ name }) => !/^(idle|lit|pane): /.test(name));
       expect(lines.length).toBeGreaterThan(Object.keys(MARKS).length);
       const faint = lines
         .filter(({ name }) => !name.endsWith(', on its wash') || oneInkHolds(setting, lines.filter((line) => name.startsWith(line.name)).flatMap(({ grounds }) => grounds)))
@@ -106,6 +129,14 @@ export const marksShow = (shell: Shell, useTheme: () => unknown): void => {
         const [idle = 0, lit = 0] = [ratios.get(`idle: ${name}`), ratios.get(`lit: ${name}`)];
         return (idle >= SEEN || name === DIVIDER) && idle <= lit ? [] : [`${name} ${idle.toFixed(2)}, lit ${lit.toFixed(2)}`];
       });
+      expect(wrong).toEqual([]);
+    });
+
+    it.each(Object.keys(shell.places).filter((place) => place.endsWith('Box')))('every pane is a quiet one on the %s, and seen on a tint', (place) => {
+      const panes = read(setting, place).filter(({ name }) => name.startsWith('pane: '));
+      expect(panes).toHaveLength(Object.keys(PANES).length);
+      const least = place.includes('tint') ? PANE.seen : 0;
+      const wrong = panes.filter(({ ratio }) => ratio < least || ratio > PANE.quiet).map(({ name, ink, ratio }) => `${name} ${ratio.toFixed(2)}: ${ink}`);
       expect(wrong).toEqual([]);
     });
   });

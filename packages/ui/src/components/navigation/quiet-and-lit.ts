@@ -2,11 +2,30 @@ import { glassOf } from '../../tokens/glass';
 import { isTranslucent } from '../../tokens/hold-contrast';
 import type { InkLayer } from '../../tokens/ink-for';
 import type { RendererTheme } from '../../tokens/renderer-theme';
-import { maybeOver, type PaintedRole } from '../../tokens/role-paint';
+import { maybeOver, type PaintedRole, rolePressedWash, roleWash, type WashStep } from '../../tokens/role-paint';
 import { layersHere, markHere, statedMark, statedWord } from '../../tokens/words-on-fill';
 
 /** How much of the words' ink an idle line shows on a fill or a tint. */
 const IDLE_SHARE = 0.24;
+
+/** The theme's own washes, and how much of the words' ink stands for each on a `Box`. */
+const PLAIN_SHARE = { hover: 0.06, selected: 0.12, focus: 0.12 } as const;
+
+/** `layer` on the page, and where it is see-through. An opaque one is made for the page: on a `Box` it is lost in a tint and a second fill on a fill, so there it is `share` of `ink`. */
+const paneHere = (theme: RendererTheme, layer: string, ink: () => string, share: number): string =>
+  layersHere(theme).length === 0 || isTranslucent(layer) ? layer : glassOf({ color: ink(), share });
+
+/** The words' ink, as it reads on what lies around. */
+const wordsInk = (theme: RendererTheme) => (): string => statedWord(theme, theme.palette.text.primary);
+
+/** The theme's plain wash for a part `state` is on, seen on a `Box` too. */
+export const plainWash = (theme: RendererTheme, state: keyof typeof PLAIN_SHARE): string => paneHere(theme, theme.palette.action[state], wordsInk(theme), PLAIN_SHARE[state]);
+
+/** The wash of `role`, seen on a `Box` too: `strength` of it, or the step under a press. */
+export const washHere = (theme: RendererTheme, role: PaintedRole, strength: number | WashStep): string => {
+  const [wash, share] = typeof strength === 'number' ? [roleWash(role, strength), strength] : [rolePressedWash(role, strength), strength.pressed];
+  return paneHere(theme, wash, () => markHere(theme, role), share);
+};
 
 /**
  * The quiet line beside a lit one (the way to a step still ahead, the line under the tabs): `line` on the page, and where it
@@ -14,7 +33,7 @@ const IDLE_SHARE = 0.24;
  * lit one, so there it is a pane of the words' own ink.
  */
 export const idleLine = (theme: RendererTheme, line: string): string =>
-  layersHere(theme).length === 0 || isTranslucent(line) ? line : glassOf({ color: statedWord(theme, theme.palette.text.primary), share: IDLE_SHARE });
+  paneHere(theme, line, wordsInk(theme), IDLE_SHARE);
 
 /**
  * `ink` (a colour, or a role for its own mark) for a line that lies between what is around the part and the `wash` the part may
