@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { BadgeVariant } from '../Badge.base';
 import { badgeBoxStyle, badgeTextStyle } from '../Badge.look.native';
-import { GLOW, HOVER_SCALE } from '../Badge.metrics';
+import { GLOW, HOVER_SCALE, SHIMMER } from '../Badge.metrics';
 import { badgeColours } from '../Badge.paint';
 import { badgeStyles } from '../Badge.styles';
 import { chipColours, type ChipTheme } from '../../Chip/Chip.paint';
@@ -12,21 +12,33 @@ import { COLOURS, lowest, SETTINGS, themeAt } from '../../Chip/__tests__/chip-ou
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 // `.js`, spelled out: under the native lane `./brand-palette` finds its `.native` file, which names itself and comes back empty.
 import { solveBrandPalette } from '../../../../tokens/brand-palette.js';
+import { alpha, decomposeColor, emphasize } from '../../../../tokens/color';
 import { inkOn, isTranslucent } from '../../../../tokens/hold-contrast';
 import { roleHalo, roleWash } from '../../../../tokens/role-paint';
 import { createUiTheme, type UiTheme } from '../../../../tokens/theme';
 
 const VARIANTS: readonly BadgeVariant[] = ['default', 'dot', 'count', 'gradient', 'glass', 'outline', 'secondary', 'destructive', 'success', 'warning'];
 const SEEDS = ['#ec54c0', '#fdf3d8', '#000000'];
+/** So near black that its white words hold 4.5:1 under a white sheen at rest, and not in a full glow. */
+const NEAR_BLACK = '#0c0c0c';
 
 /** `asked`, or what the better of pure white and black gives there: no ink reads higher. */
 const reachable = (asked: number, grounds: readonly string[]): number => Math.min(asked, Math.max(lowest('#ffffff', grounds), lowest('#000000', grounds)));
 
 /** A theme as a part reads it: the `Box` it is in, where it is in one, comes with it. */
-type Placed = UiTheme & Pick<ChipTheme, 'paintedOn'>;
+type Placed = UiTheme & Pick<ChipTheme, 'paintedOn' | 'grounds'>;
 
 /** `theme` as a part inside a `Box` filled with `fill` reads it. */
 const inside = (theme: UiTheme, fill: string): Placed => ({ ...theme, paintedOn: { grounds: [], typedOn: [], fill: [fill] } });
+
+/** `color` as the browser paints it under `brightness(look)`. */
+const lit = (color: string, look: number): string => `rgb(${decomposeColor(color).values.slice(0, 3).map((value) => Math.min(255, Math.round(value * look))).join()})`;
+
+/** What a shimmer lays over the fill where it is strongest. */
+const peakOf = (css: Record<string, unknown>): string => /^linear-gradient\(90deg, transparent, (.+), transparent\)$/u.exec((css['&::after'] as { background: string }).background)?.[1] ?? 'no sheen';
+
+/** The line the theme states for a fill of `color` on the page. */
+const pageLine = (theme: Placed, color: (typeof COLOURS)[number]): string | undefined => chipColours(theme, { variant: 'filled', color }, 'rest', { ...theme.palette.neutral, ink: undefined }).edge;
 
 const colours = (theme: Placed, variant: BadgeVariant, color: (typeof COLOURS)[number]) => badgeColours(theme, variant, color, theme.palette.neutral);
 
@@ -44,24 +56,35 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
     ['the default theme', plain],
     ['the default brand, solved', solved(plain.palette.primary.main)],
     ...SEEDS.flatMap((seed): [string, UiTheme][] => [[`${seed} typed`, themeAt(mode, [text, nonText], seed)], [`${seed} solved`, solved(seed)]]),
+    [`${NEAR_BLACK} typed`, themeAt(mode, [text, nonText], NEAR_BLACK)],
   ];
   const plainWeb = provided(plain);
-  /** Every theme on the page and in a `Box` filled with each role, as native reads it and as the web does. */
+  /** Every theme on the page and, but for the near black one, in a `Box` filled with each role, as native reads it and as the web does. */
   const PLACED = THEMES.flatMap(([name, theme]) => {
     const mui = provided(theme);
-    const places: [string, Placed][] = [['the page', theme], ...COLOURS.map((role): [string, Placed] => [`a ${role} Box`, inside(theme, theme.palette[role].main)])];
+    const boxes = name.startsWith(NEAR_BLACK) ? [] : COLOURS.map((role): [string, Placed] => [`a ${role} Box`, inside(theme, theme.palette[role].main)]);
+    const places: [string, Placed][] = [['the page', theme], ...boxes];
     return places.map(([place, here]) => ({ at: `${name}, ${place}`, here, onWeb: { ...mui, paintedOn: here.paintedOn } as Theme }));
+  });
+  /** Every one of those inside a fill, and in a gradient `Card` of each role, which says its ground another way. */
+  const INSIDE = PLACED.flatMap(({ at, here, onWeb }) => {
+    const [fill] = here.paintedOn?.fill ?? [];
+    if (!fill) return [];
+    const grounds = [fill, emphasize(fill)];
+    return [{ at, here, onWeb }, { at: `${at} as a gradient Card`, here: { ...here, paintedOn: undefined, grounds }, onWeb: { ...onWeb, paintedOn: undefined, grounds } as Theme }];
   });
 
   it.each(VARIANTS)('%s reads in every colour on the ground it paints, on the page and inside a filled Box', (variant) => {
+    const wrong: string[] = [];
     for (const { at, here } of PLACED) {
       for (const color of COLOURS) {
         const { ground, end, words } = colours(here, variant, color);
         const stops = end ? [ground, end] : [ground];
-        expect(stops.some(isTranslucent), `${at}, ${color}: an opaque ground`).toBe(false);
-        expect(lowest(words, stops), `${at}, ${color}: ${words} on ${stops.join()}`).toBeGreaterThanOrEqual(reachable(text, stops));
+        if (stops.some(isTranslucent)) wrong.push(`${at}, ${color}: a see-through ground ${stops.join()}`);
+        if (lowest(words, stops) < reachable(text, stops)) wrong.push(`${at}, ${color}: ${words} on ${stops.join()} reads ${lowest(words, stops)}`);
       }
     }
+    expect(wrong).toEqual([]);
   });
 
   it('lays a tint over the card, so what a badge hangs over never shows under its words', () => {
@@ -90,15 +113,34 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
 
   it('keeps the outline the theme gives a fill the page swallows, and draws none round any other', () => {
     const lines = new Set<string | undefined>();
-    for (const { at, here } of PLACED) {
+    for (const [name, theme] of THEMES) {
       for (const color of COLOURS) {
-        const { line } = colours(here, 'default', color);
-        expect(line, `${at}, ${color}`).toBe(chipColours(here, { variant: 'filled', color }, 'rest', { ...here.palette.neutral, ink: undefined }).edge);
+        const { line } = colours(theme, 'default', color);
+        expect(line, `${name}, ${color}`).toBe(pageLine(theme, color));
         lines.add(line);
       }
     }
     expect(lines.has(undefined)).toBe(true);
     expect(lines.size).toBeGreaterThan(1);
+  });
+
+  it('keeps the ring of the card inside a filled Box and a gradient Card, but where the outline reads better there', () => {
+    const wrong: string[] = [];
+    const kept = new Set<string>();
+    for (const { at, here, onWeb } of INSIDE) {
+      const [ring, around] = [here.palette.background.paper, here.grounds ?? here.paintedOn?.fill ?? []];
+      for (const variant of ['default', 'gradient', 'dot', 'count'] as const) {
+        for (const color of COLOURS) {
+          const outline = pageLine(here, color);
+          const asked = outline && lowest(outline, around) > lowest(ring, around) ? outline : ring;
+          const drawn = [web(onWeb, { variant, color }).borderColor ?? ring, badgeBoxStyle(here, { variant, size: 'md', color, glow: false }).borderColor];
+          for (const line of drawn) if (line !== asked) wrong.push(`${at}, ${variant} ${color}: ${String(line)} on ${around.join()}, not ${asked}`);
+          if (outline) kept.add(asked === ring ? 'the ring' : 'the outline');
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect([...kept].sort()).toEqual(['the outline', 'the ring']);
   });
 
   it('gives an outline badge the card for its ground, and the fill of the Box it is in', () => {
@@ -183,26 +225,74 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
     }
   });
 
-  it('sweeps a shimmer over the ground the variant paints, never over another', () => {
-    for (const variant of VARIANTS) {
-      for (const color of COLOURS) {
-        const { ground, end } = colours(plain, variant, color);
-        const css = web(plainWeb, { variant, color, shimmer: true }) as unknown as { background: string; '&::after': { background: string } };
-        expect(css.background, `${variant} ${color}`).toBe(end ? `linear-gradient(135deg, ${ground} 0%, ${end} 100%)` : ground);
-        expect(css['&::after'].background).toMatch(/^linear-gradient\(90deg, transparent, .+, transparent\)$/u);
+  it('sweeps a shimmer over the ground the variant paints and under the words, which read all the way', () => {
+    const wrong: string[] = [];
+    const sides = new Set<string>();
+    for (const { at, here, onWeb } of PLACED) {
+      for (const variant of VARIANTS) {
+        for (const color of COLOURS) {
+          const said = colours(here, variant, color);
+          const stops = said.end ? [said.ground, said.end] : [said.ground];
+          const css = web(onWeb, { variant, color, shimmer: true });
+          const peak = peakOf(css);
+          const least = Math.min(text, lowest(said.words, stops));
+          const reads = (wash: string): number => lowest(said.words, stops.map((stop) => inkOn(wash, stop)));
+          const on = reads(peak);
+          const [white, black] = [alpha(onWeb.palette.common.white, SHIMMER.alpha), alpha('#000000', SHIMMER.alpha)];
+          sides.add(peak === white ? 'white' : 'black');
+          // White wherever the words allow it, black under light ones.
+          if (peak !== (reads(white) >= text ? white : black)) wrong.push(`${at}, ${variant} ${color}: ${peak} sweeps over ${stops.join()}`);
+          if (css.background !== (said.end ? `linear-gradient(135deg, ${said.ground} 0%, ${said.end} 100%)` : said.ground)) wrong.push(`${at}, ${variant} ${color}: runs over ${css.background}`);
+          if (on < least) wrong.push(`${at}, ${variant} ${color}: ${said.words} reads ${on} under ${peak}, not ${least}`);
+        }
       }
+    }
+    expect(wrong).toEqual([]);
+    expect([...sides].sort()).toEqual(['black', 'white']);
+    const layers = web(plainWeb, { variant: 'default', shimmer: true }) as unknown as { isolation: string; '&::after': { zIndex: number } };
+    expect([layers.isolation, layers['&::after'].zIndex]).toEqual(['isolate', -1]);
+  });
+
+  it('glows in the colour of its role', () => {
+    for (const color of COLOURS) {
+      const role = color === 'neutral' ? plain.palette.neutral : plain.palette[color];
+      const css = web(plainWeb, { variant: 'default', color, glow: true }) as unknown as { boxShadow: string; '&:hover': { boxShadow: string } };
+      expect(css.boxShadow, color).toContain(roleHalo(role, GLOW.alpha));
+      expect(css['&:hover'].boxShadow, color).toContain(roleHalo(role, GLOW.hoverAlpha));
+      expect(badgeBoxStyle(plain, { variant: 'default', size: 'md', color, glow: true }).boxShadow, color).toBe(`0 0 ${GLOW.blur}px ${GLOW.spread}px ${roleHalo(role, GLOW.alpha)}`);
     }
   });
 
-  it('glows in the colour of its role and leaves its own colours as they are', () => {
-    for (const color of COLOURS) {
-      const role = color === 'neutral' ? plain.palette.neutral : plain.palette[color];
-      const css = web(plainWeb, { variant: 'default', color, glow: true }) as unknown as { boxShadow: string; filter?: string; '&:hover': { boxShadow: string } };
-      expect(css.boxShadow, color).toContain(roleHalo(role, GLOW.alpha));
-      expect(css['&:hover'].boxShadow, color).toContain(roleHalo(role, GLOW.hoverAlpha));
-      expect(css.filter, color).toBeUndefined();
-      expect(web(plainWeb, { variant: 'default', color, glow: true, pulse: true }).filter, color).toBeUndefined();
-      expect(badgeBoxStyle(plain, { variant: 'default', size: 'md', color, glow: true }).boxShadow, color).toBe(`0 0 ${GLOW.blur}px ${GLOW.spread}px ${roleHalo(role, GLOW.alpha)}`);
+  it.each([['alone', false], ['under a shimmer', true]])('lights a glowing badge up by the whole look, or as far as its words keep the number, %s', (_name, shimmer) => {
+    const looks = Array.from({ length: 11 }, (_, step) => (110 - step) / 100);
+    const wrong: string[] = [];
+    const factors = new Set<number>();
+    const read = new Set<string>();
+    for (const { at, here, onWeb } of PLACED) {
+      for (const variant of VARIANTS) {
+        for (const color of COLOURS) {
+          const { ground, end, words } = colours(here, variant, color);
+          // The light is calculated from these alone, and the same ones were read already in another place or variant.
+          const pair = [words, ground, end, onWeb.palette.common.white].join();
+          if (read.has(pair)) continue;
+          read.add(pair);
+          const css = web(onWeb, { variant, color, glow: true, shimmer });
+          const stops = end ? [ground, end] : [ground];
+          const fills = shimmer ? [...stops, ...stops.map((stop) => inkOn(peakOf(css), stop))] : stops;
+          const reads = (look: number): number => lowest(lit(words, look), fills.map((fill) => lit(fill, look)));
+          const factor = Number(/^brightness\(([\d.]+)\)$/u.exec(css.filter ?? '')?.[1]);
+          factors.add(factor);
+          // The brightest that reads, else the one that reads best.
+          const asked = looks.find((look) => reads(look) >= text) ?? looks.reduce((best, look) => (reads(look) > reads(best) ? look : best));
+          if (Math.abs(reads(factor) - reads(asked)) > 0.02 && !(reads(factor) >= text && factor >= asked - 0.01)) wrong.push(`${at}, ${variant} ${color}: ${factor} reads ${reads(factor)}, ${asked} reads ${reads(asked)}`);
+        }
+      }
     }
+    expect(wrong).toEqual([]);
+    expect(factors).toContain(1.1);
+    expect(factors.size).toBeGreaterThan(1);
+    const both = web(plainWeb, { variant: 'default', glow: true, pulse: true });
+    expect(both.filter).toBe(web(plainWeb, { variant: 'default', glow: true }).filter);
+    expect(web(plainWeb, { variant: 'default', pulse: true }).filter).toBeUndefined();
   });
 });

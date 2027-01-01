@@ -23,14 +23,16 @@ import {
   badgeAnchor,
 } from './Badge.metrics';
 import type { BadgeSizeMetrics } from './Badge.metrics';
-import { type BadgeColours, badgeColours } from './Badge.paint';
+import { type BadgeColours, badgeColours, stopsOf } from './Badge.paint';
+import { sheenOf, underSheen } from './Badge.sheen';
 import { badgeFill, badgeVariantStyles } from './Badge.variants';
 import type { BadgeSize, BadgeVariant } from './Badge.types';
 import type { ChipLook, ChipRole } from '../Chip/Chip.paint';
-import { sheen } from '../../../tokens/ink';
+import { resolveContrast } from '../../../tokens/contrast.core';
 import { rem, rems } from '../../../tokens/relative';
 import { roleGradient, roleHalo } from '../../../tokens/role-paint';
 import { accentFor } from '../../../tokens/scales';
+import { glowBrightness } from '../../form/Button/Button.hover';
 
 export type BadgeSizeStyles = ReturnType<typeof getSizeStyles>;
 
@@ -74,17 +76,29 @@ const rgbValuesOf = (color: string): string => {
   return '255, 255, 255';
 };
 
+/** The glow's brightness, held for the words as a Button's is, at the number the theme declares; under a shimmer, at the sheen's peak too. */
+const glowFilter = (theme: Theme, colours: BadgeColours, shimmer?: boolean): string => {
+  const fills = [...stopsOf(colours), ...(shimmer ? underSheen(colours, sheenOf(theme, colours)) : [])];
+  return `brightness(${glowBrightness(GLOW.brightness, colours.words, fills, fills, resolveContrast(theme.contrast).text)})`;
+};
+
 // Glow and pulse combine into a third, distinct treatment rather than stacking.
 const badgeLightingStyles = ({
   glow,
   pulse,
+  shimmer,
+  colours,
   role,
   theme }: {
   glow?: boolean;
   pulse?: boolean;
+  shimmer?: boolean;
+  colours: BadgeColours;
   role: ChipRole;
   theme: Theme;
 }): CSSObject => ({
+      ...(glow && { filter: glowFilter(theme, colours, shimmer) }),
+
       // Glow effect
       ...(glow &&
         !pulse && {
@@ -131,14 +145,17 @@ const badgeAnimationStyles = ({
         backgroundSize: shimmer ? `${rem(theme, 1000)} 100%` : 'auto',
         position: 'relative',
         overflow: 'hidden',
+        // The sheen runs over the fill and under the words, which keep their own colour all the way.
+        isolation: 'isolate',
         '&::after': {
           content: '""',
           position: 'absolute',
+          zIndex: -1,
           top: 0,
           left: 0,
           width: '100%',
           height: '100%',
-          background: roleGradient(90, 'transparent', sheen(theme, SHIMMER.alpha), 'transparent'),
+          background: roleGradient(90, 'transparent', sheenOf(theme, colours), 'transparent'),
           animation: `${shimmerAnimation(theme)} ${SHIMMER.durationMs / 1000}s infinite` } }) });
 
 // The badge chip's own styling, lifted out so the styled() callback just
@@ -203,7 +220,7 @@ export const badgeStyles = (theme: Theme, {
         shimmer,
         colours,
         theme }),
-      ...badgeLightingStyles({ glow, pulse, role, theme }),
+      ...badgeLightingStyles({ glow, pulse, shimmer, colours, role, theme }),
 
       '&:not(.MuiBadge-dot):hover': {
         // Its own property: `transform` carries the offset MUI anchors the badge with, and writing it moves the badge.

@@ -7,9 +7,12 @@ import type { ComponentType, ReactElement, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import type { BadgeVariant } from '../Badge.base';
+import { badgeColours } from '../Badge.paint';
 import { COLOURS, lowest, SETTINGS, themeAt } from '../../Chip/__tests__/chip-outlined-ink.cases';
 import { isTranslucent } from '../../../../tokens/hold-contrast';
-import type { UiTheme } from '../../../../tokens/theme';
+// `.js`, spelled out: under the native lane `./brand-palette` finds its `.native` file, which names itself and comes back empty.
+import { solveBrandPalette } from '../../../../tokens/brand-palette.js';
+import { createUiTheme, type UiTheme } from '../../../../tokens/theme';
 
 type Colour = (typeof COLOURS)[number];
 
@@ -18,7 +21,7 @@ export interface BadgeRenderer {
   Chip: ComponentType<{ label: string; color?: Colour }>;
   Avatar: ComponentType<{ fallback?: string; color?: Colour }>;
   Button: ComponentType<{ color?: Colour; children?: ReactNode }>;
-  Box: ComponentType<{ bg?: 'primary'; children?: ReactNode }>;
+  Box: ComponentType<{ bg?: 'primary' | 'danger'; children?: ReactNode }>;
   wrap: (theme: UiTheme, children: ReactNode) => ReactElement;
   /** The colour the words of the badge under test id `id` are written in. */
   words: (id: string) => string;
@@ -104,6 +107,29 @@ export function badgeInkCases({ Badge, Chip, Avatar, Button, Box, wrap, words, c
       expect(lowest(theme.palette.primary.main, grounds)).toBeCloseTo(1, 2);
       expect(lowest(words('in'), grounds)).toBeGreaterThanOrEqual(reachable(text, grounds));
       expect(lowest(line, grounds)).toBeGreaterThanOrEqual(reachable(text === 7 ? 4.5 : 3, grounds));
+    });
+
+    it.each(['default', 'gradient', 'dot', 'count'] as const)('%s keeps a ring that reads on the filled Box it is in no lower than the card does', (variant) => {
+      const solved = createUiTheme({ brandPalette: solveBrandPalette({ mode, primary: mode === 'light' ? '#ffb300' : '#1b5e20', contrast: { text, nonText: text === 7 ? 4.5 : 3 } }) });
+      const { paper } = solved.palette.background;
+      render(
+        wrap(
+          solved,
+          (['primary', 'danger'] as const).map((bg) => (
+            <Box key={bg} bg={bg}>
+              {COLOURS.map((color) => (
+                <Badge key={color} variant={variant} color={color} badgeContent="7" dataTestId={`${bg}-${color}`} />
+              ))}
+            </Box>
+          )),
+        ),
+      );
+      for (const bg of ['primary', 'danger'] as const) {
+        const fill = [solved.palette[bg].main];
+        for (const color of COLOURS) expect(lowest(chip(`${bg}-${color}`).line, fill), `${color} in a ${bg} Box`).toBeGreaterThanOrEqual(lowest(paper, fill));
+      }
+      // The theme states an outline for its page, so the ring above was chosen and not the only one there.
+      expect(COLOURS.some((color) => badgeColours(solved, variant, color, solved.palette.neutral).line)).toBe(true);
     });
 
     it('writes a count past its max, and a zero that is shown, in the same ink as any other', () => {
