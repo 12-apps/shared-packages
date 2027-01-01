@@ -1,6 +1,6 @@
 import { ABSOLUTE_INK } from './absolute-ink.core';
 import type { FillRole } from './brand-fill';
-import { alpha } from './color';
+import { alpha, isReadable } from './color';
 import { type ContrastLevel, resolveContrast } from './contrast.core';
 import { tintOf } from './declared-role';
 import { type Glass, glassOf } from './glass';
@@ -143,13 +143,14 @@ type WashedTheme = Parameters<typeof wordHere>[0] & { palette: { action: { hover
 
 /**
  * The ground of a row under the pointer: the theme's hover wash. Where the row's words were calculated on a fill or on a
- * ground of its own, the wash is laid over that one, and turns away from the words where the theme's would dim them.
+ * ground of its own, the wash is laid over that one, and turns away from the words where the theme's would dim them. A wash
+ * no colour can be read from (`transparent`, a CSS variable) stays as the theme states it.
  */
 export const hoverUnderWords = (around: WashedTheme, inside: WashedTheme, ground: string | undefined): string => {
   const wash = around.palette.action.hover;
   const own = inside !== around && ground !== undefined && !isTranslucent(ground) ? [ground] : undefined;
   const on = fillAround(inside) ?? own;
-  if (on?.length !== 1) return wash;
+  if (on?.length !== 1 || !isReadable(wash)) return wash;
   const ink = wordHere(inside, 'primary');
   const min = resolveContrast(around.contrast).text;
   const over = paintedOver([wash], on);
