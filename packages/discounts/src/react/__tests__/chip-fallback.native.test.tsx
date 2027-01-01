@@ -10,13 +10,19 @@ import { REVEAL_SETTLE_MS } from "@12-apps/ui/utils";
 import { useFormReveal, useInsets, type ChipTarget, type RevealBlockName } from "../scroll-area.native";
 
 /** The reveals of a form that draws only the blocks named. */
-function formDrawing(...names: RevealBlockName[]) {
-  return renderHook(() => {
+function formDrawing(...drawn: RevealBlockName[]) {
+  const { result, rerender } = renderHook(({ names }) => {
     const { chrome, bar, insets } = useInsets();
     const reveal = useFormReveal({ root: { current: null }, chrome, bar, insets });
     const blocks = Object.fromEntries(names.map((name) => [name, reveal.blockProps(name).revealKey]));
     return { reveal, blocks, step: reveal.stepProps.revealKey };
-  }).result;
+  }, { initialProps: { names: drawn } });
+  return {
+    get current() {
+      return result.current;
+    },
+    draw: (...names: RevealBlockName[]) => rerender({ names }),
+  };
 }
 const at = (block: RevealBlockName): ChipTarget => ({ block });
 
@@ -39,6 +45,15 @@ describe("a chip pressed on a device", () => {
 
     act(() => void vi.advanceTimersByTime(REVEAL_SETTLE_MS));
     expect(form.current.step).toBeUndefined();
+  });
+
+  it("a block drawn after the chip is followed no more does not move the form", () => {
+    const form = formDrawing("limits");
+    const held: { stop?: () => void } = {};
+    act(() => void (held.stop = form.current.reveal.followChip(at("window"), "step") ?? undefined));
+    act(() => held.stop?.());
+    form.draw("limits", "window");
+    expect(form.current.blocks).toEqual({ limits: undefined, window: undefined });
   });
 
   it("takes the step's key back when the chip is followed no more", () => {

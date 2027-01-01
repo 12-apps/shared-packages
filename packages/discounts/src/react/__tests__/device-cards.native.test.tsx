@@ -7,11 +7,11 @@ import { CardActionsProvider } from "@12-apps/ui/data-display/CardKit";
 import { DataViewsCopyProvider } from "@12-apps/ui/data-display/DataViews";
 
 import { STORY_DISCOUNTS, STORY_GROUPS, StoryCurrencyField, storyTransport } from "../__stories__/fixtures";
-import { createDiscountsApiClient } from "../api";
+import { createDiscountsApiClient, type DiscountWireRecord } from "../api";
 import { completeWebCopy } from "../copy-fallback";
 import { DiscountCard } from "../discount-card";
 import { DiscountListCard } from "../discount-list-card";
-import { createFormatters } from "../format";
+import { createFormatters, formatWindow } from "../format";
 import { PT_BR_DISCOUNTS_WEB_COPY } from "../pt-BR";
 import { useDiscountRows, type DiscountListItem } from "../row";
 
@@ -59,6 +59,11 @@ describe("a rule as a tile", () => {
     expect(screen.queryAllByTestId("discount-card-paused-d-percent")).toHaveLength(0);
   });
 
+  it("draws the offer's picture where a rule has no photo", () => {
+    tile("d-percent");
+    expect(screen.getByTestId("icon-LocalOfferOutlined")).toBeTruthy();
+  });
+
   it("says a paused rule is paused, and what it covers", () => {
     tile("d-paused");
     expect(screen.getByTestId("discount-card-paused-d-paused").textContent).toBe(COPY.card.paused);
@@ -69,6 +74,18 @@ describe("a rule as a tile", () => {
 describe("a rule as a row", () => {
   const line = (id: string) =>
     mount(<One id={id}>{(row) => <DiscountListCard row={row} selection={selection} {...menu} />}</One>);
+
+  it("leads with the offer's picture", () => {
+    line("d-percent");
+    expect(screen.getByTestId("icon-LocalOfferOutlined")).toBeTruthy();
+  });
+
+  it("says its period on its line and among its facts", () => {
+    line("d-category");
+    const period = formatWindow(STORY_DISCOUNTS.find((rule) => rule.id === "d-category") as DiscountWireRecord, formatters, COPY);
+    fireEvent.click(screen.getByText("Bebidas em agosto"));
+    expect(screen.getAllByText(period)).toHaveLength(2);
+  });
 
   it("opens on its numbers and the names of what it covers", () => {
     line("d-category");
