@@ -109,7 +109,7 @@ function world(
     providers[name] = fakeProvider(name, script, calls);
     credentials.set(TENANT, name, STUB_CREDS);
   }
-  const gateway = createPaymentsGateway({
+  const start = () => createPaymentsGateway({
     providers: defineProviders(providers),
     credentials,
     charges: { ...charges, ...over.charges },
@@ -117,7 +117,10 @@ function world(
     attempts: { ...ledger, ...over.attempts },
   });
   return {
-    gateway, credentials, charges, ledger,
+    gateway: start(),
+    /** Another process: the same stores and providers, and a lock of its own. */
+    otherProcess: start,
+    credentials, charges, ledger,
     asked: () => calls.asked,
     charged: () => calls.charged,
     /** An attempt an earlier charge left under the key. */
@@ -128,6 +131,7 @@ function world(
   };
 }
 
+const NOT_CHARGED = { failureBucket: 'AMBIGUOUS', probeResult: 'NOT_CHARGED' } as const;
 const LAST_STOPPED = { failureBucket: 'AMBIGUOUS', probeResult: 'PROBE_FAILED' } as const;
 
 describe('resolveAttempt: the provider has the charge', () => {
@@ -262,8 +266,11 @@ describe('resolveAttempt: no charge', () => {
     ['declined', [['DECLINED', { providerChargeId: 'a_3' }]]],
     ['failed before it was sent', [['FAILED_OVER', { failureBucket: 'DEFINITELY_NOT_CHARGED' }]]],
     ['checked and not charged', [['FAILED_OVER', { failureBucket: 'AMBIGUOUS', probeResult: 'NOT_CHARGED' }]]],
-    ['stopped, then proven', [['STOPPED', LAST_STOPPED], ['FAILED_OVER', { probeResult: 'NOT_CHARGED' }], ['DECLINED', {}]]],
-    ['unproven only before the last stop', [['FAILED_OVER', {}], ['STOPPED', LAST_STOPPED], ['DECLINED', {}]]],
+    ['stopped, then proven', [['STOPPED', LAST_STOPPED], ['DECLINED', {}], ['FAILED_OVER', { probeResult: 'NOT_CHARGED' }], ['DECLINED', {}]]],
+    ['two providers stopped, each proven later', [
+      ['STOPPED', LAST_STOPPED], ['STOPPED', { ...LAST_STOPPED, provider: 'b' }],
+      ['FAILED_OVER', { probeResult: 'NOT_CHARGED', provider: 'b' }], ['FAILED_OVER', { probeResult: 'NOT_CHARGED' }],
+    ]],
   ] as [string, [ChargeAttemptRecord['outcome'], Partial<ChargeAttemptRecord>][]][])('N2: attempts that prove it (%s) answer without a call', async (_name, rows) => {
     const given = world();
     for (const [outcome, more] of rows) await given.left(outcome, more);
@@ -271,6 +278,188 @@ describe('resolveAttempt: no charge', () => {
     expect(given.ledger.all()).toHaveLength(rows.length);
     expect(given.asked()).toEqual([]);
     expect(given.charged()).toEqual([]);
+  });
+});
+
+/** Refused before anything was sent: proof about that attempt alone. */
+function neverSent(): Error {
+  return Object.assign(new TypeError('fetch failed'), {
+    cause: Object.assign(new Error('connect refused'), { code: 'ECONNREFUSED' }),
+  });
+}
+
+describe('resolveAttempt: which row answers a stopped attempt', () => {
+  it('two processes charge at once, one loses its answer and the other is refused: the provider is still asked', async () => {
+    const refusal = deferred<null>();
+    const steps = [
+      async () => { throw lostAnswer(); },
+      async () => { await refusal.promise; throw neverSent(); },
+    ];
+    const given = world({ a: {
+      charge: async () => steps.shift()?.() ?? snapshot('a', 'PENDING', 'a_second'),
+      find: inTurn(lostAnswer(), snapshot('a', 'PAID')),
+    } });
+    const lost = given.gateway.charge(TENANT, INPUT);
+    const refused = given.otherProcess().charge(TENANT, INPUT);
+    await expect(lost).rejects.toBeInstanceOf(AmbiguousChargeError);
+    refusal.resolve(null);
+    await expect(refused).rejects.toThrow();
+    const byOutcome = (row: ChargeAttemptRecord) => `${row.outcome} ${row.failureBucket}`;
+    expect(given.ledger.all().map(byOutcome)).toEqual(['STOPPED AMBIGUOUS', 'FAILED_OVER DEFINITELY_NOT_CHARGED']);
+
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({
+      answer: 'CHARGE', charge: { providerChargeId: 'a_1', snapshot: { status: 'PAID' } },
+    });
+    expect(given.charged()).toEqual(['a', 'a']);
+  });
+
+  it.each([
+    ['never sent', 'FAILED_OVER', { failureBucket: 'DEFINITELY_NOT_CHARGED' }],
+    ['declined', 'DECLINED', {}],
+    ['skipped', 'SKIPPED', { failureBucket: 'DEFINITELY_NOT_CHARGED' }],
+    ['checked at another provider', 'FAILED_OVER', { ...NOT_CHARGED, provider: 'b' }],
+    ['checked under another reference', 'FAILED_OVER', { ...NOT_CHARGED, reference: 'ref-7--2' }],
+  ] as [string, ChargeAttemptRecord['outcome'], Partial<ChargeAttemptRecord>][])('a later attempt that was %s does not answer it', async (_name, outcome, more) => {
+    const given = world({ a: { find: async () => snapshot('a', 'PAID') }, b: {} });
+    await given.left('STOPPED', LAST_STOPPED);
+    await given.left(outcome, more);
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'a_1' } });
+    expect(given.asked()).toEqual([`a find ${REFERENCE}`]);
+    expect(given.charged()).toEqual([]);
+  });
+
+  it('a proof from before the stop does not answer it', async () => {
+    const given = world({ a: { find: async () => snapshot('a', 'PAID') } });
+    await given.left('FAILED_OVER', NOT_CHARGED);
+    await given.left('STOPPED', LAST_STOPPED);
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CHARGE' });
+    expect(given.charged()).toEqual([]);
+  });
+
+  it('a stopped and proven, then b stopped: only b is asked', async () => {
+    const given = world({ a: {}, b: { find: async () => snapshot('b', 'PAID') } });
+    await given.left('STOPPED', LAST_STOPPED);
+    await given.left('FAILED_OVER', NOT_CHARGED);
+    await given.left('STOPPED', { ...LAST_STOPPED, provider: 'b' });
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'b_1' } });
+    expect(given.asked()).toEqual([`b find ${REFERENCE}`]);
+    expect(given.charged()).toEqual([]);
+  });
+
+  it('a and b stopped, then b proven: only a is asked', async () => {
+    const given = world({ a: { find: async () => snapshot('a', 'PAID') }, b: {} });
+    await given.left('STOPPED', LAST_STOPPED);
+    await given.left('STOPPED', { ...LAST_STOPPED, provider: 'b' });
+    await given.left('FAILED_OVER', { ...NOT_CHARGED, provider: 'b' });
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'a_1' } });
+    expect(given.asked()).toEqual([`a find ${REFERENCE}`]);
+    expect(given.charged()).toEqual([]);
+  });
+});
+
+describe('resolveAttempt: two providers stopped and neither proven', () => {
+  type Found = ChargeStatus | null | Error;
+  async function twoStopped(a: Found, b: Found) {
+    const reply = (name: string, found: Found) => async () => {
+      if (found instanceof Error) throw found;
+      return found && snapshot(name, found);
+    };
+    const given = world({ a: { find: reply('a', a) }, b: { find: reply('b', b) } });
+    await given.left('STOPPED', LAST_STOPPED);
+    await given.left('STOPPED', { ...LAST_STOPPED, provider: 'b' });
+    return given;
+  }
+
+  it.each([
+    ['a', 'PAID', null],
+    ['b', null, 'PAID'],
+    ['a', 'PENDING', lostAnswer()],
+    ['b', lostAnswer(), 'AUTHORIZED'],
+    ['a', 'PAID', 'DECLINED'],
+    ['b', 'REFUNDED', 'PARTIALLY_REFUNDED'],
+  ] as [string, Found, Found][])('the one charge that can hold money is %s\'s', async (holder, a, b) => {
+    const given = await twoStopped(a, b);
+    const answer = await given.gateway.resolveAttempt(TENANT, ASK);
+    expect(answer).toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: `${holder}_1` } });
+    expect(given.ledger.all().filter((row) => row.outcome === 'ADOPTED')).toEqual([
+      expect.objectContaining({ provider: holder, attemptNo: holder === 'a' ? 3 : 4 }),
+    ]);
+    expect(given.asked()).toEqual([`a find ${REFERENCE}`, `b find ${REFERENCE}`]);
+    expect(given.charged()).toEqual([]);
+  });
+
+  it('both have none: no charge, and the next ask asks nobody', async () => {
+    const given = await twoStopped(null, null);
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toEqual({ answer: 'NO_CHARGE' });
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toEqual({ answer: 'NO_CHARGE' });
+    expect(given.ledger.all().slice(2)).toEqual([
+      expect.objectContaining({ provider: 'a', attemptNo: 3, probeResult: 'NOT_CHARGED' }),
+      expect.objectContaining({ provider: 'b', attemptNo: 4, probeResult: 'NOT_CHARGED' }),
+    ]);
+    expect(given.asked()).toHaveLength(2);
+    expect(given.charged()).toEqual([]);
+  });
+
+  it('one has none and the other cannot say: the next ask asks only the other', async () => {
+    const given = await twoStopped(null, lostAnswer());
+    for (let ask = 0; ask < 2; ask += 1) {
+      expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CANNOT_SAY', reason: 'LOOKUP_FAILED', provider: 'b' });
+    }
+    expect(given.asked()).toEqual([`a find ${REFERENCE}`, `b find ${REFERENCE}`, `b find ${REFERENCE}`]);
+    expect(given.charged()).toEqual([]);
+  });
+
+  it.each(['DECLINED', 'REFUNDED'] as const)('a %s charge does not speak for the provider that cannot say', async (status) => {
+    const given = await twoStopped(status, lostAnswer());
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CANNOT_SAY', reason: 'LOOKUP_FAILED', provider: 'b' });
+    expect(await given.charges.findByIdempotencyKey(TENANT, KEY)).toBeNull();
+    expect(given.ledger.all()).toHaveLength(2);
+    expect(given.charged()).toEqual([]);
+  });
+
+  it('two charges that hold no money: the last one is the charge', async () => {
+    const given = await twoStopped('DECLINED', 'DECLINED');
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'b_1' } });
+    expect(given.charged()).toEqual([]);
+  });
+
+  it.each([['PAID', 'PAID'], ['PENDING', 'PAID'], ['AUTHORIZED', 'PARTIALLY_REFUNDED']] as const)('both hold a charge (%s and %s): a person must look, and neither is stored', async (a, b) => {
+    const given = await twoStopped(a, b);
+    const answer = await given.gateway.resolveAttempt(TENANT, ASK);
+    expect(answer).toMatchObject({ answer: 'CANNOT_SAY', reason: 'MORE_THAN_ONE_CHARGE', provider: 'a' });
+    expect(answer).toHaveProperty('message', expect.stringMatching(/a_1 on a.*b_1 on b/));
+    expect(await given.charges.findByIdempotencyKey(TENANT, KEY)).toBeNull();
+    expect(given.ledger.all()).toHaveLength(2);
+    expect(given.charged()).toEqual([]);
+  });
+
+  it('a provider that stopped twice is asked once', async () => {
+    const given = world();
+    await given.left('STOPPED', LAST_STOPPED);
+    await given.left('STOPPED', LAST_STOPPED);
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toEqual({ answer: 'NO_CHARGE' });
+    expect(given.asked()).toEqual([`a find ${REFERENCE}`]);
+    expect(given.ledger.all()).toHaveLength(3);
+    expect(given.charged()).toEqual([]);
+  });
+
+  it('a stop under another reference is not hidden by the one asked about', async () => {
+    const given = world();
+    await given.left('STOPPED', LAST_STOPPED);
+    await given.left('STOPPED', { ...LAST_STOPPED, reference: 'ref-7--2' });
+    expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CANNOT_SAY', reason: 'REFERENCE_MISMATCH', provider: 'a' });
+    expect(given.asked()).toEqual([`a find ${REFERENCE}`]);
+    expect(given.charged()).toEqual([]);
+  });
+
+  it('an unproven attempt beside a stop: the charge is found, and its absence proves nothing', async () => {
+    for (const [found, answer] of [['PAID', { answer: 'CHARGE' }], [null, { answer: 'CANNOT_SAY', reason: 'ATTEMPT_UNPROVEN' }]] as const) {
+      const given = world({ a: { find: async () => found && snapshot('a', found) } });
+      await given.left('FAILED_OVER');
+      await given.left('STOPPED', LAST_STOPPED);
+      expect(await given.gateway.resolveAttempt(TENANT, ASK)).toMatchObject(answer);
+      expect(given.charged()).toEqual([]);
+    }
   });
 });
 
@@ -385,7 +574,8 @@ describe('resolveAttempt: cannot say', () => {
 
   it.each([
     ['with no stop', [['FAILED_OVER', { failureBucket: 'AMBIGUOUS', probeResult: 'PROBE_FAILED' }]]],
-    ['after the stop', [['STOPPED', LAST_STOPPED], ['DECLINED', {}], ['FAILED_OVER', {}]]],
+    ['before a stop that was proven', [['FAILED_OVER', {}], ['STOPPED', LAST_STOPPED], ['FAILED_OVER', NOT_CHARGED]]],
+    ['after one', [['STOPPED', LAST_STOPPED], ['FAILED_OVER', NOT_CHARGED], ['FAILED_OVER', {}]]],
   ] as [string, [ChargeAttemptRecord['outcome'], Partial<ChargeAttemptRecord>][]][])('U8: an attempt that proves nothing, %s', async (_name, rows) => {
     const given = world();
     for (const [outcome, more] of rows) await given.left(outcome, more);
