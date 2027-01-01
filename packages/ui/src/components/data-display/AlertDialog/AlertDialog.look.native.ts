@@ -11,11 +11,12 @@ import {
   ALERT_DIALOG_PAPER,
 } from './AlertDialog.metrics';
 import { alpha, blend } from '../../../tokens/color';
+import { resolveContrast } from '../../../tokens/contrast.core';
 import { neutralTones } from '../../../tokens/neutral-tones';
 import { BLACK, WHITE, type UiShadow } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import { DIALOG_PAPER_SHADOW } from '../../feedback/Dialog/Dialog.metrics';
-import { BOUNDARY_MIN_CONTRAST, heldText, holdContrast } from '../../form/Button/Button.hover';
+import { heldText, holdContrast } from '../../form/Button/Button.hover';
 
 interface Edges {
   top: number;
@@ -126,9 +127,10 @@ export function alertDialogLook(theme: UiTheme, variant: AlertDialogVariant, glo
   const { palette } = theme;
   const { fill, grounds } = surfaceOf(theme, variant);
   const destructive = variant === 'destructive';
-  const words = (color: string): string => heldText(color, () => grounds, { white: WHITE, black: BLACK });
+  const { text, nonText } = resolveContrast(theme.contrast);
+  const words = (color: string): string => heldText(color, () => grounds, { white: WHITE, black: BLACK }, text);
   const glyph = (color: string): string =>
-    holdContrast(color, grounds, BOUNDARY_MIN_CONTRAST, { white: WHITE, black: BLACK });
+    holdContrast(color, grounds, nonText, { white: WHITE, black: BLACK });
   const radius = theme.spacing(ALERT_DIALOG_PAPER.radiusUnits);
   return {
     radius,
