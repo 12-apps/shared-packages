@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AmbiguousChargeError } from '../core/errors';
-import { around, at, chargedAt, lostWithNoCharge, othersFrom, tooManyAt } from './lost-charge-world';
+import { around, at, chargedAt, credentialsTake, lostWithNoCharge, othersFrom, tooManyAt } from './lost-charge-world';
 
 /**
  * A stop still OPEN, and a charge made again since (FUT-9790). When the
  * database goes down during that second charge, neither its rows nor the answer
  * to the stop are written: the ledger shows the old stop alone, and Stripe has
- * the money. The time of the stop is the proof; the look around now can only
- * add a charge. The next charge and the ask share the rule.
+ * the money. Null needs both read whole: the time of the stop, and around now.
+ * The next charge and the ask share the rule.
  */
 
 /** A stop at T0 with no charge, never asked about since. */
@@ -90,18 +90,54 @@ describe('an open stop, and no charge found', () => {
     expect(w.atSecond).toEqual([]);
   });
 
-  it('is proven for the ask though Stripe could not be read whole around now', async () => {
+  it('blocks both when Stripe could not be read whole around now', async () => {
     const w = await openStop();
     tooManyAt(w, 65);
     at(65);
-    expect(await w.ask()).toEqual({ answer: 'NO_CHARGE' });
-    expect(w.provenAbsent()).toHaveLength(1);
+    expect(await w.ask()).toMatchObject({ answer: 'CANNOT_SAY', reason: 'LOOKUP_FAILED' });
+    await expect(w.charge()).rejects.toBeInstanceOf(AmbiguousChargeError);
+    expect(w.provenAbsent()).toEqual([]);
+    expect(w.atSecond).toEqual([]);
+  });
+});
+
+describe('an open stop on a store that is quiet then and sells 36 a minute now', () => {
+  it('blocks both though a second passes before Stripe is asked', async () => {
+    const w = await openStop();
+    chargedAt(w, 20);
+    othersFrom(w, 48, 36 * 17, 60 / 36);
+    at(65);
+    credentialsTake(w, 1);
+    expect(await w.ask()).toMatchObject({ answer: 'CANNOT_SAY', reason: 'LOOKUP_FAILED' });
+    await expect(w.charge()).rejects.toBeInstanceOf(AmbiguousChargeError);
+    expect(w.atSecond).toEqual([]);
+  });
+});
+
+describe('a quiet open stop, a lost charge with no row, and a busy last minute', () => {
+  /** The charge was made again in minute 20; 1100 of other buyers came in the minute before 65. */
+  async function busyLastMinute() {
+    const lost = await openStop();
+    chargedAt(lost, 20);
+    othersFrom(lost, 64, 1100, 0.05);
+    at(65);
+    return lost;
+  }
+
+  it('stops the ask and the next charge, and nobody is charged twice', async () => {
+    const w = await busyLastMinute();
+    expect(await w.ask()).toMatchObject({ answer: 'CANNOT_SAY', reason: 'LOOKUP_FAILED' });
+    await expect(w.charge()).rejects.toBeInstanceOf(AmbiguousChargeError);
+    expect(w.provenAbsent()).toEqual([]);
+    expect(w.atSecond).toEqual([]);
   });
 
-  it('is proven for the next charge though Stripe could not be read whole around now', async () => {
+  it('with no charge lost, lets the key go on once the minute is past', async () => {
     const w = await openStop();
-    tooManyAt(w, 65);
+    othersFrom(w, 64, 1100, 0.05);
     at(65);
+    await expect(w.charge()).rejects.toBeInstanceOf(AmbiguousChargeError);
+    at(81);
     expect(await w.charge()).toMatchObject({ provider: 'pagbank' });
     expect(w.provenAbsent()).toHaveLength(1);
   });

@@ -198,7 +198,7 @@ async function afterAmbiguous(
   error: unknown,
   message: string,
 ): Promise<StepResult> {
-  const outcome = await probe(adapter, ctx.input.reference, creds, ctx.attempted ?? 'UNKNOWN');
+  const outcome = await probe(adapter, ctx.input.reference, creds, { attempted: ctx.attempted ?? 'UNKNOWN' });
 
   if (outcome.result === 'NOT_CHARGED') {
     await recordAttempt(deps, ctx, provider, {

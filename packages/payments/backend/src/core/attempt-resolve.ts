@@ -209,13 +209,13 @@ function adopt(ask: Ask, { provider, attemptNo, snapshot }: FoundCharge): Promis
 }
 
 /** The provider may hold a charge: ask it by reference. `null` is its proof, recorded, that it holds none. */
-async function askAboutStopped(ask: Ask, { row, attempted, alsoAround }: OpenStop, attemptNo: number): Promise<FoundCharge | CannotSay | null> {
+async function askAboutStopped(ask: Ask, { row, ...times }: OpenStop, attemptNo: number): Promise<FoundCharge | CannotSay | null> {
   const { deps, question } = ask;
   const { provider } = row;
   const able = await providerToAsk(ask, row);
   if ('answer' in able) return able;
 
-  const found = await withExchangeContext({ attempt: attemptNo }, () => probe(able.adapter, question.reference, able.creds, attempted, alsoAround));
+  const found = await withExchangeContext({ attempt: attemptNo }, () => probe(able.adapter, question.reference, able.creds, times));
   if (found.result === 'UNSUPPORTED') {
     return cannotSay('LOOKUP_UNSUPPORTED', provider, `provider ${provider} has no lookup by reference`);
   }

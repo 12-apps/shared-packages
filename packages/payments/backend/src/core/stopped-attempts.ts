@@ -36,16 +36,22 @@ export function stoppedTimes(rows: readonly ChargeAttemptRecord[], provider: Pro
   const open = [...openRows(atProvider).values()].flat();
   if (open.length > 0) return openTimes(open);
   const last = timeOf(atProvider.filter((row) => row.outcome === 'STOPPED').slice(-1));
-  return { attempted: attemptTimeOf([new Date()]), alsoAround: last === 'UNKNOWN' ? undefined : last.attemptedUntil };
+  const askedAt = new Date();
+  return {
+    attempted: attemptTimeOf([askedAt]),
+    ...(last === 'UNKNOWN' ? {} : { alsoAround: { at: last.attemptedUntil, required: false } }),
+    askedAt,
+  };
 }
 
 /**
  * For stops still open, the proof runs from the first of them to the last: any
- * may have left the charge. Around now is looked at too: a later attempt whose
- * rows could not be written leaves the stop open and a newer charge.
+ * may have left the charge. Around now is part of the proof too: a later attempt
+ * whose rows could not be written leaves the stop open and a newer charge.
  */
 function openTimes(stops: readonly ChargeAttemptRecord[]): LookupTimes {
-  return { attempted: timeOf(stops), alsoAround: new Date() };
+  const askedAt = new Date();
+  return { attempted: timeOf(stops), alsoAround: { at: askedAt, required: true }, askedAt };
 }
 
 function openRows(rows: readonly ChargeAttemptRecord[]): Map<string, ChargeAttemptRecord[]> {

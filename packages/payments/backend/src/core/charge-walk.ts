@@ -166,7 +166,7 @@ async function namesAnotherAttemptsCharge(
 async function settleStopped(
   deps: ChargeWalkDeps,
   ctx: AttemptContext,
-  { provider, attempted, alsoAround }: NonNullable<History['stopped']>,
+  { provider, ...times }: NonNullable<History['stopped']>,
 ): Promise<StoredCharge | null> {
   const resolved = await resolveProvider(deps, ctx.merchant, provider, ctx.input.method);
   // The provider is gone from the chain or unusable; we still cannot prove
@@ -174,7 +174,7 @@ async function settleStopped(
   if ('skip' in resolved) {
     throw new AmbiguousChargeError(provider, ctx.input.reference, 'PROBE_FAILED');
   }
-  const outcome = await probe(resolved.adapter, ctx.input.reference, resolved.creds, attempted, alsoAround);
+  const outcome = await probe(resolved.adapter, ctx.input.reference, resolved.creds, times);
 
   if (outcome.result === 'NOT_CHARGED') {
     await recordNoCharge(deps, ctx, provider);

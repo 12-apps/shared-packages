@@ -266,7 +266,7 @@ async function pollRedirectVerificationNow(
     return { ok: true, refunded: false, alreadyProven: true };
   }
 
-  const hints = { ...mergedHints(pending?.slug, returned), ...lookupAt(attemptTimeOf([pending?.startedAt])) };
+  const hints = { ...mergedHints(pending?.slug, returned), ...lookupAt({ attempted: attemptTimeOf([pending?.startedAt]) }) };
 
   const reference = polledReference(pending, provider, merchant.id);
   let snapshot;

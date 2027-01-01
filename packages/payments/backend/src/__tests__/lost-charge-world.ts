@@ -71,7 +71,7 @@ export function world(chain: 'STRIPE' | 'STRIPE_THEN_PAGE' = 'STRIPE_THEN_PAGE',
     attempts: { ...ledger, ...over },
   });
   return {
-    gateway, ledger, stripe, atSecond,
+    gateway, ledger, stripe, atSecond, credentials,
     ask: () => gateway.resolveAttempt!(STORE, ASK),
     charge: (options?: ChargeOptions<'stripe' | 'pagbank'>) => gateway.charge(STORE, order, options),
     provenAbsent: () => ledger.all().filter((row) => row.probeResult === 'NOT_CHARGED'),
@@ -117,3 +117,13 @@ export const tooManyAt = (w: Pick<World, 'stripe'>, minutes: number) => othersFr
 
 /** This key's charge, made at Stripe in this minute, with no row here. */
 export const chargedAt = (w: Pick<World, 'stripe'>, minutes: number) => w.stripe.add(KEY, T0_SECONDS + minutes * 60, 'the-charge');
+
+/** From here on each read of the credentials moves the clock on by this much. */
+export function credentialsTake({ credentials }: Pick<World, 'credentials'>, seconds: number): void {
+  const read = credentials.getCredentials.bind(credentials);
+  vi.spyOn(credentials, 'getCredentials').mockImplementation(async (...ofWhom) => {
+    const found = await read(...ofWhom);
+    vi.setSystemTime(vi.getMockedSystemTime()!.getTime() + seconds * 1000);
+    return found;
+  });
+}

@@ -9,10 +9,9 @@ import type { ChargeLookup } from './settlement-hints';
  */
 export type AttemptTime = { attemptedFrom: Date; attemptedUntil: Date } | 'UNKNOWN';
 
-/** When to look for what earlier attempts left: `attempted` is the proof, `alsoAround` only adds a charge. */
-export interface LookupTimes {
+/** When to look for what earlier attempts left. */
+export interface LookupTimes extends Pick<ChargeLookup, 'alsoAround' | 'askedAt'> {
   attempted: AttemptTime;
-  alsoAround?: Date;
 }
 
 /**
@@ -27,6 +26,6 @@ export function attemptTimeOf(moments: readonly (Date | string | null | undefine
 }
 
 /** The same, as a lookup takes it: an unknown time is given as none. */
-export function lookupAt(time: AttemptTime, alsoAround?: Date): ChargeLookup {
-  return { ...(time === 'UNKNOWN' ? {} : time), ...(alsoAround ? { alsoAround } : {}) };
+export function lookupAt({ attempted, ...others }: LookupTimes): ChargeLookup {
+  return { ...(attempted === 'UNKNOWN' ? {} : attempted), ...others };
 }

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { around, at, chargedAt, KEY, lostWithNoCharge, othersFrom, stoppedRow, tooManyAt, world } from './lost-charge-world';
+import { around, at, chargedAt, credentialsTake, KEY, lostWithNoCharge, othersFrom, stoppedRow, tooManyAt, world } from './lost-charge-world';
 
 /**
  * A key whose every stop was ANSWERED is charged again (FUT-9790). The walk
@@ -81,6 +81,16 @@ describe('an answered stop, charged again soon', () => {
   });
 });
 
+describe('an answered stop on a store that sells 33 a minute, and credentials that take 20 s to read', () => {
+  it('is charged, though what came in those 20 s fills the last page', async () => {
+    const w = await answeredStop(world('STRIPE'));
+    at(50);
+    othersFrom(w, 34, 33 * 16 + 11, 60 / 33);
+    credentialsTake(w, 20);
+    expect(await w.charge({ provider: 'stripe' })).toMatchObject({ provider: 'stripe', snapshot: { status: 'PAID' } });
+  });
+});
+
 describe('an answered stop, and a charge Stripe has', () => {
   it('made again since the answer, with no row of its own, is adopted 5 minutes later', async () => {
     const w = await answeredStop();
@@ -131,6 +141,17 @@ describe('an answered stop, and no charge found', () => {
     await expect(w.charge()).rejects.toMatchObject({ cause: { message: expect.stringMatching(/undetermined, not absent/) } });
     expect(w.stripe.intents.filter((one) => one.metadata.reference === KEY)).toHaveLength(1);
     expect(w.atSecond).toEqual([]);
+  });
+
+  it.each([1, 20])('stops there too when reading the credentials takes %s s', async (seconds) => {
+    const lost = await answeredStop();
+    chargedAt(lost, 30);
+    othersFrom(lost, -15, 36 * 65, 60 / 36);
+    at(50);
+    credentialsTake(lost, seconds);
+    await expect(lost.charge()).rejects.toMatchObject({ cause: { message: expect.stringMatching(/undetermined, not absent/) } });
+    expect(lost.stripe.intents.filter((one) => one.metadata.reference === KEY)).toHaveLength(1);
+    expect(lost.atSecond).toEqual([]);
   });
 
   it('goes on when Stripe could not be read whole around the stop alone', async () => {

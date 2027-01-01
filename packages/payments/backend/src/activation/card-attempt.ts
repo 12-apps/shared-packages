@@ -72,7 +72,7 @@ export async function probeLostCardAttempt(
     snapshot = await adapter.findChargeByReference(
       attempt.reference,
       credentials,
-      lookupAt(attemptTimeOf([attempt.startedAt])),
+      lookupAt({ attempted: attemptTimeOf([attempt.startedAt]) }),
     );
   } catch (error) {
     return { kind: 'UNANSWERED', error };

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { ChargeLookup } from '../core/settlement-hints';
 import { PT_BR_STRIPE_COPY } from '../providers/pt-BR';
 import { stripeProvider } from '../providers/stripe';
 import { at, chargedAt, CREDS, KEY, othersFrom, T0 } from './lost-charge-world';
@@ -12,7 +13,7 @@ import { fakeStripe } from './stripe-http-fake';
  */
 
 const tried = { attemptedFrom: new Date(T0), attemptedUntil: new Date(T0) };
-const find = (when = tried) => stripeProvider(PT_BR_STRIPE_COPY).findChargeByReference!(KEY, CREDS, when);
+const find = (when: ChargeLookup = tried) => stripeProvider(PT_BR_STRIPE_COPY).findChargeByReference!(KEY, CREDS, when);
 
 /** Stripe answering, with this many charges of other buyers a minute before T0. */
 function stripeWith(others: number) {
@@ -38,6 +39,33 @@ describe('a window around now', () => {
     const { stripe } = stripeWith(501);
     await expect(find({ attemptedFrom: now, attemptedUntil: now })).rejects.toThrow(/limit 5/);
     expect(stripe.windows).toHaveLength(5);
+  });
+});
+
+describe('a window around the now of the caller, and a clock that moved on', () => {
+  /** The lookup of a caller whose now was T0, this many seconds later. */
+  const findAfter = (seconds: number) => {
+    vi.setSystemTime(T0 + seconds * 1000);
+    return find({ ...tried, askedAt: new Date(T0) });
+  };
+
+  it.each([1, 20])('by %s s is still read for 5 pages', async (seconds) => {
+    const { stripe } = stripeWith(501);
+    await expect(findAfter(seconds)).rejects.toThrow(/limit 5/);
+    expect(stripe.windows).toHaveLength(5);
+  });
+
+  it('by 20 s is read enough once the 5 pages pass the last 15 minutes', async () => {
+    const up = stripeWith(499);
+    othersFrom(up, -14.75, 2, 0);
+    await expect(findAfter(20)).resolves.toBeNull();
+    expect(up.stripe.windows).toHaveLength(5);
+  });
+
+  it('is not read enough when a charge of the first second of those 15 minutes may be unread', async () => {
+    const up = stripeWith(499);
+    othersFrom(up, -14.75, 2, 0);
+    await expect(findAfter(15)).rejects.toThrow(/limit 5/);
   });
 });
 

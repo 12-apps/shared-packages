@@ -52,10 +52,17 @@ export interface ChargeLookup extends SettlementHints {
   /** When the last one was made: the same moment for a single attempt. */
   attemptedUntil?: Date;
   /**
-   * One more moment the charge may have been made at, away from those two. It
-   * can only ADD a charge: one found around it is the answer, also when the
-   * time above could not be read. Nothing there, a failed read or too much to
-   * read there changes nothing: the time above alone says null or throws.
+   * One more moment the charge may have been made at, away from those two. One
+   * found around it is the answer, also when the time above could not be read.
+   * `required` says what not reading it means: true, and null needs both times
+   * read whole; false, and it can only ADD a charge, the time above alone
+   * saying null or throwing.
    */
-  alsoAround?: Date;
+  alsoAround?: { at: Date; required: boolean };
+  /**
+   * The moment the caller took as now. An adapter that reckons how much of a
+   * time is already past counts from here, not from its own clock, which has
+   * moved on while the credentials were read.
+   */
+  askedAt?: Date;
 }
