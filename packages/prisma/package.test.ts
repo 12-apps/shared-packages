@@ -5,10 +5,13 @@
    asserting against a fixture instead of the repo, which is the one thing it
    exists to check. Every path read is a checked-in file resolved from
    __dirname, so there is no ordering or timing to race; the one spawned
-   process (`npm pack --dry-run`) reads the same checked-in tree. */
-import { execFileSync } from 'node:child_process';
+   process (`npm pack --dry-run`) reads a copy of the same checked-in tree. */
+import { execFile } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, relative, resolve } from 'node:path';
+import { promisify } from 'node:util';
 
 import { describe, expect, it } from 'vitest';
 
@@ -349,20 +352,44 @@ describe('prisma manifest — copied prisma schema partials', () => {
 });
 
 /**
+ * The paths `npm pack` would upload, read from a COPY without `node_modules`,
+ * as the other packages' `packed-artifact.test.ts` do. Before it lists a file,
+ * npm reads every dependency reachable from there, thousands under pnpm, only
+ * to find bundled ones: 35 to 64 s of a 60 s limit on a loaded runner. A
+ * manifest that starts to bundle one is refused, because the copy could not
+ * show it. Symlinks are copied as symlinks, so npm leaves them out here too.
+ * Awaited, never `execFileSync`: a blocked worker cannot answer vitest's RPC.
+ */
+async function packedPaths(): Promise<Set<string>> {
+  const copy = await mkdtemp(join(tmpdir(), 'packed-prisma-'));
+  try {
+    await cp(__dirname, copy, {
+      recursive: true,
+      verbatimSymlinks: true,
+      filter: (source) => basename(source) !== 'node_modules',
+    });
+    expect(Object.keys(manifest).filter((key) => /^bundled?Dependencies$/.test(key))).toEqual([]);
+    const { stdout } = await promisify(execFile)('npm', ['pack', '--dry-run', '--json', '--silent'], {
+      cwd: copy,
+      encoding: 'utf-8',
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    const [report] = JSON.parse(stdout) as [{ files: { path: string }[] }];
+    return new Set(report.files.map((file) => file.path));
+  } finally {
+    await rm(copy, { recursive: true, force: true });
+  }
+}
+
+/**
  * The ARTIFACT gate: what `npm pack` would actually upload. Everything under
  * prisma/ that the repo holds must appear in the pack manifest — this is the
  * assertion that fails on the symlink bug even if the walk above is ever
  * weakened, because it asks the packer itself rather than the filesystem.
  */
 describe('prisma assets — the pack manifest ships every prisma asset', () => {
-  it('lists every schema partial and every migration in npm pack --dry-run', { timeout: 60_000 }, () => {
-    const raw = execFileSync('npm', ['pack', '--dry-run', '--json', '--silent'], {
-      cwd: __dirname,
-      encoding: 'utf-8',
-      maxBuffer: 16 * 1024 * 1024,
-    });
-    const [report] = JSON.parse(raw) as [{ files: { path: string }[] }];
-    const packed = new Set(report.files.map((file) => file.path));
+  it('lists every schema partial and every migration in npm pack --dry-run', { timeout: 60_000 }, async () => {
+    const packed = await packedPaths();
 
     const schemaDir = join(__dirname, 'prisma/schema');
     for (const entry of readdirSync(schemaDir)) {
