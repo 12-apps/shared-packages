@@ -1,7 +1,7 @@
 import { GLASS_BAR_ALPHA, GLASS_BAR_BORDER_ALPHA, TRACK_ALPHA } from './Progress.metrics';
 import { glassOf, paneOf } from '../../../tokens/glass';
 import type { InkTheme } from '../../../tokens/ink-for';
-import { maybeOver, type PaintedRole, roleBannerLine, roleGradient, roleHalo, roleWash } from '../../../tokens/role-paint';
+import { maybeOver, type PaintedRole, roleBannerLine, roleGradient, roleHalo } from '../../../tokens/role-paint';
 import { markHere, statedMark, wordBeside } from '../../../tokens/words-on-fill';
 
 /** The role a progress is drawn in, with the darker step its gradient ends at. */
@@ -14,10 +14,11 @@ const FITS_THE_HOLE = 3;
 
 /**
  * What both renderers paint a progress with. The fill tells how far it got, so it is a mark, held on what lies around the
- * bar and on the track beside it; what is still empty is the role's tint.
+ * bar and on the track beside it; what is still empty is a faint share of that mark,
+ * which shows on a tint and stays quieter than the fill on a filled `Box`.
  */
 export const progressPaint = (theme: InkTheme, role: ProgressRole) => {
-  const track = roleWash(role, TRACK_ALPHA);
+  const track = glassOf(paneOf(markHere(theme, role), TRACK_ALPHA));
   const over = [maybeOver(track)];
   const held = (ink: string): string => statedMark(theme, ink, over);
   const fill = markHere(theme, role, over);
