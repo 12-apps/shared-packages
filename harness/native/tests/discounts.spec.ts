@@ -75,6 +75,35 @@ for (const width of [320, 390]) {
     await expect(page.getByTestId('discount-form')).toHaveCount(0);
   });
 
+  // A press reaches a button only when nothing is drawn over it: each of the question's three is pressed.
+  test(`asks before it drops a changed form at ${String(width)} px`, async ({ page }, testInfo) => {
+    const name = page.getByTestId('total-form-field-name');
+    const question = page.getByTestId('discount-leave-confirm');
+    const askToLeave = async (): Promise<void> => {
+      await page.getByTestId('discount-dialog').getByLabel('Fechar').click();
+      await expect(question).toBeVisible();
+    };
+    await open(page, width);
+    await page.getByTestId('new-discount-button').click();
+    await name.fill('Happy hour');
+    await askToLeave();
+    await testInfo.attach('leave', { body: await page.screenshot(), contentType: 'image/png' });
+    expect(await rightEdge(page)).toBeLessThanOrEqual(width);
+    await page.getByTestId('discount-leave-confirm-confirm-button').click();
+    await expect(question).toHaveCount(0);
+    await expect(name).toHaveValue('Happy hour');
+    for (const leaves of ['cancel-button', 'close-button']) {
+      await askToLeave();
+      await page.getByTestId(`discount-leave-confirm-${leaves}`).click();
+      await expect(question).toHaveCount(0);
+      await expect(page.getByTestId('discount-dialog')).toHaveCount(0);
+      await page.getByTestId('new-discount-button').click();
+      await expect(name).toHaveValue('');
+      await name.fill('Happy hour');
+    }
+    await expect(note(page)).toHaveText('nothing yet');
+  });
+
   test(`deletes a discount once it is confirmed at ${String(width)} px`, async ({ page }, testInfo) => {
     await open(page, width);
     await page.getByTestId('discount-actions-welcome').click();

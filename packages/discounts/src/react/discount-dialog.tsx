@@ -32,6 +32,11 @@ import { ClipAcross } from "./scroll-area";
  * veil, Esc and the sheet's back — asks "Sair sem salvar?" while it is; clean,
  * it closes at once. Discounts keep no draft (owner, 2026-11-06), so the
  * question is the whole guard. A discard closes silently.
+ *
+ * The question is written INSIDE the modal (FUT-9322). A phone stacks its
+ * windows in the order they are built, and iOS opens a window only from the one
+ * on top: written beside the modal, the question came up under the sheet. In a
+ * browser both are drawn on the page's body, so it changes nothing there.
  */
 export function DiscountDialog({
   open,
@@ -74,25 +79,25 @@ export function DiscountDialog({
       <ClipAcross>
         <Fragment key={opening}>{children}</Fragment>
       </ClipAcross>
+      <AlertDialog
+        open={asking}
+        title={chrome.leaveTitle}
+        description={chrome.leaveBody}
+        confirmText={chrome.leaveStay}
+        cancelText={chrome.leaveDiscard}
+        closeLabel={copy.form.dialog.close}
+        initialFocus="confirm"
+        emphasis="confirm"
+        onConfirm={() => setAsking(false)}
+        onCancel={() => {
+          setAsking(false);
+          dirty.current = false;
+          onClose();
+        }}
+        onClose={() => setAsking(false)}
+        data-testid="discount-leave-confirm"
+      />
     </UsableModal>
-    <AlertDialog
-      open={asking}
-      title={chrome.leaveTitle}
-      description={chrome.leaveBody}
-      confirmText={chrome.leaveStay}
-      cancelText={chrome.leaveDiscard}
-      closeLabel={copy.form.dialog.close}
-      initialFocus="confirm"
-      emphasis="confirm"
-      onConfirm={() => setAsking(false)}
-      onCancel={() => {
-        setAsking(false);
-        dirty.current = false;
-        onClose();
-      }}
-      onClose={() => setAsking(false)}
-      data-testid="discount-leave-confirm"
-    />
     </DirtyReportContext.Provider>
   );
 }

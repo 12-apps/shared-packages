@@ -99,6 +99,61 @@ describe("the forms of the list on a device", () => {
   });
 });
 
+describe("leaving a changed form on a device", () => {
+  /** From the list with no form open: what a phone holds before the form's window is built. */
+  async function askToLeave(openForm: () => Promise<void>): Promise<HTMLElement> {
+    const { Screen } = device();
+    mount(<Screen />);
+    await openForm();
+    const name = await screen.findByTestId("total-form-field-name");
+    fireEvent.change(name, { target: { value: "Happy hour" } });
+    fireEvent.click(closeOf(screen.getByTestId("discount-dialog")));
+    return screen.findByTestId("discount-leave-confirm");
+  }
+  const closeOf = (sheet: HTMLElement): HTMLElement => within(sheet).getByLabelText(COPY.form.dialog.close);
+  const create = async (): Promise<void> => void fireEvent.click(await screen.findByTestId("new-discount-button"));
+  const edit = async (): Promise<void> => {
+    fireEvent.click(await screen.findByTestId("discount-actions-d-percent"));
+    fireEvent.click(await screen.findByTestId("discount-action-edit"));
+    fireEvent.click(await screen.findByTestId("discount-steps-identity-change"));
+  };
+
+  it.each([
+    ["new", create],
+    ["saved", edit],
+  ])("asks over the form of a %s rule, never under it", async (_which, openForm) => {
+    const question = await askToLeave(openForm);
+    // Windows stack in the order they are built: the last one is what a finger reaches.
+    const place = screen.getByTestId("discount-dialog").compareDocumentPosition(question);
+    expect(place & Node.DOCUMENT_POSITION_FOLLOWING).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("goes back to the form, with what was typed, on the button that stays", async () => {
+    await askToLeave(create);
+    fireEvent.click(screen.getByText(COPY.steps.chrome.leaveStay));
+    await waitFor(() => expect(screen.queryByTestId("discount-leave-confirm")).toBeNull());
+    expect(screen.getByTestId<HTMLInputElement>("total-form-field-name").value).toBe("Happy hour");
+  });
+
+  // The question's X discards too: `AlertDialog` cancels on it, on a page as on a device.
+  it.each([
+    ["the button that discards", () => screen.getByText(COPY.steps.chrome.leaveDiscard)],
+    ["the question's own X", () => screen.getByTestId("discount-leave-confirm-close-button")],
+  ])("closes the form and the question on %s, and asks nothing of a fresh form", async (_which, button) => {
+    await askToLeave(create);
+    expect(screen.getByTestId("discount-dialog-grip")).toBeTruthy();
+    fireEvent.click(button());
+    await waitFor(() => expect(screen.queryByTestId("discount-dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("discount-leave-confirm")).toBeNull());
+
+    await create();
+    expect((await screen.findByTestId<HTMLInputElement>("total-form-field-name")).value).toBe("");
+    fireEvent.click(closeOf(screen.getByTestId("discount-dialog")));
+    await waitFor(() => expect(screen.queryByTestId("discount-dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("discount-leave-confirm")).toBeNull());
+  });
+});
+
 describe("a rule deleted on a device", () => {
   async function askToDelete(host: DeviceHost): Promise<HTMLElement> {
     mount(<host.Screen />);
