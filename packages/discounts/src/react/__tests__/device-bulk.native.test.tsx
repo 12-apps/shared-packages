@@ -68,7 +68,7 @@ describe("several rules at once", () => {
   it("are not offered the three actions with no report to say what happened", async () => {
     await openActions(device());
     expect(await screen.findByText(PT_BR_DISCOUNTS_WEB_COPY.actions.delete)).toBeTruthy();
-    expect(screen.queryByText(COPY.activateAll)).toBeNull();
+    expect(screen.queryAllByText(COPY.activateAll)).toHaveLength(0);
   });
 });
 
@@ -106,10 +106,10 @@ describe("\"Estender validade…\" on a device", () => {
     expect(confirmed).not.toHaveBeenCalled();
   });
 
-  it("sends a day typed as digits", () => {
+  it("sends a day typed as digits", async () => {
     toDate();
     type("bulk-extend-date", "20112026");
-    expect(field("bulk-extend-date").value).toBe("20/11/2026");
+    await waitFor(() => expect(field("bulk-extend-date").value).toBe("20/11/2026"));
     press("discount-bulk-extend-confirm");
     expect(confirmed).toHaveBeenCalledWith({ operation: "extendWindow", ids: ["a", "b"], endsOn: "2026-11-20" });
   });

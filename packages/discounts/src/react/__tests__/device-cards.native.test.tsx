@@ -56,7 +56,7 @@ describe("a rule as a tile", () => {
     tile("d-percent");
     expect(screen.getByText("10% de boas-vindas")).toBeTruthy();
     expect(screen.getByTestId("discount-card-trigger-d-percent").textContent).toBe("BEMVINDO10");
-    expect(screen.queryByTestId("discount-card-paused-d-percent")).toBeNull();
+    expect(screen.queryAllByTestId("discount-card-paused-d-percent")).toHaveLength(0);
   });
 
   it("says a paused rule is paused, and what it covers", () => {

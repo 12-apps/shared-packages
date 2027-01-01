@@ -45,19 +45,18 @@ export function device(
   const asked: string[] = [];
   const sent: DeviceHost["sent"] = [];
   const reported: string[] = [];
-  let failure: string | null = null;
-  let next: DiscountsResult<unknown> = { ok: true, data: null };
+  const server: { failure: string | null; next: DiscountsResult<unknown> } = { failure: null, next: { ok: true, data: null } };
   const transport: DiscountsTransport = {
-    get: async <T,>(path: string): Promise<T> => {
-      const [route, search = ""] = path.split("?");
+    get: async <T,>(url: string): Promise<T> => {
+      const [route, search = ""] = url.split("?");
       if (route === `${LIST}/targets`) return { data: STORY_GROUPS } as T;
       asked.push(search);
-      if (failure !== null) throw new Error(failure);
+      if (server.failure !== null) throw new Error(server.failure);
       return pageOf(rows, search) as T;
     },
-    send: async <T,>(path: string, method: string, body?: unknown): Promise<DiscountsResult<T>> => {
-      sent.push({ method, path: path.replace(LIST, ""), body });
-      return next as DiscountsResult<T>;
+    send: async <T,>(url: string, method: string, body?: unknown): Promise<DiscountsResult<T>> => {
+      sent.push({ method, path: url.replace(LIST, ""), body });
+      return server.next as DiscountsResult<T>;
     },
   };
   const surface = create({
@@ -76,10 +75,10 @@ export function device(
     sent,
     reported,
     failWith: (message) => {
-      failure = message;
+      server.failure = message;
     },
     answer: (result) => {
-      next = result;
+      server.next = result;
     },
   };
 }
