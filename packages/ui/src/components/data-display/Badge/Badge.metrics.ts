@@ -49,7 +49,7 @@ export const OUTLINE_BORDER_WIDTH = 2;
 /* ── Emphasis and animation ───────────────────────────────────────────────── */
 
 /** `glow` without `pulse`: a 15px halo, brighter under the pointer. `brightness` lights the whole chip up, as far as its words allow. */
-export const GLOW = { blur: 15, spread: 3, alpha: 0.5, brightness: 1.1, hoverBlur: 20, hoverSpread: 4, hoverAlpha: 0.6 } as const;
+export const GLOW = { blur: 15, spread: 3, alpha: 0.5, hoverBlur: 20, hoverSpread: 4, hoverAlpha: 0.6, brightness: 1.1 } as const;
 /** `glow` WITH `pulse`: the halo breathes between these two. */
 export const GLOW_PULSE = { fromBlur: 5, fromSpread: 2, fromAlpha: 0.4, toBlur: 20, toSpread: 4, toAlpha: 0.8 } as const;
 /** MUI-free `pulseAnimation`: 1 → 1.2 → 1 while the opacity dips to 0.7. */
