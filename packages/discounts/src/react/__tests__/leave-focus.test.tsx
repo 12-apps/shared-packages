@@ -13,7 +13,9 @@ import { PT_BR_DISCOUNTS_WEB_COPY } from "../pt-BR";
  * opened the form, so the next Tab goes on from there.
  */
 
-const copy = PT_BR_DISCOUNTS_WEB_COPY;
+const words = PT_BR_DISCOUNTS_WEB_COPY;
+const CLOSE = "Fechar esta janela";
+const copy = { ...words, form: { ...words.form, dialog: { ...words.form.dialog, close: CLOSE } } };
 
 function ChangedForm(): JSX.Element {
   const report = useContext(DirtyReportContext);
@@ -52,6 +54,12 @@ async function askToLeave(): Promise<HTMLElement> {
 const gone = (testId: string): Promise<void> => waitFor(() => expect(screen.queryByTestId(testId)).toBeNull());
 
 describe("the keyboard in the question", () => {
+  it("hears the host's words on the question's X", async () => {
+    render(<Page />);
+    await askToLeave();
+    expect(screen.getByTestId("discount-leave-confirm-close-button").getAttribute("aria-label")).toBe(CLOSE);
+  });
+
   it("starts on the button that stays", async () => {
     render(<Page />);
     await askToLeave();
