@@ -137,7 +137,8 @@ export function DaysUnknownMarker({ copy, paused = false }: { copy: CompleteDisc
     <Box component="span" flow="block" hidden={!narrow} dataTestId="discount-days-unknown-marker">
       {/* The status column is off-screen too below lg: a rule that is not
           active says so here, or the phone reads it as running (round 6). */}
-      <Text color="warning" ink="dark" size={12} weight="semibold" lineHeight={1.66} tracking={0.03333} align="start">
+      {/* As typed: this marker's colour stays the theme's own warning.dark. */}
+      <Text color="warning" ink="darkAsTyped" size={12} weight="semibold" lineHeight={1.66} tracking={0.03333} align="start">
         {paused ? words.daysUnknownPaused : words.daysUnknown}
       </Text>
     </Box>
