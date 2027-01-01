@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef } from "react";
 
 import { useFormContext } from "@12-apps/ui/form/total-form";
-import { followBlock, type RevealOptions } from "@12-apps/ui/utils";
 
 import { stampOf } from "./form-dirty";
 import type { StepFlow } from "./step-flow";
@@ -144,16 +143,19 @@ const REVEAL_RULES: readonly RevealRule[] = [
   ],
 ];
 
-/** Reveal, then follow while it settles, the block a change made appear — never on first paint. */
-export function useRevealOnAppear(root: RefObject<HTMLElement | null>, watch: RevealWatch, insets: RevealOptions): void {
+/**
+ * Follow, while it settles, the block a change made appear — never on first
+ * paint. `follow` is the scroll service's (`scroll-area`): it finds the block
+ * and moves the page, and answers how to stop.
+ */
+export function useRevealOnAppear(watch: RevealWatch, follow: (selector: string) => (() => void) | undefined): void {
   const previous = useRef(watch);
   const key = JSON.stringify(watch);
   useEffect(() => {
     const target = revealTargetOf(previous.current, watch);
     previous.current = watch;
     if (target === null) return undefined;
-    const element = root.current?.querySelector<HTMLElement>(target) ?? null;
-    return followBlock(element, insets);
-    // `key` stands for `watch`; the insets read live bars.
+    return follow(target);
+    // `key` stands for `watch`; the service reads live bars.
   }, [key]);
 }

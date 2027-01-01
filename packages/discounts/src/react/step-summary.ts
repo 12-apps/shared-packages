@@ -10,6 +10,9 @@ import { isIsoDay } from "./date-field";
 import { comboRewardOf, typeAndScopeFor, type DiscountKind } from "./form-kind";
 import type { DiscountsFormatters } from "./format";
 import { formatDays } from "./schedule-summary";
+import type { StripChip } from "./step-keys";
+
+export type { StripChip } from "./step-keys";
 
 /**
  * What each step card says once answered, the "Resumo" sentence and its rule
@@ -276,13 +279,6 @@ export function resumoSentence(form: FormSnapshot, world: SummaryWorld): string 
   if (kind === "COMBO") return comboSentence(form, world);
   if (kind === "FREE_UNITS") return freeSentence(form, world);
   return plainSentence(form, world);
-}
-
-export interface StripChip {
-  id: "active" | "activation" | "period" | "stacking" | "limits" | "firstOrder";
-  label: string;
-  /** Amber: a paused promotion is the one chip that is a warning. */
-  warn: boolean;
 }
 
 /** The status strip of an edited rule, in order (FUT-4478). */
