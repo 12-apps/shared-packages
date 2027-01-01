@@ -29,7 +29,7 @@ import type { GridGestures } from './useGridGestures.native';
 import addGlyph from '../../../icons/glyphs/Add';
 import { Icon } from '../../../icons/Icon.native';
 import { showsFocusRing, useFocusRing } from '../../../platform/focus-ring.native';
-import { markOnPage } from '../../../tokens/mark-on-page';
+import { markOnPage, readsOnHatch } from '../../../tokens/mark-on-page';
 import { webData } from '../../../platform/web-data';
 import { webKeyDownCapture, type WebKeyEvent } from '../../../platform/web-keys';
 import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.native';
@@ -88,12 +88,20 @@ function useCellFocus(day: number, { bringOut }: CellContext): ReturnType<typeof
 /** While a finger is on a block: it has no hover to answer with. */
 const PRESSED_OPACITY = 0.7;
 
-/** The block's break: the page's own ground, hatched, across its height and under its words. */
-function BreakBand({ span, look, testId }: { span: ScheduleBlockBreak; look: GridLook; testId: string }): React.JSX.Element | null {
+/** What a hatch is kept to: the whole band, or its top and bottom padding. */
+const WHOLE_BAND = [{ top: 0, bottom: 0 }] as const;
+const paddingStrips = (height: number) => [{ top: 0, height }, { bottom: 0, height }] as const;
+
+/**
+ * The block's break: the page's own ground, hatched, across its height and under its words. Where `ink` does not read on
+ * the hatch, only the block's top and bottom padding are hatched, and the words lie on the block's own fill (FUT-8238).
+ */
+function BreakBand({ span, ink, look, testId }: { span: ScheduleBlockBreak; ink: string; look: GridLook; testId: string }): React.JSX.Element | null {
   const inside = breakInside(span);
   if (!inside) return null;
   const { background } = look.theme.palette;
-  const { ink, gap } = M.breakStripe;
+  const stripe = M.breakStripe;
+  const strips = readsOnHatch(look.theme, ink) ? WHOLE_BAND : paddingStrips(look.scale(M.blockPadding.y));
   return (
     <View
       aria-hidden
@@ -105,16 +113,19 @@ function BreakBand({ span, look, testId }: { span: ScheduleBlockBreak; look: Gri
         bottom: 0,
         left: `${inside.start * 100}%`,
         width: `${(inside.end - inside.start) * 100}%`,
-        overflow: 'hidden',
       }}
     >
-      <ScheduleHatch
-        ground={background.default}
-        stripes={[
-          { color: markOnPage(look.theme), width: look.scale(ink) },
-          { color: background.default, width: look.scale(gap) },
-        ]}
-      />
+      {strips.map((strip, index) => (
+        <View key={index} style={{ position: 'absolute', left: 0, right: 0, overflow: 'hidden', ...strip }}>
+          <ScheduleHatch
+            ground={background.default}
+            stripes={[
+              { color: markOnPage(look.theme), width: look.scale(stripe.ink) },
+              { color: background.default, width: look.scale(stripe.gap) },
+            ]}
+          />
+        </View>
+      ))}
     </View>
   );
 }
@@ -204,7 +215,7 @@ function Block({ block, row, day, where, first, last, context }: BlockProps): Re
         pressed ? { opacity: PRESSED_OPACITY } : null,
       ]}
     >
-      {block.breakSpan ? <BreakBand span={block.breakSpan} look={look} testId={`${testId}-break-${block.id}`} /> : null}
+      {block.breakSpan ? <BreakBand span={block.breakSpan} ink={paint.ink} look={look} testId={`${testId}-break-${block.id}`} /> : null}
       <Text {...webData({ sgLine: 'label' })} numberOfLines={1} style={blockTextStyle(look, paint.ink, 'medium')}>
         {block.label}
       </Text>

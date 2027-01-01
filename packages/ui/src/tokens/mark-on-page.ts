@@ -55,3 +55,15 @@ export function markUnder(theme: RendererTheme & InkTheme, fill: string, share: 
   const reads = (mark: string): number => worstRatio(fill, [laidOver(background.default, inkOn(mark, background.default), share)], 1);
   return alpha(reads(quiet) > reads(action.disabled) ? quiet : action.disabled, share);
 }
+
+/**
+ * Whether words in `ink` read at the theme's declared `text` on a hatch of {@link markOnPage}: on its stripes, and on the
+ * page between them. Where they do not, no quieter or louder mark is the answer: a stripe at `nonText` from the page with
+ * the ink at `text` from it asks the product of the two between ink and page (21:1 at 7 and 3), and an ink calculated for
+ * another fill may not read on the page at all. The hatch then has to keep clear of the words.
+ */
+export function readsOnHatch(theme: RendererTheme & InkTheme, ink: string): boolean {
+  const page = theme.palette.background.default;
+  const { text } = resolveContrast(theme.contrast);
+  return worstRatio(ink, [inkOn(markOnPage(theme), page), page], text) >= text;
+}
