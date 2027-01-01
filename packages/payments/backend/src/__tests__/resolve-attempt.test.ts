@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { AmbiguousChargeError, ChargeNotPersistedError, CredentialsError } from '../core/errors';
+import { currentExchangeContext, enableExchangeContext } from '../core/exchange-log';
 import { createPaymentsGateway } from '../core/gateway';
 import type { AttemptLedger, ChargeAttemptRecord, ChargeStore } from '../core/ports';
 import type { PaymentProviderAdapter } from '../core/provider';
 import { defineProviders } from '../core/registry';
-import type { ChargeInput, ChargeSnapshot, ChargeStatus, PaymentMethodKind } from '../core/types';
+import type { ChargeInput, ChargeSnapshot, ChargeStatus, MerchantRef, PaymentMethodKind } from '../core/types';
 import { createMemoryAttemptLedger, createMemoryChargeStore, createMemoryCredentialStore } from '../memory';
 import { createMemoryWebhookInbox } from '../memory-webhook-inbox';
 import { OTHER_TENANT, pixInput, STUB_CREDS, TENANT } from './fixtures';
@@ -181,6 +182,30 @@ describe('resolveAttempt: the provider has the charge', () => {
     expect(given.charged()).toEqual([]);
   });
 
+  it('T4: of two charges recorded and not stored, the last one is read, as a retried charge reads it', async () => {
+    const w = world({ a: {}, b: {} });
+    await w.left('ADOPTED', { providerChargeId: 'a_1' });
+    await w.left('SUCCEEDED', { provider: 'b', providerChargeId: 'b_1' });
+    expect(await w.gateway.resolveAttempt(TENANT, ASK)).toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'b_1' } });
+    expect(w.asked()).toEqual(['b read b_1']);
+    expect(w.charged()).toEqual([]);
+  });
+
+  it('the integration log files the lookup under the new attempt and the read under the recorded one', async () => {
+    enableExchangeContext();
+    const numbers: Array<number | undefined> = [];
+    const w = world({ a: {
+      find: async () => { numbers.push(currentExchangeContext()?.attempt); return null; },
+      read: async (id) => { numbers.push(currentExchangeContext()?.attempt); return snapshot('a', 'PAID', id); },
+    } });
+    await w.left('STOPPED', LAST_STOPPED);
+    await w.gateway.resolveAttempt(TENANT, ASK);
+    await w.left('SUCCEEDED', { providerChargeId: 'a_1' });
+    await w.gateway.resolveAttempt(TENANT, ASK);
+    expect(numbers).toEqual([2, 3]);
+    expect(w.charged()).toEqual([]);
+  });
+
   it('a charge already stored under the key is returned as it is, and nobody is asked', async () => {
     const w = world();
     const stored = await w.charges.create({ merchant: TENANT, reference: REFERENCE, snapshot: snapshot('a', 'EXPIRED'), idempotencyKey: KEY });
@@ -338,7 +363,8 @@ describe('resolveAttempt: cannot say', () => {
   it.each([
     ['another key', TENANT, 'another-key'],
     ['the same key at another merchant', OTHER_TENANT, KEY],
-  ])('T8: the lookup finds the charge of %s, which is neither adopted nor returned', async (_name, merchant, idempotencyKey) => {
+    ['the same key and id, as the platform', { kind: 'PLATFORM', id: TENANT.id }, KEY],
+  ] as [string, MerchantRef, string][])('T8: the lookup finds the charge of %s, which is neither adopted nor returned', async (_name, merchant, idempotencyKey) => {
     const given = world({ a: { find: async () => snapshot('a', 'PAID') } });
     await given.charges.create({ merchant, reference: REFERENCE, snapshot: snapshot('a', 'PAID'), idempotencyKey });
     await given.left('STOPPED', LAST_STOPPED);
@@ -497,6 +523,51 @@ describe('resolveAttempt and charge share the lock of the key', () => {
     expect(w.asked()).toHaveLength(2);
     expect(w.ledger.all().map((row) => row.outcome)).toEqual(['STOPPED', 'FAILED_OVER']);
     expect(w.charged()).toEqual(['a']);
+  });
+
+  it('T12: an ask that arrives while the second of two runs waits for that one', async () => {
+    const lookup = deferred<null>();
+    const steps = [async () => { throw lostAnswer(); }, () => lookup.promise];
+    const w = world({ a: { find: async () => steps.shift()?.() ?? null } });
+    await w.left('STOPPED', LAST_STOPPED);
+    const first = w.gateway.resolveAttempt(TENANT, ASK);
+    const second = w.gateway.resolveAttempt(TENANT, ASK);
+    expect(await first).toMatchObject({ answer: 'CANNOT_SAY', reason: 'LOOKUP_FAILED' });
+    await new Promise((done) => { setImmediate(done); });
+    const third = w.gateway.resolveAttempt(TENANT, ASK);
+    await new Promise((done) => { setImmediate(done); });
+    expect(w.asked()).toHaveLength(2);
+    lookup.resolve(null);
+    expect(await Promise.all([second, third])).toEqual([{ answer: 'NO_CHARGE' }, { answer: 'NO_CHARGE' }]);
+    expect(w.asked()).toHaveLength(2);
+    expect(w.charged()).toEqual([]);
+  });
+
+  it('two charges at once still share one failed walk: the second never charges again', async () => {
+    const wire = deferred<null>();
+    const w = world({ a: { charge: async () => { await wire.promise; throw new Error('refused before it was sent'); } } });
+    const both = Promise.allSettled([w.gateway.charge(TENANT, INPUT), w.gateway.charge(TENANT, INPUT)]);
+    wire.resolve(null);
+    const [first, second] = await both;
+    expect(first).toMatchObject({ status: 'rejected' });
+    expect(second).toEqual(first);
+    expect(w.charged()).toEqual(['a']);
+  });
+
+  it.each([
+    ['another merchant', OTHER_TENANT],
+    ['the platform under the same id', { kind: 'PLATFORM', id: TENANT.id }],
+  ] as [string, MerchantRef][])('the same key at %s does not wait', async (_name, merchant) => {
+    const wire = deferred<ChargeSnapshot>();
+    const given = world({ a: { charge: () => wire.promise } });
+    const charging = given.gateway.charge(TENANT, INPUT);
+    const order: string[] = [];
+    const asking = given.gateway.resolveAttempt(merchant, ASK).then((answer) => { order.push(answer.answer); });
+    await new Promise((done) => { setImmediate(done); });
+    expect(order).toEqual(['NO_ATTEMPT']);
+    wire.resolve(snapshot('a', 'PAID'));
+    await Promise.all([asking, charging]);
+    expect(given.charged()).toEqual(['a']);
   });
 
   it('another key does not wait', async () => {

@@ -154,10 +154,9 @@ async function answerUncreated(ask: Ask, rows: ChargeAttemptRecord[]): Promise<A
   return askAboutStopped(ask, stopped, attemptNo);
 }
 
-/** An attempt that, by its own record, left no charge behind. */
+/** An attempt that, by its own record, left no charge behind. Asked only of one that created none and stopped nothing. */
 function provesNoCharge(row: ChargeAttemptRecord): boolean {
   if (row.outcome === 'SKIPPED' || row.outcome === 'DECLINED') return true;
-  if (row.outcome !== 'FAILED_OVER') return false;
   return row.failureBucket === 'DEFINITELY_NOT_CHARGED' || row.probeResult === 'NOT_CHARGED';
 }
 
