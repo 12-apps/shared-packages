@@ -6,6 +6,7 @@ import { QRCode } from '../../data-display/QRCode/QRCode';
 import { Button } from '../../form/Button/Button';
 import { Heading } from '../../typography/Heading/Heading';
 import { Text } from '../../typography/Text/Text';
+import { BoxLink } from '../BoxLink/BoxLink';
 import { RowButton } from '../RowButton/RowButton';
 import { Stack } from '../Stack/Stack';
 import { AppFrame } from '../AppFrame/AppFrame';
@@ -788,6 +789,21 @@ export const AndroidElevation: Story = {
       <Box position="absolute" left={8} right={8} bottom={8} zIndex={40} androidElevation={40} bg="inverse-opaque" radius="md" p={1.5} dataTestId="elevation-toast">
         <Text ink="inverse">Entrega confirmada</Text>
       </Box>
+    </Box>
+  ),
+};
+
+/**
+ * `pressLayer` marks an empty box that widens a control's press room (FUT-9595): a device keeps it a
+ * view of its own, so a press beside the words lands on the link. The web draws it as any empty box.
+ */
+export const PressLayer: Story = {
+  render: () => (
+    <Box p={3} dataTestId="press-layer-pane">
+      <BoxLink href="#plans" position="relative" underline="none" dataTestId="press-layer-link">
+        <Text as="span" color="primary" underline>Ver todos os planos</Text>
+        <Box pressLayer position="absolute" top="px(-8)" bottom="px(-8)" left={0} right={0} dataTestId="press-layer" />
+      </BoxLink>
     </Box>
   ),
 };

@@ -5,8 +5,10 @@ import ListItemAvatar from '@mui/material/ListItemAvatar/index.js';
 import ListItemText from '@mui/material/ListItemText/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import Typography from '@mui/material/Typography/index.js';
+import { alpha, type Theme } from '@mui/material/styles/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
+import { disabledInk } from '../../../tokens/disabled-ink';
 import { VirtualGrid,VirtualList } from './VirtualList';
 import type { VirtualListItem } from './VirtualList.types';
 
@@ -36,6 +38,31 @@ interface VirtualListItemData {
   description: string;
   avatar: string;
 }
+
+/** The veil over a list that is off: the theme's paper, see-through, edged with the theme's mark so it is told from the page by night, and on it the ink of a label that is off, calculated on that paper. */
+const DisabledVeil = ({ top }: { top: number }) => (
+  <Box
+    data-testid="disabled-veil"
+    sx={{
+      position: 'absolute',
+      top,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      bgcolor: (theme: Theme) => alpha(theme.palette.background.paper, 0.7),
+      border: '1px solid',
+      borderColor: 'action.disabled',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backdropFilter: 'blur(1px)',
+    }}
+  >
+    <Typography variant="h6" sx={{ color: (theme: Theme) => disabledInk(theme, { on: [theme.palette.background.paper] }) }}>
+      List Disabled
+    </Typography>
+  </Box>
+);
 
 const itemData = (item: VirtualListItem): VirtualListItemData => item.data as VirtualListItemData;
 
@@ -465,24 +492,7 @@ export const InteractiveStates: Story = {
               </Box>
             )}
           />
-          <Box
-            sx={{
-              position: 'absolute',
-              top: 50,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              bgcolor: 'rgba(255,255,255,0.7)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backdropFilter: 'blur(1px)',
-            }}
-          >
-            <Typography variant="h6" color="text.disabled">
-              List Disabled
-            </Typography>
-          </Box>
+          <DisabledVeil top={50} />
         </Paper>
       </Box>
     );
@@ -998,24 +1008,7 @@ export const DisabledState: Story = {
             </Box>
           )}
         />
-        <Box
-          sx={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            bgcolor: 'rgba(255,255,255,0.7)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backdropFilter: 'blur(1px)',
-          }}
-        >
-          <Typography variant="h6" color="text.disabled">
-            List Disabled
-          </Typography>
-        </Box>
+        <DisabledVeil top={0} />
       </Paper>
     );
   },

@@ -4,7 +4,8 @@ import { memo, type JSX } from "react";
 
 import { DateRangePicker, type DateRangeDraft } from "@12-apps/ui/form/DateRangePicker";
 import { useFormContext } from "@12-apps/ui/form/total-form";
-import { Box } from "@12-apps/ui/mui/Box";
+import { Box } from "@12-apps/ui/layout/Box";
+import { Text } from "@12-apps/ui/typography/Text";
 
 import type { CompleteDiscountsWebCopy } from "./copy";
 import { DateField, isIsoDay } from "./date-field";
@@ -68,16 +69,10 @@ function PeriodBoxes({
   datesLock: DatesLock;
 }): JSX.Element {
   return (
-    <Box sx={{ display: "grid", gap: 1 }}>
-      <Box
-        sx={{
-          display: "grid",
-          gap: 2,
-          // Beside the months the two stack; under them they sit two-up, as the
-          // prototype draws them at 390.
-          gridTemplateColumns: placement === "beside" ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))",
-        }}
-      >
+    <Box columns={1} gap={1}>
+      {/* Beside the months the two stack; under them they sit two-up, as the
+          prototype draws them at 390. */}
+      <Box columns={placement === "beside" ? 1 : 2} gap={2}>
         {(["startsAt", "endsAt"] as const).map((name) => (
           <DateField
             key={name}
@@ -97,14 +92,9 @@ function PeriodBoxes({
         ))}
       </Box>
       {disabled ? (
-        <Box
-          component="p"
-          id={UNAVAILABLE_LINE_ID}
-          data-testid="discount-period-unavailable"
-          sx={{ margin: 0, typography: "caption", color: "text.secondary", overflowWrap: "anywhere" }}
-        >
+        <Text as="p" variant="caption" color="secondary" wrapAnywhere id={UNAVAILABLE_LINE_ID} data-testid="discount-period-unavailable">
           {boxesLine(datesLock, copy)}
-        </Box>
+        </Text>
       ) : null}
     </Box>
   );

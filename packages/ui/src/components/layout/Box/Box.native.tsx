@@ -18,7 +18,7 @@ import { useColumnEm } from './box-column-em.native';
 import { useMaxHeight } from './box-max-height.native';
 import { ringOf } from './box-done-ring.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
-import { boxStates, HIDDEN, hiddenA11y } from './box-states.native';
+import { boxStates, HIDDEN, hiddenA11y, keptView } from './box-states.native';
 import type { BoxBaseProps } from './Box.base';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
@@ -369,7 +369,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const ring = ringOf(layout, corner, resolved, testID);
   if (!layout.scroll) {
     return (
-      <View ref={ref} {...worn([resolved, raised, corner, ...extraStyle, style])} testID={testID} {...heading} {...a11y} {...hiddenA11y(hidden)} {...rest}>
+      <View ref={ref} {...worn([resolved, raised, corner, ...extraStyle, style])} testID={testID} {...keptView(layout.pressLayer)} {...heading} {...a11y} {...hiddenA11y(hidden)} {...rest}>
         {inner}{ring}
       </View>
     );
@@ -380,7 +380,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const [arranging, padded] = yieldingContent(content, padding);
   const direct = arrangedLayout === undefined;
   return (
-    <View ref={ref} {...worn([box, raised, corner, ...extraStyle, around])} testID={testID} {...heading} {...a11y} {...hiddenA11y(hidden)} {...rest}>
+    <View ref={ref} {...worn([box, raised, corner, ...extraStyle, around])} testID={testID} {...keptView(layout.pressLayer)} {...heading} {...a11y} {...hiddenA11y(hidden)} {...rest}>
       {emptyMark}
       <QueryProbe probe={probe} padding={[padded, padding]} />
       <FieldScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, direct && arranging, padded, padding]}
