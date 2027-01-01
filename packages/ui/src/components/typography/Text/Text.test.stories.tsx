@@ -897,6 +897,28 @@ export const TruncateTest: Story = {
   },
 };
 
+/** `fitLine`: a figure that fits keeps its size, a longer one is whole on one line, smaller. Measured on the web only. */
+export const FitLineTest: Story = {
+  name: '↔️ Fit Line',
+  render: () => (
+    <LayoutBox width={300}>
+      <Text variant="figure" size={44} fitLine dataTestId="fits">R$ 45,00</Text>
+      <Text variant="figure" size={44} fitLine dataTestId="long">R$ 999.999.999,99</Text>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const long = canvas.getByTestId('long');
+    await expect(window.getComputedStyle(canvas.getByTestId('fits')).fontSize).toBe('44px');
+    await expect(lineBoxes(long)).toHaveLength(1);
+    await expect(long.getBoundingClientRect().width).toBeLessThanOrEqual(300);
+    // react-native-web has no adjustsFontSizeToFit: the browser's Text alone is measured.
+    if (long.style.getPropertyValue('--ui-text-fit') === '') return;
+    await expect(long.scrollWidth).toBeLessThanOrEqual(long.clientWidth);
+    await expect(parseFloat(window.getComputedStyle(long).fontSize)).toBeGreaterThan(30);
+  },
+};
+
 /** `preserveLines`: the text's own lines and indentation, a long line still wrapped, on both renderers. */
 export const PreserveLinesTest: Story = {
   name: '↩️ Preserve Lines',
