@@ -40,6 +40,12 @@ function One({ id, children }: { id: string; children: (row: DiscountListItem) =
   );
 }
 
+/** Side by side, taking a second line when the phone is too narrow. */
+function expectWrappingRow(piece: HTMLElement): void {
+  const row = getComputedStyle(piece.parentElement as HTMLElement);
+  expect([row.flexDirection, row.flexWrap]).toEqual(["row", "wrap"]);
+}
+
 const onToggleSelect = vi.fn<() => void>();
 const selection = { selected: false, onToggleSelect, scale: 1 } as Parameters<typeof DiscountCard>[0]["selection"];
 
@@ -57,6 +63,7 @@ describe("a rule as a tile", () => {
     expect(screen.getByText("10% de boas-vindas")).toBeTruthy();
     expect(screen.getByTestId("discount-card-trigger-d-percent").textContent).toBe("BEMVINDO10");
     expect(screen.queryAllByTestId("discount-card-paused-d-percent")).toHaveLength(0);
+    expectWrappingRow(screen.getByTestId("discount-card-scope-d-percent"));
   });
 
   it("draws the offer's picture where a rule has no photo", () => {
@@ -84,7 +91,9 @@ describe("a rule as a row", () => {
     line("d-category");
     const period = formatWindow(STORY_DISCOUNTS.find((rule) => rule.id === "d-category") as DiscountWireRecord, formatters, COPY);
     fireEvent.click(screen.getByText("Bebidas em agosto"));
-    expect(screen.getAllByText(period)).toHaveLength(2);
+    const periods = screen.getAllByText(period);
+    expect(periods).toHaveLength(2);
+    expectWrappingRow(periods[1] as HTMLElement);
   });
 
   it("opens on its numbers and the names of what it covers", () => {
