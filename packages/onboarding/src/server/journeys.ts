@@ -9,7 +9,7 @@ import {
   type OnboardingActor, type OnboardingRequest, type OnboardingRoute, type OnboardingServerConfig,
 } from './context';
 
-const validId = (value: string) => /^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,127}$/.test(value);
+export const validId = (value: string) => /^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,127}$/.test(value);
 
 function catalog(definitions: readonly JourneyDefinition[]) {
   const entries = new Map<string, JourneyDefinition>();
@@ -97,12 +97,12 @@ function expectedSnapshot(definition: JourneyDefinition, input: ReturnType<typeo
   return { status: 'in_progress', step: input.step, data: { paused: false, visitedPages: pages } };
 }
 
-async function persist(
+export async function persist(
   delegate: OnboardingPrisma['onboardingState'], identity: OnboardingActor & { featureKey: string },
-  prior: Checkpoint | null, patch: ReturnType<typeof transition>, error: string,
+  prior: Checkpoint | null, patch: Checkpoint, error: string, completedAt?: Date | null,
 ) {
   if (!delegate.createMany || !delegate.updateMany) throw new Error('Journey persistence requires createMany and updateMany');
-  const data = { ...patch, completedAt: patch.status === 'completed' ? new Date() : null };
+  const data = { ...patch, completedAt: patch.status === 'completed' ? completedAt ?? new Date() : null };
   const result = prior
     ? await delegate.updateMany({
         where: { ...identity, step: prior.step, status: prior.status, data: { equals: prior.data } },

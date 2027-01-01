@@ -259,3 +259,38 @@ Each version uses the package-owned OnboardingState under
 No additional migration is required for hosts already using this model.
 Increment version for changed step semantics or a new announcement. Prior
 versions remain stored. Hosts without journeys retain their original routes.
+
+## Automatic tutorials per page
+
+Opt in by registering `pageTutorials: [{ id: 'orders', version: 1, steps: ['queue', 'search'] }]`
+in the server manifest's HTTP config. Expose its GET and PATCH descriptors at
+`/onboarding/pages/:pageId` under the host's authenticated mount. Hono does this automatically.
+The same conditional writes as journeys are required. Use the authenticated actor for both
+routes, enforce the host's access policy and keep user or tenant identifiers out of the body.
+
+The web manifest's bound `PageTutorial` takes the page ID (defaults to the binding's
+feature key), version, scope (change on identity or tenant changes), localized TutorialSteps,
+copy, onError and onMenuChange. Render it for the page lifetime, with a child function
+that puts its controls inside the account menu. Keep the owner outside the conditional
+menu. Use the host's own menu trigger and open state. After a skip, open that menu
+and show its localized hint, resume control and acknowledgement button. Closing the
+overlay via Escape has the same effect. Reset asks for confirmation, including after
+completion. For delayed targets supply prepare(stepId). Publish the server catalog and
+the matching localized steps together. Never attach a real submission to a teaching step.
+
+A first visit automatically opens the entire current list. The first visible card stores
+that list and its cursor. Subsequent entries offer resume without interrupting work.
+Only IDs outside that original list and not yet acknowledged are announced, in catalog
+order. An announcement is acknowledged on display, even without a click. Remaining
+announcements survive dismissal. A reset enrolls the page in the current list and clears
+its seen history. A new version invalidates stale clients but preserves progress. Keep
+IDs stable across reordering and copy edits. A removed cursor falls back to the first
+remaining step. Page keys are independent of legacy versioned multi-page journeys.
+Use a new page ID for an unrelated tutorial.
+
+GET returns page state including revision, status, current step, main steps, seen IDs
+and pending updates. PATCH accepts exactly version, revision, op and step. The bound
+client uses seen for a displayed main step, notice for the first pending update and
+pause, resume, reset or complete for controls. A stale write returns 409. Retry reads
+current state. Detection happens on mount or a new version prop, without polling.
+A host with a custom store and no apiBase must supply a pageClient.
