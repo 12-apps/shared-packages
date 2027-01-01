@@ -44,11 +44,18 @@ export interface SettlementHints {
  *
  * The two come together, or not at all when nobody knows the time. An adapter
  * that reads a provider's records by date needs them and throws without them;
- * one that asks for the reference itself ignores them.
+ * one that asks for the reference itself ignores them, and `alsoAround` too.
  */
 export interface ChargeLookup extends SettlementHints {
   /** When the first attempt the lookup must cover was made. */
   attemptedFrom?: Date;
   /** When the last one was made: the same moment for a single attempt. */
   attemptedUntil?: Date;
+  /**
+   * One more moment the charge may have been made at, away from those two. It
+   * can only ADD a charge: one found around it is the answer, also when the
+   * time above could not be read. Nothing there, a failed read or too much to
+   * read there changes nothing: the time above alone says null or throws.
+   */
+  alsoAround?: Date;
 }

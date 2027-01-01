@@ -1,4 +1,4 @@
-import { type AttemptTime, type AttemptTimes, lookupAt } from './attempt-time';
+import { type AttemptTime, lookupAt } from './attempt-time';
 import type { ProbeResult } from './failover';
 import type { PaymentProviderAdapter } from './provider';
 import type { ChargeSnapshot, ResolvedCredentials } from './types';
@@ -38,10 +38,11 @@ export async function probe(
   reference: string,
   creds: ResolvedCredentials,
   attempted: AttemptTime,
+  alsoAround?: Date,
 ): Promise<ProbeOutcome> {
   if (!adapter.findChargeByReference) return { result: 'UNSUPPORTED' };
   try {
-    const found = await adapter.findChargeByReference(reference, creds, lookupAt(attempted));
+    const found = await adapter.findChargeByReference(reference, creds, lookupAt(attempted, alsoAround));
     if (!found) return { result: 'NOT_CHARGED' };
     // A charge that was canceled or expired never took the buyer's money and
     // never will, so it is not a reason to stop: the next provider can
@@ -53,24 +54,4 @@ export async function probe(
   } catch (error) {
     return { result: 'PROBE_FAILED', error };
   }
-}
-
-/**
- * One probe for each time, in order. A charge found at any of them is the
- * answer; with none found, one time that could not be read leaves the whole
- * unproven, and only every one of them read and empty is "no charge".
- */
-export async function probeEach(
-  adapter: PaymentProviderAdapter,
-  reference: string,
-  creds: ResolvedCredentials,
-  [first, ...others]: AttemptTimes,
-): Promise<ProbeOutcome> {
-  let said = await probe(adapter, reference, creds, first);
-  for (const time of others) {
-    if (said.result === 'CHARGE_FOUND') break;
-    const next = await probe(adapter, reference, creds, time);
-    if (next.result === 'CHARGE_FOUND' || said.result === 'NOT_CHARGED') said = next;
-  }
-  return said;
 }

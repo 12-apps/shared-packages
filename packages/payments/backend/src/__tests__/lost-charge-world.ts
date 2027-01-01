@@ -104,3 +104,16 @@ export const around = (minutes: number) => ({
   gte: T0_SECONDS + minutes * 60 - 900,
   lte: T0_SECONDS + minutes * 60 + 900,
 });
+
+type World = ReturnType<typeof world>;
+
+/** This many charges of other buyers, from this minute on. */
+export function othersFrom(w: Pick<World, 'stripe'>, minutes: number, count: number, secondsApart: number): void {
+  for (let n = 0; n < count; n += 1) w.stripe.add(`other-${n}`, T0_SECONDS + minutes * 60 + n * secondsApart, `other-${n}`);
+}
+
+/** More charges of other buyers than one lookup reads, all in this minute. */
+export const tooManyAt = (w: Pick<World, 'stripe'>, minutes: number) => othersFrom(w, minutes, 1001, 0);
+
+/** This key's charge, made at Stripe in this minute, with no row here. */
+export const chargedAt = (w: Pick<World, 'stripe'>, minutes: number) => w.stripe.add(KEY, T0_SECONDS + minutes * 60, 'the-charge');

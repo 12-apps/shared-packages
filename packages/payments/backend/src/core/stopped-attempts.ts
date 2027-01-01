@@ -1,13 +1,11 @@
-import { type AttemptTime, type AttemptTimes, attemptTimeOf, LOOKUP_SLACK_MS } from './attempt-time';
+import { type AttemptTime, attemptTimeOf, type LookupTimes } from './attempt-time';
 import type { ChargeAttemptRecord } from './ports';
 import type { ProviderName } from './types';
 
 /** Stops nobody has answered, for one provider and reference. */
-export interface OpenStop {
+export interface OpenStop extends LookupTimes {
   /** The last of them. */
   row: ChargeAttemptRecord;
-  /** From the first of them to the last: any may have left the charge. */
-  attempted: AttemptTime;
 }
 
 /**
@@ -21,28 +19,33 @@ export interface OpenStop {
 export function openStops(rows: readonly ChargeAttemptRecord[]): OpenStop[] {
   return [...openRows(rows).values()].map((stops) => ({
     row: stops[stops.length - 1]!,
-    attempted: timeOf(stops),
+    ...openTimes(stops),
   }));
 }
 
 /**
  * When the walk looks for what its stopped attempts at this provider left.
  *
- * With a stop still open, from the first open one to the last. With every stop
- * answered, around NOW, for a charge made again since the answer and lost
- * before its row was written, and around the last stop once more: one lookup
- * while the two meet, which is an hour at most, and two once they are apart.
- * Never a longer span, nor one over older stops: it only grows, and once it
- * holds more than a lookup reads, the key could never be charged again.
+ * With every stop answered the proof is around NOW, for a charge made again
+ * since the answer and lost before its row was written. The last stop is looked
+ * at once more, but only to add a charge: its answer was good, and its half
+ * hour may have filled up since with more charges than a lookup reads.
  */
-export function stoppedTimes(rows: readonly ChargeAttemptRecord[], provider: ProviderName): AttemptTimes {
+export function stoppedTimes(rows: readonly ChargeAttemptRecord[], provider: ProviderName): LookupTimes {
   const atProvider = rows.filter((row) => row.provider === provider);
   const open = [...openRows(atProvider).values()].flat();
-  if (open.length > 0) return [timeOf(open)];
-  const now = new Date();
+  if (open.length > 0) return openTimes(open);
   const last = timeOf(atProvider.filter((row) => row.outcome === 'STOPPED').slice(-1));
-  const meet = last !== 'UNKNOWN' && now.getTime() - last.attemptedUntil.getTime() <= 2 * LOOKUP_SLACK_MS;
-  return meet ? [attemptTimeOf([last.attemptedUntil, now])] : [attemptTimeOf([now]), last];
+  return { attempted: attemptTimeOf([new Date()]), alsoAround: last === 'UNKNOWN' ? undefined : last.attemptedUntil };
+}
+
+/**
+ * For stops still open, the proof runs from the first of them to the last: any
+ * may have left the charge. Around now is looked at too: a later attempt whose
+ * rows could not be written leaves the stop open and a newer charge.
+ */
+function openTimes(stops: readonly ChargeAttemptRecord[]): LookupTimes {
+  return { attempted: timeOf(stops), alsoAround: new Date() };
 }
 
 function openRows(rows: readonly ChargeAttemptRecord[]): Map<string, ChargeAttemptRecord[]> {

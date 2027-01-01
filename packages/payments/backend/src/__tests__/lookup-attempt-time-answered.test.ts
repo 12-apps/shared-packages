@@ -1,30 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AmbiguousChargeError } from '../core/errors';
-import { around, at, KEY, lostWithNoCharge, stoppedRow, T0_SECONDS, world } from './lost-charge-world';
+import { around, at, chargedAt, KEY, lostWithNoCharge, othersFrom, stoppedRow, tooManyAt, world } from './lost-charge-world';
 
 /**
  * A key whose every stop was ANSWERED is charged again (FUT-9790). The walk
  * looks before it sends money around now, for a charge made since the answer
- * and lost before its row was written, and around the last stop: one lookup
- * while the two windows meet, two once they are apart. Never a longer span: it
- * grows until no lookup can read it.
+ * and lost before its row was written: that is the proof. Around the last stop
+ * it looks too, and a charge found there is adopted, but what it cannot read
+ * there blocks nothing. Never a longer span: it grows until no lookup can read
+ * it.
  */
 
 const DAYS_3 = 3 * 24 * 60;
-
-type World = Awaited<ReturnType<typeof lostWithNoCharge>>;
-
-/** This many charges of other buyers, from this minute on. */
-function othersFrom(w: World, minutes: number, count: number, secondsApart: number): void {
-  for (let n = 0; n < count; n += 1) w.stripe.add(`other-${n}`, T0_SECONDS + minutes * 60 + n * secondsApart, `other-${n}`);
-}
-
-/** More charges of other buyers than one lookup reads, all in this minute. */
-const tooManyAt = (w: World, minutes: number) => othersFrom(w, minutes, 501, 0);
-
-/** This key's charge, made at Stripe in this minute, with no row here. */
-const chargedAt = (w: World, minutes: number) => w.stripe.add(KEY, T0_SECONDS + minutes * 60, 'the-charge');
 
 /** One stop at T0, asked about and proven to have charged nothing. */
 async function answeredStop(w = world()) {
@@ -64,9 +51,9 @@ describe('two answered stops, days apart', () => {
     expect(w.provenAbsent()).toHaveLength(before + 1);
   });
 
-  it('with 600 charges of others between them, charges the key, as the ask allowed', async () => {
+  it('with 1200 charges of others between them, charges the key, as the ask allowed', async () => {
     const w = await answeredTwice(world('STRIPE'));
-    othersFrom(w, 60, 600, 60);
+    othersFrom(w, 60, 1200, 30);
     at(DAYS_3 + 120);
     expect(await w.ask()).toEqual({ answer: 'NO_CHARGE' });
     const charged = await w.charge({ provider: 'stripe' });
@@ -76,17 +63,21 @@ describe('two answered stops, days apart', () => {
 });
 
 describe('an answered stop, charged again soon', () => {
-  it.each([
-    ['30 minutes after the stop, in one lookup', 30, [{ gte: around(0).gte, lte: around(30).lte }]],
-    ['31 minutes after the stop, in two', 31, [around(31), around(0)]],
-  ])('is looked for %s', async (_when, minutes, windows) => {
-    const lost = await lostWithNoCharge();
-    at(10);
+  it.each([5, 30, 31])('is looked for around now and around itself %s minutes after the answer', async (minutes) => {
+    const lost = await answeredStop();
+    at(30 + minutes);
+    expect(await lost.charge()).toMatchObject({ provider: 'pagbank' });
+    expect(lost.stripe.windows.slice(2)).toEqual([around(30 + minutes), around(0)]);
+    expect(lost.provenAbsent()).toHaveLength(2);
+  });
+
+  it.each([20, 29, 60])('is charged on a store that sells 33 a minute, %s minutes after the stop', async (minutes) => {
+    const lost = await lostWithNoCharge(world('STRIPE'));
+    at(2);
     expect(await lost.ask()).toEqual({ answer: 'NO_CHARGE' });
     at(minutes);
-    expect(await lost.charge()).toMatchObject({ provider: 'pagbank' });
-    expect(lost.stripe.windows.slice(1)).toEqual(windows);
-    expect(lost.provenAbsent()).toHaveLength(2);
+    othersFrom(lost, -15, 33 * (15 + minutes), 60 / 33);
+    expect(await lost.charge({ provider: 'stripe' })).toMatchObject({ provider: 'stripe', snapshot: { status: 'PAID' } });
   });
 });
 
@@ -96,7 +87,7 @@ describe('an answered stop, and a charge Stripe has', () => {
     chargedAt(w, 60);
     at(65);
     expect(await w.charge()).toMatchObject({ provider: 'stripe', providerChargeId: 'pi_1' });
-    expect(w.stripe.windows.slice(1)).toEqual([around(65)]);
+    expect(w.stripe.windows.slice(2)).toEqual([around(65)]);
     expect(w.atSecond).toEqual([]);
   });
 
@@ -122,18 +113,33 @@ describe('an answered stop, and a charge Stripe has', () => {
 });
 
 describe('an answered stop, and no charge found', () => {
-  it.each([['around now', 180], ['around the stop', 0]])(
-    'stops when Stripe could not be read whole %s, and nobody is charged',
-    async (_where, busy) => {
-      const lost = await answeredStop();
-      tooManyAt(lost, busy);
-      at(180);
-      await expect(lost.charge()).rejects.toBeInstanceOf(AmbiguousChargeError);
-      expect(lost.provenAbsent()).toHaveLength(1);
-      expect(lost.stripe.intents).toHaveLength(501);
-      expect(lost.atSecond).toEqual([]);
-    },
-  );
+  it('stops when Stripe could not be read whole around now, and nobody is charged', async () => {
+    const w = await answeredStop();
+    tooManyAt(w, 180);
+    at(180);
+    await expect(w.charge()).rejects.toMatchObject({ cause: { message: expect.stringMatching(/undetermined, not absent/) } });
+    expect(w.provenAbsent()).toHaveLength(1);
+    expect(w.stripe.intents).toHaveLength(1001);
+    expect(w.atSecond).toEqual([]);
+  });
+
+  it('stops on a store that sells 36 a minute, and a charge lost since is not made again', async () => {
+    const w = await answeredStop();
+    chargedAt(w, 30);
+    othersFrom(w, -15, 36 * 65, 60 / 36);
+    at(50);
+    await expect(w.charge()).rejects.toMatchObject({ cause: { message: expect.stringMatching(/undetermined, not absent/) } });
+    expect(w.stripe.intents.filter((one) => one.metadata.reference === KEY)).toHaveLength(1);
+    expect(w.atSecond).toEqual([]);
+  });
+
+  it('goes on when Stripe could not be read whole around the stop alone', async () => {
+    const w = await answeredStop();
+    tooManyAt(w, 0);
+    at(180);
+    expect(await w.charge()).toMatchObject({ provider: 'pagbank' });
+    expect(w.provenAbsent()).toHaveLength(2);
+  });
 });
 
 describe('a key with stops at two providers', () => {

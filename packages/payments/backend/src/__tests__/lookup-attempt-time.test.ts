@@ -5,7 +5,7 @@ import type { ChargeAttemptRecord } from '../core/ports';
 import { createMemoryAttemptLedger } from '../memory';
 import { PT_BR_STRIPE_COPY } from '../providers/pt-BR';
 import { stripeProvider } from '../providers/stripe';
-import { around, at, CREDS, KEY, lostCharge, lostWithNoCharge, stoppedRow, T0, T0_SECONDS, world } from './lost-charge-world';
+import { around, at, CREDS, KEY, lostCharge, lostWithNoCharge, stoppedRow, T0, T0_SECONDS, tooManyAt, world } from './lost-charge-world';
 import { fakeStripe } from './stripe-http-fake';
 
 /**
@@ -59,7 +59,7 @@ describe('a lost Stripe charge, asked about later', () => {
     await w.ledger.record(stoppedRow({ attemptNo: 3 }));
     at(200);
     expect(await w.ask()).toEqual({ answer: 'NO_CHARGE' });
-    expect(w.stripe.windows[1]).toEqual({ gte: T0_SECONDS + 180 * 60 - 900, lte: T0_SECONDS + 180 * 60 + 900 });
+    expect(w.stripe.windows.slice(2)).toEqual([around(180), around(200)]);
   });
 });
 
@@ -104,7 +104,7 @@ describe('a lost Stripe charge, charged again with the same key', () => {
     await w.ledger.record(stoppedRow({ attemptNo: 3 }));
     at(200);
     await w.charge();
-    expect(w.stripe.windows[1]).toEqual({ gte: T0_SECONDS + 180 * 60 - 900, lte: T0_SECONDS + 180 * 60 + 900 });
+    expect(w.stripe.windows.slice(2)).toEqual([around(180), around(200)]);
   });
 
   it('with every stop answered, looks around now and around the last one, and goes on', async () => {
@@ -113,7 +113,7 @@ describe('a lost Stripe charge, charged again with the same key', () => {
     expect(await w.ask()).toEqual({ answer: 'NO_CHARGE' });
     at(40);
     expect(await w.charge()).toMatchObject({ provider: 'pagbank' });
-    expect(w.stripe.windows).toEqual([around(0), around(40), around(0)]);
+    expect(w.stripe.windows).toEqual([around(0), around(30), around(40), around(0)]);
   });
 
   it('proven absent, goes on to the second provider', async () => {
@@ -139,12 +139,12 @@ describe('a time nobody knows', () => {
     return { ...made, ledger, provenAbsent: () => ledger.all().filter((row) => row.probeResult === 'NOT_CHARGED') };
   }
 
-  it('is not proof: the ask cannot say, and Stripe is not read', async () => {
+  it('is not proof: the ask cannot say, though Stripe has nothing around now', async () => {
     const w = await lostCharge(timelessWorld());
     at(120);
     expect(await w.ask()).toMatchObject({ answer: 'CANNOT_SAY', reason: 'LOOKUP_FAILED', provider: 'stripe' });
     expect(w.provenAbsent()).toEqual([]);
-    expect(w.stripe.windows).toEqual([]);
+    expect(w.stripe.windows).toEqual([around(120)]);
   });
 
   it('is not proof: the next charge stops, and nobody is charged', async () => {
@@ -155,14 +155,23 @@ describe('a time nobody knows', () => {
     expect([w.stripe.intents.length, w.atSecond.length]).toEqual([1, 0]);
   });
 
-  it('is not proof for a stop already answered: the next charge stops', async () => {
+  it('of a stop already answered blocks nothing: the next charge goes on', async () => {
     const w = await lostWithNoCharge(timelessWorld());
     at(5);
     await w.ledger.record(stoppedRow({ outcome: 'FAILED_OVER', probeResult: 'NOT_CHARGED' }));
     at(60);
-    await expect(w.charge()).rejects.toBeInstanceOf(AmbiguousChargeError);
-    expect(w.provenAbsent()).toHaveLength(1);
-    expect([w.stripe.intents.length, w.atSecond.length]).toEqual([0, 0]);
+    expect(await w.charge()).toMatchObject({ provider: 'pagbank' });
+    expect(w.stripe.windows).toEqual([around(60)]);
+    expect(w.provenAbsent()).toHaveLength(2);
+  });
+
+  it('is the cause the next charge names, not what the look around now met', async () => {
+    const w = await lostWithNoCharge(timelessWorld());
+    tooManyAt(w, 120);
+    at(120);
+    const stop = await w.charge().catch((error: unknown) => error);
+    expect(stop).toBeInstanceOf(AmbiguousChargeError);
+    expect((stop as AmbiguousChargeError).cause).toMatchObject({ message: expect.stringMatching(/when it was tried is not known/) });
   });
 
   it('of one stop out of two makes the whole window unknown', async () => {
@@ -184,16 +193,16 @@ describe('what stays as it was', () => {
 
   it('a page budget spent before the end is not proof', async () => {
     const w = await lostWithNoCharge();
-    for (let n = 0; n < 501; n += 1) w.stripe.add(`other-${n}`, T0_SECONDS, `other-${n}`);
-    at(10);
+    for (let n = 0; n < 1001; n += 1) w.stripe.add(`other-${n}`, T0_SECONDS, `other-${n}`);
+    at(20);
     expect(await w.ask()).toMatchObject({ answer: 'CANNOT_SAY', reason: 'LOOKUP_FAILED' });
     expect(w.provenAbsent()).toEqual([]);
   });
 
   it('a charge on the last page the budget allows is found', async () => {
     const w = await lostCharge();
-    for (let n = 0; n < 499; n += 1) w.stripe.add(`other-${n}`, T0_SECONDS + 1, `other-${n}`);
-    at(10);
+    for (let n = 0; n < 999; n += 1) w.stripe.add(`other-${n}`, T0_SECONDS + 1, `other-${n}`);
+    at(20);
     expect(await w.ask()).toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'pi_1' } });
   });
 

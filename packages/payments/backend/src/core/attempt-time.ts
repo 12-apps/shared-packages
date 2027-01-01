@@ -9,18 +9,11 @@ import type { ChargeLookup } from './settlement-hints';
  */
 export type AttemptTime = { attemptedFrom: Date; attemptedUntil: Date } | 'UNKNOWN';
 
-/**
- * How far to each side of the time it is given a lookup by date reads. The time
- * is ours (sent, or recorded once the answer was lost) and the provider's stamp
- * is its own: 15 minutes covers the two clocks and a slow answer. It does not
- * cover every hung socket: a recorded time is stamped after the create and the
- * lookup that followed it, and neither has a deadline, so together they can
- * hang for longer than this.
- */
-export const LOOKUP_SLACK_MS = 900_000;
-
-/** Times looked at one by one, each a lookup of its own. Never none: no lookup proves nothing. */
-export type AttemptTimes = readonly [AttemptTime, ...AttemptTime[]];
+/** When to look for what earlier attempts left: `attempted` is the proof, `alsoAround` only adds a charge. */
+export interface LookupTimes {
+  attempted: AttemptTime;
+  alsoAround?: Date;
+}
 
 /**
  * The time that covers every one of these moments, first to last. One that is
@@ -34,6 +27,6 @@ export function attemptTimeOf(moments: readonly (Date | string | null | undefine
 }
 
 /** The same, as a lookup takes it: an unknown time is given as none. */
-export function lookupAt(time: AttemptTime): ChargeLookup {
-  return time === 'UNKNOWN' ? {} : time;
+export function lookupAt(time: AttemptTime, alsoAround?: Date): ChargeLookup {
+  return { ...(time === 'UNKNOWN' ? {} : time), ...(alsoAround ? { alsoAround } : {}) };
 }

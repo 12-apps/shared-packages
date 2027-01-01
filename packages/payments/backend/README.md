@@ -113,7 +113,7 @@ else is left that cannot say.
 
 `charge` reads the same attempts. When your ledger does not return `createdAt`
 and the provider is searched by date (Stripe), it stops with
-`AmbiguousChargeError` too, even for a stop already answered.
+`AmbiguousChargeError` too while a stop is still open.
 
 A charge already stored under the key, or an attempt recorded as `SUCCEEDED` or
 `ADOPTED`, ends the ask first, as it does in `charge`: no open stop is asked

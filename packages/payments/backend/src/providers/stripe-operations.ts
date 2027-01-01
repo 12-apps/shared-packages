@@ -1,7 +1,5 @@
-import { LOOKUP_SLACK_MS } from '../core/attempt-time';
 import { ProviderRequestError } from '../core/errors';
 import type { PaymentProviderAdapter } from '../core/provider';
-import type { ChargeLookup } from '../core/settlement-hints';
 import type {
   ChargeInput,
   ChargeSnapshot,
@@ -10,7 +8,6 @@ import type {
 } from '../core/types';
 import type { StripeCopy } from './copy';
 import { stubCapturedSnapshot, stubCharge, stubPendingSnapshot, stubRefund } from './shared';
-import { stubFindChargeByReference } from './stub-fault';
 import {
   declineReasonOf,
   declineRetriableOf,
@@ -202,98 +199,6 @@ export const getCharge: PaymentProviderAdapter['getCharge'] = async (
     'GET',
     providerChargeId,
     credentials,
-  );
-};
-
-/** How much of its window the reconciliation probe will read, in pages. */
-const PROBE_PAGE_SIZE = 100;
-const PROBE_MAX_PAGES = 5;
-
-/**
- * Reconciliation probe.
- *
- * Deliberately built on `GET /v1/payment_intents` (the LIST endpoint) rather
- * than `/v1/payment_intents/search`, even though search can filter on
- * metadata directly and would be one call instead of several. Stripe's search
- * index is documented as lagging behind by up to a minute for newly created
- * objects — and this probe runs seconds after a charge was attempted, which
- * is precisely the interval search cannot see. A stale "no results" would be
- * read as proof that nothing was charged, and the walk would go create a
- * second charge on the next provider. The list endpoint reads the primary
- * datastore, so it has no such window.
- *
- * Null only after a complete read of the time around the attempt (FUT-9790).
- * With no time to read around, or the page budget spent before the end, this
- * THROWS: neither is proof of absence, and the walk must not treat it as such.
- */
-async function probePage(
-  credentials: Parameters<PaymentProviderAdapter['getCharge']>[1],
-  created: { gte: number; lte: number },
-  startingAfter: string | undefined,
-): Promise<{ intents: StripePaymentIntent[]; hasMore: boolean }> {
-  const res = await stripeRequest<{ data?: StripePaymentIntent[]; has_more?: boolean }>(
-    '/v1/payment_intents',
-    credentials,
-    {
-      method: 'GET',
-      body: {
-        limit: PROBE_PAGE_SIZE,
-        created,
-        ...(startingAfter ? { starting_after: startingAfter } : {}),
-      },
-    },
-  );
-  return { intents: res.data ?? [], hasMore: res.has_more === true };
-}
-
-/** The seconds to list, from the slack before the first attempt to the slack after the last. */
-function probeWindow(reference: string, lookup: ChargeLookup | undefined): { gte: number; lte: number } {
-  const from = lookup?.attemptedFrom?.getTime() ?? Number.NaN;
-  const until = lookup?.attemptedUntil?.getTime() ?? Number.NaN;
-  // Written so that a date that is none fails it too.
-  if (!(from <= until)) {
-    throw new ProviderRequestError(
-      NAME,
-      `Cannot look for the charge of reference ${reference}: when it was tried is not known, ` +
-        'so finding nothing would prove nothing',
-      { retriable: false },
-    );
-  }
-  return {
-    gte: Math.floor((from - LOOKUP_SLACK_MS) / 1000),
-    lte: Math.ceil((until + LOOKUP_SLACK_MS) / 1000),
-  };
-}
-
-export const findChargeByReference: NonNullable<
-  PaymentProviderAdapter['findChargeByReference']
-> = async (reference, credentials, lookup) => {
-  if (credentials.stub) return stubFindChargeByReference(NAME, credentials);
-  const created = probeWindow(reference, lookup);
-  let startingAfter: string | undefined;
-
-  for (let page = 0; page < PROBE_MAX_PAGES; page += 1) {
-    const { intents, hasMore } = await probePage(credentials, created, startingAfter);
-    const hit = intents.find((intent) => intent.metadata?.['reference'] === reference);
-    if (hit) {
-      return intentSnapshot(hit, {
-        currency: (hit.currency ?? 'brl').toUpperCase(),
-        method: methodOf(hit),
-        id: hit.id ?? reference,
-      });
-    }
-    // A complete read of the window with no match IS proof of absence.
-    if (!hasMore) return null;
-    startingAfter = intents[intents.length - 1]?.id;
-    // More to read, and no id to read on from.
-    if (!startingAfter) break;
-  }
-
-  throw new ProviderRequestError(
-    NAME,
-    `Reconciliation probe for reference ${reference} ended before the last page (limit ${PROBE_MAX_PAGES}); ` +
-      'the outcome is undetermined, not absent',
-    { retriable: true },
   );
 };
 
