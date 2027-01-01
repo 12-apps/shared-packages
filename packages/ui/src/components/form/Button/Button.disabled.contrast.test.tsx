@@ -7,7 +7,7 @@ import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { softGround } from '../../../button-extras';
-import { createTheme, ThemeProvider, type Theme } from '../../../mui/styles';
+import { alpha, createTheme, ThemeProvider, type Theme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { disabledInk } from '../../../tokens/disabled-ink';
 import { rgbaValues } from '../../../tokens/hold-contrast';
@@ -19,6 +19,7 @@ import { Button } from './Button';
 import { bestWorst, BRANDS, brandsOfPart, COLORS, faintOn, FAR_PAIRS, FILLED_PARTS, groundsOfPart, isOverAllowed, type Look, louderOff, MODES, NEAR_STOPS, NOT_GRADIENT, ONE_STEP, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
 import { ForgetsItsRules, isBare, isHovered, isOff, paintedLook, written } from './__tests__/button-css';
 import { groundColor } from './Button.ground.styles';
+import { GLASS_BORDER_ALPHA } from './Button.metrics';
 import type { ButtonProps } from './Button.types';
 
 afterEach(cleanup);
@@ -122,6 +123,22 @@ describe('a web Button that is off', () => {
       render(<ThemeProvider theme={createTheme()}><Button variant="glass" disabled ground={ground} dataTestId="b">Salvar</Button></ThemeProvider>);
       expect(written(emittedCss(screen.getByTestId('b')), 'backdrop-filter', isOff)).toBe('none');
       cleanup();
+    }
+  });
+
+  it.each(MODES)('keeps the faint divider round a glass one, which only a button that is on has held, %s', (mode) => {
+    const theme = createTheme(muiThemeOptionsFrom(themeFor(mode, BRANDS[0]!)));
+    const faint = rgbaValues(alpha(theme.palette.divider, GLASS_BORDER_ALPHA));
+    const edgeOf = (props: Partial<ButtonProps>) => {
+      render(<ThemeProvider theme={theme}><ForgetsItsRules /><Button variant="glass" {...props} dataTestId="b">Salvar</Button></ThemeProvider>);
+      const edge = rgbaValues(getComputedStyle(screen.getByTestId('b')).borderTopColor);
+      cleanup();
+      return edge;
+    };
+    for (const ground of [undefined, softGround('soft-success')]) {
+      expect(edgeOf({ ground, disabled: true })).toEqual(faint);
+      expect(edgeOf({ ground, loading: true })).toEqual(faint);
+      expect(edgeOf({ ground })).not.toEqual(faint);
     }
   });
 

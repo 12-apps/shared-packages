@@ -96,8 +96,11 @@ const colorWords = (palette: ColorPalette): [string, string] => [palette.main, r
 /** The line round an outline: the colour asked for, held at the theme's number for a boundary. */
 const colorLine = (theme: Theme, palette: ColorPalette): string => controlEdge(theme, [palette.main, roleLine(theme, palette)]);
 
+/** The faint divider round a glass button: as it is round one that is off. */
+const faintLine = (theme: Theme): string => layerOf(theme.palette.divider, GLASS_BORDER_ALPHA);
+
 /** The line round a glass button over its `fill`, which says where it ends: the divider, as thick as its number asks. */
-export const glassLine = (theme: Theme, fill: string): string => controlEdge(theme, [layerOf(theme.palette.divider, GLASS_BORDER_ALPHA)], fill);
+export const glassLine = (theme: Theme, fill: string): string => controlEdge(theme, [faintLine(theme)], fill);
 
 const bordered = (line: string): string => `${FIELD_BORDER_WIDTH}px solid ${line}`;
 
@@ -210,10 +213,14 @@ const disabledLabel = (theme: Theme, variant: string | undefined, palette: Color
     : { filled: variant !== 'outline' && variant !== 'text', on: ground === undefined ? undefined : [ground] });
 
 /**
- * What a button that is off writes over its variant: its label, and no blur behind a glass one. A blur inside a glass
- * Card lays the Card's own paper under the label a second time, a ground the label was not calculated on.
+ * What a button that is off writes over its variant: its label and, round a glass one, the faint divider with no blur
+ * behind it. A blur inside a glass Card lays the Card's own paper under the label a second time, a ground the label was
+ * not calculated on.
  */
-export const offStyles = (...of: Parameters<typeof disabledLabel>): CSSObject => ({ color: disabledLabel(...of), ...(of[1] === 'glass' ? { backdropFilter: 'none' } : {}) });
+export const offStyles = (...of: Parameters<typeof disabledLabel>): CSSObject => ({
+  color: disabledLabel(...of),
+  ...(of[1] === 'glass' ? { backdropFilter: 'none', borderColor: faintLine(of[0]) } : {}),
+});
 
 /** The styles a variant paints with: none for a name it does not know. */
 export const variantStyles = (
