@@ -7,13 +7,24 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { COLOURS, groundsOf, lowest, SETTINGS, themeAt, within } from './chip-outlined-ink.cases';
 import { expectSeenStep, solvedAt, STEP_CASES, STEP_LOOKS } from './chip-press-step.cases';
 import { Avatar } from '../../Avatar/Avatar';
+import { clearStyles, FreshStyles } from '../../../layout/Box/__tests__/FreshStyles';
 import { Chip } from '../Chip';
 import { type ChipLook, chipColours } from '../Chip.paint';
 import { inkOn } from '../../../../tokens/hold-contrast';
 import type { UiTheme } from '../../../../tokens/theme';
 import { UiProvider } from '../../../../provider/UiProvider';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  clearStyles();
+});
+
+/** Draws on a page that holds no style of the draw before: jsdom reads every rule of the document for each colour asked of it. */
+function draw(theme: UiTheme, node: React.JSX.Element): { container: HTMLElement; unmount: () => void } {
+  clearStyles();
+  const { container, unmount } = render(<UiProvider theme={theme}><FreshStyles>{node}</FreshStyles></UiProvider>);
+  return { container, unmount };
+}
 
 /** The last value emitted for a selector ending in `state` on the chip's own class. */
 function emitted(chip: HTMLElement, state: string, property: string): string | undefined {
@@ -64,7 +75,7 @@ const muiColour = (color: ChipLook['color']) => (color === 'danger' ? 'error' : 
 
 // jsdom ranks no selector over another, so what the chip lays on the disc is read from its rules.
 const laidOn = (theme: UiTheme, chip: React.JSX.Element): (string | undefined)[] => {
-  const { container, unmount } = render(<UiProvider theme={theme}>{chip}</UiProvider>);
+  const { container, unmount } = draw(theme, chip);
   const laid = ['color', 'background-color'].map((property) => emitted(container.querySelector('.MuiChip-root') as HTMLElement, ' .MuiChip-avatar', property));
   unmount();
   return laid;
@@ -75,10 +86,9 @@ describe.each(SETTINGS)('a Chip in every state, %s, words at %s and marks at %s'
 
   it.each(COLOURS)('paints %s from the shared table at rest, hovered and focused', (color) => {
     for (const look of LOOKS) {
-      const { unmount } = render(
-        <UiProvider theme={theme}>
-          <Chip label="a" color={color} {...look} icon={<svg />} onClick={nothing} deletable onDelete={nothing} dataTestId="chip" />
-        </UiProvider>,
+      const { unmount } = draw(
+        theme,
+        <Chip label="a" color={color} {...look} icon={<svg />} onClick={nothing} deletable onDelete={nothing} dataTestId="chip" />,
       );
       const chip = screen.getByTestId('chip');
       const [rest, pressed] = (['rest', 'pressed'] as const).map((state) => chipColours(theme, { ...look, color }, state));
@@ -117,7 +127,7 @@ describe.each(SETTINGS)('a Chip in every state, %s, words at %s and marks at %s'
   it.each(COLOURS)("keeps our Avatar's own ground and ink in %s, a colour stated or not", (color) => {
     for (const [index, own] of [undefined, ...COLOURS].entries()) {
       const avatar = <Avatar color={own} fallback="A" dataTestId="alone" />;
-      const { unmount } = render(<UiProvider theme={theme}>{avatar}</UiProvider>);
+      const { unmount } = draw(theme, avatar);
       const { color: ink, backgroundColor: ground } = getComputedStyle(screen.getByTestId('alone'));
       unmount();
       const variant = VARIANTS[index % VARIANTS.length];
@@ -129,10 +139,9 @@ describe.each(SETTINGS)('a Chip in every state, %s, words at %s and marks at %s'
 
   it.each(COLOURS)("draws an avatar's disc in %s with an ink that reads on it", (color) => {
     for (const variant of VARIANTS) {
-      const { unmount } = render(
-        <UiProvider theme={theme}>
-          <Chip label="a" color={color} variant={variant} avatar={<span>A</span>} dataTestId="chip" />
-        </UiProvider>,
+      const { unmount } = draw(
+        theme,
+        <Chip label="a" color={color} variant={variant} avatar={<span>A</span>} dataTestId="chip" />,
       );
       const disc = getComputedStyle(screen.getByTestId('chip').querySelector('.MuiChip-avatar') as Element);
       const told = chipColours(theme, { variant: 'filled', color }, 'pressed');
@@ -159,10 +168,9 @@ describe.each(STEP_CASES)('a hovered Chip where the tints are solved: $primary, 
 
   it('moves its ground from the one at rest, and still reads on it', () => {
     for (const look of STEP_LOOKS) {
-      const { unmount } = render(
-        <UiProvider theme={theme}>
-          <Chip label="a" {...look} icon={<svg />} onClick={nothing} deletable onDelete={nothing} dataTestId="chip" />
-        </UiProvider>,
+      const { unmount } = draw(
+        theme,
+        <Chip label="a" {...look} icon={<svg />} onClick={nothing} deletable onDelete={nothing} dataTestId="chip" />,
       );
       const chip = screen.getByTestId('chip');
       const hovered = (part: string, property: string): string => emitted(chip, `.MuiChip-clickable:hover${part}`, property) ?? 'not emitted';
