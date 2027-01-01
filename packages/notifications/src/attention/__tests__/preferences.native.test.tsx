@@ -6,7 +6,7 @@ import { createAttentionPreferences } from '../react/preferences';
 import { deviceStorage } from '../react/preferences-storage.native';
 import { screenSize } from '../react/screen-size.native';
 
-import { AS_READ, FROM_MAIN, hostStore } from './preferences-fixture';
+import { AS_READ, FROM_MAIN, lateStore } from './preferences-fixture';
 
 const NEVER_CHOSE = { sound: 'off', vibration: 'off', push: 'off', dock: null };
 
@@ -34,11 +34,11 @@ describe('the settings on a phone', () => {
   });
 
   it("live in the host's store when it hands one in, an early choice over its late answer", () => {
-    const { storage, kept, land } = hostStore();
-    const store = createAttentionPreferences({ storageKey: 'host', storage });
+    const { storage, storageLoading, kept, answer } = lateStore();
+    const store = createAttentionPreferences({ storageKey: 'host', storage, storageLoading });
     store.subscribe(vi.fn());
     store.write({ sound: 'late' });
-    land('host', FROM_MAIN);
+    answer('host', FROM_MAIN);
     expect(store.read()).toEqual({ ...AS_READ, sound: 'late' });
     expect(JSON.parse(kept.get('host') ?? '')).toEqual({ ...AS_READ, sound: 'late' });
     expect(deviceStorage.getItem('host')).toBeNull();

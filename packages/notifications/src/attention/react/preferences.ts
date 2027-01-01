@@ -108,23 +108,33 @@ function parse(raw: string | null, defaults: AttentionPreferences): AttentionPre
  * (an MMKV instance): `@12-apps/ui`'s `UiStorage`, handed in here because this
  * runs before any component could read a `StorageProvider`. A browser needs
  * none: it keeps them in `localStorage`. ON A PHONE, WITHOUT IT, THE SETTINGS
- * AND THE BUTTON'S SPOT ARE FORGOTTEN WHEN THE APP CLOSES. One that answers
- * late shows the defaults meanwhile and tells of its answer through its own
- * `subscribe`; what the person chose before that is kept.
+ * AND THE BUTTON'S SPOT ARE FORGOTTEN WHEN THE APP CLOSES. A key that reads
+ * `null` is empty, and the newest write stays, whoever made it.
+ *
+ * `storageLoading` is for a `storage` that answers late (a map filled from the
+ * disk after the first paint): `true` until it holds what the disk held. The
+ * defaults show meanwhile, and what the person chooses then is laid over the
+ * answer, once. By the time the store tells of its answer through its own
+ * `subscribe`, an empty one too, this must say `false`. Without it, a late
+ * answer replaces what was chosen before it.
  */
 export function createAttentionPreferences(options: {
   readonly storageKey: string;
   readonly defaults?: Partial<Omit<AttentionPreferences, 'dock' | 'tab'>>;
   readonly storage?: UiStorage;
+  readonly storageLoading?: () => boolean;
 }): AttentionPreferencesStore {
-  const { storage, storageKey } = options;
+  const { storage, storageKey, storageLoading = () => false } = options;
   const defaults: AttentionPreferences = {
     ...FALLBACK,
     ...options.defaults,
     dock: null,
   };
   const over = (raw: string, patch: object): string => JSON.stringify({ ...parse(raw, defaults), ...patch });
-  const kept = storage === undefined ? keptOnDevice(deviceStorage, storageKey) : keptByHost(storage, storageKey, over);
+  const kept =
+    storage === undefined
+      ? keptOnDevice(deviceStorage, storageKey)
+      : keptByHost(storage, storageKey, over, storageLoading);
   const listeners = new Set<() => void>();
   let cachedRaw: string | null | undefined;
   let cached: AttentionPreferences = defaults;

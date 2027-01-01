@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAttentionPreferences } from '../react/preferences';
 
-import { AS_READ, FROM_MAIN, hostStore } from './preferences-fixture';
+import { AS_READ, FROM_MAIN, hostStore, lateStore, twoTabs } from './preferences-fixture';
 
 const KEY = 'clinic:attention';
 /** What a browser tells this page when another tab wrote `key`. */
@@ -97,71 +97,46 @@ describe('the settings in a store the host hands in', () => {
     expect(window.localStorage).toHaveLength(0);
   });
 
-  it('shows the defaults until a late store answers, then what it held', () => {
-    const { storage, land } = hostStore();
-    const store = createAttentionPreferences({ storageKey: KEY, storage, defaults: { push: 'all' } });
-    const heard = vi.fn();
-    store.subscribe(heard);
-    expect(store.read()).toEqual({ ...NEVER_CHOSE, push: 'all' });
-    land(KEY, FROM_MAIN);
-    expect(heard).toHaveBeenCalled();
-    expect(store.read()).toEqual(AS_READ);
-  });
-
-  it('lays every choice made before the late answer over it, and stores the two together', () => {
+  it('keeps the newest write when a store that began empty is written by somebody else', () => {
     const { storage, kept, land } = hostStore();
     const store = createAttentionPreferences({ storageKey: KEY, storage });
     store.subscribe(vi.fn());
     store.write({ sound: 'late' });
-    store.write({ vibration: 'all' });
     land(KEY, FROM_MAIN);
-
-    const both = { ...AS_READ, sound: 'late', vibration: 'all' };
-    expect(store.read()).toEqual(both);
-    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual(both);
+    expect(store.read()).toEqual(AS_READ);
+    expect(kept.get(KEY)).toBe(FROM_MAIN);
   });
 
-  it('keeps an early choice when the answer landed with nobody listening', () => {
-    const { storage, kept, land } = hostStore();
-    const store = createAttentionPreferences({ storageKey: KEY, storage });
+  it('keeps the newest write in a store that began empty and tells of nothing', () => {
+    const { storage, kept } = hostStore();
+    const store = createAttentionPreferences({ storageKey: KEY, storage: { ...storage, subscribe: undefined } });
     store.write({ sound: 'late' });
-    land(KEY, FROM_MAIN);
-    expect(store.read()).toEqual({ ...AS_READ, sound: 'late' });
+    kept.set(KEY, FROM_MAIN);
+    expect(store.read()).toEqual(AS_READ);
     store.write({ push: 'all' });
-    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual({ ...AS_READ, sound: 'late', push: 'all' });
+    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual({ ...AS_READ, push: 'all' });
   });
 
-  it('stores an early choice as soon as somebody listens', () => {
-    const { storage, kept, land } = hostStore();
-    const store = createAttentionPreferences({ storageKey: KEY, storage });
-    store.write({ sound: 'late' });
-    land(KEY, FROM_MAIN);
-    store.subscribe(vi.fn());
-    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual({ ...AS_READ, sound: 'late' });
+  it('keeps the newest choice of two tabs on a store that began empty', () => {
+    const { kept, tabs } = twoTabs();
+    const one = createAttentionPreferences({ storageKey: KEY, storage: tabs[0] });
+    const two = createAttentionPreferences({ storageKey: KEY, storage: tabs[1] });
+    one.subscribe(vi.fn());
+    two.subscribe(vi.fn());
+    one.write({ sound: 'all' });
+    two.write({ sound: 'off' });
+    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual(NEVER_CHOSE);
+    expect(one.read()).toEqual(NEVER_CHOSE);
+    expect(two.read()).toEqual(NEVER_CHOSE);
   });
 
-  it('takes a later change as it is, once the late answer was settled', () => {
-    const { storage, land } = hostStore();
-    const store = createAttentionPreferences({ storageKey: KEY, storage });
-    store.subscribe(vi.fn());
-    store.write({ sound: 'late' });
-    land(KEY, FROM_MAIN);
-    land(KEY, FROM_MAIN);
-    expect(store.read()).toEqual(AS_READ);
-  });
-
-  // The documented limit: one preferences store per key. Another writer's value
-  // reads as the late answer, so this store's first choice wins over it, once.
-  it("lays its first choice over a second store's write to the same key, once", () => {
+  it('keeps the newest choice of two settings stores on one key', () => {
     const { storage } = hostStore();
     const one = createAttentionPreferences({ storageKey: KEY, storage });
     const two = createAttentionPreferences({ storageKey: KEY, storage });
     one.subscribe(vi.fn());
     one.write({ sound: 'late' });
     two.write({ sound: 'all', push: 'all' });
-    expect(one.read()).toEqual({ ...NEVER_CHOSE, sound: 'late', push: 'all' });
-    expect(two.read()).toEqual(one.read());
-    two.write({ sound: 'all' });
     expect(one.read()).toEqual({ ...NEVER_CHOSE, sound: 'all', push: 'all' });
     expect(two.read()).toEqual(one.read());
   });
@@ -172,15 +147,6 @@ describe('the settings in a store the host hands in', () => {
     store.write({ sound: 'all' });
     storage.setItem(KEY, JSON.stringify({ ...AS_READ, push: 'late' }));
     expect(store.read()).toEqual({ ...AS_READ, push: 'late' });
-  });
-
-  it('keeps an early choice when the late answer is broken', () => {
-    const { storage, land } = hostStore();
-    const store = createAttentionPreferences({ storageKey: KEY, storage });
-    store.subscribe(vi.fn());
-    store.write({ sound: 'late' });
-    land(KEY, '{broken');
-    expect(store.read()).toEqual({ ...NEVER_CHOSE, sound: 'late' });
   });
 
   it.each([
@@ -208,5 +174,132 @@ describe('the settings in a store the host hands in', () => {
     expect(readers.size).toBe(1);
     stop();
     expect(readers.size).toBe(0);
+  });
+});
+
+describe('the settings in a store that says it is still loading', () => {
+  const late = (options?: { deaf: boolean }) => {
+    const store = lateStore(options);
+    const { storage, storageLoading } = store;
+    return { ...store, settings: createAttentionPreferences({ storageKey: KEY, storage, storageLoading }) };
+  };
+
+  it('shows the defaults until the store answers, then what it held', () => {
+    const { storage, storageLoading, answer } = lateStore();
+    const settings = createAttentionPreferences({ storageKey: KEY, storage, storageLoading, defaults: { push: 'all' } });
+    const heard = vi.fn();
+    settings.subscribe(heard);
+    expect(settings.read()).toEqual({ ...NEVER_CHOSE, push: 'all' });
+    answer(KEY, FROM_MAIN);
+    expect(heard).toHaveBeenCalled();
+    expect(settings.read()).toEqual(AS_READ);
+  });
+
+  it.each([
+    ['takes writes', false],
+    ['drops writes', true],
+  ])('lays every earlier choice over a full answer, when it %s meanwhile', (_how, deaf) => {
+    const { settings, kept, answer } = late({ deaf });
+    settings.subscribe(vi.fn());
+    settings.write({ sound: 'late' });
+    settings.write({ vibration: 'all' });
+    expect(settings.read()).toEqual({ ...NEVER_CHOSE, sound: 'late', vibration: 'all' });
+    answer(KEY, FROM_MAIN);
+
+    const both = { ...AS_READ, sound: 'late', vibration: 'all' };
+    expect(settings.read()).toEqual(both);
+    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual(both);
+  });
+
+  it.each([
+    ['takes writes', false],
+    ['drops writes', true],
+  ])('keeps the earlier choices over an empty answer, when it %s meanwhile', (_how, deaf) => {
+    const { settings, kept, answer } = late({ deaf });
+    settings.subscribe(vi.fn());
+    settings.write({ sound: 'late' });
+    settings.write({ vibration: 'all' });
+    answer(KEY, null);
+
+    const chosen = { ...NEVER_CHOSE, sound: 'late', vibration: 'all' };
+    expect(settings.read()).toEqual(chosen);
+    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual(chosen);
+  });
+
+  it.each([
+    ['full', FROM_MAIN],
+    ['empty', null],
+  ])("keeps somebody else's write after a late %s answer", (_what, held) => {
+    const { settings, kept, answer, land } = late();
+    settings.subscribe(vi.fn());
+    settings.write({ sound: 'late' });
+    answer(KEY, held);
+    land(KEY, FROM_MAIN);
+    expect(settings.read()).toEqual(AS_READ);
+    expect(kept.get(KEY)).toBe(FROM_MAIN);
+  });
+
+  it("keeps somebody else's write after an empty answer it was not told of, once it was read", () => {
+    const { storage, kept, land } = hostStore();
+    let loading = true;
+    const settings = createAttentionPreferences({ storageKey: KEY, storage, storageLoading: () => loading });
+    settings.subscribe(vi.fn());
+    settings.write({ sound: 'late' });
+    loading = false;
+    expect(settings.read()).toEqual({ ...NEVER_CHOSE, sound: 'late' });
+    land(KEY, FROM_MAIN);
+    expect(settings.read()).toEqual(AS_READ);
+    expect(kept.get(KEY)).toBe(FROM_MAIN);
+  });
+
+  it('keeps an earlier choice when the answer landed with nobody listening', () => {
+    const { settings, kept, answer } = late();
+    settings.write({ sound: 'late' });
+    answer(KEY, FROM_MAIN);
+    expect(settings.read()).toEqual({ ...AS_READ, sound: 'late' });
+    settings.write({ push: 'all' });
+    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual({ ...AS_READ, sound: 'late', push: 'all' });
+    kept.set(KEY, FROM_MAIN);
+    expect(settings.read()).toEqual(AS_READ);
+  });
+
+  it('stores an earlier choice as soon as somebody listens', () => {
+    const { settings, kept, answer } = late();
+    settings.write({ sound: 'late' });
+    answer(KEY, FROM_MAIN);
+    settings.subscribe(vi.fn());
+    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual({ ...AS_READ, sound: 'late' });
+  });
+
+  it('keeps an earlier choice when the answer is broken', () => {
+    const { settings, answer } = late();
+    settings.subscribe(vi.fn());
+    settings.write({ sound: 'late' });
+    answer(KEY, '{broken');
+    expect(settings.read()).toEqual({ ...NEVER_CHOSE, sound: 'late' });
+  });
+
+  it('keeps an earlier choice in a store that throws before it answers', () => {
+    let gone = true;
+    const { storage, kept } = hostStore({ [KEY]: FROM_MAIN });
+    const whenThere = <T>(use: () => T): T => {
+      if (gone) throw new Error('not open yet');
+      return use();
+    };
+    const settings = createAttentionPreferences({
+      storageKey: KEY,
+      storage: {
+        ...storage,
+        getItem: (key) => whenThere(() => storage.getItem(key)),
+        setItem: (key, value) => whenThere(() => storage.setItem(key, value)),
+      },
+      storageLoading: () => gone,
+    });
+    settings.write({ sound: 'late' });
+    expect(settings.read()).toEqual({ ...NEVER_CHOSE, sound: 'late' });
+    gone = false;
+    settings.subscribe(vi.fn());
+    expect(settings.read()).toEqual({ ...AS_READ, sound: 'late' });
+    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual({ ...AS_READ, sound: 'late' });
   });
 });

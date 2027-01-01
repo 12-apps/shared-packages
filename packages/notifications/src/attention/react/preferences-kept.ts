@@ -46,14 +46,14 @@ export function keptOnDevice(storage: PreferencesStorage, key: string): KeptPref
 /**
  * A store the HOST hands in. It differs from the device's own in two ways.
  *
- * It may answer LATE: a map the host fills from the disk after the first paint
- * reads `null` until then. The defaults show meanwhile. What the person chose
- * before the answer came is laid OVER it, never the other way round, so the
- * answer brings back the other settings and takes none of the new ones. Such a
- * store tells of the answer through its `subscribe`.
- *
  * It may refuse in SILENCE, as `UiStorage` allows, so a write is read back: one
  * that changed nothing is held in memory, as the device's own refused write is.
+ *
+ * It may still be LOADING: a map the host fills from the disk after the first
+ * paint. `null` alone does not say so, it means empty, and the newest write
+ * stays whoever made it. Only `loading` says so. What the person chose while it
+ * was true is laid over the store's answer, once, an empty answer included;
+ * from then on this is a store like any other.
  *
  * `over` lays a patch on the kept JSON.
  */
@@ -61,23 +61,23 @@ export function keptByHost(
   storage: PreferencesStorage,
   key: string,
   over: (raw: string, patch: object) => string,
+  loading: () => boolean,
 ): KeptPreferences {
   let unsaved: string | null = null;
-  let written: string | null = null;
-  // What was chosen while the store had not answered yet.
-  let early: object | null = null;
-
-  /** An answer that came after the person had chosen: not `null`, and not our own write. */
-  const landed = (raw: string | null): raw is string => early !== null && raw !== null && raw !== written;
+  // Chosen while the store was loading: the choices alone, and the settings they made.
+  let early: { readonly patch: object; readonly whole: string } | null = null;
 
   const read = (): string | null => {
     const raw = get(storage, key);
-    return landed(raw) ? over(raw, early ?? {}) : (unsaved ?? raw);
+    if (early === null) return unsaved ?? raw;
+    const { patch, whole } = early;
+    // Loaded, and holding just what was chosen: nothing is left to lay over it.
+    if (raw === whole && !loading()) early = null;
+    return raw === null ? whole : over(raw, patch);
   };
 
   const keep = (next: string): void => {
     const before = get(storage, key);
-    written = next;
     // Before the write: a store that tells at once is read while it tells.
     unsaved = next;
     try {
@@ -90,21 +90,19 @@ export function keptByHost(
     if (next === before || get(storage, key) !== before) unsaved = null;
   };
 
-  /** Puts the two together in the store, once the late answer is there. */
+  /** Puts the early choices and the answer together in the store, once it has loaded. */
   const settle = (): void => {
+    if (early === null || loading()) return;
+    const { patch, whole } = early;
     const raw = get(storage, key);
-    if (!landed(raw)) return;
-    const next = over(raw, early ?? {});
     early = null;
-    keep(next);
+    keep(raw === null ? whole : over(raw, patch));
   };
 
   return {
     read,
     write(next, patch) {
-      const raw = get(storage, key);
-      const unanswered = raw === null || (early !== null && raw === written);
-      early = unanswered ? { ...early, ...patch } : null;
+      early = loading() ? { patch: { ...early?.patch, ...patch }, whole: next } : null;
       keep(next);
     },
     subscribe(listener) {
