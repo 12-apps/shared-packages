@@ -223,7 +223,7 @@ export class FiscalContext {
       request,
       (number) => {
         const keyCode = drawKeyCode(number);
-        const sale = { ...draft, series, number, keyCode, issuedAt, issuer: issuerOf(profile) };
+        const sale = { ...draft, series, number, keyCode, issuedAt, issuer: issuerOf(profile, issuedAt) };
         return {
           id,
           ownerId: profile.ownerId,

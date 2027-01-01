@@ -37,6 +37,7 @@ $auth = ['environment' => 'homologacao', 'certificate' => ['pfxBase64' => $certi
 $key = '35261111222333000181650010000012011482139076';
 $nfce = Fixtures::issueBody('nfce-simples', $certificate, true);
 $late = Fixtures::issueBody('nfce-2027-tax-inside', $certificate, true);
+$simples = Fixtures::issueBody('nfce-simples-2027-not-opted', $certificate, true);
 $contingency = ['since' => '2026-11-20T12:10:00-03:00', 'reason' => 'SEFAZ unreachable from the store'];
 $link = ['accessKey' => $key, 'protocol' => '135260000123456', 'sequence' => 1, 'payments' => [['transactionId' => '7f3c2a91e04b4c1d9a0b11c2d3e4f5a6', 'meansCode' => '17', 'pspCnpjBase' => '08561701', 'receiverCnpj' => '11222333000181']]];
 $inutilization = $auth + ['model' => 'nfce', 'uf' => 'SP', 'cnpj' => '11222333000181', 'year' => 2026, 'series' => 1, 'from' => 1300, 'to' => 1305, 'reason' => 'Numbers skipped by a failed batch'];
@@ -51,6 +52,7 @@ $cases = [
     'nfce-issue-unanswered' => ['/nfce/issue', $nfce, [new TransportFailure(TransportFailure::NO_ANSWER), new TransportFailure(TransportFailure::NOT_SENT)]],
     'nfce-issue-auth' => ['/nfce/issue', $nfce, ['authorization-281-certificate']],
     'nfce-issue-2027' => ['/nfce/issue', $late, ['authorization-100-authorized']],
+    'nfce-issue-simples-2027' => ['/nfce/issue', $simples, ['authorization-100-authorized']],
     'nfce-sign-contingency' => ['/nfce/sign-contingency', $nfce + ['contingency' => $contingency], []],
     'nfce-cancel' => ['/nfce/cancel', $auth + ['accessKey' => $key, 'protocol' => '135260000123456', 'reason' => 'Customer gave up the order'], ['cancel-135-registered']],
     'nfce-cancel-late' => ['/nfce/cancel', $auth + ['accessKey' => $key, 'protocol' => '135260000123456', 'reason' => 'Customer gave up the order'], ['cancel-501-late']],

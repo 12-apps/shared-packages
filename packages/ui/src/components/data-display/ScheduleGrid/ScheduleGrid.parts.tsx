@@ -32,6 +32,8 @@ import {
 import { cornerSx, headerAdornmentSx } from './schedule-header-host.styles';
 import type { CellLook } from './ScheduleGrid.styles';
 import type {
+  ScheduleBlockBreak,
+  ScheduleBlockTone,
   ScheduleGridBlock,
   ScheduleGridCell,
   ScheduleGridColumn,
@@ -74,10 +76,10 @@ function Grip({ side, onPointerDown, testId }: { side: 'l' | 'r'; onPointerDown:
 }
 
 /** The block's break, kept inside it whatever the host sent. */
-function BreakBand({ span, testId }: { span: { start: number; end: number }; testId: string }): React.JSX.Element | null {
+function BreakBand({ span, tone, testId }: { span: ScheduleBlockBreak; tone: ScheduleBlockTone; testId: string }): React.JSX.Element | null {
   const inside = breakInside(span);
   if (!inside) return null;
-  return <Box component="span" aria-hidden sx={breakSx(inside)} data-sg-break="" data-testid={testId} />;
+  return <Box component="span" aria-hidden sx={breakSx(inside, tone)} data-sg-break="" data-testid={testId} />;
 }
 
 function BlockButton({ block, row, day, can, dragApi, onBlockClick, testId }: BlockProps): React.JSX.Element {
@@ -104,7 +106,7 @@ function BlockButton({ block, row, day, can, dragApi, onBlockClick, testId }: Bl
         if (!dragApi.takeClick()) onBlockClick?.(block.id);
       }}
     >
-      {block.breakSpan ? <BreakBand span={block.breakSpan} testId={`${testId}-break-${block.id}`} /> : null}
+      {block.breakSpan ? <BreakBand span={block.breakSpan} tone={block.tone} testId={`${testId}-break-${block.id}`} /> : null}
       {copyable ? <Grip side="l" onPointerDown={startCopy} testId={`${testId}-grip-l-${block.id}`} /> : null}
       <span data-sg-line="label">{block.label}</span>
       {block.note ? <span data-sg-line="note">{block.note}</span> : null}
