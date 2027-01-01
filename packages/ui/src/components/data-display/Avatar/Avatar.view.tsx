@@ -6,6 +6,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { pulseAnimation, rotateAnimation, scaleInAnimation, shimmerAnimation } from './Avatar.animations';
+import { fillInk } from './Avatar.ink';
 import {
   AVATAR_SIZES,
   AVATAR_TRANSITION_EASING,
@@ -30,11 +31,13 @@ import {
 } from './Avatar.metrics';
 import { avatarPaint, avatarRest, avatarRole } from './Avatar.paint';
 import type { AvatarSize, AvatarStatus, ContentType } from './Avatar.types';
+import { resolveContrast } from '../../../tokens/contrast.core';
 import { glassOf, paneOf } from '../../../tokens/glass';
 import { neutralTones } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { type PaintedRole, roleGradient, roleHalo, roleWash } from '../../../tokens/role-paint';
 import { markHere } from '../../../tokens/words-on-fill';
+import { glowBrightness } from '../../form/Button/Button.hover';
 
 export type { ContentType };
 
@@ -61,14 +64,25 @@ const getStatusColor = (status: AvatarStatus, theme: Theme): string => {
   return statusMark(theme, status, { online: success, away: warning, busy: error }, neutralTones(theme).muted);
 };
 
+/** What an avatar is painted in now: a failed portrait's colours, else the host's `fill` or the accent, and the ink that reads on it. */
+const paintNow = (theme: Theme, { color, fill, imageError }: Pick<AvatarViewProps, 'color' | 'fill' | 'imageError'>): { ground: string; words: string } => {
+  const { ground, words } = avatarPaint(theme, color);
+  const failed = errorPaint(theme);
+  return imageError ? { ground: failed.fill, words: failed.ink } : { ground: fill ?? ground, words: fillInk(theme, words, fill) };
+};
+
+/** `brightness(look)`, as far as the words still read on the disc it lights up. */
+const litBy = (theme: Theme, look: number, { ground, words }: ReturnType<typeof paintNow>): string =>
+  `brightness(${glowBrightness(look, words, [ground], [ground], resolveContrast(theme.contrast).text)})`;
+
 /** Hover/active lift, only when the avatar is interactive. */
-const interactiveStyles = (theme: Theme, interactive: boolean | undefined, role: PaintedRole): CSSObject =>
+const interactiveStyles = (theme: Theme, interactive: boolean | undefined, role: PaintedRole, now: ReturnType<typeof paintNow>): CSSObject =>
   interactive
     ? {
         '&:hover': {
           transform: `scale(${HOVER.scale}) translateY(${rem(theme, -HOVER.lift)})`,
           boxShadow: `0 ${rems(theme, HOVER.shadowY, HOVER.shadowBlur)} ${roleHalo(role, HOVER.shadowAlpha)}`,
-          filter: `brightness(${HOVER.brightness})`,
+          filter: litBy(theme, HOVER.brightness, now),
           zIndex: 10,
         },
         '&:active': { transform: `scale(${ACTIVE_SCALE})` },
@@ -106,12 +120,12 @@ const glowPulseStyles = (
   theme: Theme,
   glow: boolean | undefined,
   pulse: boolean | undefined,
-  [main, role]: readonly [string, PaintedRole],
+  [main, role, now]: readonly [string, PaintedRole, ReturnType<typeof paintNow>],
 ): CSSObject => {
   const styles: CSSObject = {};
   if (glow) {
     styles.boxShadow = `0 0 ${rems(theme, GLOW.blur, GLOW.spread)} ${roleHalo(role, GLOW.alpha)} !important`;
-    styles.filter = `brightness(${GLOW.brightness})`;
+    styles.filter = litBy(theme, GLOW.brightness, now);
   }
   if (pulse) {
     styles.position = 'relative';
@@ -145,6 +159,7 @@ const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== '
   ({ theme, look: { variant, size, color, fill, glow, pulse, bordered, showSpinner, imageError, clickable } }) => {
     const { ground, words } = avatarPaint(theme, color);
     const role = avatarRole(theme, color);
+    const now = paintNow(theme, { color, fill, imageError });
     return {
       ...boxStyles(theme, size),
       fontSize: rem(theme, glyphPx(size)),
@@ -154,11 +169,11 @@ const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== '
       animation: `${scaleInAnimation} ${SCALE_IN_MS / 1000}s ease-out`,
       cursor: clickable ? 'pointer' : 'default',
       ...(imageError ? failedPaint(theme) : avatarRest(theme, { ground, words }, fill)),
-      ...interactiveStyles(theme, clickable, role),
+      ...interactiveStyles(theme, clickable, role, now),
       ...loadingStyles(showSpinner, role),
       ...variantRadius(variant, theme),
       ...borderedStyles(bordered, theme),
-      ...glowPulseStyles(theme, glow, pulse, [ground, role]),
+      ...glowPulseStyles(theme, glow, pulse, [ground, role, now]),
       '&:focus-visible': {
         outline: `${rem(theme, FOCUS_RING.width)} solid ${markHere(theme, role)}`,
         outlineOffset: rem(theme, FOCUS_RING.offset),
