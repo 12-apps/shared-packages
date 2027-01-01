@@ -3,7 +3,7 @@
  * remove, the answer it gets in the row, and how the row tells the TXT record
  * was found again.
  */
-import { useEffect, type JSX, type RefObject } from 'react';
+import { useEffect, useRef, type JSX, type RefObject } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Chip } from '@12-apps/ui/data-display/Chip';
@@ -17,7 +17,7 @@ import { useFocusPlace, type FocusPlace } from '../../lifecycle/react/focus-plac
 import { useDomainsScreen, type TenantDomainItem } from './context';
 import { txtCopyOf, type TenantDomainActiveCopy, type TenantDomainTxtCopy } from './copy';
 import { isTakenDown, type TxtAnswer } from './txt';
-import type { useReVerifyFound } from './verify-answer';
+import type { FocusBack, useReVerifyFound } from './verify-answer';
 
 /** This row's own refused write: where it is told, and how it closes. */
 export interface RowRefusalState {
@@ -36,8 +36,7 @@ export interface RowRefusalState {
 function VerifyButton({
   reVerify,
   busy,
-  disabled,
-  rate,
+  held,
   label,
   place,
   told,
@@ -45,8 +44,8 @@ function VerifyButton({
 }: {
   reVerify: boolean;
   busy: boolean;
-  disabled: boolean;
-  rate: boolean;
+  /** It takes no press now, and no focus. */
+  held: boolean;
   label: string;
   place: FocusPlace;
   /** What the host said the verify saw: each new answer keeps the button in view as the re-read redraws the row (FUT-9526 UI-1). */
@@ -61,7 +60,7 @@ function VerifyButton({
         color="primary"
         size="sm"
         wrapLabel
-        disabled={disabled || (busy && !reVerify) || rate}
+        disabled={held}
         loading={reVerify && busy}
         onClick={onVerify}
         dataTestId="domain-verify"
@@ -77,24 +76,30 @@ export type RowAnswer = 'found' | 'notfound' | 'plan' | 'rate' | null;
 
 /**
  * Where the keyboard goes after a live row's answer: to the plan chip that took
- * the button's place, and back to the button once the person closed the rate
- * warning, the found or the not-found answer (`focusBack`, set by the close). An answer that
- * goes away for any other reason, another write of the row running, leaves the
- * focus where it is.
- * (The warning itself takes the focus while it is shown: `RateAnswer`.)
+ * the button's place, and back to the button once an answer went away with the
+ * focus (`focusBack`): closed by the person, or ended by itself while the focus
+ * was on its close (FUT-9769), which then moves with no scroll. A button that
+ * can take no focus, held or not drawn, leaves it to the row's own box, whose
+ * next Tab is the row's first live control. With the focus anywhere else,
+ * nothing moves.
+ * (The rate warning itself takes the focus while it is shown: `RateAnswer`.)
  */
-function useAnswerFocus(answer: RowAnswer, focusBack: RefObject<boolean>) {
+function useAnswerFocus(answer: RowAnswer, held: boolean, focusBack: RefObject<FocusBack>, row: FocusPlace) {
   const button = useFocusPlace();
   const chip = useFocusPlace();
   useEffect(() => {
+    const back = focusBack.current;
+    focusBack.current = null;
     if (answer === 'plan') chip.node()?.focus();
-    if (answer === null && focusBack.current) {
-      focusBack.current = false;
-      button.node()?.focus();
-    }
-  }, [answer, focusBack, button, chip]);
+    if (answer !== null || back === null) return;
+    const place = (held ? null : button.node()) ?? row.node();
+    place?.focus(back === 'ended' ? { preventScroll: true } : undefined);
+  }, [answer, held, focusBack, row, button, chip]);
   return { button, chip };
 }
+
+/** A button that takes no press can keep no focus either; a live row's own verify holds nothing, it only says it is busy. */
+const isHeld = (disabled: boolean, writing: boolean, answer: RowAnswer) => disabled || writing || answer === 'rate';
 
 /**
  * Verify, first of the row's buttons. An ACTIVE domain is verified again from
@@ -112,6 +117,7 @@ export function VerifyControl({
   disabled,
   answer,
   focusBack,
+  row,
   told = null,
   onShowPlans,
   onVerify,
@@ -121,17 +127,20 @@ export function VerifyControl({
   disabled: boolean;
   /** The live row's answer to its re-verify; `rate` holds the button until it is closed. */
   answer: RowAnswer;
-  /** Set when the person closed the answer: the button takes the focus back. */
-  focusBack: RefObject<boolean>;
+  /** Set when an answer went away with the focus: the button takes it back. */
+  focusBack: RefObject<FocusBack>;
+  /** The row's own box: takes that focus while the button can not. */
+  row: FocusPlace;
   /** What the host said the verify saw, once in: the button is kept in view under its answer. */
   told?: TxtAnswer['kind'] | null;
   onShowPlans?: () => void;
   onVerify: () => void;
 }): JSX.Element | null {
   const { copy } = useDomainsScreen();
-  const { button, chip } = useAnswerFocus(answer, focusBack);
   const live = copy.active;
   const reVerify = !pending && live !== undefined;
+  const held = isHeld(disabled, busy && !reVerify, answer);
+  const { button, chip } = useAnswerFocus(answer, held, focusBack, row);
   if (reVerify && answer === 'plan') {
     return (
       <Box direction="row" align="start" shrink={1} minWidth={0}>
@@ -156,8 +165,7 @@ export function VerifyControl({
     <VerifyButton
       reVerify={reVerify}
       busy={busy}
-      disabled={disabled}
-      rate={answer === 'rate'}
+      held={held}
       label={label}
       place={button}
       told={told}
@@ -166,8 +174,29 @@ export function VerifyControl({
   );
 }
 
-/** An answer's close: the alert's own X is 28px, this one a 40px target. */
-function CloseAction({ label, onClose, testId }: { label: string; onClose: () => void; testId: string }): JSX.Element {
+/**
+ * An answer's close: the alert's own X is 28px, this one a 40px target. Taken
+ * away while the focus is on it, it says so in `focusBack`: the answer ended by
+ * itself, and the focus would be lost with it.
+ */
+function CloseAction({
+  label,
+  onClose,
+  focusBack,
+  testId,
+}: {
+  label: string;
+  onClose: () => void;
+  focusBack: RefObject<FocusBack>;
+  testId: string;
+}): JSX.Element {
+  const focused = useRef(false);
+  useEffect(
+    () => () => {
+      if (focused.current) focusBack.current ??= 'ended';
+    },
+    [focusBack],
+  );
   return (
     <Button
       variant="text"
@@ -176,6 +205,12 @@ function CloseAction({ label, onClose, testId }: { label: string; onClose: () =>
       icon={<Icon name="Close" size="xs" />}
       aria-label={label}
       onClick={onClose}
+      onFocus={() => {
+        focused.current = true;
+      }}
+      onBlur={() => {
+        focused.current = false;
+      }}
       dataTestId={testId}
     />
   );
@@ -189,10 +224,12 @@ function RateAnswer({
   refusal,
   words,
   onClose,
+  focusBack,
 }: {
   refusal: RowRefusalState;
   words: string;
   onClose: () => void;
+  focusBack: RefObject<FocusBack>;
 }): JSX.Element {
   const { copy } = useDomainsScreen();
   const place = useFocusPlace();
@@ -202,7 +239,7 @@ function RateAnswer({
       ref={place.attach}
       variant="warning"
       description={words}
-      action={<CloseAction label={copy.closeAlert} onClose={onClose} testId={`${refusal.testId}-close`} />}
+      action={<CloseAction label={copy.closeAlert} onClose={onClose} focusBack={focusBack} testId={`${refusal.testId}-close`} />}
       data-testid={refusal.testId}
     />
   );
@@ -226,11 +263,13 @@ function TxtAnswerAlert({
   words,
   platformAddress,
   onClose,
+  focusBack,
 }: {
   answer: Exclude<TxtAnswer, { kind: 'found' }>;
   words: TenantDomainTxtCopy;
   platformAddress?: string;
   onClose: () => void;
+  focusBack: RefObject<FocusBack>;
 }): JSX.Element {
   const { copy } = useDomainsScreen();
   const description =
@@ -246,7 +285,7 @@ function TxtAnswerAlert({
       variant={TXT_ANSWER_VARIANT[answer.kind]}
       announce="polite"
       description={description}
-      action={<CloseAction label={copy.closeAlert} onClose={onClose} testId="domain-verify-txt-close" />}
+      action={<CloseAction label={copy.closeAlert} onClose={onClose} focusBack={focusBack} testId="domain-verify-txt-close" />}
       data-testid="domain-verify-txt"
       data-answer={answer.kind}
     />
@@ -297,6 +336,7 @@ export function ReVerifyAnswer({
       <RateAnswer
         refusal={refusal}
         words={refusalWords(refusal, domain, live)}
+        focusBack={reVerify.focusBack}
         onClose={() => {
           onClosed();
           onDismiss();
@@ -327,18 +367,18 @@ function VerifyResult({
   onClose: () => void;
 }): JSX.Element | null {
   const { copy } = useDomainsScreen();
-  const { told, found, notFound } = reVerify;
+  const { told, found, notFound, focusBack } = reVerify;
   const words = txtCopyOf(live);
   // The host's answer wins over the row's guess: what it said it saw is the one warning (FUT-9526).
   if (told !== null && told.kind !== 'found' && words !== null) {
-    return <TxtAnswerAlert answer={told} words={words} platformAddress={platformAddress} onClose={onClose} />;
+    return <TxtAnswerAlert answer={told} words={words} platformAddress={platformAddress} onClose={onClose} focusBack={focusBack} />;
   }
   if (found) {
     return (
       <Alert
         variant="success"
         description={live.verifyFound}
-        action={<CloseAction label={copy.closeAlert} onClose={onClose} testId="domain-verify-found-close" />}
+        action={<CloseAction label={copy.closeAlert} onClose={onClose} focusBack={focusBack} testId="domain-verify-found-close" />}
         data-testid="domain-verify-found"
       />
     );
@@ -350,7 +390,7 @@ function VerifyResult({
       variant="warning"
       role="status"
       description={live.verifyNotFound}
-      action={<CloseAction label={copy.closeAlert} onClose={onClose} testId="domain-verify-notfound-close" />}
+      action={<CloseAction label={copy.closeAlert} onClose={onClose} focusBack={focusBack} testId="domain-verify-notfound-close" />}
       data-testid="domain-verify-notfound"
     />
   );

@@ -98,8 +98,11 @@ for (const width of [320, 390]) {
     await page.getByTestId('domain-verify').click();
     await expect(page.getByTestId('domain-verify-txt')).toContainText('We still do not find the record.');
     await testInfo.attach('answer-told', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
-    await page.getByTestId('domains-server-found').click();
+    // The keyboard is on the answer's own close, and the server acts with no press of the person: Verificar takes the focus.
+    await page.getByTestId('domain-verify-txt-close').press('Shift');
+    await page.getByTestId('domains-server-found').dispatchEvent('click');
     await expect(page.getByTestId('domain-verify-txt')).toHaveCount(0);
+    await expect(page.locator('[data-testid="domain-verify"]:focus')).toHaveCount(1);
     await expect(page.getByTestId('domain-verify-found')).toHaveCount(0);
     await testInfo.attach('answer-ended', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
     expect(await rightEdge(page)).toBeLessThanOrEqual(width);

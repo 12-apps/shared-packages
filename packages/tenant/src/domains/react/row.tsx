@@ -11,6 +11,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
+import { useFocusPlace, type FocusPlace } from '../../lifecycle/react/focus-place';
 import { ActiveChecks } from './checks';
 import { usePhoneCopy, useDomainsScreen, type TenantDomainItem } from './context';
 import { EdgePrincipalLine } from './edge';
@@ -84,6 +85,7 @@ function DomainActions({
   disabled,
   answer,
   reVerify,
+  row,
   onShowPlans,
   onVerify,
   onRemove,
@@ -98,6 +100,8 @@ function DomainActions({
   answer: RowAnswer;
   /** The row's re-verify: the focus it hands back, and what the host said it saw. */
   reVerify: Pick<ReturnType<typeof useReVerifyFound>, 'focusBack' | 'told'>;
+  /** The row's own box: takes the focus while Verificar can not. */
+  row: FocusPlace;
   onShowPlans?: () => void;
   onVerify: () => void;
   onRemove: () => Promise<void>;
@@ -112,6 +116,7 @@ function DomainActions({
         disabled={disabled}
         answer={answer}
         focusBack={reVerify.focusBack}
+        row={row}
         told={reVerify.told?.kind ?? null}
         onShowPlans={onShowPlans}
         onVerify={onVerify}
@@ -302,6 +307,7 @@ export function DomainRow({
   const { copy } = useDomainsScreen();
   const pending = domain.status !== 'ACTIVE';
   const live = liveCopyOf(domain, copy);
+  const place = useFocusPlace();
   const reVerify = useReVerifyFound(domain, busy, isVerifyRefusal(refusal));
   const { answered, told } = useRowRefusal(refusal, live !== undefined);
   const actions = (
@@ -313,6 +319,7 @@ export function DomainRow({
       disabled={disabled}
       answer={actionsAnswer(answered, reVerify)}
       reVerify={reVerify}
+      row={place}
       onShowPlans={onShowPlans}
       onVerify={() => onVerify(reVerify.ask())}
       onRemove={onRemove}
@@ -324,7 +331,7 @@ export function DomainRow({
   );
 
   return (
-    <RowFrame domain={domain} reveal={reveal} onRevealed={onRevealed}>
+    <RowFrame domain={domain} place={place} reveal={reveal} onRevealed={onRevealed}>
       <Stack gap={1.5}>
         <RowHeading domain={domain} />
 

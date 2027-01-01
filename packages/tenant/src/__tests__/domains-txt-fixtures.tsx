@@ -96,17 +96,19 @@ export interface Props {
   domain?: TenantDomainItem;
   copy?: TenantDomainsCopy;
   busy?: boolean;
+  /** The host holds every write of the card, Verificar too. */
+  disabled?: boolean;
   errors?: TenantDomainRefusal<TenantDomainItem>[];
   run?: (write: TenantDomainWrite<TenantDomainItem>) => void;
 }
 
-export function Card({ domain = item(), copy = PACK, busy = false, errors = [], run = vi.fn() }: Props) {
+export function Card({ domain = item(), copy = PACK, busy = false, disabled = false, errors = [], run = vi.fn() }: Props) {
   return (
     <screenOf.DomainsCard
       domains={[domain]}
       removed={[]}
       dnsTargets={['203.0.113.10']}
-      disabled={false}
+      disabled={disabled}
       copy={copy}
       platformAddress="app.example.org/acme"
       writes={{ writes: { errors, isPending: () => busy, dismiss: vi.fn() }, run, remove: vi.fn(async () => undefined) }}

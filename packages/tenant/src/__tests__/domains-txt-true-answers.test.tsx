@@ -222,6 +222,114 @@ describe('what goes with the answer', () => {
     }
   });
 
+  // Its close goes with the answer: the keyboard must not be thrown to the top of the page.
+  describe('the focus on the close of an answer that ends by itself', () => {
+    /** Focused as a keyboard does, and told how: the move must not scroll. */
+    function watchFocus() {
+      const spy = vi.spyOn(HTMLElement.prototype, 'focus');
+      return { moves: () => spy.mock.calls.map(([options], at) => [(spy.mock.contexts[at] as HTMLElement).dataset.testid, options]), stop: () => spy.mockRestore() };
+    }
+    /** The focus moves with the render: `waitFor` reads it at once, and a wrong one fails within its limit, on real timers. */
+    async function focusIs(id: string) {
+      vi.useRealTimers();
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId(id)));
+      atNow();
+    }
+    const NO_SCROLL = { preventScroll: true };
+    const withoutActive = (): TenantDomainsCopy => ({ ...packOf(true), active: undefined });
+
+    it.each([
+      ['a miss', 'domain-verify-txt-close', 'absent', item(), missing(0), seenAgain()],
+      ['a try that could not ask', 'domain-verify-txt-close', 'unknown', item(), item(), missing(0)],
+      ['a found record', 'domain-verify-found-close', 'present', missing(DAY), seenAgain(), missing(0, { verifiedAt: LATER })],
+      ['a miss, and the domain is pending again', 'domain-verify-txt-close', 'absent', down(), down(), item({ status: 'PENDING', verifiedAt: null })],
+    ] as const)('%s: goes to Verificar, and nothing scrolls', async (_answer, close, txt, tap, read, moved) => {
+      const scroll = watchScroll();
+      const { become } = verified(txt, tap, read);
+      focusOn(screen.getByTestId(close));
+      scroll.calls.length = 0;
+      const keyboard = watchFocus();
+      try {
+        become(moved);
+        expect(shown()).toEqual([]);
+        await focusIs('domain-verify');
+        expect(keyboard.moves()).toEqual([['domain-verify', NO_SCROLL]]);
+        expect(scroll.calls).toEqual([]);
+      } finally {
+        keyboard.stop();
+        scroll.stop();
+      }
+    });
+
+    it.each([
+      ['held by the host', { disabled: true }],
+      ['held by a write that runs on a pending row', { busy: true, domain: item({ status: 'PENDING', verifiedAt: null }) }],
+      ['not drawn, its words gone', { copy: withoutActive() }],
+    ] as const)('Verificar %s: goes to the row, whose next Tab is its first live control', async (_why, moved) => {
+      const { rerender, props } = verified('absent', missing(2 * DAY), missing(2 * DAY));
+      focusOn(screen.getByTestId('domain-verify-txt-close'));
+      const keyboard = watchFocus();
+      try {
+        rerender(<Card {...props(seenAgain())} {...moved} />);
+        expect(shown()).toEqual([]);
+        await focusIs('domain-row');
+        expect(keyboard.moves()).toEqual([['domain-row', NO_SCROLL]]);
+      } finally {
+        keyboard.stop();
+      }
+    });
+
+    it('another write of the live row hides the answer: Verificar, which can keep the focus while it says it is busy', async () => {
+      const { rerender, props } = verified('absent', missing(2 * DAY), missing(2 * DAY));
+      focusOn(screen.getByTestId('domain-verify-txt-close'));
+      rerender(<Card {...props(missing(2 * DAY))} busy />);
+      expect(shown()).toEqual([]);
+      await focusIs('domain-verify');
+    });
+
+    it('a close the person left is not remembered: the focus stays where they went', async () => {
+      const { become } = verified('absent', item(), missing(0));
+      focusOn(screen.getByTestId('domain-verify-txt-close'));
+      focusOn(screen.getByTestId('domain-remove'));
+      become(seenAgain());
+      await focusIs('domain-remove');
+    });
+
+    it('the warning that takes its place keeps the focus it took, and ends with none owed', async () => {
+      const { rerender, props } = verified('absent', missing(2 * DAY), missing(2 * DAY));
+      focusOn(screen.getByTestId('domain-verify-txt-close'));
+      const domain = missing(2 * DAY);
+      rerender(<Card {...props(domain)} errors={refused('rate', domain)} />);
+      await focusIs('domains-error');
+      focusOn(screen.getByTestId('domain-remove'));
+      rerender(<Card {...props(domain)} />);
+      await focusIs('domain-remove');
+    });
+
+    function closeByHand() {
+      focusOn(screen.getByTestId('domain-verify-txt-close'));
+      fireEvent.click(screen.getByTestId('domain-verify-txt-close'));
+    }
+
+    it('closed by the person: Verificar takes it, or the row while Verificar is held', async () => {
+      const { rerender, props, settle } = verified('absent', missing(2 * DAY), missing(2 * DAY));
+      const focuses = watchFocus();
+      try {
+        closeByHand();
+        await focusIs('domain-verify');
+        // The person moved it: the button may be brought into view.
+        expect(focuses.moves().at(-1)).toEqual(['domain-verify', undefined]);
+        fireEvent.click(screen.getByTestId('domain-verify'));
+        settle();
+        rerender(<Card {...props(missing(2 * DAY))} disabled />);
+        closeByHand();
+        await focusIs('domain-row');
+      } finally {
+        focuses.stop();
+      }
+    });
+  });
+
   it('is gone in the very paint that moves the row: no flash of the old answer', () => {
     const painted: string[][] = [];
     function Watched(props: Props): JSX.Element {

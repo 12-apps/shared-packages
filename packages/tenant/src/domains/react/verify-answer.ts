@@ -46,6 +46,9 @@ function useSaid(row: TxtRow) {
   };
 }
 
+/** The focus an answer went away with: `closed` by the person, `ended` by itself under it, or none to give back. */
+export type FocusBack = 'closed' | 'ended' | null;
+
 /** What a settled re-verify answered, from the time it left. */
 function verifyAnswer(asked: Asked | null, verifiedAt: string | null, busy: boolean, refused: boolean) {
   if (asked === null || busy) return { found: false, notFound: false };
@@ -109,7 +112,7 @@ export type TenantDomainVerifyAnswer = { txt: TxtPresence } | null;
 export function useReVerifyFound(domain: TenantDomainItem, busy: boolean, refused: boolean) {
   const [asked, setAsked] = useState<Asked | null>(null);
   const { said, over, say, unsay } = useSaid(txtRowOf(domain));
-  const focusBack = useRef(false);
+  const focusBack = useRef<FocusBack>(null);
   /** Each ask's turn: a `settled` from an earlier tap is not this one's answer. */
   const turn = useRef(0);
   if (asked !== null && busy && !asked.ran) setAsked({ ...asked, ran: true });
@@ -136,10 +139,10 @@ export function useReVerifyFound(domain: TenantDomainItem, busy: boolean, refuse
     },
     /** The ask is over, told no more; what was said is still read, so a missing record ends with its count. */
     close: () => setAsked(null),
-    /** Set by a close the person made; Verificar takes the focus back. */
+    /** Set by a close the person made, or that went away under the focus; Verificar takes it back. */
     focusBack,
     handBack: () => {
-      focusBack.current = true;
+      focusBack.current = 'closed';
     },
   };
 }
