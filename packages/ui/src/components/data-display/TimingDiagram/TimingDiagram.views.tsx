@@ -1,18 +1,21 @@
 import Box from '@mui/material/Box/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
+import { styled, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import type { FC, ReactElement } from 'react';
 import React from 'react';
 
 import { carriesLabel, formatTime, PHASE_INK, type Phase, type PhaseKey } from './timing-diagram-model';
+import { barGlow, barPaint, barWord, frameLines, frameWord, totalWord } from './TimingDiagram.ink';
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import type { TimingData } from './TimingDiagram.types';
 import type { TimingDiagramCopy } from '../../../copy';
 import { uiInk } from '../../../tokens/ui-ink';
-import { onMedia, sheen } from '../../../tokens/ink';
+import { sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { roleGradient } from '../../../tokens/role-paint';
+import { HINT_SLOT } from '../hint-paint';
 
 // Each phase's colour, from the theme's named timing set (`uiInk`).
 export const phaseColors = (theme: Theme): Record<PhaseKey, string> => {
@@ -55,6 +58,7 @@ const withTooltip = (
       title={`${phase.label}: ${formatTime(phase.value)}`}
       placement="top"
       role="tooltip"
+      slotProps={HINT_SLOT}
       aria-describedby={`tooltip-${phase.key}`}
     >
       {element}
@@ -82,15 +86,15 @@ const WaterfallBar = styled(Box, {
   height: rem(theme, M.waterfall.barHeight),
   left: `${offset}%`,
   width: `${widthPct}%`,
-  background: `linear-gradient(90deg, ${phaseColor} 0%, ${alpha(phaseColor, 0.8)} 100%)`,
+  background: barPaint(phaseColor, 90, M.waterfall.fade),
   borderRadius: theme.shape.borderRadius,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  color: theme.palette.getContrastText(phaseColor),
+  color: barWord(theme, phaseColor, M.waterfall.fade),
   fontSize: rem(theme, M.waterfall.fontSize),
   fontWeight: 500,
-  boxShadow: `${rems(theme, 0, M.waterfall.shadow.offsetY, M.waterfall.shadow.blurRadius)} ${alpha(phaseColor, M.waterfall.shadow.alpha)}`,
+  boxShadow: `${rems(theme, 0, M.waterfall.shadow.offsetY, M.waterfall.shadow.blurRadius)} ${barGlow(phaseColor, M.waterfall.shadow.alpha)}`,
   transition: animated ? 'all 0.5s ease' : 'none',
   animation: animated ? 'slideIn 0.5s ease' : 'none',
   '@keyframes slideIn': {
@@ -105,7 +109,7 @@ const WaterfallBar = styled(Box, {
   },
   '&:hover': {
     transform: `translateY(${rem(theme, -2)})`,
-    boxShadow: `${rems(theme, 0, 4, 12)} ${alpha(phaseColor, 0.5)}`,
+    boxShadow: `${rems(theme, 0, 4, 12)} ${barGlow(phaseColor, 0.5)}`,
     zIndex: 10,
   },
 }));
@@ -115,12 +119,12 @@ const TimelineAxis = styled(Box)(({ theme }) => ({
   justifyContent: 'space-between',
   marginTop: theme.spacing(1),
   paddingTop: theme.spacing(1),
-  borderTop: `1px solid ${alpha(theme.palette.divider, M.rule.alpha)}`,
+  borderTop: `1px solid ${frameLines(theme).rule}`,
 }));
 
 const TimeLabel = styled(Typography)(({ theme }) => ({
   fontSize: rem(theme, M.waterfall.axisFontSize),
-  color: theme.palette.text.secondary,
+  color: frameWord(theme, theme.palette.text.secondary),
   fontWeight: 500,
 }));
 
@@ -200,11 +204,11 @@ const StackedSegment = styled(Box, {
   shouldForwardProp: (prop) => !['phaseColor', 'widthPct'].includes(prop as string),
 })<{ phaseColor: string; widthPct: number }>(({ theme, phaseColor, widthPct }) => ({
   width: `${widthPct}%`,
-  background: `linear-gradient(135deg, ${phaseColor} 0%, ${alpha(phaseColor, 0.85)} 100%)`,
+  background: barPaint(phaseColor, 135, M.stacked.fade),
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  color: onMedia(theme),
+  color: barWord(theme, phaseColor, M.stacked.fade),
   fontSize: rem(theme, M.stacked.fontSize),
   fontWeight: 600,
   position: 'relative',
@@ -225,6 +229,7 @@ export const StackedView: FC<TimingViewProps> = ({
   showTooltips,
 }) => {
   const theme = useTheme();
+  const quiet = frameWord(theme, theme.palette.text.secondary);
   return (
     <Box data-variant="stacked">
       <StackedBar animated={animated} data-animated={animated.toString()}>
@@ -249,10 +254,10 @@ export const StackedView: FC<TimingViewProps> = ({
         })}
       </StackedBar>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" sx={{ color: quiet }}>
           0ms
         </Typography>
-        <Typography variant="caption" color="text.secondary" fontWeight="bold">
+        <Typography variant="caption" fontWeight="bold" sx={{ color: quiet }}>
           {copy.total(formatTime(data.total))}
         </Typography>
       </Box>
@@ -281,16 +286,16 @@ const HorizontalSegment = styled(Box, {
     minWidth: rem(theme, M.horizontal.labelMinWidth),
     fontSize: rem(theme, M.horizontal.fontSize),
     fontWeight: 500,
-    color: theme.palette.text.secondary,
+    color: frameWord(theme, theme.palette.text.secondary),
   },
   '& .bar': {
     flex: 1,
     height: rem(theme, M.horizontal.barHeight),
     borderRadius: theme.shape.borderRadius,
-    background: `linear-gradient(90deg, ${phaseColor} 0%, ${alpha(phaseColor, 0.7)} 100%)`,
+    background: barPaint(phaseColor, 90, M.horizontal.fade),
     position: 'relative',
     overflow: 'hidden',
-    boxShadow: `${rems(theme, 0, M.horizontal.shadow.offsetY, M.horizontal.shadow.blurRadius)} ${alpha(phaseColor, M.horizontal.shadow.alpha)}`,
+    boxShadow: `${rems(theme, 0, M.horizontal.shadow.offsetY, M.horizontal.shadow.blurRadius)} ${barGlow(phaseColor, M.horizontal.shadow.alpha)}`,
     ...(animated && {
       '&::after': {
         content: '""',
@@ -299,7 +304,7 @@ const HorizontalSegment = styled(Box, {
         left: 0,
         right: 0,
         bottom: 0,
-        background: `linear-gradient(90deg, transparent 0%, ${sheen(theme, M.horizontal.sheen.alpha)} 50%, transparent 100%)`,
+        background: roleGradient(90, 'transparent', sheen(theme, M.horizontal.sheen.alpha), 'transparent'),
         animation: 'shimmer 2s infinite',
       },
       '@keyframes shimmer': {
@@ -313,7 +318,7 @@ const HorizontalSegment = styled(Box, {
     textAlign: 'right',
     fontSize: rem(theme, M.horizontal.fontSize),
     fontWeight: 600,
-    color: phaseColor,
+    color: frameWord(theme, phaseColor),
   },
 }));
 
@@ -344,8 +349,8 @@ export const HorizontalView: FC<TimingViewProps> = ({
           </Typography>
         </HorizontalSegment>
       ))}
-      <Box sx={{ mt: 2, pt: 2, borderTop: `1px solid ${alpha(theme.palette.divider, M.rule.alpha)}` }}>
-        <Typography variant="body2" fontWeight="bold" color="primary">
+      <Box sx={{ mt: 2, pt: 2, borderTop: `1px solid ${frameLines(theme).rule}` }}>
+        <Typography variant="body2" fontWeight="bold" sx={{ color: totalWord(theme) }}>
           {copy.totalTime(formatTime(data.total))}
         </Typography>
       </Box>

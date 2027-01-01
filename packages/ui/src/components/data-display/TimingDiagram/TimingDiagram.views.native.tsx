@@ -3,6 +3,7 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 
 import { placePhases, readTime, type Phase, type PlacedPhase } from './timing-diagram-model';
 import type { TimingData } from './TimingDiagram.base';
+import { barWord } from './TimingDiagram.ink';
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import { Segment, Tip, useTip } from './TimingDiagram.segment.native';
 import {
@@ -23,8 +24,7 @@ import { useEntrance } from '../../../platform/entrance.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
-import { contrastText } from '../../../tokens/ink-over';
+import { glassOf, paneOf } from '../../../tokens/glass';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { WHITE } from '../../../tokens/shadow';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
@@ -91,7 +91,7 @@ export function WaterfallView({ phases, data, animated, showLabels, showTooltips
             barHeight={barHeight}
             boxHeight={boxHeight}
             showLabels={showLabels}
-            textStyle={barTextStyle(theme, M.waterfall.fontSize, '500', contrastText(color))}
+            textStyle={barTextStyle(theme, M.waterfall.fontSize, '500', barWord(theme, color))}
             onExplain={showTooltips ? show : undefined}
             dataSet={{ animated: String(animated) }}
             style={{
@@ -164,7 +164,7 @@ export function StackedView({ phases, data, copy, animated, showLabels, showTool
             barHeight={height}
             boxHeight={boxHeight}
             showLabels={showLabels}
-            textStyle={barTextStyle(theme, M.stacked.fontSize, '600', WHITE)}
+            textStyle={barTextStyle(theme, M.stacked.fontSize, '600', barWord(theme, phaseColor(phase.key)))}
             onExplain={showTooltips ? show : undefined}
             style={{
               // The wider bars give the least width up, so the stack keeps its length.
@@ -199,7 +199,7 @@ function Sheen({ progress }: { progress: Animated.Value }): React.JSX.Element {
       testID="timing-sheen"
       style={[
         StyleSheet.absoluteFill,
-        { borderRadius: theme.radius.md, backgroundColor: alpha(WHITE, M.horizontal.sheen.alpha), opacity },
+        { borderRadius: theme.radius.md, backgroundColor: glassOf(paneOf(WHITE, M.horizontal.sheen.alpha)), opacity },
       ]}
     />
   );

@@ -19,6 +19,7 @@ import type { MapPreviewCopy } from '../../../copy';
 import { inkOf } from './mapSurface';
 import { heldFocusRing } from '../../form/Button/Button.held';
 import { rem } from '../../../tokens/relative';
+import { HINT_SLOT } from '../hint-paint';
 
 // Kept module-local: the inferred type of a styled() component cannot be named
 // across a module boundary here (TS2742).
@@ -96,7 +97,7 @@ export const MapControlBar: FC<MapControlBarProps> = ({
   const glyph = inkOf(useTheme(), mapType).control;
   return (
   <MapControls data-testid="map-controls">
-    <Tooltip title={copy.zoomIn} placement="left">
+    <Tooltip title={copy.zoomIn} placement="left" slotProps={HINT_SLOT}>
       <ControlButton
         size="small"
         glyph={glyph}
@@ -107,7 +108,7 @@ export const MapControlBar: FC<MapControlBarProps> = ({
         <ZoomInIcon fontSize="small" />
       </ControlButton>
     </Tooltip>
-    <Tooltip title={copy.zoomOut} placement="left">
+    <Tooltip title={copy.zoomOut} placement="left" slotProps={HINT_SLOT}>
       <ControlButton
         size="small"
         glyph={glyph}
@@ -118,7 +119,7 @@ export const MapControlBar: FC<MapControlBarProps> = ({
         <ZoomOutIcon fontSize="small" />
       </ControlButton>
     </Tooltip>
-    <Tooltip title={copy.center} placement="left">
+    <Tooltip title={copy.center} placement="left" slotProps={HINT_SLOT}>
       <ControlButton
         size="small"
         glyph={glyph}
@@ -129,7 +130,7 @@ export const MapControlBar: FC<MapControlBarProps> = ({
         <CenterIcon fontSize="small" />
       </ControlButton>
     </Tooltip>
-    <Tooltip title={text.mapTypeTitle(text.mapTypeNames[mapType])} placement="left">
+    <Tooltip title={text.mapTypeTitle(text.mapTypeNames[mapType])} placement="left" slotProps={HINT_SLOT}>
       <ControlButton
         size="small"
         glyph={glyph}
@@ -140,7 +141,7 @@ export const MapControlBar: FC<MapControlBarProps> = ({
         <LayersIcon fontSize="small" />
       </ControlButton>
     </Tooltip>
-    <Tooltip title={copy.fullscreen} placement="left">
+    <Tooltip title={copy.fullscreen} placement="left" slotProps={HINT_SLOT}>
       <ControlButton
         size="small"
         glyph={glyph}
