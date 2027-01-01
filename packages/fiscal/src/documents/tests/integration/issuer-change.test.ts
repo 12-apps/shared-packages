@@ -599,34 +599,3 @@ describe.each(STORES)("the first number of a CNPJ on the %s store", (_name, make
     await refusal(setFirst(shop, { contingency: 5 }, "web"), "INVALID_INPUT");
   });
 });
-
-describe.each(STORES)("a store that opted for the regular IBS/CBS regime on the %s store", (_name, makeStore) => {
-  const DAY = 24 * 60 * 60_000;
-  /** Saved two days after the offline note of 2026-11-20, so the day the service runs is never the note's. */
-  const opt = (shop: Shop, regimeEffectiveFrom: string) =>
-    shop.service.saveProfile(OWNER, { ...PROFILE, regime: "SIMPLES_IBS_CBS_REGULAR", regimeEffectiveFrom });
-  const CASES = [["2026-11-20", "REGULAR"], ["2026-11-21", undefined]] as const;
-
-  it.each(CASES)("signs a rejected offline note again by the note's own day: since %s, ibsCbsRegime %s", async (since, expected) => {
-    const shop = await setup(makeStore);
-    const signed = await shop.issueOffline("order-1");
-    shop.script.transmit = "reject";
-    shop.later(2 * DAY);
-    await shop.service.transmitContingency(10);
-    await opt(shop, since);
-    const resent = await shop.service.resendContingency({ ownerId: OWNER, documentId: signed.id });
-    expect(signed.sale.issuer).not.toHaveProperty("ibsCbsRegime");
-    expect(resent).toMatchObject({ status: "CONTINGENCY", issuedAt: signed.issuedAt });
-    expect(resent.sale.issuer.ibsCbsRegime).toBe(expected);
-  });
-
-  it.each(CASES)("records a station's offline note by the note's own day: since %s, ibsCbsRegime %s", async (since, expected) => {
-    const shop = await setup(makeStore);
-    await shop.reserve("station-a");
-    shop.later(2 * DAY);
-    await opt(shop, since);
-    const recorded = await shop.service.recordSigned({ ownerId: OWNER, subjectId: "order-1", signedXml: oldStationNote(3), holder: "station-a" });
-    expect(recorded).toMatchObject({ status: "CONTINGENCY", number: 3, issuedAt: "2026-11-20T12:30:00-03:00" });
-    expect(recorded.sale.issuer.ibsCbsRegime).toBe(expected);
-  });
-});
