@@ -7,9 +7,10 @@
  * so each text's width and the line's are stated and handed over as a device
  * reports them.
  */
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { useFigureColumns } from '../network/overview/figure-columns.native';
 import { createWebTenantOverview } from '../network/overview/react';
 import type { TenantOverviewValues } from '../network/overview/model';
 import { config, place } from './network-overview-fixtures';
@@ -138,5 +139,31 @@ describe('the one decision of the table', () => {
       // A figure wider than the line wraps in it: its cell goes no further.
       expect(getComputedStyle(figure.parentElement!).maxWidth).toBe('100%');
     }
+  });
+});
+
+describe('the columns of a device', () => {
+  const tell = (watched: object, width: number): void =>
+    act(() => (watched as { onLayout: (event: object) => void }).onLayout({ nativeEvent: { layout: { width } } }));
+
+  it('hold their floor side by side until the line is measured, and stack one px short of their line', () => {
+    const { result } = renderHook(() => useFigureColumns(['a', 'b'], ['x', 'y']));
+    expect(result.current).toMatchObject({ widths: [123, 123], stacked: false });
+    tell(result.current.figure('b', 'x'), 142);
+    expect(result.current).toMatchObject({ widths: [142, 123], stacked: false });
+    // 142 and 123 with the 8 px between them.
+    tell(result.current.line, 273);
+    expect(result.current.stacked).toBe(false);
+    tell(result.current.line, 272);
+    expect(result.current.stacked).toBe(true);
+  });
+
+  it('take a new width, and not a rounding of the same one', () => {
+    const { result } = renderHook(() => useFigureColumns(['a'], ['x']));
+    tell(result.current.figure('a', 'x'), 142);
+    tell(result.current.figure('a', 'x'), 142.3);
+    expect(result.current.widths).toEqual([142]);
+    tell(result.current.figure('a', 'x'), 143);
+    expect(result.current.widths).toEqual([143]);
   });
 });
