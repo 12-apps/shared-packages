@@ -29,6 +29,20 @@ async function boxOf(on: Locator): Promise<Box> {
   if (!box) throw new Error('not drawn');
   return box;
 }
+/** Brings `on` to the middle of the screen, and gives its box once it is still there, with more page below than a swipe asks. */
+async function restingBoxOf(page: Page, on: Locator): Promise<Box> {
+  const screen = page.getByTestId('app-root-viewport');
+  await expect(async () => {
+    await on.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    // A trial presses nothing: it waits until the target stands still and a pointer reaches it.
+    await on.click({ trial: true });
+    await expect(on).toBeInViewport({ ratio: 1 });
+    const frame = await boxOf(screen);
+    const content = await boxOf(screen.locator('> *'));
+    expect(content.y + content.height - (frame.y + frame.height)).toBeGreaterThan(50);
+  }).toPass();
+  return boxOf(on);
+}
 const middleOf = ({ x, y, width, height }: Box): Point => ({ x: x + width / 2, y: y + height / 2 });
 
 /** One hour of a track, in px: two bars that start 1.5 h apart. */
@@ -140,13 +154,12 @@ test.describe('a finger', () => {
       await open(page, width);
       const finger = await fingerOn(page);
       for (const id of ['block-late', 'track-marina']) {
-        const before = await boxOf(at(page, id));
+        const before = await restingBoxOf(page, at(page, id));
         const from = middleOf(before);
         await finger('touchStart', from);
         for (let step = 1; step <= 8; step += 1) await finger('touchMove', { x: from.x, y: from.y - step * 15 });
         await finger('touchEnd');
         await expect.poll(async () => (await boxOf(at(page, id))).y).toBeLessThan(before.y - 50);
-        await at(page, 'row-alice').scrollIntoViewIfNeeded();
       }
       await expect(last(page)).toHaveText('nada');
     });
