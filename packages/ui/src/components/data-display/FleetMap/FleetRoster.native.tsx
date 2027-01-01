@@ -16,6 +16,7 @@ import { freshnessOf } from './FleetMap.helpers';
 import type { FleetKeyEvent } from './FleetMap.hooks';
 import { FLEET_DOT, FLEET_ROSTER, FLEET_ROW, FLEET_SKELETON } from './FleetMap.metrics';
 import type { FleetFreshness, FleetMapCopy, FleetUnit } from './FleetMap.types.native';
+import { rosterInk } from './FleetRoster.ink';
 import { newGeometry, useKeptInView, type RosterGeometry } from './use-kept-in-view.native';
 import { webAria, webRole } from '../../../platform/aria';
 import { webKeyDown } from '../../../platform/web-keys';
@@ -53,13 +54,6 @@ function webDataFreshness(freshness: FleetFreshness): object {
   return { dataSet: { freshness } };
 }
 
-/** Each freshness draws from the semantic palette, never a hardcoded hex. */
-function freshnessColor(freshness: FleetFreshness, theme: UiTheme): string {
-  if (freshness === 'live') return theme.palette.success.main;
-  if (freshness === 'lagging') return theme.palette.warning.main;
-  return theme.palette.text.disabled;
-}
-
 /**
  * A row's two lines of text — the name, and the one-line summary under it.
  *
@@ -88,13 +82,13 @@ function RowText({
     <View style={styles.rowText}>
       <Text
         testID={`${testId}-label`}
-        style={[muiTypeStyle(theme, 'body2'), styles.label, { color: theme.palette.text.primary }]}
+        style={[muiTypeStyle(theme, 'body2'), styles.label, { color: rosterInk(theme).name }]}
       >
         {unit.label}
       </Text>
       <Text
         testID={`${testId}-meta`}
-        style={[muiTypeStyle(theme, 'caption'), { color: theme.palette.text.secondary }]}
+        style={[muiTypeStyle(theme, 'caption'), { color: rosterInk(theme).quiet }]}
       >
         {meta}
       </Text>
@@ -138,6 +132,8 @@ function FleetRow({
 }: RowProps): React.JSX.Element {
   const theme = useUiTheme();
 
+  const ink = rosterInk(theme);
+
   const measure = React.useCallback(
     (event: LayoutChangeEvent) => {
       const { y, height } = event.nativeEvent.layout;
@@ -173,9 +169,9 @@ function FleetRow({
           paddingHorizontal: theme.spacing(FLEET_ROW.paddingXUnits),
           borderRadius: FLEET_ROW.radiusMultiple * theme.radius.md,
           backgroundColor: selected
-            ? theme.palette.action.selected
+            ? ink.selected
             : pressed
-              ? theme.palette.action.hover
+              ? ink.hover
               : 'transparent',
         },
       ]}
@@ -187,7 +183,7 @@ function FleetRow({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         testID={`${testId}-dot`}
-        style={[styles.dot, { backgroundColor: freshnessColor(freshness, theme) }]}
+        style={[styles.dot, { backgroundColor: ink.dot(freshness) }]}
       />
       <RowText unit={unit} copy={copy} freshness={freshness} testId={testId} />
       {unit.badge !== undefined && unit.badge !== '' && (
@@ -196,7 +192,7 @@ function FleetRow({
           style={[
             muiTypeStyle(theme, 'caption'),
             styles.badge,
-            { color: theme.palette.text.secondary },
+            { color: ink.quiet },
           ]}
         >
           {unit.badge}

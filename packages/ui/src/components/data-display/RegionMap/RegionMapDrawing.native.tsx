@@ -3,6 +3,7 @@ import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'r
 import Svg, { Circle, Defs, G, Path, Pattern, Rect } from 'react-native-svg';
 
 import type { DrawnRegion, PlaneBox, Projection } from './RegionMap.helpers';
+import { drawingInk } from './RegionMap.ink';
 import { mapLabels } from './RegionMap.labels';
 import { REGION_MAP_METRICS as M } from './RegionMap.metrics';
 import { regionNear, type RegionModel } from './RegionMap.model';
@@ -14,7 +15,6 @@ import { RegionMapLabels } from './RegionMapLabels.native';
 import { PinMarker } from './RegionMapPin.native';
 import { PinShapes, ScaleBar } from './RegionMapShapes.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
 
 export interface RegionMapDrawingProps extends Pick<RegionMapProps, 'overlay' | 'labelMode' | 'maxHeight' | 'onToggle'> {
@@ -97,6 +97,7 @@ function Shapes({
 }: RegionMapDrawingProps & { highlighted: readonly DrawnRegion[]; theme: UiTheme }): React.JSX.Element {
   const { view, drawn, projection } = model;
   const { palette } = theme;
+  const ink = drawingInk(theme);
   const hatchId = `hatch${React.useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <Svg width="100%" height="100%" viewBox={`${view.minX} ${view.minY} ${view.spanX} ${view.spanY}`}>
@@ -129,8 +130,8 @@ function Shapes({
         <AreaPath
           key={area.id}
           d={area.geometry.path}
-          fill={alpha(palette.primary.main, M.highlight.fillAlpha)}
-          stroke={palette.primary.main}
+          fill={ink.highlight}
+          stroke={ink.pin}
           strokeWidth={M.highlight.stroke}
           testID={`${testId}-highlight-${area.id}`}
         />
@@ -140,7 +141,7 @@ function Shapes({
           cx={0}
           cy={0}
           r={view.spanX * M.center.share}
-          fill={palette.primary.main}
+          fill={ink.pin}
           stroke={palette.background.paper}
           strokeWidth={M.center.stroke}
           vectorEffect="non-scaling-stroke"
@@ -170,7 +171,7 @@ function Hatch({ id, pitch, theme }: { id: string; pitch: number; theme: UiTheme
   return (
     <Defs>
       <Pattern id={id} width={TILE} height={TILE} patternUnits="userSpaceOnUse" patternTransform={`rotate(45) scale(${pitch / TILE})`}>
-        <Rect width={TILE} height={TILE} fill={alpha(theme.palette.text.primary, M.hatch.groundAlpha)} />
+        <Rect width={TILE} height={TILE} fill={drawingInk(theme).hatch} />
         <Rect width={TILE * M.hatch.lineShare} height={TILE} fill={theme.palette.text.secondary} />
       </Pattern>
     </Defs>
