@@ -1,9 +1,10 @@
 import type { AvatarSize, AvatarStatus } from './Avatar.base';
-import { solidAtRest } from '../../form/Button/Button.hover';
+import { fillUnderInk, solidAtRest } from '../../form/Button/Button.hover';
 import { controlPaint, type FillRole, type FillTheme, isBrand } from '../../../tokens/brand-fill';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/absolute-ink.core';
 import { resolveContrast, type UiContrastOptions } from '../../../tokens/contrast.core';
 import { glassOf, paneOf } from '../../../tokens/glass';
+import { absoluteAway, absoluteOver, worstRatio } from '../../../tokens/hold-contrast';
 import type { InkTheme } from '../../../tokens/ink-for';
 import { type PaintedRole, roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
@@ -138,8 +139,14 @@ export function avatarAccent(theme: UiTheme, color: ColorValue): AvatarAccent {
   return statusAccent(theme, accent);
 }
 
+/** What a disc is calculated from: the number the theme declares and the paper under it. */
+interface DiscTheme {
+  contrast?: UiContrastOptions;
+  palette: { background: { paper: string } };
+}
+
 /** A status behind the initials: the role's own pair where it reads at the theme's number for text, else one that does. */
-export function statusAccent(theme: { contrast?: UiContrastOptions }, { main, contrastText }: { main: string; contrastText?: string }): AvatarAccent {
+export function statusAccent(theme: DiscTheme, { main, contrastText }: { main: string; contrastText?: string }): AvatarAccent {
   const { fill, ink } = avatarErrorPaint(theme, main, contrastText);
   return { main: fill, contrastText: ink };
 }
@@ -153,8 +160,14 @@ export const avatarRole = ({ palette }: UiTheme, color: ColorValue): PaintedRole
  * theme's number for text as a solid button's label is (`solidAtRest`, FUT-4894). White on the
  * dark seed's #f44336 read 3.68:1, so there the fill is stepped darker under
  * the same ink, keeping the hue; a pair that already passes (light) is kept.
+ * A fill that steps into the page it stands on takes the page's own side for its ink instead, and steps away.
  * Web passes MUI's `error` pair, native the house `danger` one.
  */
-export function avatarErrorPaint(theme: { contrast?: UiContrastOptions }, main: string, contrastText: string | undefined): { fill: string; ink: string } {
-  return solidAtRest(main, contrastText || ABSOLUTE_INK.white, ABSOLUTE_INK, { light: ABSOLUTE_INK.white, dark: ABSOLUTE_INK.black }, resolveContrast(theme.contrast).text);
+export function avatarErrorPaint(theme: DiscTheme, main: string, contrastText: string | undefined): { fill: string; ink: string } {
+  const { text, nonText } = resolveContrast(theme.contrast);
+  const { paper } = theme.palette.background;
+  const held = solidAtRest(main, contrastText || ABSOLUTE_INK.white, ABSOLUTE_INK, { light: ABSOLUTE_INK.white, dark: ABSOLUTE_INK.black }, text);
+  if (held.fill === main || worstRatio(held.fill, [paper], nonText) >= nonText) return held;
+  const ink = absoluteAway(absoluteOver([paper], ABSOLUTE_INK), ABSOLUTE_INK);
+  return { ink, fill: fillUnderInk(main, ink, ABSOLUTE_INK, text) };
 }

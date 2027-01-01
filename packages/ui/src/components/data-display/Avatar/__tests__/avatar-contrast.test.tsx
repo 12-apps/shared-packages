@@ -50,6 +50,15 @@ describe.each(cases)('an Avatar reads, %s', (_name, { ui, mui, text, nonText }) 
     expect(worstRatio(ink, [fill], text)).toBeGreaterThanOrEqual(text);
   });
 
+  it('in the disc itself against the page, a failed portrait too: a status stepped under its words is not lost on the page', () => {
+    const { danger } = ui.palette;
+    for (const color of COLORS.slice(3)) {
+      expect(worstRatio(avatarPaint(mui, color).ground, [paper], nonText), `${color} web`).toBeGreaterThanOrEqual(nonText);
+      expect(worstRatio(avatarAccent(ui, color).main, [paper], nonText), `${color} native`).toBeGreaterThanOrEqual(nonText);
+    }
+    expect(worstRatio(avatarErrorPaint(ui, danger.main, danger.contrastText).fill, [paper], nonText)).toBeGreaterThanOrEqual(nonText);
+  });
+
   it('in its status dot, on the ring of paper round it', () => {
     for (const status of STATUSES) expect(worstRatio(statusColor(ui, status), [paper], nonText), status).toBeGreaterThanOrEqual(nonText);
   });
