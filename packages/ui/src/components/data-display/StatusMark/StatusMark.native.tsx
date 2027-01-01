@@ -3,7 +3,6 @@ import { Text, View, type ViewStyle } from 'react-native';
 
 import {
   STATUS_MARK_GLYPH_WEIGHT,
-  STATUS_MARK_SOFT_OPACITY,
   isSignalTone,
   statusMarkGlyphSize,
   statusMarkSize,
@@ -11,25 +10,34 @@ import {
 import type { StatusMarkProps, StatusMarkTone } from './StatusMark.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { blend } from '../../../tokens/color';
-import type { UiTheme } from '../../../tokens/theme';
+import { flatTint } from '../../../tokens/flat-tint';
+import { roleBannerWash, roleWashWord } from '../../../tokens/role-paint';
+import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
+import { markHere, statedWord } from '../../../tokens/words-on-fill';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 /** The palette slot of a signal: the native theme names `error` `danger`. */
-function slot(theme: UiTheme, tone: StatusMarkTone): string | undefined {
+function slot(theme: UiTheme, tone: StatusMarkTone): UiPaletteColor | undefined {
   if (!isSignalTone(tone)) return undefined;
-  return theme.palette[tone === 'error' ? 'danger' : tone].main;
+  return theme.palette[tone === 'error' ? 'danger' : tone];
 }
 
-/** The ink. `inherit` has no surrounding colour to read on native, so it takes the secondary text. */
+/** The glyph on its soft ground. `inherit` has no surrounding colour to read on native, so it takes the secondary text. */
 function ink(theme: UiTheme, tone: StatusMarkTone): string {
-  return slot(theme, tone) ?? theme.palette.text.secondary;
+  const role = slot(theme, tone);
+  return statedWord(theme, role ? roleWashWord(role) : theme.palette.text.secondary, [ground(theme, tone)]);
 }
 
-/** The ground of a mark with a glyph: the signal's main blended over the paper, as the web's `softSignal`. */
+/** The solid dot, in the signal as a mark. */
+function dot(theme: UiTheme, tone: StatusMarkTone): string {
+  const role = slot(theme, tone);
+  return role ? markHere(theme, role) : statedWord(theme, theme.palette.text.secondary);
+}
+
+/** The ground of a mark with a glyph: the signal's soft ground, as the web's. */
 function ground(theme: UiTheme, tone: StatusMarkTone): string {
-  const main = slot(theme, tone);
-  if (main !== undefined) return blend(theme.palette.background.paper, main, STATUS_MARK_SOFT_OPACITY);
+  const role = slot(theme, tone);
+  if (role) return roleBannerWash(role, 1, flatTint(theme.palette.background.paper, role.main));
   return tone === 'neutral' ? theme.palette.action.hover : 'transparent';
 }
 
@@ -49,7 +57,7 @@ export const StatusMark: React.FC<StatusMarkProps> = ({ tone, glyph, label, size
     flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: hasGlyph ? ground(theme, tone) : ink(theme, tone),
+    backgroundColor: hasGlyph ? ground(theme, tone) : dot(theme, tone),
   };
   return (
     <View

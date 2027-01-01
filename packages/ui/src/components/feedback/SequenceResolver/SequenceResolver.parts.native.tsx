@@ -8,6 +8,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { Heading } from '../../typography/Heading/Heading.native';
 import { focusOn, moveKeyboardFocus } from '../../../platform/focus.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { markHere } from '../../../tokens/words-on-fill';
 import { SEQUENCE_METRICS as M } from './SequenceResolver.metrics';
 import {
   actionStyle,
@@ -282,7 +283,7 @@ export function SequenceDoneBody({ done, titleId, error, touch, onConfirm, testI
   useFocusOnScreen(screenKey, titleRef, titleRef);
   return (
     <View style={doneStyle(theme)} testID={`${testId}-done`}>
-      <Icon glyph={CheckCircleOutline} size={M.doneIcon} color={theme.palette.success.main} aria-hidden />
+      <Icon glyph={CheckCircleOutline} size={M.doneIcon} color={markHere(theme, theme.palette.success)} aria-hidden />
       <ResolverTitle ref={titleRef} id={titleId} style={[titleStyle(theme, M.doneTitle, 1.3), { textAlign: 'center' }]}>
         {done.title}
       </ResolverTitle>

@@ -32,6 +32,7 @@ import type {
   DashboardSettingsProps,
 } from './Dashboard.types';
 import { sxRem } from '../../../tokens/relative';
+import { roleSelectedMark } from '../../../tokens/role-paint';
 import { onPage } from '../../../platform/on-page';
 import { DIALOG_ELEVATION, RAISED_POPUP, raisedPaper } from '../../../utils/raised-paper';
 
@@ -95,7 +96,10 @@ export const DashboardFilterToggle = ({
         aria-pressed={filtersVisible}
         onClick={toggleFilters}
         data-testid={`${testIdPrefix}-filter-toggle`}
-        sx={{ color: filtersVisible ? 'primary.main' : 'text.secondary', bgcolor: filtersVisible ? 'action.selected' : 'transparent' }}
+        sx={{
+          color: (theme) => (filtersVisible ? roleSelectedMark(theme, theme.palette.primary) : theme.palette.text.secondary),
+          bgcolor: filtersVisible ? 'action.selected' : 'transparent',
+        }}
       >
         <Badge badgeContent={activeFilterCount} color="primary" overlap="circular">
           <FilterIcon fontSize="small" />

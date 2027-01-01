@@ -66,6 +66,12 @@ export const markHere = (theme: InkTheme, role: PaintedRole): string => {
   return on.length > 0 ? inkFor(theme, { ink: mark, on, as: 'nonText' }) : mark;
 };
 
+/** `ink`, a colour a host states for a mark, held at the theme's `nonText` on what lies around the part and on the layers `over` it that the part paints. */
+export const statedMark = (theme: InkTheme, ink: string, over: readonly InkLayer[] = []): string => inkFor(theme, { ink, on: [...layersHere(theme), ...over], as: 'nonText' });
+
+/** `ink` as a word on the layers `over` what lies around the part, held at the theme's `text` there. */
+export const statedWord = (theme: InkTheme, ink: string, over: readonly InkLayer[] = []): string => inkFor(theme, { ink, on: [...layersHere(theme), ...over] });
+
 /** The role as a WORD (a link) written straight on what lies around the part: its own word on the page, held on the fill inside a filled `Box`. */
 export const roleWordHere = (theme: InkTheme, role: Parameters<typeof wordOf>[0]): string => labelHere(theme, role.main, undefined, inkFor(theme, wordOf(role)));
 

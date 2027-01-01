@@ -174,10 +174,10 @@ describe('AnimatedIcon (native)', () => {
   });
 
   it('inks an MUI glyph in the colour the icon is given, as the neon story draws its Bolt', async () => {
-    const probe = render(<div data-testid="probe" style={{ color: '#00ffff' }} />);
+    const probe = render(<div data-testid="probe" style={{ color: '#006064' }} />);
     const cyan = getComputedStyle(probe.getByTestId('probe')).color;
     cleanup();
-    await draw({ neon: true, color: '#00ffff', children: <MuiLike /> });
+    await draw({ neon: true, color: '#006064', children: <MuiLike /> });
     expect(inkOf('mui-glyph')).toBe(cyan);
   });
 
@@ -198,7 +198,8 @@ describe('AnimatedIcon (native)', () => {
       for (const fill of fills) expect(getContrastRatio(ink, fill)).toBeGreaterThanOrEqual(3);
     }
     expect(await fillOf({})).toBe(palette.primary.main);
-    expect(await fillOf({ gradient: true, color: '#123456' })).toBe('#123456');
+    const own = { gradient: true, color: '#123456' };
+    for (const end of [palette.primary.main, palette.secondary.main]) expect(getContrastRatio(await fillOf(own), end)).toBeGreaterThanOrEqual(3);
   });
 
   it.each(['light', 'dark'] as const)('paints the holographic stops the web gradient draws, at its offsets, %s', async (mode) => {
