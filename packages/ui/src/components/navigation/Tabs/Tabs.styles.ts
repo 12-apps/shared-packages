@@ -1,7 +1,7 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type { TabsBaseProps, TabsVariant } from './Tabs.base';
 import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
-import { indicatorPaint, selectedPill, tabGround, tabInk, tabRule } from './Tabs.inks';
+import { indicatorPaint, selectedPill, stripLine, tabGround, tabInk, tabRule } from './Tabs.inks';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { rem, rems } from '../../../tokens/relative';
 import { roleGradient } from '../../../tokens/role-paint';
@@ -89,10 +89,10 @@ const boxedVariantStyles = (theme: Theme, customVariant?: string): CSSObject => 
         display: 'none',
       },
       '& .MuiTabs-flexContainer': {
-        borderBottom: `1px solid ${theme.palette.divider}`,
+        borderBottom: `1px solid ${stripLine(theme)}`,
       },
       '& .MuiTab-root': {
-        border: `1px solid ${theme.palette.divider}`,
+        border: `1px solid ${stripLine(theme)}`,
         borderBottom: 'none',
         borderRadius: `${theme.spacing(ENCLOSED_TAB.radius)} ${theme.spacing(ENCLOSED_TAB.radius)} 0 0`,
         margin: theme.spacing(0, ENCLOSED_TAB.mx),
@@ -104,7 +104,7 @@ const boxedVariantStyles = (theme: Theme, customVariant?: string): CSSObject => 
         },
         '&.Mui-selected': {
           backgroundColor: theme.palette.background.paper,
-          borderColor: theme.palette.divider,
+          borderColor: stripLine(theme),
           borderBottomColor: theme.palette.background.paper,
           zIndex: 1,
         },

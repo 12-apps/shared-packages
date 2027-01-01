@@ -6,6 +6,7 @@ import { hoverOver, paintedBy } from '../../../tokens/page-around';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { roleHalo, roleTyped } from '../../../tokens/role-paint';
 import { markHere, markOnPaper, statedMark, statedWord } from '../../../tokens/words-on-fill';
+import { markBeside, markUnder, wordUnder } from '../../navigation/quiet-and-lit';
 
 /** The accordion's colours, for both renderers: each is the theme's, held on what lies around the part. */
 
@@ -34,30 +35,36 @@ export const panelPaint = (theme: RendererTheme) => {
 };
 
 /** The ink of the words in a panel, its header's and its content's. A panel that is off keeps the theme's own. `theme` is the one around the panel. */
-export const panelInk = (theme: RendererTheme, variant: AccordionVariant, disabled: boolean): string => {
+export const panelInk = (theme: RendererTheme, variant: AccordionVariant, disabled: boolean, expanded: boolean): string => {
   const { text, action } = theme.palette;
   if (disabled) return text.primary;
-  const inside = paintedBy(theme, accordionPaint(variant, disabled, action.disabledBackground));
-  return statedWord(inside, inside.palette.text.primary, headerLayers(inside));
+  const inside = paintedBy(theme, accordionPaint(variant, disabled, expanded, action.disabledBackground));
+  return wordUnder(inside, inside.palette.text.primary, headerLayers(inside));
 };
 
 /** What a header is painted in. `theme` is the one inside the panel. */
 export const headerPaint = (theme: RendererTheme) => {
   const { primary, text, action } = theme.palette;
   const layers = headerLayers(theme);
+  const marked = (ink: string): string => markOnPaper(theme, ink, ACCORDION_HOVER_ALPHA);
   return {
-    wash: headerWash(theme),
-    /** A header the keyboard is on: its ground, its words and its icons there, and the ring round it. */
+    /** A header under a pointer: its wash, its words and its icon there. */
+    hover: {
+      ground: headerWash(theme),
+      ink: statedWord(theme, wordUnder(theme, text.primary, layers), layers),
+      marked: marked(markHere(theme, primary, layers)),
+    },
+    /** A header the keyboard is on: its ground, its words and its icons there, and the ring round it, which has the header's ground on one side and what lies around on the other. */
     focus: {
       ground: action.focus,
       ink: statedWord(theme, text.primary, [action.focus]),
       icon: statedMark(theme, text.secondary, [action.focus]),
       marked: statedMark(theme, primary.main, [action.focus]),
-      ring: markHere(theme, primary, [action.focus]),
+      ring: markBeside(theme, primary, action.focus),
     },
-    icon: statedMark(theme, text.secondary, layers),
-    /** The icon while the panel is open or its header pointed at. */
-    marked: markOnPaper(theme, markHere(theme, primary, layers), ACCORDION_HOVER_ALPHA),
+    icon: markUnder(theme, text.secondary, layers),
+    /** The icon while the panel is open and nothing points at its header. */
+    marked: marked(markUnder(theme, primary, layers)),
   };
 };
 

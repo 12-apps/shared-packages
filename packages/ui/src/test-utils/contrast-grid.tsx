@@ -51,9 +51,9 @@ export interface Row extends Reading {
   draw: string;
 }
 
-const STATES: readonly (readonly State[])[] = [[], ['hover'], ['focus-visible']];
+const STATES: readonly (readonly State[])[] = [[], ['hover'], ['focus-visible'], ['hover', 'active']];
 
-/** Draws every one of `draws` in `place` and reads each word and glyph at rest, hovered and focused. */
+/** Draws every one of `draws` in `place` and reads each word and glyph at rest, hovered, focused and pressed. */
 export const readIn = (shell: Shell, { theme }: Setting, place: string, draws: Draws): Row[] => {
   const drawn = Object.entries(draws).map(([name, element]) => (
     <div key={name} data-draw={name} data-off={name.startsWith('off') ? '' : undefined}>
@@ -85,7 +85,7 @@ export const tooFaint = (rows: readonly Row[], { text, nonText }: Setting): stri
 export const readsEverywhere = (shell: Shell, draws: Draws): void => {
   afterEach(cleanup);
   describe.each(SETTINGS)('$name', (setting) => {
-    it.each(Object.keys(shell.places))('reads on the %s, at rest, hovered and focused', (place) => {
+    it.each(Object.keys(shell.places))('reads on the %s, at rest, hovered, focused and pressed', (place) => {
       const rows = readIn(shell, setting, place, draws);
       expect(rows.length).toBeGreaterThan(0);
       expect(tooFaint(rows, setting)).toEqual([]);

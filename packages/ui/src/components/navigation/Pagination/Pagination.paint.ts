@@ -2,11 +2,11 @@ import type { PaginationColor, PaginationVariant } from './Pagination.base';
 import { DOT_ALPHA, MUI_PAGINATION_ITEM, POINTER_WASH } from './Pagination.metrics';
 import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
 import { neutralTones } from '../../../tokens/neutral-tones';
-import { fillAround, type SurfaceKeys } from '../../../tokens/page-around';
 import { augmentColor, solidRole } from '../../../tokens/palette-role';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleHalo, roleTyped, roleWash, roleWord } from '../../../tokens/role-paint';
-import { edgeOnFill, markHere, statedMark, statedWord } from '../../../tokens/words-on-fill';
+import { edgeOnFill, layersHere, markHere, statedMark, statedWord } from '../../../tokens/words-on-fill';
+import { markBeside } from '../quiet-and-lit';
 
 /** The pagination's colours, for both renderers: each is the theme's, and follows the `color` the caller picked. */
 
@@ -30,14 +30,20 @@ const currentEdge = (theme: RendererTheme, color: PaginationColor, { fill, ink }
   return solidRole(theme, role).outline ?? edgeOnFill(theme, ink, fill, false) ?? roleTyped(role, MUI_PAGINATION_ITEM.selectedBorderAlpha);
 };
 
+/** What a pointer lays on a page. A dot has nothing else to show, so on a fill or a tint, which may be the role's own, it is a shade of the mark that is seen there. */
+const pointerWash = (theme: RendererTheme, variant: PaginationVariant, role: PaintedRole): string => {
+  if (variant !== 'dots') return roleWash(role, POINTER_WASH[variant]);
+  return roleTyped(layersHere(theme).length > 0 ? { main: markHere(theme, role) } : role, POINTER_WASH.dots);
+};
+
 /** A page that is not the current one: its words at rest and under the pointer, over the wash laid there. */
 const idlePaint = (theme: RendererTheme, variant: PaginationVariant, color: PaginationColor) => {
   const { text } = theme.palette;
   const role = roleOf(theme, color);
-  const wash = variant === 'dots' ? roleTyped(role, POINTER_WASH.dots) : roleWash(role, POINTER_WASH[variant]);
+  const wash = pointerWash(theme, variant, role);
   const minimal = variant === 'minimal';
   return {
-    ground: variant === 'dots' ? roleTyped({ main: text.secondary }, DOT_ALPHA) : 'transparent',
+    ground: variant === 'dots' ? roleTyped({ main: statedWord(theme, text.secondary) }, DOT_ALPHA) : 'transparent',
     ink: statedWord(theme, minimal ? text.secondary : text.primary),
     wash,
     washInk: statedWord(theme, minimal ? roleWord(role) : text.primary, [wash]),
@@ -45,23 +51,25 @@ const idlePaint = (theme: RendererTheme, variant: PaginationVariant, color: Pagi
 };
 
 /** The current page where it has no fill to write on: the minimal one's word and line, and the dot. */
-const currentMark = (theme: RendererTheme & SurfaceKeys, role: PaintedRole, { hover }: SolidPaint) => {
-  const mark = markHere(theme, role);
-  return { mark, hover: fillAround(theme) ? statedMark(theme, hover) : hover };
-};
+const currentMark = (theme: RendererTheme, role: PaintedRole, { hover }: SolidPaint) => ({
+  dot: markHere(theme, role),
+  hover: statedMark(theme, hover),
+  // A pointer or a press may wash the item the line lies on, and not what lies around it.
+  line: markBeside(theme, role, pointerWash(theme, 'minimal', role)),
+});
 
 /** Every colour one variant draws a page with. */
 export const paginationPaint = (theme: RendererTheme, variant: PaginationVariant, color: PaginationColor) => {
   const role = roleOf(theme, color);
   const solid = currentFill(theme, color);
-  const { mark, hover } = currentMark(theme, role, solid);
+  const { dot, hover, line } = currentMark(theme, role, solid);
   const idle = idlePaint(theme, variant, color);
   return {
     idle,
-    current: variant === 'dots' ? { fill: mark, ink: solid.ink, hover } : solid,
+    current: variant === 'dots' ? { fill: dot, ink: solid.ink, hover } : solid,
     edge: currentEdge(theme, color, solid),
     word: statedWord(theme, roleWord(role)),
-    line: mark,
+    line,
     glow: (strength: number): string => roleHalo(role, strength),
   };
 };

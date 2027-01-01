@@ -6,7 +6,7 @@ import type { WorkflowStepProps } from './WorkflowStep.types';
 import { paletteKey } from '../../../tokens/scales';
 
 export { indicatorSizeFor } from './WorkflowStep.metrics';
-export { pendingFill, stepMark } from './WorkflowStep.paint';
+export { pendingLine, stepMark } from './WorkflowStep.paint';
 export type { StepColors } from './WorkflowStep.paint';
 export {
   progressValueRange,

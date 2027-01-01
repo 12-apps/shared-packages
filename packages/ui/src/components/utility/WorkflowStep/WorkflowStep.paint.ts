@@ -5,6 +5,7 @@ import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleLine, roleWordOver } from '../../../tokens/role-paint';
 import { stepFills } from '../../../tokens/step-tones';
 import { markHere } from '../../../tokens/words-on-fill';
+import { idleLine } from '../../navigation/quiet-and-lit';
 
 /**
  * THE INDICATOR'S COLOURS, FOR BOTH RENDERERS. They read only the palette the
@@ -35,10 +36,13 @@ export function neutralStepPalette(theme: RendererTheme): StepPalette {
   return { main, contrastText };
 }
 
-/** What a step still ahead is filled with, its connector too: the track by day, the idle step's at night. */
+/** What a step still ahead is filled with: the track by day, the idle step's at night. */
 export function pendingFill(theme: RendererTheme): string {
   return theme.palette.mode === 'dark' ? stepFills(theme).idle : neutralTones(theme).track;
 }
+
+/** The line before a step still ahead. */
+export const pendingLine = (theme: RendererTheme): string => idleLine(theme, pendingFill(theme));
 
 /**
  * A pending step: the quiet track by day. At night that light grey sat under

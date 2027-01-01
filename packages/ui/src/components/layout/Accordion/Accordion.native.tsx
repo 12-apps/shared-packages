@@ -101,8 +101,8 @@ export const Accordion = React.forwardRef<View, AccordionProps>((props, ref) => 
   const state = { expanded, pressed: pressed && !disabled, disabled };
 
   return (
-    <AccordionContext.Provider value={{ ...state, disableGutters, ink: panelInk(theme, variant, disabled), toggle, setPressed }}>
-      <OnPage {...accordionPaint(variant, disabled, theme.palette.action.disabledBackground)}>
+    <AccordionContext.Provider value={{ ...state, disableGutters, ink: panelInk(theme, variant, disabled, expanded), toggle, setPressed }}>
+      <OnPage {...accordionPaint(variant, disabled, expanded, theme.palette.action.disabledBackground)}>
         <View
           ref={ref}
           testID={resolveTestId(others, 'accordion')}

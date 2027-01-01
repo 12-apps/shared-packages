@@ -9,6 +9,7 @@ import { solidRole } from '../../../tokens/palette-role';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleHalo, roleWash, roleWord } from '../../../tokens/role-paint';
 import { markHere, statedMark, statedWord } from '../../../tokens/words-on-fill';
+import { idleLine, markBeside } from '../quiet-and-lit';
 
 /**
  * The strip's colours, for both renderers: each is the theme's, held on what the tab paints over what lies around it.
@@ -77,11 +78,16 @@ export const tabInk = (theme: RendererTheme, place: TabPlace, color: Color = 'pr
 
 /** The selected tab's bar: `from` one end `to` the other where it runs, flat in `from` or in the colour the caller `stated` where it does not. */
 export const indicatorPaint = (theme: RendererTheme, stated?: string): { from: string; to: string } => {
-  const { primary } = theme.palette;
+  const { action, primary } = theme.palette;
+  // The tab over the bar may be washed, and what lies under the bar is not.
+  const held = (ink: string | PaintedRole): string => markBeside(theme, ink, action.hover);
   return stated === undefined
-    ? { from: markHere(theme, primary), to: statedMark(theme, primary.dark) }
-    : { from: statedMark(theme, stated), to: statedMark(theme, stated) };
+    ? { from: held(primary), to: held(primary.dark) }
+    : { from: held(stated), to: held(stated) };
 };
+
+/** The line under the strip, and round an enclosed tab. */
+export const stripLine = (theme: RendererTheme): string => idleLine(theme, theme.palette.divider);
 
 /** The rule between two tabs. */
 export const tabRule = (theme: RendererTheme): string => glassOf({ color: theme.palette.divider, share: TAB_DIVIDER_ALPHA });

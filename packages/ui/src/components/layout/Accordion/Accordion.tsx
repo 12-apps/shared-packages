@@ -40,17 +40,23 @@ export const Accordion: React.FC<AccordionProps> = ({
   ...props
 }) => {
   const theme = useTheme();
+  // MUI keeps an uncontrolled panel's state; this follows it, for the paint.
+  const [own, setOwn] = React.useState(defaultExpanded);
+  const open = expanded ?? own;
 
   return (
-    <OnPage {...accordionPaint(variant, disabled, theme.palette.action.disabledBackground)}>
+    <OnPage {...accordionPaint(variant, disabled, open, theme.palette.action.disabledBackground)}>
       <MuiAccordion
         disabled={disabled}
         defaultExpanded={defaultExpanded}
         expanded={expanded}
-        onChange={onChange}
+        onChange={(event, next) => {
+          setOwn(next);
+          onChange?.(event, next);
+        }}
         data-testid={testId}
         sx={{
-          color: panelInk(theme, variant, disabled),
+          color: panelInk(theme, variant, disabled, open),
           ...accordionVariantStyles(theme, variant, disabled),
           ...sx,
         }}
@@ -70,7 +76,7 @@ export const AccordionSummary: React.FC<AccordionSummaryProps> = ({
   ...props
 }) => {
   const theme = useTheme();
-  const { wash, focus, icon, marked } = headerPaint(theme);
+  const { hover, focus, icon, marked } = headerPaint(theme);
 
   // Clone expandIcon to add data-testid if it's a valid React element
   const iconWithTestId = React.isValidElement(expandIcon)
@@ -95,9 +101,10 @@ export const AccordionSummary: React.FC<AccordionSummaryProps> = ({
           color: marked,
         },
         '&:hover': {
-          backgroundColor: wash,
+          backgroundColor: hover.ground,
+          color: hover.ink,
           '& .MuiAccordionSummary-expandIconWrapper': {
-            color: marked,
+            color: hover.marked,
           },
         },
         '&.Mui-focusVisible': {

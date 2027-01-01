@@ -116,7 +116,7 @@ export function accordionLook(theme: UiTheme, variant: AccordionVariant, state: 
 /** `roomy` is the taller header of an open panel that keeps its gutters. */
 export function summaryLook(theme: UiTheme, state: AccordionState & { roomy: boolean; focusVisible?: boolean }): ViewStyle {
   const { focusRing, minHeight } = ACCORDION_SUMMARY;
-  const { focus, wash } = headerPaint(theme);
+  const { focus, hover } = headerPaint(theme);
   return {
     flexDirection: 'row',
     alignItems: 'center',
@@ -132,7 +132,7 @@ export function summaryLook(theme: UiTheme, state: AccordionState & { roomy: boo
           outlineColor: focus.ring,
         }
       : null),
-    ...(state.pressed ? { backgroundColor: wash } : null),
+    ...(state.pressed ? { backgroundColor: hover.ground } : null),
   };
 }
 
@@ -153,8 +153,9 @@ export function summaryContentLook(roomy: boolean, childCount: number): ViewStyl
 /** The icon's ink: `primary` while open or pressed. A press lays its own wash over a focused header's ground. */
 export const iconInk = (theme: UiTheme, state: AccordionState & { focusVisible?: boolean }): string => {
   const paint = headerPaint(theme);
-  const { marked, icon } = state.focusVisible && !state.pressed ? paint.focus : paint;
-  return state.expanded || state.pressed ? marked : icon;
+  if (state.pressed) return paint.hover.marked;
+  const { marked, icon } = state.focusVisible ? paint.focus : paint;
+  return state.expanded ? marked : icon;
 };
 
 const ruleLook = (theme: UiTheme): ViewStyle => ({
@@ -181,9 +182,12 @@ export const actionsLook = (theme: UiTheme, disableSpacing: boolean): ViewStyle 
   backgroundColor: actionsPaint(theme).ground,
 });
 
-/** The ink of a header's words: the panel's `words`, or the ones a focus is read on. */
-export const headerInk = (theme: UiTheme, words: string, state: AccordionState & { focusVisible?: boolean }): string =>
-  state.focusVisible && !state.pressed ? headerPaint(theme).focus.ink : words;
+/** The ink of a header's words: the panel's `words`, or the ones a press or a focus is read on. */
+export const headerInk = (theme: UiTheme, words: string, state: AccordionState & { focusVisible?: boolean }): string => {
+  const { hover, focus } = headerPaint(theme);
+  if (state.pressed) return hover.ink;
+  return state.focusVisible ? focus.ink : words;
+};
 
 /** A bare string in any part, in MUI's `body1` and the panel's `ink`. */
 export const accordionTextLook = (theme: UiTheme, ink: string): TextStyle => ({

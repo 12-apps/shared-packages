@@ -12,7 +12,7 @@ import {
   MINIMAL_CONNECTOR_OPACITY,
   TITLE_FONT_SIZE,
 } from './WorkflowStep.metrics';
-import { neutralStepPalette, pendingFill, stepColorsFor, stepMark, type StepColors, type StepPalette } from './WorkflowStep.paint';
+import { neutralStepPalette, pendingLine, stepColorsFor, stepMark, type StepColors, type StepPalette } from './WorkflowStep.paint';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { tapReach } from '../../../platform/tap-reach';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -115,7 +115,7 @@ export function connectorStyle(
   theme: UiTheme,
   { isCompleted, orientation, variant, color }: Pick<StepConnectorProps, 'isCompleted' | 'orientation' | 'variant' | 'color'>,
 ): ViewStyle {
-  const backgroundColor = isCompleted ? stepMark(theme, stepPaletteOf(theme, color)) : pendingFill(theme);
+  const backgroundColor = isCompleted ? stepMark(theme, stepPaletteOf(theme, color)) : pendingLine(theme);
   const quiet: ViewStyle = variant === 'minimal' ? { opacity: MINIMAL_CONNECTOR_OPACITY } : {};
   if (orientation === 'horizontal') {
     return { flex: 1, height: LINE_WIDTH, marginHorizontal: theme.spacing(1), minWidth: theme.spacing(2), backgroundColor, ...quiet };

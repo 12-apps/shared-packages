@@ -4,6 +4,7 @@ import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { roleWord, roleWordOver } from '../../../tokens/role-paint';
 import { stepFills } from '../../../tokens/step-tones';
 import { markHere, statedWord } from '../../../tokens/words-on-fill';
+import { idleLine } from '../../navigation/quiet-and-lit';
 
 /** The stepper's colours, for both renderers: each is the theme's, and reads at the number it declares. */
 
@@ -22,7 +23,7 @@ export function circlePaint(theme: RendererTheme, lit: boolean) {
 }
 
 /** The line after a step: the brand's mark once the step is done, the idle grey before. */
-export const connectorInk = (theme: RendererTheme, done: boolean): string => (done ? markHere(theme, theme.palette.primary) : stepFills(theme).idle);
+export const connectorInk = (theme: RendererTheme, done: boolean): string => (done ? markHere(theme, theme.palette.primary) : idleLine(theme, stepFills(theme).idle));
 
 /** The words under a circle, which stand on whatever the stepper does. */
 export const labelInks = (theme: RendererTheme, isActive: boolean) => {

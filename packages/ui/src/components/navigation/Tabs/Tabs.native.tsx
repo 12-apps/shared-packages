@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, View, type GestureResponde
 
 import { TabLabel } from './TabLabel.native';
 import type { TabItem, TabsVariant } from './Tabs.base';
+import { stripLine } from './Tabs.inks';
 import { DISABLED_STRIP_OPACITY, drawsPanels, PANELS_GAP } from './Tabs.metrics';
 import { tabsPaint, type TabsPaint, type TabsPaintArgs } from './Tabs.paint.native';
 import type { TabsProps } from './Tabs.types.native';
@@ -225,7 +226,7 @@ export const Tabs = React.forwardRef<View, TabsProps>(function Tabs(props, ref) 
   return (
     <View ref={ref} testID={testId} style={style}>
       <TabsBar {...props} testID={testId} />
-      {showDividers && variant !== 'enclosed' ? <View style={{ height: 1, backgroundColor: theme.palette.divider }} /> : null}
+      {showDividers && variant !== 'enclosed' ? <View style={{ height: 1, backgroundColor: stripLine(theme) }} /> : null}
       {drawsPanels({ items, density }) ? (
         <View style={{ marginTop: variant === 'enclosed' ? 0 : theme.spacing(PANELS_GAP) }}>
           {items.map((item, index) => (

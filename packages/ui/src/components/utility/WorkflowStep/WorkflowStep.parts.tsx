@@ -4,7 +4,7 @@ import { styled } from '@mui/material/styles/index.js';
 import React, { forwardRef, useCallback } from 'react';
 
 import type { StepColors } from './WorkflowStep.helpers';
-import { indicatorSizeFor, pendingFill, stepColors, stepMark, stepPalette, workflowLabels } from './WorkflowStep.helpers';
+import { indicatorSizeFor, pendingLine, stepColors, stepMark, stepPalette, workflowLabels } from './WorkflowStep.helpers';
 import { indicatorContent } from './WorkflowStep.logic';
 import type {
   StepConnectorProps,
@@ -173,7 +173,7 @@ const StepConnector = styled(Box, {
   variant: WorkflowStepProps['variant'];
   animated: boolean;
 }>(({ theme, orientation, isCompleted, color, variant, animated }) => {
-  const connectorColor = isCompleted ? stepMark(theme, stepPalette(theme, color)) : pendingFill(theme);
+  const connectorColor = isCompleted ? stepMark(theme, stepPalette(theme, color)) : pendingLine(theme);
 
   return {
     flex: 1,

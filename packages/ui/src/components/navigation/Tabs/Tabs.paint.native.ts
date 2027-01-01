@@ -11,7 +11,7 @@ import {
   UNDERLINE_TAB,
   type TabSizeMetrics,
 } from './Tabs.metrics';
-import { indicatorPaint, selectedPill, tabGround, tabInk, tabRule } from './Tabs.inks';
+import { indicatorPaint, selectedPill, stripLine, tabGround, tabInk, tabRule } from './Tabs.inks';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** What one tab is, when it is drawn. */
@@ -78,7 +78,7 @@ function pillTab(theme: UiTheme, { selected }: TabState): ViewStyle {
 function enclosedTab(theme: UiTheme, { selected }: TabState): ViewStyle {
   const radius = theme.spacing(ENCLOSED_TAB.radius);
   return {
-    borderColor: theme.palette.divider,
+    borderColor: stripLine(theme),
     borderWidth: 1,
     borderBottomWidth: 0,
     borderTopLeftRadius: radius,
@@ -128,7 +128,7 @@ function listOf(theme: UiTheme, { variant, orientation, centered, scrollable }: 
     flexDirection: orientation === 'vertical' ? 'column' : 'row',
     ...(centered && !scrollable ? { justifyContent: 'center' } : {}),
     ...(variant === 'underline' ? { gap: theme.spacing(UNDERLINE_TAB.gap) } : {}),
-    ...(variant === 'enclosed' ? { borderBottomWidth: 1, borderBottomColor: theme.palette.divider } : {}),
+    ...(variant === 'enclosed' ? { borderBottomWidth: 1, borderBottomColor: stripLine(theme) } : {}),
   };
 }
 

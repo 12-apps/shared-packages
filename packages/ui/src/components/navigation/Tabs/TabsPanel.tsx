@@ -30,7 +30,6 @@ const LoadingContainer = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   justifyContent: 'center',
   minHeight: rem(theme, PANEL_LOADING.minHeight),
-  color: theme.palette.text.secondary,
 }));
 
 /** The fallback spinner — a component so it can read the theme its size scales with. */

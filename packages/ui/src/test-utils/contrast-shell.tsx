@@ -21,6 +21,8 @@ export const webShell: Shell = {
     panel: (children) => <Panel title="Panel">{children}</Panel>,
     'filled Box': (children) => <Box bg="primary">{children}</Box>,
     'tinted Box': (children) => <Box tint={{ color: 'primary', alpha: 0.12 }}>{children}</Box>,
+    'danger Box': (children) => <Box bg="danger">{children}</Box>,
+    'danger tint Box': (children) => <Box tint={{ color: 'danger', alpha: 0.12 }}>{children}</Box>,
   },
   enter: () => undefined,
 };
