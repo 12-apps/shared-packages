@@ -194,6 +194,7 @@
   "layout/useCompact": "src/components/layout/useCompact/index.ts",
   "utility/Storage": "src/components/utility/Storage/index.ts",
   "utility/FixedLayer": "src/components/utility/FixedLayer/index.ts",
+  "utility/Draggable": "src/components/utility/Draggable/index.ts",
   "utility/TopLayer": "src/components/utility/TopLayer/index.ts",
   "utility/copyText": "src/components/utility/copyText/index.ts",
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.ts",

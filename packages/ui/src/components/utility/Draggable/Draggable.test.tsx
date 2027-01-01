@@ -1,0 +1,359 @@
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
+import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { Draggable, type DraggableProps } from './index';
+
+const PRESSED = { left: 300, top: 500, width: 64, height: 64 };
+const SCREEN = { width: 390, height: 844 };
+
+const setScreen = (width: number, height: number): void => {
+  vi.stubGlobal('innerWidth', width);
+  vi.stubGlobal('innerHeight', height);
+};
+
+interface Pointer {
+  pointerId?: number;
+  isPrimary?: boolean;
+  button?: number;
+  buttons?: number;
+  pointerType?: string;
+}
+
+/** jsdom has no PointerEvent: a mouse event with a pointer's own fields. */
+function point(target: Element, type: string, [clientX, clientY]: readonly [number, number], pointer: Pointer = {}): void {
+  const { button = 0, buttons = 1, pointerId = 1, isPrimary = true, pointerType = 'mouse' } = pointer;
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button, buttons });
+  fireEvent(target, Object.assign(event, { pointerId, isPrimary, pointerType }));
+}
+
+/** Who has the pointer, as the engine would send its next event. */
+let holder: Element | null = null;
+const box = (): HTMLElement => screen.getByTestId('box');
+const button = (): HTMLElement => screen.getByRole('button', { name: 'Open' });
+
+function setup(props: Partial<DraggableProps> = {}) {
+  const onDrop = vi.fn();
+  const onClick = vi.fn();
+  const children = (
+    <button type="button" onClick={onClick}>
+      Open
+    </button>
+  );
+  const rest = { spot: { x: 1, y: 0.5 }, size: { width: 64, height: 64 }, onDrop, dataTestId: 'box', children };
+  const element = (more: Partial<DraggableProps> = {}) => <Draggable {...rest} {...props} {...more} />;
+  const view = render(element());
+  return { onDrop, onClick, view, again: (more: Partial<DraggableProps>) => view.rerender(element(more)) };
+}
+
+/** Every CSS rule written for the box. */
+const cssOf = (element: Element): string => {
+  const classes = [...element.classList];
+  return [...document.querySelectorAll('style')]
+    .flatMap((style) => [...(style.sheet?.cssRules ?? [])].map((rule) => rule.cssText).concat(style.textContent ?? ''))
+    .filter((css) => classes.some((name) => css.includes(name)))
+    .join('\n')
+    .replace(/\s+/g, ' ');
+};
+
+beforeEach(() => {
+  holder = null;
+  setScreen(SCREEN.width, SCREEN.height);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+    () => ({ ...PRESSED, x: PRESSED.left, y: PRESSED.top, right: 364, bottom: 564, toJSON: () => ({}) }),
+  );
+  Element.prototype.setPointerCapture = vi.fn(function capture(this: Element) {
+    holder = this;
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  delete (Element.prototype as Partial<Element>).setPointerCapture;
+});
+
+describe('Draggable, a press', () => {
+  it('that stays is a tap of what was pressed, and reports nothing', () => {
+    const { onDrop, onClick } = setup();
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [313, 514]);
+    point(button(), 'pointerup', [313, 514]);
+    fireEvent.click(button());
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(holder).toBe(button());
+  });
+
+  it('that travels is a drag: the box follows, and the release says where', () => {
+    const { onDrop } = setup();
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [210, 410]);
+    expect(getComputedStyle(box())).toMatchObject({ left: '200px', top: '400px', cursor: 'grabbing' });
+    expect(holder).toBe(box());
+    point(box(), 'pointermove', [110, 310]);
+    point(box(), 'pointerup', [110, 310]);
+    expect(onDrop).toHaveBeenCalledExactlyOnceWith({ left: 100, top: 300, width: 64, height: 64, screen: SCREEN });
+    expect(getComputedStyle(box()).cursor).toBe('grab');
+  });
+
+  it('becomes a drag at six pixels of straight travel, not under', () => {
+    setup();
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [314, 514]);
+    expect(getComputedStyle(box()).cursor).toBe('grab');
+    point(button(), 'pointermove', [310, 516]);
+    expect(getComputedStyle(box()).cursor).toBe('grabbing');
+  });
+
+  it('that leaves the box in one flick is still a drag', () => {
+    const { onDrop } = setup();
+    point(button(), 'pointerdown', [310, 510]);
+    // Nothing was seen moving over the box. The next move goes to whoever has
+    // the pointer, and to the page when nobody does.
+    point(box(), 'pointerout', [180, 200]);
+    point(holder ?? document.body, 'pointermove', [110, 210]);
+    point(holder ?? document.body, 'pointerup', [110, 210]);
+    expect(onDrop).toHaveBeenCalledExactlyOnceWith({ left: 100, top: 200, width: 64, height: 64, screen: SCREEN });
+  });
+
+  it('dragged and let go past the edge rests inside the screen and its margin', () => {
+    const { onDrop } = setup({ margin: 8 });
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [900, 2000]);
+    point(box(), 'pointerup', [900, 2000]);
+    expect(onDrop.mock.calls[0]?.[0]).toMatchObject({ left: 390 - 64 - 8, top: 844 - 64 - 8 });
+  });
+
+  it('with a second finger follows the first alone', () => {
+    const { onDrop } = setup();
+    point(button(), 'pointerdown', [310, 510], { pointerType: 'touch' });
+    point(button(), 'pointerdown', [320, 520], { pointerType: 'touch', pointerId: 2, isPrimary: false });
+    point(button(), 'pointermove', [20, 20], { pointerType: 'touch', pointerId: 2, isPrimary: false });
+    point(button(), 'pointerup', [20, 20], { pointerType: 'touch', pointerId: 2, isPrimary: false });
+    expect(getComputedStyle(box()).cursor).toBe('grab');
+    point(button(), 'pointermove', [210, 410], { pointerType: 'touch' });
+    point(box(), 'pointerup', [210, 410], { pointerType: 'touch' });
+    expect(onDrop).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ left: 200, top: 400 }));
+  });
+
+  it('of the secondary button drags nothing', () => {
+    const { onDrop } = setup();
+    point(button(), 'pointerdown', [310, 510], { button: 2, buttons: 2 });
+    point(button(), 'pointermove', [110, 110], { buttons: 2 });
+    point(button(), 'pointerup', [110, 110], { button: 2 });
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(holder).toBeNull();
+  });
+
+  it('the system cancels goes back to rest and reports nothing', () => {
+    const { onDrop } = setup();
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [110, 110]);
+    point(box(), 'pointercancel', [110, 110]);
+    point(box(), 'pointerup', [110, 110]);
+    expect(getComputedStyle(box()).cursor).toBe('grab');
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
+  it('whose release was never heard does not follow a mouse that only passes', () => {
+    Element.prototype.setPointerCapture = () => {
+      throw new DOMException('no capture', 'NotFoundError');
+    };
+    const { onDrop } = setup();
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [200, 200], { buttons: 0 });
+    point(button(), 'pointermove', [100, 100], { buttons: 0 });
+    expect(getComputedStyle(box()).cursor).toBe('grab');
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
+  it('a child keeps for itself starts no drag', () => {
+    const { onDrop } = setup({
+      children: <button type="button" onPointerDown={(event) => event.stopPropagation()}>Open</button>,
+    });
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [110, 110]);
+    point(button(), 'pointerup', [110, 110]);
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
+  it('under a screen that turned is let go inside the new one', () => {
+    const { onDrop } = setup();
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [310, 760]);
+    setScreen(844, 390);
+    point(box(), 'pointerup', [310, 760]);
+    expect(onDrop).toHaveBeenCalledWith({ left: 300, top: 390 - 64, width: 64, height: 64, screen: { width: 844, height: 390 } });
+  });
+
+  it('on a box larger than the screen keeps its top left in sight', () => {
+    setScreen(50, 40);
+    const { onDrop } = setup({ margin: 4 });
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [10, 10]);
+    point(box(), 'pointerup', [10, 10]);
+    expect(onDrop.mock.calls[0]?.[0]).toMatchObject({ left: 4, top: 4 });
+  });
+});
+
+describe('Draggable, after a drag', () => {
+  const drag = (): void => {
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [110, 110]);
+    point(box(), 'pointerup', [110, 110]);
+  };
+
+  it('swallows the click the drag ends with, and no other', () => {
+    vi.useFakeTimers();
+    const { onClick } = setup();
+    drag();
+    const click = createEvent.click(button());
+    fireEvent(button(), click);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(click.defaultPrevented).toBe(true);
+    fireEvent.click(button());
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('hears a key press: a finger drag sends no click to swallow', () => {
+    vi.useFakeTimers();
+    const { onClick } = setup();
+    drag();
+    act(() => void vi.runAllTimers());
+    fireEvent.click(button());
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('hears a new press that comes before the timer', () => {
+    vi.useFakeTimers();
+    const { onClick } = setup();
+    drag();
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointerup', [310, 510]);
+    fireEvent.click(button());
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('removed halfway reports nothing and leaves no error', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { onDrop, view } = setup();
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [110, 110]);
+    view.unmount();
+    point(document.body, 'pointermove', [50, 50]);
+    point(document.body, 'pointerup', [50, 50]);
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('told halfway that it cannot be dragged goes back to rest', () => {
+    const { onDrop, again } = setup();
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [110, 110]);
+    again({ onDrop: undefined });
+    expect(cssOf(box())).not.toContain('grabbing;');
+    again({ onDrop });
+    expect(getComputedStyle(box()).cursor).toBe('grab');
+    point(box(), 'pointerup', [110, 110]);
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+});
+
+describe('Draggable, drawn', () => {
+  it('adds no role, name or tab stop, and passes its id, attributes and ref on', () => {
+    const ref = React.createRef<HTMLDivElement>();
+    render(
+      <Draggable ref={ref} spot={{ x: 0 }} size={{ width: 64, height: 64 }} testID="box" data-place="left">
+        <button type="button">Open</button>
+      </Draggable>,
+    );
+    expect(ref.current).toBe(box());
+    expect(box().getAttributeNames().sort()).toEqual(['class', 'data-place', 'data-testid']);
+    button().focus();
+    expect(button()).toHaveFocus();
+  });
+
+  it('with no onDrop is a place only: no hand, and a press is not followed', () => {
+    setup({ onDrop: undefined });
+    expect(getComputedStyle(box()).cursor).not.toBe('grab');
+    expect(cssOf(box())).not.toMatch(/touch-action|user-select/);
+    point(button(), 'pointerdown', [310, 510]);
+    expect(holder).toBeNull();
+  });
+
+  it.each([
+    [0, 'left'],
+    [1, 'right'],
+  ] as const)('at a share of %s is held by the %s edge, at both widths', (x, edge) => {
+    setup({ spot: { x, y: 0.5 }, sideGap: { xs: 12, sm: 24 } });
+    const css = cssOf(box());
+    expect(css).toMatch(new RegExp(`[ {;]${edge}: ?12px`));
+    expect(css).toMatch(new RegExp(`min-width: ?600px.*[ {;]${edge}: ?24px`));
+    expect(css).not.toMatch(new RegExp(`[ {;]${edge === 'left' ? 'right' : 'left'}:`));
+  });
+
+  it('follows the theme no length of: a dense theme moves nothing', () => {
+    render(
+      <ThemeProvider theme={createTheme({ typography: { fontSize: 10 }, spacing: 4 })}>
+        <Draggable spot={{ x: 0 }} size={{ width: 64, height: 64 }} sideGap={12} gap={12} foot={16} dataTestId="box" />
+      </ThemeProvider>,
+    );
+    const css = cssOf(box());
+    for (const rule of ['left:12px', 'bottom:16px', 'gap:12px']) expect(css).toContain(rule);
+  });
+
+  it('centres on the foot, at any width', () => {
+    setup({ spot: { x: 'center' }, foot: 'calc(1rem + 2px)' });
+    expect(getComputedStyle(box())).toMatchObject({ left: '50%', transform: 'translateX(-50%)' });
+    expect(cssOf(box())).toContain('bottom:calc(1rem + 2px)');
+  });
+
+  it('rests down the dynamic screen, never under its foot', () => {
+    setup({ spot: { x: 1, y: 0.25 }, margin: 8, foot: '16px' });
+    const top = (screenHeight: string): string =>
+      `top:max(8px, min(calc((${screenHeight} - 80px) * 0.25 + 8px), calc(${screenHeight} - 16px - 64px)))`;
+    expect(cssOf(box())).toContain(top('100vh'));
+    expect(cssOf(box())).toMatch(/@supports \(height: 100dvh\)/);
+    expect(cssOf(box())).toContain(top('100dvh'));
+  });
+
+  it('rests a share of the way across, and keeps a share past the edge on it', () => {
+    const { again } = setup({ spot: { x: 0.4, y: 0.5 }, size: { width: 44, height: 44 } });
+    expect(cssOf(box())).toContain('left:max(0px, calc((100vw - 44px) * 0.4))');
+    again({ spot: { x: 3, y: -2 } });
+    expect(cssOf(box())).toMatch(/[ {;]right: ?0px/);
+    expect(cssOf(box())).toContain('* 0 + 0px');
+  });
+
+  it('lets a press through between its controls only when asked', () => {
+    setup({ pressThrough: true });
+    expect(getComputedStyle(box()).pointerEvents).toBe('none');
+    expect(getComputedStyle(button()).pointerEvents).toBe('auto');
+  });
+
+  it('lifts with a shadow while dragged, and animates nothing', () => {
+    setup({ lifted: true });
+    expect(getComputedStyle(box()).filter).toBe('none');
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [210, 410]);
+    expect(cssOf(box())).toContain('drop-shadow(0 12px 18px rgba(0, 0, 0, 0.3))');
+    expect(cssOf(box())).not.toMatch(/transition|animation/);
+  });
+
+  it('draws another size while dragged, centred on the pressed box, and still reports that box', () => {
+    const { onDrop } = setup({
+      draggedSize: { width: 44, height: 44 },
+      children: ({ dragging }) => <button type="button">{dragging ? 'Moving' : 'Open'}</button>,
+    });
+    const pressed = button();
+    point(pressed, 'pointerdown', [310, 510]);
+    point(pressed, 'pointermove', [210, 410]);
+    expect(getComputedStyle(box())).toMatchObject({ left: '210px', top: '410px' });
+    expect(pressed).toHaveTextContent('Moving');
+    point(box(), 'pointerup', [210, 410]);
+    expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ left: 200, top: 400, width: 64, height: 64 }));
+  });
+});

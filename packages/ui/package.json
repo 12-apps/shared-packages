@@ -1480,6 +1480,14 @@
       "types": "./dist/types/components/utility/FixedLayer/index.d.ts",
       "default": "./dist/utility/FixedLayer.js"
     },
+    "./utility/Draggable": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/Draggable/index.native.d.ts",
+        "default": "./dist/native/utility/Draggable.js"
+      },
+      "types": "./dist/types/components/utility/Draggable/index.d.ts",
+      "default": "./dist/utility/Draggable.js"
+    },
     "./utility/TopLayer": {
       "react-native": {
         "types": "./dist/types-native/components/utility/TopLayer/index.native.d.ts",
