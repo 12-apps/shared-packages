@@ -3,7 +3,7 @@
  * each imported by path under the `react-native` condition and driven by what
  * a person does on it.
  */
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -32,14 +32,14 @@ afterEach(() => cleanup());
 
 describe("the schedule builder on native", () => {
   function mount(first: DiscountSchedule, error: string | null = null): { now: () => DiscountSchedule; container: HTMLElement } {
-    let held = first;
+    const seen = [first];
     function Host(): JSX.Element {
       const [schedule, setSchedule] = useState(first);
-      held = schedule;
+      seen.push(schedule);
       return <ScheduleBuilder schedule={schedule} copy={copy} timezone="America/Sao_Paulo" error={error} onChange={setSchedule} />;
     }
     const { container } = render(<Host />);
-    return { now: () => held, container };
+    return { now: () => seen.at(-1) ?? first, container };
   }
 
   it("a day goes on and off, and says which it is", () => {
@@ -63,11 +63,11 @@ describe("the schedule builder on native", () => {
     expect(now().windows).toEqual([{ ...blankWindow(), days }]);
   });
 
-  it("a range past midnight is read back as the next day", () => {
+  it("a range past midnight is read back as the next day", async () => {
     const { now } = mount({ windows: [{ days: [4], from: "16:00", to: "20:00" }] });
     type("schedule-from-0", "22:00");
     type("schedule-to-0", "02:00");
-    expect(now().windows[0]).toMatchObject({ from: "22:00", to: "02:00" });
+    await waitFor(() => expect(now().windows[0]).toMatchObject({ from: "22:00", to: "02:00" }));
     expect(text("schedule-summary-0")).toBe("Toda sexta, das 22:00 às 02:00 do dia seguinte.");
   });
 
@@ -79,7 +79,7 @@ describe("the schedule builder on native", () => {
 
   it("a second range is added, and either is removed", () => {
     const { now } = mount({ windows: [{ days: [4], from: "16:00", to: "20:00" }] });
-    expect(screen.queryByTestId("schedule-remove-0")).toBeNull();
+    expect(screen.queryAllByTestId("schedule-remove-0")).toHaveLength(0);
     press("schedule-add-window");
     expect(now().windows).toHaveLength(2);
     press("schedule-remove-0");
@@ -107,7 +107,7 @@ describe("the unknown-days notice on native", () => {
     expect(text("discounts-open-time-zone")).toBe(copy.window.openTimeZone);
     cleanup();
     render(<DaysUnknownNotice copy={copy} message="Datas" dataTestId="notice" />);
-    expect(screen.queryByTestId("discounts-open-time-zone")).toBeNull();
+    expect(screen.queryAllByTestId("discounts-open-time-zone")).toHaveLength(0);
   });
 
   it("the list says it once, and not for rows whose days are known", () => {
@@ -116,7 +116,7 @@ describe("the unknown-days notice on native", () => {
     expect(text("discounts-days-unknown-notice")).toContain(copy.window.daysUnknownList);
     cleanup();
     render(<DaysUnknownListNotice rows={[{ record: {} }]} copy={copy} />);
-    expect(screen.queryByTestId("discounts-days-unknown-notice")).toBeNull();
+    expect(screen.queryAllByTestId("discounts-days-unknown-notice")).toHaveLength(0);
   });
 
   it("a long name keeps its words, with the marker of a paused rule under it", () => {
@@ -129,35 +129,35 @@ describe("the unknown-days notice on native", () => {
 
 describe("the combo's groups on native", () => {
   function mount(first: ComboRequirement[]): { now: () => ComboRequirement[] } {
-    let held = first;
+    const seen = [first];
     function Host(): JSX.Element {
       const [slots, setSlots] = useState(first);
-      held = slots;
+      seen.push(slots);
       return <ComboSlotBuilder slots={slots} groups={GROUPS} copy={copy} onChange={setSlots} />;
     }
     render(<Host />);
-    return { now: () => held };
+    return { now: () => seen.at(-1) ?? first };
   }
 
-  it("from none: a group is added, counted, refused while empty, and removed", () => {
+  it("from none: a group is added, counted, refused while empty, and removed", async () => {
     const { now } = mount([]);
-    expect(screen.queryByTestId("combo-summary")).toBeNull();
+    expect(screen.queryAllByTestId("combo-summary")).toHaveLength(0);
     press("combo-add-slot");
     expect(now()).toEqual([blankSlot()]);
     expect(screen.getByTestId("combo-slot-0").contains(screen.getByTestId("combo-slot-0-message"))).toBe(true);
     expect(text("combo-slot-0-message")).toBe(copy.form.comboSlotTargetRequired);
     type("combo-slot-0-quantity", "3");
-    expect(now()[0]?.quantity).toBe(3);
+    await waitFor(() => expect(now()[0]?.quantity).toBe(3));
     expect(text("combo-summary")).toContain("3");
     press("combo-slot-0-remove");
     expect(now()).toEqual([]);
   });
 
-  it("a zero count is refused under its own box", () => {
+  it("a zero count is refused under its own box", async () => {
     mount([{ ...blankSlot(), menuItemIds: ["item-cafe"] }, blankSlot()]);
     type("combo-slot-0-quantity", "0");
-    expect(text("combo-slot-0-quantity-message")).toBe(copy.form.invalidComboQuantity);
-    expect(screen.queryByTestId("combo-slot-0-message")).toBeNull();
+    await waitFor(() => expect(text("combo-slot-0-quantity-message")).toBe(copy.form.invalidComboQuantity));
+    expect(screen.queryAllByTestId("combo-slot-0-message")).toHaveLength(0);
     expect(screen.getByTestId("combo-slot-1-message")).toBeTruthy();
   });
 });
@@ -181,7 +181,7 @@ describe("the free units on native", () => {
     expect(text("free-units-builder")).toContain(copy.form.invalidComboQuantity);
   });
 
-  it("what is typed in each count is told to the form", () => {
+  it("what is typed in each count is told to the form", async () => {
     const counts = vi.fn();
     const free = vi.fn();
     render(
@@ -198,7 +198,7 @@ describe("the free units on native", () => {
     );
     type("free-units-quantity", "4");
     type("free-units-free", "1");
-    expect(screen.getByTestId("free-units-free").getAttribute("inputmode")).toBe("numeric");
+    await waitFor(() => expect(screen.getByTestId("free-units-free").getAttribute("inputmode")).toBe("numeric"));
     expect(counts).toHaveBeenCalledWith([expect.objectContaining({ quantity: 4 })]);
     expect(free).toHaveBeenCalledWith("1");
     expect(text("free-units-message")).not.toBe("");

@@ -1,5 +1,5 @@
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -39,16 +39,16 @@ describe.each(['light', 'dark'] as const)('the soft line (web, %s)', (mode) => {
 });
 
 describe('BoxButton appearance="link" (web)', () => {
-  it('takes the browser\'s own button off and still presses', () => {
+  it('takes the browser\'s own button off and still presses', async () => {
     const onClick = vi.fn();
-    const press = draw('light', <BoxButton type="button" appearance="link" onClick={onClick} dataTestId="press">Abrir</BoxButton>);
-    expect(press.tagName).toBe('BUTTON');
-    expect(press).toHaveStyle({ paddingTop: '0px', paddingLeft: '0px', borderTopWidth: '0px', backgroundColor: 'rgba(0, 0, 0, 0)' });
-    const own = [...press.classList].flatMap((name) => allCss().match(new RegExp(`\\.${name}(?::[a-z-]+)?\\{[^}]*\\}`, 'gu')) ?? []).join('');
+    const button = draw('light', <BoxButton type="button" appearance="link" onClick={onClick} dataTestId="press">Abrir</BoxButton>);
+    expect(button.tagName).toBe('BUTTON');
+    expect(button).toHaveStyle({ paddingTop: '0px', paddingLeft: '0px', borderTopWidth: '0px', backgroundColor: 'rgba(0, 0, 0, 0)' });
+    const own = [...button.classList].flatMap((name) => allCss().match(new RegExp(`\\.${name}(?::[a-z-]+)?\\{[^}]*\\}`, 'gu')) ?? []).join('');
     for (const rule of ['none;appearance:none', 'margin:0px', 'border-radius:0;', 'outline:0px solid', 'font:inherit', 'letter-spacing:inherit', 'vertical-align:middle', 'none;user-select:none', 'cursor:pointer', '-webkit-tap-highlight-color:transparent', ':disabled{cursor:default', ':focus-visible{outline:auto']) expect(own).toContain(rule);
-    press.click();
-    expect(onClick).toHaveBeenCalledOnce();
-    expect(press.hasAttribute('appearance')).toBe(false);
+    fireEvent.click(button);
+    await waitFor(() => expect(onClick).toHaveBeenCalledOnce());
+    expect(button.hasAttribute('appearance')).toBe(false);
   });
 
   it('without it the button is the browser\'s own', () => {
