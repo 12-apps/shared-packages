@@ -37,7 +37,7 @@ function Menu({ copy, session, close }: { copy: PageTutorialProps['copy']; sessi
   return (
     <Stack>
       {session.hint && <Text>{copy.hint}</Text>}
-      {session.state.status !== 'completed' && (
+      {(session.state.status !== 'completed' || session.state.pausedNotice) && (
         <Button wrapLabel onClick={() => session.control('resume')}>{copy.resume}</Button>
       )}
       <Button wrapLabel variant="ghost" onClick={() => ask(true)}>{copy.reset}</Button>
@@ -50,6 +50,7 @@ function PageOwner(props: PageTutorialProps) {
   const session = usePageActions(props);
   const { card, control } = session;
   const { copy } = props;
+  const steps = card?.steps.map(saved => props.steps.find(step => step.id === saved.id) ?? saved) ?? [];
   const close = () => { session.setHint(false); props.onMenuChange(false); };
   const menu = <Menu session={session} copy={copy} close={close} />;
   return (
@@ -58,8 +59,8 @@ function PageOwner(props: PageTutorialProps) {
       {card && (
         <TutorialOverlay
           key={card.index}
-          steps={card.updates ? card.steps.map(s => ({ ...s, title: copy.updateTitle(s.title) })) : card.steps}
-          copy={copy} initialStep={card.index} variant={card.steps[card.index]?.requiresAction ? 'tooltip' : 'spotlight'}
+          steps={card.updates ? steps.map(s => ({ ...s, title: copy.updateTitle(s.title) })) : steps}
+          copy={copy} initialStep={card.index} variant={steps[card.index]?.requiresAction ? 'tooltip' : 'spotlight'}
           onShown={session.shown} onTargetLost={session.lost} onNavigate={session.navigate}
           onSkip={() => control('pause')} onComplete={() => control('complete')}
           animated={false} allowSkip showProgress

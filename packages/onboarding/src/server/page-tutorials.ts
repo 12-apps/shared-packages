@@ -29,15 +29,17 @@ function ids(input: unknown): string[] {
 
 function snapshot(page: PageTutorialDefinition, row: OnboardingStateSnapshot | null): PageProgress {
   const first = page.steps[0]!;
-  if (!row) return { ...page, current: first, revision: 0, status: 'not_started', seen: [], updates: [] };
+  const catalog = page.steps;
+  if (!row) return { ...page, catalog, current: first, revision: 0, status: 'not_started', seen: [], updates: [] };
   const seen = ids(row.data.seen);
   const track = new Set(ids(row.data.track));
   const remaining = page.steps.filter(id => track.has(id));
-  const steps = remaining.length ? remaining : page.steps;
-  const current = row.step && steps.includes(row.step) ? row.step : steps[0]!;
+  const steps = remaining.length || row.status === 'completed' ? remaining : [...page.steps];
+  const current = row.step && steps.includes(row.step) ? row.step : (steps[0] ?? first);
   const status = row.status === 'completed' ? 'completed' : row.data.paused ? 'paused' : 'active';
   const updates = page.steps.filter(id => !track.has(id) && !seen.includes(id));
-  return { ...page, status, current, steps, seen, updates, revision: Number(row.data.revision) };
+  const pausedNotice = catalog.find(id => id === row.data.pausedNotice && !track.has(id));
+  return { ...page, catalog, pausedNotice, status, current, steps, seen, updates, revision: Number(row.data.revision) };
 }
 
 function checkRevision(state: PageProgress, version: unknown, revision: unknown, error: string) {
@@ -60,9 +62,23 @@ function canShow(state: PageProgress, step: string) {
   return step === state.steps[0] || Math.abs(state.steps.indexOf(step) - state.steps.indexOf(state.current)) <= 1;
 }
 
+function noticeControl(state: PageProgress, step: string, op: unknown, error: string) {
+  if (state.status === 'completed' && op === 'pauseNotice' && state.seen.includes(step)
+    && state.catalog.includes(step) && !state.steps.includes(step)) return { ...state, pausedNotice: step };
+  if (op === 'finishNotice' && state.pausedNotice === step) return { ...state, pausedNotice: undefined };
+  throw new OnboardingApiError(400, error);
+}
+
+function enroll(state: PageProgress, page: PageTutorialDefinition, op: unknown, step: string, error: string) {
+  if (op === 'replay' && step !== page.steps[0]) throw new OnboardingApiError(409, error);
+  const seen = op === 'reset' ? [] : [step];
+  return { ...state, steps: page.steps, current: page.steps[0]!, seen, status: 'active', pausedNotice: undefined, enroll: true };
+}
+
 function change(state: PageProgress, body: unknown, page: PageTutorialDefinition, error: string) {
   const { op, step } = parse(body, state, error);
-  if (op === 'reset') return { ...state, steps: page.steps, current: page.steps[0]!, seen: [], status: 'active' };
+  if (op === 'pauseNotice' || op === 'finishNotice') return noticeControl(state, step, op, error);
+  if (op === 'reset' || op === 'replay') return enroll(state, page, op, step, error);
   if (op === 'notice' && state.updates[0] === step) return { ...state, seen: [...state.seen, step] };
   if (op === 'seen' && canShow(state, step)) {
     return { ...state, current: step, seen: [...new Set([...state.seen, step])], status: 'active' };
@@ -96,8 +112,8 @@ export function pageRoutes(config: OnboardingServerConfig, repository: Onboardin
       const state = snapshot(page, prior);
       if (!write) return ok(state);
       const next = change(state, body, page, messages.invalidOperation);
-      const track = !prior || next.seen.length === 0 ? page.steps : ids(prior.data.track);
-      const data = { track, seen: next.seen, revision: state.revision + 1, paused: next.status === 'paused' };
+      const track = !prior || 'enroll' in next ? page.steps : ids(prior.data.track);
+      const data = { track, pausedNotice: next.pausedNotice ?? null, seen: next.seen, revision: state.revision + 1, paused: next.status === 'paused' };
       const status = next.status === 'completed' ? 'completed' : 'in_progress';
       const patch = { status, step: next.current, data } as const;
       const identity = { userId: actor.userId, clientId: actor.clientId, featureKey };

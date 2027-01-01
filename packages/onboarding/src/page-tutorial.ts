@@ -6,6 +6,8 @@ export interface PageTutorialDefinition {
 }
 
 export interface PageProgress extends PageTutorialDefinition {
+  catalog: readonly string[];
+  pausedNotice?: string;
   revision: number;
   status: 'not_started' | 'active' | 'paused' | 'completed';
   current: string;
@@ -13,7 +15,7 @@ export interface PageProgress extends PageTutorialDefinition {
   updates: string[];
 }
 
-export type PageAction = 'seen' | 'notice' | 'resume' | 'pause' | 'complete' | 'reset';
+export type PageAction = 'seen' | 'replay' | 'notice' | 'pauseNotice' | 'finishNotice' | 'resume' | 'pause' | 'complete' | 'reset';
 export const pagePath = '/onboarding/pages';
 
 export interface PageTutorialClient {

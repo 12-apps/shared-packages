@@ -16,6 +16,7 @@ export interface PageSessionProps {
 }
 
 interface Presentation {
+  replay?: boolean;
   steps: TutorialStep[];
   index: number;
   updates: boolean;
@@ -30,6 +31,7 @@ async function prepareCard(props: PageSessionProps, ids: readonly string[], curr
   const index = ids.indexOf(current);
   await props.prepare?.(current);
   if (!steps[index] || !hasTutorialTarget(steps[index])) throw new Error('Missing tutorial target: ' + current);
+  document.querySelector(steps[index].target!)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
   return { steps, index, updates };
 }
 
@@ -38,6 +40,12 @@ async function initial(props: PageSessionProps, state: PageProgress) {
   if (state.status === 'not_started') return prepareCard(props, state.steps, state.current, false);
   if (state.updates.length) return prepareCard(props, state.updates, state.updates[0]!, true);
   return null;
+}
+
+function acknowledgement(card: Presentation, state: PageProgress, step: string) {
+  if (card.replay) return 'replay';
+  if (card.updates) return state.updates.includes(step) ? 'notice' : null;
+  return state.current === step && state.seen.includes(step) ? null : 'seen';
 }
 
 function usePageSession(props: PageSessionProps) {
@@ -71,15 +79,19 @@ function usePageSession(props: PageSessionProps) {
       if (first) latest.current.onMenuChange(false);
       setState(result);
       setCard(first);
-    }).catch(error => { if (active) fail(error); });
+    }).catch(error => {
+      if (active) fail(error);
+      else latest.current.onError(error);
+    });
     return () => { active = false; live.current = false; };
   }, [id, client, attempt, fail]);
 
   function shown() {
     if (!state || !card || pending.current) return;
     const step = card.steps[card.index]!.id;
-    if (card.updates && !state.updates.includes(step)) return;
-    const write = client.apply(state, card.updates ? 'notice' : 'seen', step);
+    const op = acknowledgement(card, state, step);
+    if (!op) return;
+    const write = client.apply(state, op, step);
     pending.current = write;
     void write.catch(fail);
   }
@@ -111,10 +123,30 @@ export function usePageActions(props: PageSessionProps) {
   const { onMenuChange, client } = props;
   const lost = useCallback(() => session.fail(new Error('Tutorial target disappeared')), [session.fail]);
 
+  async function applyControl(state: PageProgress, op: 'pause' | 'complete' | 'resume') {
+    if (!card?.updates || op === 'resume') return client.apply(state, op);
+    if (state.status !== 'completed') return state;
+    if (op === 'pause') return props.client.apply(state, 'pauseNotice', card.steps[card.index]!.id);
+    if (state.pausedNotice) return props.client.apply(state, 'finishNotice', state.pausedNotice);
+    return state;
+  }
+
+  async function reopen(state: PageProgress, replay: boolean) {
+    const ids = replay ? state.catalog : [state.pausedNotice!, ...state.updates];
+    const prepared = await prepareCard(props, ids, ids[0]!, !replay);
+    if (!live.current) return;
+    setHint(false);
+    onMenuChange(false);
+    setCard({ ...prepared, replay });
+  }
+
   function control(op: Extract<PageAction, 'pause' | 'complete' | 'resume' | 'reset'>) {
     void run(async state => {
+      if (op === 'reset' || (op === 'resume' && state.pausedNotice)) {
+        return reopen(state, op === 'reset');
+      }
       const ending = op === 'pause' || op === 'complete';
-      const next = ending && card?.updates ? state : await client.apply(state, op);
+      const next = await applyControl(state, op);
       if (!live.current) return;
       setState(next);
       setHint(op === 'pause');

@@ -104,6 +104,52 @@ describe('page tutorial persistence', () => {
 });
 
 describe('page tutorial through Wiring', () => {
+  it('applies live action requirements in both directions without restarting', async () => {
+    const { PageTutorial, db } = bind();
+    const view = (required: boolean) => {
+      const steps = original.map(id => ({
+        id, title: id, content: 'About ' + id, target: '[data-testid="anchor"]', requiresAction: required,
+      }));
+      return (
+        <PageTutorial scope="actor" version={1} steps={steps} onMenuChange={vi.fn()} copy={copy} onError={vi.fn()}>
+          {() => <Box dataTestId="anchor" />}
+        </PageTutorial>
+      );
+    };
+    const page = render(view(true));
+    const next = await screen.findByRole('button', { name: 'Next' }) as HTMLButtonElement;
+    expect(next.disabled).toBe(true);
+    page.rerender(view(false));
+    expect(next.disabled).toBe(false);
+    page.rerender(view(true));
+    expect(next.disabled).toBe(true);
+    fireEvent.keyDown(document, { key: 'ArrowRight' });
+    expect(screen.getByText('About first')).toBeTruthy();
+    page.rerender(view(false));
+    await click('Next');
+    await screen.findByText('About second');
+    expect(db.rows()).toHaveLength(1);
+  });
+
+  it('reports an initial read rejection after unmount without opening the previous account', async () => {
+    const { client } = bind();
+    const error = new Error('offline');
+    vi.spyOn(client, 'read').mockRejectedValue(error);
+    const { PageTutorial } = onboardingWebManifest.surface.create({
+      apiBase: 'http://test.local', featureKey: 'board', pageClient: client,
+    });
+    const onError = vi.fn();
+    const menu = vi.fn();
+    const page = render(
+      <PageTutorial scope="actor" version={1} steps={[]} onMenuChange={menu} copy={copy} onError={onError}>
+        {() => null}
+      </PageTutorial>,
+    );
+    page.unmount();
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(error));
+    expect(menu).not.toHaveBeenCalled();
+  });
+
   it('leaves a missing target unseen and reports the problem with a retry action', async () => {
     const binding = bind();
     const onError = vi.fn();
@@ -133,8 +179,10 @@ describe('page tutorial through Wiring', () => {
     await screen.findByText('About second');
     await click('Pause');
     await screen.findByText(copy.hint);
+    const writes = vi.spyOn(binding.db.onboardingState, 'updateMany');
     await click('Resume');
     await screen.findByText('About second');
+    expect(writes).toHaveBeenCalledTimes(1);
     await click('Pause');
     await click('Got it');
     first.unmount();
@@ -148,6 +196,58 @@ describe('page tutorial through Wiring', () => {
     expect(await newer.client.read('board')).toMatchObject({ current: 'second', status: 'paused', updates: [] });
     next.unmount();
     expect((await bind(binding.db, changed, 2).client.read('board')).updates).toEqual([]);
+  });
+
+  it('keeps the last dismissed announcement across visits until resumed and finished', async () => {
+    const { db, client } = bind();
+    const start = await client.apply(await client.read('board'), 'seen');
+    await client.apply(await client.apply(start, 'seen', 'second'), 'complete');
+    const newer = bind(db, [...original, 'extra'], 2);
+    const first = host(newer, 2);
+    await screen.findByText('New extra');
+    await click('Pause');
+    await screen.findByText('Resume');
+    first.unmount();
+    const { PageTutorial } = newer;
+    render(
+      <PageTutorial scope="actor" version={2} steps={changed.map(id => ({
+        id, title: id, content: 'About ' + id, target: '[data-testid="anchor"]',
+      }))} onMenuChange={vi.fn()} copy={copy} onError={vi.fn()}>
+        {controls => <Box dataTestId="anchor">{controls}</Box>}
+      </PageTutorial>,
+    );
+    await click('Resume');
+    await screen.findByText('New extra');
+    await click('Done');
+    await screen.findByText('Reset');
+    await waitFor(async () => expect((await newer.client.read('board')).pausedNotice).toBeUndefined());
+    expect(screen.queryByText('Resume')).toBeNull();
+  });
+
+  it('resumes a dismissed update after completion and resets to the latest list in one write', async () => {
+    const { db, client } = bind();
+    const start = await client.apply(await client.read('board'), 'seen');
+    await client.apply(await client.apply(start, 'seen', 'second'), 'complete');
+    const newer = bind(db, changed, 2);
+    const first = host(newer, 2);
+    await screen.findByText('New extra');
+    await click('Pause');
+    await screen.findByText(copy.hint);
+    expect((await newer.client.read('board')).pausedNotice).toBe('extra');
+    first.unmount();
+    const next = host(newer, 2);
+    await screen.findByText('New last');
+    await click('Pause');
+    await click('Resume');
+    await screen.findByText('New last');
+    await click('Pause');
+    await click('Reset');
+    const writes = vi.spyOn(db.onboardingState, 'updateMany');
+    await click('Reset');
+    await screen.findByText('About extra');
+    await waitFor(() => expect(writes).toHaveBeenCalledTimes(1));
+    expect(await newer.client.read('board')).toMatchObject({ steps: changed, seen: ['extra'], updates: [] });
+    next.unmount();
   });
 
   it('offers confirmation, shows the full page on replay', async () => {

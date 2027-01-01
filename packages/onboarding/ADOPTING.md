@@ -289,8 +289,10 @@ remaining step. Page keys are independent of legacy versioned multi-page journey
 Use a new page ID for an unrelated tutorial.
 
 GET returns page state including revision, status, current step, main steps, seen IDs
-and pending updates. PATCH accepts exactly version, revision, op and step. The bound
+the full catalog, a paused announcement if present and pending updates. PATCH accepts exactly version, revision, op and step. The bound
 client uses seen for a displayed main step, notice for the first pending update and
-pause, resume, reset or complete for controls. A stale write returns 409. Retry reads
+pause, resume, reset or complete for controls. The replay operation combines a reset
+and its first visible step. After completion, pauseNotice and finishNotice manage the
+dismissed announcement independently of the finished main tutorial. A stale write returns 409. Retry reads
 current state. Detection happens on mount or a new version prop, without polling.
 A host with a custom store and no apiBase must supply a pageClient.
