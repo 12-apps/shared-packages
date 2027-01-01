@@ -38,7 +38,7 @@ import { onPage } from '../../../platform/on-page';
 import { DIALOG_ELEVATION, RAISED_POPUP, raisedPaper } from '../../../utils/raised-paper';
 
 /** The muted ink of a button that is only its icon: a mark, held on what the dashboard stands on. */
-const triggerInk = (theme: Parameters<typeof statedMark>[0]): string => statedMark(theme, theme.palette.text.secondary);
+const triggerInk = (theme: Parameters<typeof mutedHere>[0]): string => statedMark(theme, theme.palette.text.secondary);
 
 /** Flexible spacer — everything composed after it is pushed to the right. */
 export const DashboardSpacer = (): React.JSX.Element => <Box sx={{ flex: 1 }} aria-hidden />;

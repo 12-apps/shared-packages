@@ -83,7 +83,7 @@ it.each(THEMES)('draws the icon buttons of a dashboard in a mark that reads on w
               <DashboardInfo title="t" ariaLabel="about">a</DashboardInfo>
               <DashboardFilterToggle hideLabel="filters" showLabel="filters" />
               <DashboardSettings title="t" closeLabel="c" ariaLabel="settings">a</DashboardSettings>
-              <DashboardSettings title="t" closeLabel="c" ariaLabel="route" href="#">a</DashboardSettings>
+              <DashboardSettings ariaLabel="route" href="#" />
             </Dashboard>
           </Box>
         </ThemeProvider>
