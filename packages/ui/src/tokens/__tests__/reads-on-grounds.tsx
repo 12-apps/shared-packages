@@ -17,7 +17,8 @@ export interface BoxGround {
   tint?: { color: 'primary' | 'danger'; alpha: number };
 }
 
-const BOXES: readonly (readonly [name: string, ground: BoxGround])[] = [
+/** Each of them, and what it is called. */
+export const BOXES: readonly (readonly [name: string, ground: BoxGround])[] = [
   ['filled with the brand', { bg: 'primary' }],
   ['filled with danger', { bg: 'danger' }],
   ['filled with the body ink', { bg: 'inverse' }],
