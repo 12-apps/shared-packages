@@ -1,0 +1,69 @@
+import type { PaginationColor, PaginationVariant } from './Pagination.base';
+import { DOT_ALPHA, MUI_PAGINATION_ITEM, POINTER_WASH } from './Pagination.metrics';
+import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
+import { neutralTones } from '../../../tokens/neutral-tones';
+import { augmentColor, solidRole } from '../../../tokens/palette-role';
+import type { RendererTheme } from '../../../tokens/renderer-theme';
+import { type PaintedRole, roleHalo, roleTyped, roleWash, roleWord } from '../../../tokens/role-paint';
+import { edgeOnFill, markHere, statedMark, statedWord } from '../../../tokens/words-on-fill';
+
+/** The pagination's colours, for both renderers: each is the theme's, and follows the `color` the caller picked. */
+
+/** The role behind `color`: a brand's, or the theme's strong grey under the plain text ink. */
+const roleOf = (theme: RendererTheme, color: PaginationColor) =>
+  color === 'neutral' ? { ...augmentColor(neutralTones(theme).strong), ink: theme.palette.text.primary } : theme.palette[color];
+
+/** The current page's fill, its ink on it, and its fill under the pointer. */
+const currentFill = (theme: RendererTheme, color: PaginationColor): SolidPaint => {
+  const role = roleOf(theme, color);
+  const grey = (): SolidPaint => {
+    const { main, contrastText, hover } = solidRole(theme, role);
+    return { fill: main, ink: contrastText, hover };
+  };
+  return controlPaint(theme, color, role, grey, 'text');
+};
+
+/** The line round the current page: the one that shows where its fill ends, where the ground around swallows it. */
+const currentEdge = (theme: RendererTheme, color: PaginationColor, { fill, ink }: SolidPaint): string => {
+  const role = roleOf(theme, color);
+  return solidRole(theme, role).outline ?? edgeOnFill(theme, ink, fill, false) ?? roleTyped(role, MUI_PAGINATION_ITEM.selectedBorderAlpha);
+};
+
+/** A page that is not the current one: its words at rest and under the pointer, over the wash laid there. */
+const idlePaint = (theme: RendererTheme, variant: PaginationVariant, color: PaginationColor) => {
+  const { text } = theme.palette;
+  const role = roleOf(theme, color);
+  const wash = variant === 'dots' ? roleTyped(role, POINTER_WASH.dots) : roleWash(role, POINTER_WASH[variant]);
+  const minimal = variant === 'minimal';
+  return {
+    ground: variant === 'dots' ? roleTyped({ main: text.secondary }, DOT_ALPHA) : 'transparent',
+    ink: statedWord(theme, minimal ? text.secondary : text.primary),
+    wash,
+    washInk: statedWord(theme, minimal ? roleWord(role) : text.primary, [wash]),
+  };
+};
+
+/** The current page where it has no fill to write on: the minimal one's word and line, and the dot. */
+const currentMark = (theme: RendererTheme, role: PaintedRole & { dark?: string; hover?: string }) => {
+  const mark = markHere(theme, role);
+  return { mark, hover: statedMark(theme, role.hover ?? role.dark ?? mark) };
+};
+
+/** Every colour one variant draws a page with. */
+export const paginationPaint = (theme: RendererTheme, variant: PaginationVariant, color: PaginationColor) => {
+  const role = roleOf(theme, color);
+  const solid = currentFill(theme, color);
+  const { mark, hover } = currentMark(theme, role);
+  const idle = idlePaint(theme, variant, color);
+  return {
+    idle,
+    current: variant === 'dots' ? { fill: mark, ink: solid.ink, hover } : solid,
+    edge: currentEdge(theme, color, solid),
+    word: statedWord(theme, roleWord(role)),
+    line: mark,
+    glow: (strength: number): string => roleHalo(role, strength),
+  };
+};
+
+/** The words beside the pages: the select's label and the page info. */
+export const asideInk = (theme: RendererTheme): string => statedWord(theme, theme.palette.text.secondary);

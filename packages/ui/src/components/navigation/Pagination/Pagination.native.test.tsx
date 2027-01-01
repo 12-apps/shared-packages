@@ -95,7 +95,7 @@ describe('Pagination (native)', () => {
 
   it('draws minimal flat, the current page heavier and in the primary ink', () => {
     draw({ variant: 'minimal' });
-    expect(screen.getByText('5')).toHaveStyle({ color: theme.palette.primary.main });
+    expect(screen.getByText('5')).toHaveStyle({ color: theme.palette.primary.ink });
     expect(screen.getByText('5').style.fontWeight).toBe('600');
     expect(screen.getByText('4')).toHaveStyle({ color: theme.palette.text.secondary });
   });

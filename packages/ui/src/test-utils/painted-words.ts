@@ -115,6 +115,8 @@ const faded = (color: string, share: number): string => {
 
 const isOff = (element: Element): boolean => element.closest('[aria-disabled="true"], [disabled], .Mui-disabled, [data-off]') !== null;
 const isHidden = (element: Element): boolean => element.closest('[hidden], title, style, script') !== null;
+/** A word at size 0, such as a dot's page number, paints nothing. */
+const isSizeless = (painted: Painted, element: Element): boolean => /^0(px|rem)?$/u.test(painted.inherited(element, 'font-size') ?? '');
 const ownWords = (element: Element): string => [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent ?? '').join('').trim();
 
 const groundsOf = (painted: Painted, element: Element, page: string): { grounds: string[]; share: number } => {
@@ -161,7 +163,7 @@ export const readingsUnder = (root: Element, page: Page, painted: Painted = page
   return [root, ...root.querySelectorAll('*')].flatMap((element) => {
     const mark = element.tagName.toLowerCase() === 'svg';
     const words = mark ? 'glyph' : ownWords(element);
-    if (!words || isHidden(element)) return [];
+    if (!words || isHidden(element) || (!mark && isSizeless(painted, element))) return [];
     const { grounds, share } = groundsOf(painted, element, page.ground);
     const ink = (mark ? glyphInk(painted, element) : painted.inherited(element, 'color')) ?? page.ink;
     return [{ words, mark, off: isOff(element), ...readOn(faded(ink, share), grounds) }];

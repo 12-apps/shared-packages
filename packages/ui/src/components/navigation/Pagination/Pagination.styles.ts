@@ -1,8 +1,7 @@
-import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import type { PaginationColor, PaginationVariant } from './Pagination.base';
 import {
   DEFAULT_ITEM_RADIUS,
-  DOT_ALPHA,
   DOT_SELECTED_SCALE,
   DOT_SIDE,
   MINIMAL_ITEM_PADDING,
@@ -11,14 +10,13 @@ import {
   PAGINATION_ITEM_SIZE,
   PAGINATION_WEIGHT,
   paginationGap,
-  POINTER_WASH,
   ROUNDED_SIDE,
   scaleFor,
   SELECTED_LIFT,
   type PaginationItemSize,
   type SelectedLift,
 } from './Pagination.metrics';
-import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
+import { paginationPaint } from './Pagination.paint';
 import { rem, rems } from '../../../tokens/relative';
 
 const itemSize = ({ fontSize, side, padding }: PaginationItemSize) => (theme: Theme): CSSObject => ({
@@ -31,76 +29,84 @@ const ITEM_SIZE_STYLES: Record<string, (theme: Theme) => CSSObject> = {
   sm: itemSize(PAGINATION_ITEM_SIZE.sm),
   lg: itemSize(PAGINATION_ITEM_SIZE.lg) };
 
-const selectedShadow = (theme: Theme, { offsetY, blur, alpha: strength }: SelectedLift): string =>
-  `0 ${rems(theme, offsetY, blur)} ${alpha(theme.palette.primary.main, strength)}`;
+/** What the styled list is told of the control it draws. */
+export interface PaginationLook {
+  customVariant?: PaginationVariant;
+  customSize?: string;
+  customColor?: PaginationColor;
+}
 
-/** The selected page: the brand as typed, its ink and its hover. */
-const selectedPaint = (theme: Theme): SolidPaint => controlPaint(theme, 'primary', theme.palette.primary);
+type Paint = ReturnType<typeof paginationPaint>;
 
-const selectedGround = (theme: Theme): CSSObject => {
-  const { fill, ink } = selectedPaint(theme);
-  return { backgroundColor: fill, color: ink };
-};
+const selectedShadow = (theme: Theme, paint: Paint, { offsetY, blur, alpha }: SelectedLift): string =>
+  `0 ${rems(theme, offsetY, blur)} ${paint.glow(alpha)}`;
+
+/** The selected page: its fill, the ink on it and the line round it. */
+const selectedGround = ({ current, edge }: Paint): CSSObject => ({ backgroundColor: current.fill, color: current.ink, borderColor: edge });
 
 // One variant applies at a time, so a lookup replaces the mutually exclusive
 // spreads.
-const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSObject> = {
-  default: (theme, _customSize) => ({
+const ITEM_VARIANTS: Record<PaginationVariant, (theme: Theme, paint: Paint, customSize?: string) => CSSObject> = {
+  default: (theme, paint) => ({
       borderRadius: theme.spacing(DEFAULT_ITEM_RADIUS),
+      color: paint.idle.ink,
       '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, POINTER_WASH.default),
+        backgroundColor: paint.idle.wash,
+        color: paint.idle.washInk,
         transform: `translateY(${rem(theme, -1)})`,
-        boxShadow: `0 ${rems(theme, 2, 8)} ${alpha(theme.palette.primary.main, 0.15)}` },
+        boxShadow: `0 ${rems(theme, 2, 8)} ${paint.glow(0.15)}` },
       '&.Mui-selected': {
-        ...selectedGround(theme),
-        boxShadow: selectedShadow(theme, SELECTED_LIFT.default),
+        ...selectedGround(paint),
+        boxShadow: selectedShadow(theme, paint, SELECTED_LIFT.default),
         '&:hover': {
-          backgroundColor: selectedPaint(theme).hover,
+          backgroundColor: paint.current.hover,
           transform: `translateY(${rem(theme, -2)})` } } }),
-  rounded: (theme, customSize) => ({
+  rounded: (theme, paint, customSize) => ({
       borderRadius: '50%',
+      color: paint.idle.ink,
       minWidth: rem(theme, scaleFor(customSize ?? '', ROUNDED_SIDE)),
       width: rem(theme, scaleFor(customSize ?? '', ROUNDED_SIDE)),
       '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, POINTER_WASH.rounded),
+        backgroundColor: paint.idle.wash,
+        color: paint.idle.washInk,
         transform: 'scale(1.1)',
-        boxShadow: `0 ${rems(theme, 4, 16)} ${alpha(theme.palette.primary.main, 0.2)}` },
+        boxShadow: `0 ${rems(theme, 4, 16)} ${paint.glow(0.2)}` },
       '&.Mui-selected': {
-        ...selectedGround(theme),
+        ...selectedGround(paint),
         transform: `scale(${SELECTED_LIFT.rounded.scale})`,
-        boxShadow: selectedShadow(theme, SELECTED_LIFT.rounded),
+        boxShadow: selectedShadow(theme, paint, SELECTED_LIFT.rounded),
         '&:hover': {
-          backgroundColor: selectedPaint(theme).hover,
+          backgroundColor: paint.current.hover,
           transform: 'scale(1.15)' } } }),
-  dots: (theme, customSize) => ({
+  dots: (theme, paint, customSize) => ({
       borderRadius: '50%',
       minWidth: rem(theme, scaleFor(customSize ?? '', DOT_SIDE)),
       width: rem(theme, scaleFor(customSize ?? '', DOT_SIDE)),
       height: rem(theme, scaleFor(customSize ?? '', DOT_SIDE)),
       fontSize: 0,
-      backgroundColor: alpha(theme.palette.text.secondary, DOT_ALPHA),
+      backgroundColor: paint.idle.ground,
       '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, POINTER_WASH.dots),
+        backgroundColor: paint.idle.wash,
         transform: 'scale(1.3)' },
       '&.Mui-selected': {
-        backgroundColor: theme.palette.primary.main,
+        backgroundColor: paint.current.fill,
         transform: `scale(${DOT_SELECTED_SCALE})`,
         '&:hover': {
-          backgroundColor: selectedPaint(theme).hover,
+          backgroundColor: paint.current.hover,
           transform: 'scale(1.4)' } },
       '&.MuiPaginationItem-previousNext, &.MuiPaginationItem-firstLast': {
         display: 'none' } }),
-  minimal: (theme, _customSize) => ({
+  minimal: (theme, paint) => ({
       borderRadius: theme.spacing(MINIMAL_ITEM_RADIUS),
-      backgroundColor: 'transparent',
-      color: theme.palette.text.secondary,
+      backgroundColor: paint.idle.ground,
+      color: paint.idle.ink,
       padding: theme.spacing(MINIMAL_ITEM_PADDING.y, MINIMAL_ITEM_PADDING.x),
       '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, POINTER_WASH.minimal),
-        color: theme.palette.primary.main },
+        backgroundColor: paint.idle.wash,
+        color: paint.idle.washInk },
       '&.Mui-selected': {
         backgroundColor: 'transparent',
-        color: theme.palette.primary.main,
+        color: paint.word,
         fontWeight: MINIMAL_SELECTED.weight,
         position: 'relative',
         '&::after': {
@@ -111,36 +117,29 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
           transform: 'translateX(-50%)',
           width: MINIMAL_SELECTED.line.width,
           height: rem(theme, MINIMAL_SELECTED.line.height),
-          backgroundColor: theme.palette.primary.main,
+          backgroundColor: paint.line,
           borderRadius: rem(theme, MINIMAL_SELECTED.line.radius) } } }) };
 
 const itemSizeStyles = (theme: Theme, customSize?: string): CSSObject =>
   customSize ? (ITEM_SIZE_STYLES[customSize]?.(theme) ?? {}) : {};
 
-const itemVariantStyles = (theme: Theme, customVariant?: string, customSize?: string): CSSObject =>
-  customVariant ? (ITEM_VARIANTS[customVariant]?.(theme, customSize) ?? {}) : {};
+const itemVariantStyles = (theme: Theme, { customVariant, customSize, customColor }: PaginationLook): CSSObject =>
+  customVariant ? ITEM_VARIANTS[customVariant](theme, paginationPaint(theme, customVariant, customColor ?? 'primary'), customSize) : {};
 
 // The pagination list's own styling, lifted out so the styled() callback is a
 // single spread.
-export const paginationStyles = ({
-  theme,
-  customVariant,
-  customSize }: {
-  theme: Theme;
-  customVariant?: string;
-  customSize?: string;
-}): CSSObject => ({
+export const paginationStyles = ({ theme, ...look }: PaginationLook & { theme: Theme }): CSSObject => ({
   '& .MuiPagination-ul': {
-    gap: theme.spacing(paginationGap(customVariant)) },
+    gap: theme.spacing(paginationGap(look.customVariant)) },
 
   '& .MuiPaginationItem-root': {
-    ...itemSizeStyles(theme, customSize),
-    ...itemVariantStyles(theme, customVariant, customSize),
+    ...itemSizeStyles(theme, look.customSize),
+    ...itemVariantStyles(theme, look),
     transition: 'all 0.2s ease',
     fontWeight: PAGINATION_WEIGHT,
   },
 
   // Hide ellipsis for dots variant
-  ...(customVariant === 'dots' && {
+  ...(look.customVariant === 'dots' && {
     '& .MuiPaginationItem-ellipsis': {
       display: 'none' } }) });

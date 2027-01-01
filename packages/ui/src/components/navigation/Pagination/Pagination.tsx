@@ -13,14 +13,14 @@ import { itemTestSuffix, PAGINATION_TEST_ID } from './Pagination.base';
 import type { ResolvedPaginationProps } from './Pagination.helpers';
 import { makeTestId, muiSizeFor, resolvePaginationProps } from './Pagination.helpers';
 import { PAGINATION_BLOCK_GAP } from './Pagination.metrics';
-import { paginationStyles } from './Pagination.styles';
+import { type PaginationLook, paginationStyles } from './Pagination.styles';
 import type { PaginationProps } from './Pagination.types';
 import { ItemsPerPageSelect, PageInfo } from './PaginationParts';
 import { sxRem } from '../../../tokens/relative';
 
 const StyledPagination = styled(MuiPagination, {
-  shouldForwardProp: (prop) => !['customVariant', 'customSize'].includes(prop as string) })<{ customVariant?: string; customSize?: string }>(({ theme, customVariant, customSize }) => ({
-  ...paginationStyles({ theme, customVariant, customSize }) }));
+  shouldForwardProp: (prop) => !['customVariant', 'customSize', 'customColor'].includes(prop as string) })<PaginationLook>(({ theme, customVariant, customSize, customColor }) => ({
+  ...paginationStyles({ theme, customVariant, customSize, customColor }) }));
 
 const PaginationContainer = styled(Box)(({ theme }) => ({
   display: 'flex',
@@ -120,6 +120,7 @@ const PaginationControl: React.FC<
       onChange={p.onChange}
       customVariant={p.variant}
       customSize={p.size}
+      customColor={p.color}
       variant="outlined"
       size={muiSizeFor(p.size)}
       boundaryCount={isDots ? 0 : p.boundaryCount}

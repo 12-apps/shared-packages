@@ -51,13 +51,13 @@ function ItemContent({ item, look, icons, state }: Pick<ItemProps, 'item' | 'loo
   if (step) {
     const icon = icons[step.slot];
     if (icon) return renderTextChildren(icon, itemTextStyle(theme, look, state));
-    return <Icon glyph={step.glyph} size={MUI_PAGINATION_ITEM.icon} color={itemInk(theme, look.variant, state)} />;
+    return <Icon glyph={step.glyph} size={MUI_PAGINATION_ITEM.icon} color={itemInk(theme, look, state)} />;
   }
   if (look.variant === 'dots') return null;
   return (
     <>
       <RNText style={itemTextStyle(theme, look, state)}>{item.page}</RNText>
-      {look.variant === 'minimal' && state.selected ? <View style={minimalLineStyle(theme)} /> : null}
+      {look.variant === 'minimal' && state.selected ? <View style={minimalLineStyle(theme, look)} /> : null}
     </>
   );
 }

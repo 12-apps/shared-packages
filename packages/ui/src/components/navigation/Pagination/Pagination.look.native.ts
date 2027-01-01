@@ -3,7 +3,6 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import type { PaginationColor, PaginationVariant } from './Pagination.base';
 import {
   DEFAULT_ITEM_RADIUS,
-  DOT_ALPHA,
   DOT_SELECTED_SCALE,
   DOT_SIDE,
   MINIMAL_ITEM_PADDING,
@@ -13,13 +12,14 @@ import {
   PAGINATION_ITEM_SIZE,
   PAGINATION_WEIGHT,
   paginationGap,
-  POINTER_WASH,
   ROUNDED_SIDE,
   scaleFor,
   SELECTED_LIFT,
 } from './Pagination.metrics';
-import { alpha } from '../../../tokens/color';
+import { asideInk, paginationPaint } from './Pagination.paint';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { roleTyped } from '../../../tokens/role-paint';
 import { drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
@@ -126,29 +126,23 @@ function itemShape(theme: UiTheme, { variant, size }: ItemLook): ViewStyle {
   }
 }
 
+/** MUI's own line round an outlined item, which the web leaves as it is. */
 const restBorder = (theme: UiTheme): string =>
-  alpha(theme.palette.mode === 'dark' ? '#fff' : '#000', MUI_PAGINATION_ITEM.borderAlpha);
+  roleTyped({ main: theme.palette.mode === 'dark' ? ABSOLUTE_INK.white : ABSOLUTE_INK.black }, MUI_PAGINATION_ITEM.borderAlpha);
 
-/** `neutral` keeps the plain line, as MUI's `standard` does. */
-const selectedBorder = (theme: UiTheme, color: PaginationColor): string =>
-  color === 'neutral' ? restBorder(theme) : alpha(theme.palette[color].main, MUI_PAGINATION_ITEM.selectedBorderAlpha);
+const paintOf = (theme: UiTheme, { variant, color }: ItemLook) => paginationPaint(theme, variant, color);
 
-/** The ground of an item that is not the current page. */
-function restGround(theme: UiTheme, variant: PaginationVariant, pressed: boolean): string {
-  if (pressed) return alpha(theme.palette.primary.main, POINTER_WASH[variant]);
-  return variant === 'dots' ? alpha(theme.palette.text.secondary, DOT_ALPHA) : 'transparent';
-}
-
-/** How the current page stands out; the fill is `primary` whatever `color` says, as on the web. */
-function selectedPaint(theme: UiTheme, variant: PaginationVariant, pressed: boolean): ViewStyle {
-  const { primary } = theme.palette;
-  if (variant === 'minimal') return { backgroundColor: pressed ? alpha(primary.main, POINTER_WASH.minimal) : 'transparent' };
-  const backgroundColor = pressed ? (primary.hover ?? primary.dark) : primary.main;
-  if (variant === 'dots') return { backgroundColor, transform: [{ scale: DOT_SELECTED_SCALE }] };
+/** How the current page stands out: a fill of the picked colour, or a pressed wash alone where it is `minimal`. */
+function selectedPaint(theme: UiTheme, look: ItemLook, pressed: boolean): ViewStyle {
+  const { idle, current, edge, glow } = paintOf(theme, look);
+  const { variant } = look;
+  if (variant === 'minimal') return { borderColor: edge, backgroundColor: pressed ? idle.wash : 'transparent' };
+  const ground = { borderColor: edge, backgroundColor: pressed ? current.hover : current.fill };
+  if (variant === 'dots') return { ...ground, transform: [{ scale: DOT_SELECTED_SCALE }] };
   const lift = SELECTED_LIFT[variant];
   return {
-    backgroundColor,
-    boxShadow: drop(lift.offsetY, lift.blur, alpha(primary.main, lift.alpha)),
+    ...ground,
+    boxShadow: drop(lift.offsetY, lift.blur, glow(lift.alpha)),
     ...(lift.scale === 1 ? {} : { transform: [{ scale: lift.scale }] }),
   };
 }
@@ -157,18 +151,17 @@ function selectedPaint(theme: UiTheme, variant: PaginationVariant, pressed: bool
 export function itemStyle(theme: UiTheme, look: ItemLook, { selected, disabled, pressed }: ItemState): ViewStyle {
   const shape = itemShape(theme, look);
   if (!selected) {
+    const { ground, wash } = paintOf(theme, look).idle;
     return {
       ...shape,
       borderColor: restBorder(theme),
-      backgroundColor: restGround(theme, look.variant, pressed),
+      backgroundColor: pressed ? wash : ground,
       ...(disabled ? { opacity: MUI_PAGINATION_ITEM.disabledOpacity } : {}),
     };
   }
-  const paint = selectedPaint(theme, look.variant, pressed);
   return {
     ...shape,
-    borderColor: selectedBorder(theme, look.color),
-    ...paint,
+    ...selectedPaint(theme, look, pressed),
     ...(disabled
       ? { borderColor: theme.palette.action.disabledBackground, backgroundColor: theme.palette.action.selected }
       : {}),
@@ -176,20 +169,21 @@ export function itemStyle(theme: UiTheme, look: ItemLook, { selected, disabled, 
 }
 
 /** The colour of an item's number, and of its icon. */
-export function itemInk(theme: UiTheme, variant: PaginationVariant, { selected, disabled, pressed }: ItemState): string {
-  const { palette } = theme;
-  if (selected && disabled) return palette.action.disabled;
-  if (variant === 'minimal') return selected || pressed ? palette.primary.main : palette.text.secondary;
-  return selected ? palette.primary.contrastText : palette.text.primary;
+export function itemInk(theme: UiTheme, look: ItemLook, { selected, disabled, pressed }: ItemState): string {
+  if (selected && disabled) return theme.palette.action.disabled;
+  const { idle, current, word } = paintOf(theme, look);
+  if (selected && look.variant !== 'minimal') return current.ink;
+  if (pressed) return idle.washInk;
+  return selected ? word : idle.ink;
 }
 
-export function itemTextStyle(theme: UiTheme, { variant, size }: ItemLook, state: ItemState): TextStyle {
-  const heavy = variant === 'minimal' && state.selected;
+export function itemTextStyle(theme: UiTheme, look: ItemLook, state: ItemState): TextStyle {
+  const heavy = look.variant === 'minimal' && state.selected;
   return {
-    ...muiTypeStyle(theme, 'body2', itemMetrics(theme, size).fontSize),
+    ...muiTypeStyle(theme, 'body2', itemMetrics(theme, look.size).fontSize),
     fontWeight: heavy ? `${MINIMAL_SELECTED.weight}` : `${PAGINATION_WEIGHT}`,
     textAlign: 'center',
-    color: itemInk(theme, variant, state),
+    color: itemInk(theme, look, state),
   };
 }
 
@@ -205,18 +199,18 @@ export function ellipsisStyle(theme: UiTheme, { size }: ItemLook, disabled: bool
 }
 
 /** The short line under the current page of `minimal`. */
-export const minimalLineStyle = (theme: UiTheme): ViewStyle => ({
+export const minimalLineStyle = (theme: UiTheme, look: ItemLook): ViewStyle => ({
   position: 'absolute',
   bottom: 0,
   alignSelf: 'center',
   width: MINIMAL_SELECTED.line.width,
   height: MINIMAL_SELECTED.line.height,
   borderRadius: MINIMAL_SELECTED.line.radius,
-  backgroundColor: theme.palette.primary.main,
+  backgroundColor: paintOf(theme, look).line,
 });
 
 /** The words beside the control: the select's label and the page info. */
 export const asideTextStyle = (theme: UiTheme, fontSize?: number): TextStyle => ({
   ...muiTypeStyle(theme, 'body2', fontSize),
-  color: theme.palette.text.secondary,
+  color: asideInk(theme),
 });
