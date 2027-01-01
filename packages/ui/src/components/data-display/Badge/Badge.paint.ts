@@ -1,8 +1,8 @@
 import type { BadgeVariant } from './Badge.base';
 import { type ChipColours, chipColours, type ChipLook, type ChipRole, type ChipTheme } from '../Chip/Chip.paint';
-import { paintedOver, worstRatio } from '../../../tokens/hold-contrast';
-import { controlFill } from '../../../tokens/page-around';
+import { paintedOver } from '../../../tokens/hold-contrast';
 import { fillOf } from '../../../tokens/painted-ground';
+import { edgeOverRing } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A BADGE IS PAINTED IN, for both renderers (FUT-8232).
@@ -42,19 +42,11 @@ export const badgeColours = (theme: ChipTheme, variant: BadgeVariant | undefined
   if (look.variant === 'outlined') return { ground: under, words, line: mark };
   const [opaque = under] = paintedOver([ground ?? under], [under]);
   if (look.variant === 'soft') return { ground: opaque, words, line: edge ?? mark };
-  return { ground: opaque, words, line: ringOf(theme, edge), end: variant === 'gradient' ? runEnd(theme, look, grey, words) : undefined };
+  return { ground: opaque, words, line: edgeOverRing(theme, edge, theme.palette.background.paper), end: variant === 'gradient' ? runEnd(theme, look, grey, words) : undefined };
 };
 
 /** Every colour a badge is filled with. */
 export const stopsOf = ({ ground, end }: BadgeColours): string[] => (end ? [ground, end] : [ground]);
-
-/** `edge`, which the theme states for the page; on the fill of a `Box` or a gradient `Card` only where it reads better there than the card's ring. */
-const ringOf = (theme: ChipTheme, edge: string | undefined): string | undefined => {
-  const around = theme.grounds ?? controlFill(theme);
-  if (!edge || !around) return edge;
-  const reads = (ring: string): number => worstRatio(ring, around, 1);
-  return reads(edge) > reads(theme.palette.background.paper) ? edge : undefined;
-};
 
 /** The chip a badge is, in the colour it is painted in. */
 const chipOf = (variant: BadgeVariant | undefined, color: ChipLook['color']): ChipLook => ({
