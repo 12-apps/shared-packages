@@ -69,6 +69,7 @@ describe("the rule builders on the web", () => {
     expect([head.flexDirection, head.alignItems, head.justifyContent, head.gap]).toEqual(["row", "center", "space-between", "8px"]);
     const fields = css(screen.getByTestId("combo-slot-0").children[1]);
     const groups = css(screen.getByTestId("combo-slots"));
+    expect(css(screen.getByTestId("combo-add-slot")).whiteSpace).toBe("nowrap");
     for (const box of [fields, groups]) expect([box.gap, box.marginTop]).toEqual(["16px", "8px"]);
   });
 
@@ -83,6 +84,7 @@ describe("the rule builders on the web", () => {
     const day = css(screen.getByTestId("schedule-day-0-Seg"));
     expect([day.minWidth, day.paddingLeft, day.paddingRight]).toEqual(["0", "0px", "0px"]);
     expect([day.fontSize, day.whiteSpace]).toEqual(["0.875rem", "nowrap"]);
+    expect(css(screen.getByTestId(`schedule-preset-${copy.schedule.presetWeekend}`)).whiteSpace).toBe("nowrap");
   });
 
   it("a phone's days are a step smaller", () => {

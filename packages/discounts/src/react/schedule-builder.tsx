@@ -233,7 +233,6 @@ function WindowRow({
     <Stack
       gap={1}
       bordered
-      borderColor="divider"
       radius="1x"
       p={phone ? 1 : 1.5}
       dataTestId={`schedule-window-${index}`}

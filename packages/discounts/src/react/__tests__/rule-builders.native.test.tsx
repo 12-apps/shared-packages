@@ -122,7 +122,7 @@ describe("the unknown-days notice on native", () => {
   it("a long name keeps its words, with the marker of a paused rule under it", () => {
     const name = "Promoção de aniversário da loja ".repeat(4).trim();
     render(nameCell({ name, record: { daysUnknown: true, active: false } }, copy));
-    expect(screen.getByText(name)).toBeTruthy();
+    expect(screen.getByText(name).className).toContain("css-text");
     expect(text("discount-days-unknown-marker")).toBe(copy.window.daysUnknownPaused);
   });
 });
