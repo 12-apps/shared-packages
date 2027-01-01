@@ -64,7 +64,7 @@ const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== '
     overflow: 'hidden',
     ...rippleUnderLabelStyles(pulse),
     // A pulse button keeps MUI's ripple layer (over the label), so it keeps MUI's ripple colour too.
-    ...pressRippleStyles(theme, pulse ? undefined : variant, buttonInk(theme, variant, palette, color), palette.main),
+    ...pressRippleStyles(theme, pulse ? undefined : variant, buttonInk(theme, variant, palette, color)),
     ...iconAlignmentStyles(theme),
     ...look,
     // A button held by its form keeps its own look, whatever is pressed.

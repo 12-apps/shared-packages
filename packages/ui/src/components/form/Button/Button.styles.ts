@@ -345,7 +345,7 @@ export const buttonShape =
  */
 const plainButtonPress = (theme: Theme, variant: 'solid' | 'outline', { backgroundColor, color }: { backgroundColor: string; color: string }): CSSObject =>
   variant === 'solid'
-    ? { ...rippleUnderLabelStyles(), ...pressRippleStyles(theme, variant, color, backgroundColor) }
+    ? { ...rippleUnderLabelStyles(), ...pressRippleStyles(theme, variant, color) }
     : quietPressStyles(theme, variant, { backgroundColor, color });
 
 /**

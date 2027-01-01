@@ -76,8 +76,7 @@ const StepButton = styled(Button, {
     const paint = circlePaint(theme, isActive || isCompleted);
     // A filled circle, so it takes the filled Button's focus and press (FUT-7124): a ring
     // instead of the pulsate, and a ripple under the digit that moves the fill away from it.
-    const press = ({ color, backgroundColor }: typeof paint.rest) =>
-      pressRippleStyles(theme, 'solid', color, backgroundColor);
+    const press = ({ color }: typeof paint.rest) => pressRippleStyles(theme, 'solid', color);
     return {
       minWidth: rem(theme, CIRCLE_SIZE[stepSize]),
       width: rem(theme, CIRCLE_SIZE[stepSize]),

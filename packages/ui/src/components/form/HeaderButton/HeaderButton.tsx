@@ -48,6 +48,8 @@ function useFill({ variant, color, disabled }: Required<Pick<HeaderButtonProps, 
   const painted = variant === 'contained' && !disabled;
   return {
     fill: painted ? (color === 'inherit' ? inheritFill(theme, hovered) : theme.palette[color][step]) : undefined,
+    // MUI's own two greys, held under the label it writes on them.
+    greys: painted && color === 'inherit' ? { backgroundColor: inheritFill(theme, false), '&:hover': { '@media (hover: hover)': { backgroundColor: inheritFill(theme, true) } } } : undefined,
     opaque: painted,
     // MUI paints its hover where the device has one, and a tap leaves it on as the browser's own events do.
     onMouseEnter: () => setHovered(window.matchMedia?.('(hover: hover)').matches ?? true),
@@ -79,7 +81,7 @@ export function HeaderButton({
   // the display:none label, so on mobile it reads as a compact icon button.
   const labelDisplay = { xs: 'none', [collapseBelow]: 'inline' };
   const horizontalPad = { xs: HEADER_BUTTON_PADDING_UNITS.collapsed, [collapseBelow]: HEADER_BUTTON_PADDING_UNITS.expanded };
-  const { fill, opaque, ...mouse } = useFill({ variant, color, disabled });
+  const { fill, opaque, greys, ...mouse } = useFill({ variant, color, disabled });
   return (
     <Button
       variant={variant}
@@ -103,6 +105,7 @@ export function HeaderButton({
         py: HEADER_BUTTON_PADDING_Y_UNITS,
         fontSize: sxRem(HEADER_BUTTON_FONT_SIZE),
         textTransform: 'none',
+        ...greys,
       }}
     >
       <OnFill fill={fill} opaque={opaque}>

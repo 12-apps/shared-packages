@@ -9,6 +9,7 @@ import { BUTTON_LINE_HEIGHT } from '../Button/Button.metrics';
 import { Text } from '../../typography/Text/Text';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
+import { inheritFill } from '../../../tokens/inherit-fill';
 import { createUiTheme } from '../../../tokens/theme';
 
 const icon = <span data-testid="glyph">g</span>;
@@ -103,12 +104,19 @@ describe('HeaderButton: a word for a glyph', () => {
     });
   });
 
-  it('keeps the typed ink on the grey MUI paints for `inherit`, at rest and under a pointer, and reads on the page once disabled', () => {
-    expect(inkIn({ color: 'inherit' })).toBe('rgb(255, 255, 255)');
-    expect(inkIn({ color: 'inherit', disabled: true })).not.toBe('rgb(255, 255, 255)');
-    render(<ThemeProvider theme={theme}><HeaderButton text="Nova mesa" icon={plus} color="inherit" /></ThemeProvider>);
-    fireEvent.mouseEnter(screen.getByRole('button'));
-    expect(getComputedStyle(screen.getByTestId('plus')).color).toBe('rgb(255, 255, 255)');
+  it.each(['light', 'dark'] as const)('calculates the glyph on the grey MUI paints for `inherit`, at rest and under a pointer, %s', (mode) => {
+    for (const text of [4.5, 7]) {
+      const page = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text } })));
+      const view = render(<ThemeProvider theme={page}><HeaderButton text="Nova mesa" icon={plus} color="inherit" /></ThemeProvider>);
+      expect(screen.getByRole('button')).toHaveStyle({ backgroundColor: inheritFill(page, false) });
+      for (const hovered of [false, true]) expect(exactSeen(page.palette.text.primary, inheritFill(page, hovered)), `label, at ${text}`).toBeGreaterThanOrEqual(text);
+      const reads = (hovered: boolean): number => exactSeen(getComputedStyle(screen.getByTestId('plus')).color, inheritFill(page, hovered));
+      expect(reads(false), `rest, at ${text}`).toBeGreaterThanOrEqual(text);
+      fireEvent.mouseEnter(screen.getByRole('button'));
+      expect(reads(true), `hover, at ${text}`).toBeGreaterThanOrEqual(text);
+      view.unmount();
+    }
+    expect([inheritFill(theme, false), inheritFill(theme, true)]).toEqual([theme.palette.grey[300], theme.palette.grey.A100]);
   });
 
   it('keeps the ink of the fill at rest where the device hovers nothing, and after it was disabled under the pointer', () => {

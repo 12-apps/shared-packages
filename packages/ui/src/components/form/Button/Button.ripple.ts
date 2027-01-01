@@ -30,7 +30,6 @@ export const pressRippleStyles = (
   theme: Theme,
   variant: string | undefined,
   ink: string | undefined,
-  fill: string,
 ): CSSObject =>
   ink === undefined || !FILLED_VARIANTS.has(variant ?? '')
     ? {}
