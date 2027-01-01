@@ -14,12 +14,14 @@ import {
   accordionTextLook,
   actionsLook,
   detailsLook,
+  headerInk,
   iconInk,
   summaryContentLook,
   summaryLook,
   type AccordionState,
 } from './Accordion.look.native';
 import { ACCORDION_DETAILS, ACCORDION_SUMMARY, ACCORDION_TRANSITION, accordionPaint, ACTIONS_PAPER } from './Accordion.metrics';
+import { actionsPaint, panelInk } from './Accordion.paint';
 import type {
   AccordionActionsProps,
   AccordionDetailsProps,
@@ -43,6 +45,8 @@ const nativeDriver = Platform.OS !== 'web';
 /** What an accordion tells its parts, and what its summary tells it back. */
 interface AccordionContextValue extends AccordionState {
   disableGutters: boolean;
+  /** The ink of the panel's words. Nothing outside a panel. */
+  ink?: string;
   toggle: (event: GestureResponderEvent) => void;
   setPressed: (pressed: boolean) => void;
 }
@@ -97,7 +101,7 @@ export const Accordion = React.forwardRef<View, AccordionProps>((props, ref) => 
   const state = { expanded, pressed: pressed && !disabled, disabled };
 
   return (
-    <AccordionContext.Provider value={{ ...state, disableGutters, toggle, setPressed }}>
+    <AccordionContext.Provider value={{ ...state, disableGutters, ink: panelInk(theme, variant, disabled), toggle, setPressed }}>
       <OnPage {...accordionPaint(variant, disabled, theme.palette.action.disabledBackground)}>
         <View
           ref={ref}
@@ -148,11 +152,11 @@ function useTurn(expanded: boolean): AnimatedStyle {
 export const AccordionSummary = React.forwardRef<View, AccordionSummaryProps>((props, ref) => {
   const { children, expandIcon, disabled: ownDisabled = false, style, onPress, onPressIn, onPressOut, onFocus, onBlur, ...others } = props;
   const theme = useUiTheme();
-  const { expanded, pressed, disabled: panelDisabled, disableGutters, toggle, setPressed } = React.useContext(AccordionContext);
+  const { expanded, pressed, disabled: panelDisabled, disableGutters, ink: words = theme.palette.text.primary, toggle, setPressed } = React.useContext(AccordionContext);
   const [focusVisible, setFocusVisible] = React.useState(false);
   const turn = useTurn(expanded);
   const disabled = panelDisabled || ownDisabled;
-  const state = { expanded, pressed: pressed && !disabled, disabled };
+  const state = { expanded, pressed: pressed && !disabled, disabled, focusVisible };
   const roomy = expanded && !disableGutters;
   const ink = iconInk(theme, state);
   const given = inkedIcon(expandIcon === undefined ? <Icon name="ExpandMore" /> : expandIcon, ink);
@@ -167,7 +171,7 @@ export const AccordionSummary = React.forwardRef<View, AccordionSummaryProps>((p
       disabled={disabled}
       aria-disabled={disabled}
       aria-expanded={expanded}
-      style={[summaryLook(theme, { ...state, roomy, focusVisible }), style]}
+      style={[summaryLook(theme, { ...state, roomy }), style]}
       onPress={(event) => {
         onPress?.(event);
         toggle(event);
@@ -191,7 +195,7 @@ export const AccordionSummary = React.forwardRef<View, AccordionSummaryProps>((p
       {...withoutTestIdProps(others)}
     >
       <View style={summaryContentLook(roomy, React.Children.toArray(children).length)}>
-        {renderTextChildren(children, accordionTextLook(theme))}
+        {renderTextChildren(children, accordionTextLook(theme, headerInk(theme, words, state)))}
       </View>
       {icon ? (
         <Animated.View testID="accordion-icon" style={turn}>
@@ -231,11 +235,11 @@ function useReveal(expanded: boolean): AnimatedStyle {
 
 export const AccordionDetails = React.forwardRef<View, AccordionDetailsProps>(({ children, style, ...others }, ref) => {
   const theme = useUiTheme();
-  const { expanded } = React.useContext(AccordionContext);
+  const { expanded, ink = theme.palette.text.primary } = React.useContext(AccordionContext);
   const reveal = useReveal(expanded);
   return (
     <View ref={ref} testID={resolveTestId(others, 'accordion-details')} style={[detailsLook(theme), style]} {...withoutTestIdProps(others)}>
-      <Animated.View style={reveal}>{renderTextChildren(children, accordionTextLook(theme))}</Animated.View>
+      <Animated.View style={reveal}>{renderTextChildren(children, accordionTextLook(theme, ink))}</Animated.View>
     </View>
   );
 });
@@ -246,6 +250,8 @@ AccordionDetails.displayName = 'AccordionDetails';
 export const AccordionActions = React.forwardRef<View, AccordionActionsProps>(
   ({ children, disableSpacing = false, style, ...others }, ref) => {
     const theme = useUiTheme();
+    const { ink: around = theme.palette.text.primary } = React.useContext(AccordionContext);
+    const { ink = around } = actionsPaint(theme);
     return (
       <OnPage letsThrough veil paper={ACTIONS_PAPER}>
         <View
@@ -254,7 +260,7 @@ export const AccordionActions = React.forwardRef<View, AccordionActionsProps>(
           style={[actionsLook(theme, disableSpacing), style]}
           {...withoutTestIdProps(others)}
         >
-          {renderTextChildren(children, accordionTextLook(theme))}
+          {renderTextChildren(children, accordionTextLook(theme, ink))}
         </View>
       </OnPage>
     );

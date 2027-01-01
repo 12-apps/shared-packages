@@ -57,10 +57,12 @@ describe('a web default Accordion under a pointer', () => {
     expect([...tooFaintIcon(pointed, hovered()), ...tooFaintIcon(open, theme.palette.background.paper)]).toEqual([]);
   });
 
-  it.each(MODES)('draws that icon in the brand on the page: %s', (mode) => {
+  it.each(MODES)('draws that icon in the brand on the page, at the number for a mark: %s', (mode) => {
     const theme = themeOf(mode);
     draw(theme, panel());
-    expect(icons().hovered).toBe(theme.palette.primary.main);
+    const { hovered: pointed } = icons();
+    expect(tooFaintIcon(pointed, theme.palette.background.paper)).toEqual([]);
+    if (tooFaintIcon(theme.palette.primary.main, theme.palette.background.paper).length === 0) expect(pointed).toBe(theme.palette.primary.main);
   });
 
   it.each(MODES)('is the wash alone on the page, and on a fill while it is disabled: %s', (mode) => {

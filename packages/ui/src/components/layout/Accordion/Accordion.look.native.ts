@@ -7,19 +7,15 @@ import {
   ACCORDION_DETAILS,
   ACCORDION_GLASS,
   ACCORDION_HAIRLINE,
-  ACCORDION_HOVER_ALPHA,
   ACCORDION_MUI,
-  ACCORDION_RULE_ALPHA,
   ACCORDION_SEPARATED,
   ACCORDION_SUMMARY,
-  hoveredPanel,
 } from './Accordion.metrics';
-import { alpha } from '../../../tokens/color';
+import { actionsPaint, headerPaint, panelPaint, ruleInk } from './Accordion.paint';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
-import { markOnPaper } from '../../../tokens/words-on-fill';
 
 /** What a panel's paint depends on. `pressed` stands in for the web's hover. */
 export interface AccordionState {
@@ -38,11 +34,11 @@ interface VariantLook {
 const elevated = (step: keyof typeof ELEVATION_SHADOWS): ViewStyle => ({ boxShadow: ELEVATION_SHADOWS[step] });
 
 function glassLook(theme: UiTheme): VariantLook {
-  const { primary, background } = theme.palette;
+  const { glass } = panelPaint(theme);
   const { shadow } = ACCORDION_GLASS;
   const step = (state: 'rest' | 'hover' | 'expanded'): ViewStyle => ({
-    backgroundColor: alpha(background.paper, ACCORDION_GLASS.background[state]),
-    borderColor: alpha(primary.main, ACCORDION_GLASS.border[state]),
+    backgroundColor: glass[state].ground,
+    borderColor: glass[state].line,
   });
   return {
     rest: {
@@ -51,26 +47,25 @@ function glassLook(theme: UiTheme): VariantLook {
       borderWidth: ACCORDION_HAIRLINE,
       borderRadius: theme.spacing(ACCORDION_GLASS.radiusUnits),
     },
-    pressed: { ...step('hover'), boxShadow: drop(shadow.offsetY, shadow.blurRadius, alpha(primary.main, shadow.alpha)) },
+    pressed: { ...step('hover'), boxShadow: drop(shadow.offsetY, shadow.blurRadius, glass.shadow) },
     expanded: step('expanded'),
   };
 }
 
 function borderedLook(theme: UiTheme): VariantLook {
-  const { primary, divider, background } = theme.palette;
-  const { ring } = ACCORDION_BORDERED;
-  const halo = { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: ring.spread, color: alpha(primary.main, ring.alpha) };
+  const { line, marked, ring } = panelPaint(theme).bordered;
+  const halo = { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: ACCORDION_BORDERED.ring.spread, color: ring };
   return {
     rest: {
       ...elevated(1),
-      backgroundColor: background.paper,
+      backgroundColor: theme.palette.background.paper,
       borderWidth: ACCORDION_HAIRLINE,
-      borderColor: divider,
+      borderColor: line,
       borderRadius: theme.spacing(ACCORDION_BORDERED.radiusUnits),
       marginBottom: theme.spacing(ACCORDION_BORDERED.gapUnits),
     },
-    pressed: { borderColor: primary.main, boxShadow: [halo] },
-    expanded: { borderColor: primary.main },
+    pressed: { borderColor: marked, boxShadow: [halo] },
+    expanded: { borderColor: marked },
   };
 }
 
@@ -91,7 +86,7 @@ function separatedLook(theme: UiTheme): VariantLook {
 function defaultLook(theme: UiTheme): VariantLook {
   return {
     rest: { ...elevated(1), backgroundColor: theme.palette.background.paper, borderRadius: theme.radius.md },
-    pressed: { backgroundColor: hoveredPanel(theme, false) },
+    pressed: { backgroundColor: panelPaint(theme).hovered(false) },
     expanded: null,
   };
 }
@@ -121,6 +116,7 @@ export function accordionLook(theme: UiTheme, variant: AccordionVariant, state: 
 /** `roomy` is the taller header of an open panel that keeps its gutters. */
 export function summaryLook(theme: UiTheme, state: AccordionState & { roomy: boolean; focusVisible: boolean }): ViewStyle {
   const { focusRing, minHeight } = ACCORDION_SUMMARY;
+  const { focus, wash } = headerPaint(theme);
   return {
     flexDirection: 'row',
     alignItems: 'center',
@@ -129,14 +125,14 @@ export function summaryLook(theme: UiTheme, state: AccordionState & { roomy: boo
     ...(state.disabled ? { opacity: ACCORDION_MUI.disabledOpacity } : null),
     ...(state.focusVisible
       ? {
-          backgroundColor: theme.palette.action.focus,
+          backgroundColor: focus.ground,
           outlineStyle: 'solid',
           outlineWidth: focusRing.width,
           outlineOffset: focusRing.offset,
-          outlineColor: theme.palette.primary.main,
+          outlineColor: focus.ring,
         }
       : null),
-    ...(state.pressed ? { backgroundColor: alpha(theme.palette.action.hover, ACCORDION_HOVER_ALPHA) } : null),
+    ...(state.pressed ? { backgroundColor: wash } : null),
   };
 }
 
@@ -154,13 +150,16 @@ export function summaryContentLook(roomy: boolean, childCount: number): ViewStyl
   };
 }
 
-/** The icon's ink: `primary` while open or pressed. */
-export const iconInk = (theme: UiTheme, state: AccordionState): string =>
-  state.expanded || state.pressed ? markOnPaper(theme, theme.palette.primary.main, ACCORDION_HOVER_ALPHA) : theme.palette.text.secondary;
+/** The icon's ink: `primary` while open or pressed. A press lays its own wash over a focused header's ground. */
+export const iconInk = (theme: UiTheme, state: AccordionState & { focusVisible: boolean }): string => {
+  const paint = headerPaint(theme);
+  const { marked, icon } = state.focusVisible && !state.pressed ? paint.focus : paint;
+  return state.expanded || state.pressed ? marked : icon;
+};
 
 const ruleLook = (theme: UiTheme): ViewStyle => ({
   borderTopWidth: ACCORDION_HAIRLINE,
-  borderTopColor: alpha(theme.palette.divider, ACCORDION_RULE_ALPHA),
+  borderTopColor: ruleInk(theme),
 });
 
 export const detailsLook = (theme: UiTheme): ViewStyle => ({
@@ -179,12 +178,16 @@ export const actionsLook = (theme: UiTheme, disableSpacing: boolean): ViewStyle 
   gap: disableSpacing ? 0 : ACCORDION_MUI.actionsGap,
   paddingVertical: theme.spacing(ACCORDION_ACTIONS.paddingYUnits),
   paddingHorizontal: theme.spacing(ACCORDION_ACTIONS.paddingXUnits),
-  backgroundColor: alpha(theme.palette.background.paper, ACCORDION_ACTIONS.backgroundAlpha),
+  backgroundColor: actionsPaint(theme).ground,
 });
 
-/** A bare string in any part, in MUI's `body1`. */
-export const accordionTextLook = (theme: UiTheme): TextStyle => ({
+/** The ink of a header's words: the panel's `words`, or the ones a focus is read on. */
+export const headerInk = (theme: UiTheme, words: string, state: AccordionState & { focusVisible: boolean }): string =>
+  state.focusVisible && !state.pressed ? headerPaint(theme).focus.ink : words;
+
+/** A bare string in any part, in MUI's `body1` and the panel's `ink`. */
+export const accordionTextLook = (theme: UiTheme, ink: string): TextStyle => ({
   ...muiTypeStyle(theme, 'body1'),
-  color: theme.palette.text.primary,
+  color: ink,
   flexShrink: 1,
 });

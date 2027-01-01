@@ -3,24 +3,22 @@ import MuiAccordion from '@mui/material/Accordion/index.js';
 import MuiAccordionActions from '@mui/material/AccordionActions/index.js';
 import MuiAccordionDetails from '@mui/material/AccordionDetails/index.js';
 import MuiAccordionSummary from '@mui/material/AccordionSummary/index.js';
-import { alpha, useTheme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { OnPage } from '../../../platform/on-page';
 import { rem } from '../../../tokens/relative';
-import { markOnPaper } from '../../../tokens/words-on-fill';
 
 import {
   ACCORDION_ACTIONS,
   ACCORDION_DETAILS,
   ACCORDION_HAIRLINE,
-  ACCORDION_HOVER_ALPHA,
-  ACCORDION_RULE_ALPHA,
   ACCORDION_SUMMARY,
   ACCORDION_TRANSITION,
   accordionPaint,
   ACTIONS_PAPER,
 } from './Accordion.metrics';
+import { actionsPaint, headerPaint, panelInk, ruleInk } from './Accordion.paint';
 import { accordionVariantStyles } from './Accordion.styles';
 import type { 
   AccordionActionsProps, 
@@ -52,6 +50,7 @@ export const Accordion: React.FC<AccordionProps> = ({
         onChange={onChange}
         data-testid={testId}
         sx={{
+          color: panelInk(theme, variant, disabled),
           ...accordionVariantStyles(theme, variant, disabled),
           ...sx,
         }}
@@ -71,7 +70,7 @@ export const AccordionSummary: React.FC<AccordionSummaryProps> = ({
   ...props
 }) => {
   const theme = useTheme();
-  const marked = markOnPaper(theme, theme.palette.primary.main, ACCORDION_HOVER_ALPHA);
+  const { wash, focus, icon, marked } = headerPaint(theme);
 
   // Clone expandIcon to add data-testid if it's a valid React element
   const iconWithTestId = React.isValidElement(expandIcon)
@@ -89,25 +88,33 @@ export const AccordionSummary: React.FC<AccordionSummaryProps> = ({
         minHeight: rem(theme, ACCORDION_SUMMARY.minHeight),
         '& .MuiAccordionSummary-expandIconWrapper': {
           transition: ICON_TRANSITION,
-          color: theme.palette.text.secondary,
+          color: icon,
         },
         '& .MuiAccordionSummary-expandIconWrapper.Mui-expanded': {
           transform: `rotate(${ACCORDION_SUMMARY.iconTurnDeg}deg)`,
           color: marked,
         },
         '&:hover': {
-          backgroundColor: alpha(theme.palette.action.hover, ACCORDION_HOVER_ALPHA),
+          backgroundColor: wash,
           '& .MuiAccordionSummary-expandIconWrapper': {
             color: marked,
           },
         },
         '&.Mui-focusVisible': {
-          outline: `${rem(theme, ACCORDION_SUMMARY.focusRing.width)} solid ${theme.palette.primary.main}`,
+          backgroundColor: focus.ground,
+          color: focus.ink,
+          '& .MuiAccordionSummary-expandIconWrapper': {
+            color: focus.icon,
+          },
+          '& .MuiAccordionSummary-expandIconWrapper.Mui-expanded': {
+            color: focus.marked,
+          },
+          outline: `${rem(theme, ACCORDION_SUMMARY.focusRing.width)} solid ${focus.ring}`,
           outlineOffset: rem(theme, ACCORDION_SUMMARY.focusRing.width),
         },
         // Enhanced keyboard navigation styles
         '&:focus-visible': {
-          outline: `${rem(theme, ACCORDION_SUMMARY.focusRing.width)} solid ${theme.palette.primary.main}`,
+          outline: `${rem(theme, ACCORDION_SUMMARY.focusRing.width)} solid ${focus.ring}`,
           outlineOffset: rem(theme, ACCORDION_SUMMARY.focusRing.offset),
         },
       }}
@@ -131,7 +138,7 @@ export const AccordionDetails: React.FC<AccordionDetailsProps> = ({
       sx={{
         paddingTop: theme.spacing(ACCORDION_DETAILS.paddingTopUnits),
         paddingBottom: theme.spacing(ACCORDION_DETAILS.paddingBottomUnits),
-        borderTop: `${ACCORDION_HAIRLINE}px solid ${alpha(theme.palette.divider, ACCORDION_RULE_ALPHA)}`,
+        borderTop: `${ACCORDION_HAIRLINE}px solid ${ruleInk(theme)}`,
         // Smooth content reveal animation
         '& > *': {
           animation: `fadeInUp ${ACCORDION_DETAILS.reveal.ms / 1000}s ease-out`,
@@ -161,6 +168,7 @@ export const AccordionActions: React.FC<AccordionActionsProps> = ({
   ...props
 }) => {
   const theme = useTheme();
+  const { ground, ink } = actionsPaint(theme);
 
   return (
     <OnPage letsThrough veil paper={ACTIONS_PAPER}>
@@ -169,8 +177,9 @@ export const AccordionActions: React.FC<AccordionActionsProps> = ({
         data-testid={testId}
         sx={{
           padding: theme.spacing(ACCORDION_ACTIONS.paddingYUnits, ACCORDION_ACTIONS.paddingXUnits),
-          borderTop: `${ACCORDION_HAIRLINE}px solid ${alpha(theme.palette.divider, ACCORDION_RULE_ALPHA)}`,
-          backgroundColor: alpha(theme.palette.background.paper, ACCORDION_ACTIONS.backgroundAlpha),
+          borderTop: `${ACCORDION_HAIRLINE}px solid ${ruleInk(theme)}`,
+          backgroundColor: ground,
+          ...(ink && { color: ink }),
           backdropFilter: `blur(${rem(theme, ACCORDION_ACTIONS.blurPx)})`,
           // Animate button entries
           '& > *': {
