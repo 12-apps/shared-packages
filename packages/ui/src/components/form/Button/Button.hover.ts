@@ -57,8 +57,8 @@ export const holdContrast = (color: string, against: readonly string[], min: num
   stepUntilHeld(color, (candidate) => worstRatio(candidate, against, min), min, absolutes);
 
 /** The fill a hovered or pressed button paints under its label: `fill`, stepped until `ink` reads on it at AA. */
-export const fillUnderInk = (fill: string, ink: string, absolutes: Absolutes): string =>
-  holdContrast(fill, [ink], LABEL_MIN_CONTRAST, absolutes);
+export const fillUnderInk = (fill: string, ink: string, absolutes: Absolutes, min = LABEL_MIN_CONTRAST): string =>
+  holdContrast(fill, [ink], min, absolutes);
 
 /**
  * A SOLID BUTTON'S LABEL MAKES AA AT REST, NOT ONLY HOVERED (FUT-4894).
@@ -72,16 +72,18 @@ export const fillUnderInk = (fill: string, ink: string, absolutes: Absolutes): s
  * ink is chosen by contrast ({@link inkOver}: the other ink only for a material
  * gain) and the fill is stepped under it until the pair holds, keeping the hue.
  * `inks` defaults to MUI's pair, as `inkOver`'s does; the web passes its theme's.
+ * `min` is the number the pair is held at: a part that reads the theme passes the one it declares for text.
  */
 export function solidAtRest(
   fill: string,
   incumbent: string,
   absolutes: Absolutes,
   inks?: InkChoices,
+  min = LABEL_MIN_CONTRAST,
 ): { ink: string; fill: string } {
-  if (worstRatio(incumbent, [fill], LABEL_MIN_CONTRAST) >= LABEL_MIN_CONTRAST) return { ink: incumbent, fill };
+  if (worstRatio(incumbent, [fill], min) >= min) return { ink: incumbent, fill };
   const ink = inkOver([fill], incumbent, inks);
-  return { ink, fill: fillUnderInk(fill, ink, absolutes) };
+  return { ink, fill: fillUnderInk(fill, ink, absolutes, min) };
 }
 
 /** The two ends a colour is stepped towards when its text would read under 4.5:1: the theme's two body inks. */
@@ -94,13 +96,13 @@ export interface Look {
 }
 
 /**
- * Text on a palette colour's own fill, at 4.5:1: the look a native solid
+ * Text on a palette colour's own fill, at 4.5:1 or at the `min` its caller's theme declares: the look a native solid
  * `Button` has at rest ({@link solidAtRest} with {@link INK_ENDS}). ONE
  * implementation for every renderer: native tabs, `Box`'s `bgStep="solid"`
  * and `Text`'s `ink="onSolid"` all read it.
  */
-export function solidLook({ main, contrastText }: { main: string; contrastText: string }): Look {
-  const { ink, fill } = solidAtRest(main, contrastText, INK_ENDS);
+export function solidLook({ main, contrastText }: { main: string; contrastText: string }, min?: number): Look {
+  const { ink, fill } = solidAtRest(main, contrastText, INK_ENDS, undefined, min);
   return { ground: fill, ink };
 }
 

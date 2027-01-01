@@ -2,6 +2,10 @@ import type { AvatarSize, AvatarStatus } from './Avatar.base';
 import { solidAtRest } from '../../form/Button/Button.hover';
 import { controlPaint, type FillRole, type FillTheme, isBrand } from '../../../tokens/brand-fill';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/absolute-ink.core';
+import { resolveContrast, type UiContrastOptions } from '../../../tokens/contrast.core';
+import { glassOf, paneOf } from '../../../tokens/glass';
+import { inkFor, type InkTheme } from '../../../tokens/ink-for';
+import { type PaintedRole, roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -82,20 +86,33 @@ export const HOVER = { scale: 1.1, lift: 2, shadowY: 8, shadowBlur: 20, shadowAl
 export const ACTIVE_SCALE = 1.05;
 
 /** The focus ring `:focus-visible` draws. */
-export const FOCUS_RING = { width: 3, offset: 2, alpha: 0.5 } as const;
+export const FOCUS_RING = { width: 3, offset: 2 } as const;
 
 /** An avatar group's default overlap, in px, and its hover lift. */
 export const GROUP_OVERLAP = 8;
 export const GROUP_MAX = 4;
 export const GROUP_HOVER = { scale: 1.1, lift: 4 } as const;
 
-/** The dot's colour per status. `offline` is the ramp, the rest are semantic. */
-export function statusColor(theme: UiTheme, status: AvatarStatus): string {
-  if (status === 'online') return theme.palette.success.main;
-  if (status === 'away') return theme.palette.warning.main;
-  if (status === 'busy') return theme.palette.danger.main;
-  return NEUTRAL_RAMP[500];
-}
+/** The palette role each status is drawn in, by either theme's name for it. */
+type StatusRoles = Record<Exclude<AvatarStatus, 'offline'>, PaintedRole>;
+
+/** The dot's colour per status, a mark inside its paper ring: `offline` is `grey`, the rest are semantic. */
+export const statusMark = (theme: InkTheme, status: AvatarStatus, roles: StatusRoles, grey: string): string =>
+  status in roles
+    ? roleMark(theme, roles[status as keyof StatusRoles])
+    : inkFor(theme, { ink: grey, on: [theme.palette.background.paper], as: 'nonText' });
+
+/** {@link statusMark} in the native theme's names. */
+export const statusColor = (theme: UiTheme, status: AvatarStatus): string => {
+  const { success, warning, danger } = theme.palette;
+  return statusMark(theme, status, { online: success, away: warning, busy: danger }, NEUTRAL_RAMP[500]);
+};
+
+/** The ring that turns over a loading avatar: `primary` as a mark on the overlay, over the disc and over the paper. */
+export const spinnerMark = (theme: InkTheme, primary: PaintedRole, disc: string): string => {
+  const { paper } = theme.palette.background;
+  return inkFor(theme, { ink: roleMark(theme, primary), on: [[paper, disc], glassOf(paneOf(paper, LOADING_OVERLAY.paperAlpha))], as: 'nonText' });
+};
 
 export interface AvatarAccent {
   main: string;
@@ -117,16 +134,26 @@ export function avatarAccent(theme: UiTheme, color: ColorValue): AvatarAccent {
   if (color === 'neutral') return { main: NEUTRAL_RAMP[700], contrastText: ABSOLUTE_INK.white };
   const accent = theme.palette[color];
   if (isBrand(color)) return brandAccent(theme, color, accent);
-  return { main: accent.main, contrastText: accent.contrastText || ABSOLUTE_INK.white };
+  return statusAccent(theme, accent);
 }
 
+/** A status behind the initials: the role's own pair where it reads at the theme's number for text, else one that does. */
+export function statusAccent(theme: { contrast?: UiContrastOptions }, { main, contrastText }: { main: string; contrastText?: string }): AvatarAccent {
+  const { fill, ink } = avatarErrorPaint(theme, main, contrastText);
+  return { main: fill, contrastText: ink };
+}
+
+/** The role an avatar's glow and focus ring are drawn in. The grey has the body ink for a word. */
+export const avatarRole = ({ palette }: UiTheme, color: ColorValue): PaintedRole =>
+  color === 'neutral' ? { main: NEUTRAL_RAMP[700], ink: palette.text.primary } : palette[color];
+
 /**
- * The failed portrait's paint: the error hue behind the initials, held at AA
- * (4.5:1) as a solid button's label is (`solidAtRest`, FUT-4894). White on the
+ * The failed portrait's paint: the error hue behind the initials, held at the
+ * theme's number for text as a solid button's label is (`solidAtRest`, FUT-4894). White on the
  * dark seed's #f44336 read 3.68:1, so there the fill is stepped darker under
  * the same ink, keeping the hue; a pair that already passes (light) is kept.
  * Web passes MUI's `error` pair, native the house `danger` one.
  */
-export function avatarErrorPaint(main: string, contrastText: string | undefined): { fill: string; ink: string } {
-  return solidAtRest(main, contrastText || ABSOLUTE_INK.white, ABSOLUTE_INK);
+export function avatarErrorPaint(theme: { contrast?: UiContrastOptions }, main: string, contrastText: string | undefined): { fill: string; ink: string } {
+  return solidAtRest(main, contrastText || ABSOLUTE_INK.white, ABSOLUTE_INK, { light: ABSOLUTE_INK.white, dark: ABSOLUTE_INK.black }, resolveContrast(theme.contrast).text);
 }

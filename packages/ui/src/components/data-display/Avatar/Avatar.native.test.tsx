@@ -7,6 +7,7 @@ import { avatarInk, avatarRadius, avatarSurfaceStyle } from './Avatar.look.nativ
 import { AVATAR_SIZES, GROUP_OVERLAP, STATUS_DOT, avatarAccent, statusColor } from './Avatar.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, getContrastRatio, hexToRgb } from '../../../tokens/color';
+import { worstRatio } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -281,7 +282,8 @@ describe('Avatar (native)', () => {
     expect(dot.style.width).toBe(`${Math.max(STATUS_DOT.min, AVATAR_SIZES.md.box * STATUS_DOT.scale)}px`);
     expect(dot.style.backgroundColor).toBe(paint(statusColor(theme, 'online')));
     expect(statusColor(theme, 'busy')).toBe(theme.palette.danger.main);
-    expect(statusColor(theme, 'offline')).toBe(theme.palette.grey[500]);
+    // The ramp's grey 500 is 2.68:1 on the white ring round the dot: a mark takes the step that reads there.
+    expect(worstRatio(statusColor(theme, 'offline'), [theme.palette.background.paper], 3)).toBeGreaterThanOrEqual(3);
   });
 
   it('draws no badge without a status', () => {

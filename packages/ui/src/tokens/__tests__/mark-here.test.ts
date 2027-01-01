@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { paintedOver, worstRatio } from '../hold-contrast';
+import type { InkTheme } from '../ink-for';
 import { onWash, paintedBy } from '../page-around';
 import { roleMark } from '../role-paint';
 import { createUiTheme } from '../theme';
@@ -29,7 +30,7 @@ describe('markHere', () => {
     const wash = 'rgba(99, 102, 241, 0.4)';
     const { page = theme.palette.background.paper, paper } = theme.palette.background as { page?: string; paper: string };
     const grounds = paintedOver([wash], [page, paper]);
-    for (const role of ROLES) expect(worstRatio(markHere(onWash(theme, wash), theme.palette[role]), grounds, nonText), role).toBeGreaterThanOrEqual(nonText);
+    for (const role of ROLES) expect(worstRatio(markHere(onWash<InkTheme>(theme, wash), theme.palette[role]), grounds, nonText), role).toBeGreaterThanOrEqual(nonText);
   });
 
   it('keeps the mark it has on the page where that reads on the fill too', () => {

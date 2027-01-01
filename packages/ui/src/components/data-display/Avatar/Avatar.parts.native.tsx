@@ -27,8 +27,9 @@ import {
   avatarSpinnerStyle,
   avatarSurfaceStyle,
   avatarTextStyle,
+  groundOf,
 } from './Avatar.look.native';
-import { AVATAR_SIZES, FADE_MS, GLYPH_SIZE, PULSE, SPINNER } from './Avatar.metrics';
+import { AVATAR_SIZES, FADE_MS, GLYPH_SIZE, PULSE, SPINNER, avatarAccent } from './Avatar.metrics';
 import { Icon } from '../../../icons/Icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -138,14 +139,14 @@ export function PulseRing({ size, variant, color }: { size: AvatarSize; variant:
 }
 
 /** MUI's `rotateAnimation`: the ring turning once every 0.8s. */
-function Spinner({ size, testID }: { size: AvatarSize; testID?: string }): React.JSX.Element {
+function Spinner({ size, disc, testID }: { size: AvatarSize; disc: string; testID?: string }): React.JSX.Element {
   const theme = useUiTheme();
   const progress = useLoopedProgress(true, { durationMs: SPINNER.durationMs });
   return (
     <Animated.View
       testID={testID}
       style={[
-        avatarSpinnerStyle(theme, size),
+        avatarSpinnerStyle(theme, size, disc),
         {
           transform: [
             { rotate: progress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) },
@@ -237,7 +238,7 @@ export function AvatarSurface(a: SurfaceArgs & { forwardedRef?: React.Ref<View> 
           testID={a.idFor('loading')}
           style={avatarLoadingStyle(theme, a.size, avatarRadius(theme, a.variant, box))}
         >
-          <Spinner size={a.size} testID={a.idFor('loading-spinner')} />
+          <Spinner size={a.size} disc={groundOf(avatarAccent(theme, a.color).main, a.fill)} testID={a.idFor('loading-spinner')} />
         </View>
       ) : null}
     </>

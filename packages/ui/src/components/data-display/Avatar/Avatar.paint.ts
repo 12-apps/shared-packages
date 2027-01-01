@@ -1,8 +1,9 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { fillInk } from './Avatar.ink';
-import { brandAccent } from './Avatar.metrics';
+import { brandAccent, statusAccent } from './Avatar.metrics';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
+import type { PaintedRole } from '../../../tokens/role-paint';
 
 const STATUS = { success: 'success', warning: 'warning', info: 'info', danger: 'error' } as const;
 
@@ -14,8 +15,15 @@ export const avatarPaint = (theme: Theme, color: string): { ground: string; word
   const { palette } = theme;
   const status = STATUS[color as keyof typeof STATUS];
   const brand = color === 'secondary' ? color : 'primary';
-  const { main, contrastText } = status ? palette[status] : color === 'neutral' ? controlNeutral(theme) : brandAccent(theme, brand, palette[brand]);
+  const { main, contrastText } = status ? statusAccent(theme, palette[status]) : color === 'neutral' ? controlNeutral(theme) : brandAccent(theme, brand, palette[brand]);
   return { ground: main, words: contrastText ?? absoluteInk(theme).white };
+};
+
+/** The role an avatar's glow and focus ring are drawn in. The grey has the body ink for a word. */
+export const avatarRole = (theme: Theme, color: string): PaintedRole => {
+  const { palette } = theme;
+  if (color === 'neutral') return { main: controlNeutral(theme).main, ink: palette.text.primary };
+  return palette[STATUS[color as keyof typeof STATUS] ?? (color === 'secondary' ? color : 'primary')];
 };
 
 /**
