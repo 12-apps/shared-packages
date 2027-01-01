@@ -10,3 +10,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - iOS draws the `lifted` shadow with its own shadow, every other platform with a `drop-shadow` filter.
 - A control inside cannot keep its presses from starting a drag, as stopping `pointerdown` does on the web.
 - In a browser, through react-native-web, a mouse that leaves the box in one jump is not followed; a finger is.
+- In a browser, through react-native-web, a finger's travel of less than about 15px is a tap: Chromium sends no `touchmove` before that. A device hears it from 4dp.

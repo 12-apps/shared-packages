@@ -140,7 +140,15 @@ function useFingerDrag(onDrop: DraggableBaseProps['onDrop'], resting: Resting, g
     // Dragged, the box may be drawn another size: the one it is pressed at is its size at rest.
     if (!pressed.current) drawn.current = sizeOf(layout.width, layout.height);
   };
-  return { drop, webRef, onLayout, handlers: onDrop ? handlers : ({} as GestureResponderHandlers) };
+  const listened: GestureResponderHandlers = {
+    ...handlers,
+    // A new press is its own: soon after a drag it may still be a tap.
+    onStartShouldSetResponderCapture: (event) => {
+      flag.clear();
+      return handlers.onStartShouldSetResponderCapture?.(event) ?? false;
+    },
+  };
+  return { drop, webRef, onLayout, handlers: onDrop ? listened : {} };
 }
 
 /** Both the drag's own ref and the caller's. */

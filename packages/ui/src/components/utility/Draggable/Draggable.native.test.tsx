@@ -183,6 +183,17 @@ describe('Draggable (native), a press', () => {
 });
 
 describe('Draggable (native), after a drag', () => {
+  it('a new tap is heard at once', () => {
+    const { onPress, finger } = setup();
+    finger.down(button(), 340, 420);
+    finger.move(button(), 240, 420);
+    finger.up(button(), 240, 420);
+    finger.down(button(), 240, 420);
+    finger.up(button(), 240, 420);
+    fireEvent.click(button());
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it('a later key press of the child is heard', () => {
     const { onPress, finger } = setup();
     finger.down(button(), 340, 420);
