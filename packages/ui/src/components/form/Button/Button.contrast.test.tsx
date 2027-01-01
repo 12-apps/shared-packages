@@ -1,0 +1,85 @@
+/** EVERY WORD AND EDGE OF A WEB BUTTON READS AT THE NUMBER THE THEME DECLARES (FUT-8231), in every variant, colour, state and place. */
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import { cleanup, render } from '@testing-library/react';
+import * as React from 'react';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
+
+import { createTheme, ThemeProvider, useTheme } from '../../../mui/styles';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import type { UiTheme } from '../../../tokens/theme';
+import { Box } from '../../layout/Box';
+import { Card } from '../../layout/Card';
+import { COLORS, DECLARED, type Drawn, groundsIn, lostIn, type Place, PLACES, VARIANTS, writePairs } from './__tests__/Button.contrast.cases';
+import { focusRippleFor } from './Button.focus';
+import { buttonGroundStyles } from './Button.ground.styles';
+import { buttonVariantStyles, getColorFromTheme } from './Button.styles';
+
+afterEach(cleanup);
+afterAll(writePairs);
+
+const IN: Record<Place, (inside: React.ReactElement) => React.ReactElement> = {
+  page: (inside) => inside,
+  'primary Box': (inside) => <Box bg="primary">{inside}</Box>,
+  'danger Box': (inside) => <Box bg="danger">{inside}</Box>,
+  'inverse Box': (inside) => <Box bg="inverse">{inside}</Box>,
+  'soft-danger Box': (inside) => <Box bg="soft-danger">{inside}</Box>,
+  'selected Box': (inside) => <Box bg="selected">{inside}</Box>,
+  'gradient Card': (inside) => <Card variant="gradient">{inside}</Card>,
+};
+
+/** The theme a button reads in `place`. */
+const themeIn = (place: Place, theme: UiTheme): Theme => {
+  const seen: Theme[] = [];
+  const Reader = (): null => {
+    seen.push(useTheme());
+    return null;
+  };
+  render(<ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>{IN[place](<Reader />)}</ThemeProvider>);
+  return seen.at(-1)!;
+};
+
+const COLOUR = /rgba?\([^)]*\)|#[\da-f]{3,8}/giu;
+const coloursOf = (...written: unknown[]): string[] => written.flatMap((value) => (typeof value === 'string' ? (value.match(COLOUR) ?? []) : []));
+
+const STATES = { rest: undefined, hovered: '&:hover', active: '&.active' } as const;
+
+/** What a variant draws in each state: its word on its fill, and its border on the ground and on that fill. */
+const drawnBy = (styles: CSSObject): Drawn[] =>
+  (Object.keys(STATES) as (keyof typeof STATES)[]).flatMap((state): Drawn[] => {
+    const own = STATES[state] ? (styles[STATES[state]] as CSSObject | undefined) : styles;
+    if (!own) return [];
+    const over = { ...styles, ...own };
+    const fills = coloursOf(over.background, over.backgroundColor);
+    const edge = [...coloursOf(over.borderColor), ...coloursOf(styles.border)][0];
+    return [
+      { state, part: 'word', ink: String(over.color), fills },
+      ...(edge ? [[], ...(fills.length > 0 ? [fills] : [])].map((under): Drawn => ({ state, part: 'edge', ink: edge, fills: under })) : []),
+    ];
+  });
+
+/** The styles of `variant` in `place`. A tinted `Box` says nothing to what stands in it: the button is told that ground (`ground`, FUT-7256). */
+const stylesIn = (place: Place, theme: Theme, variant: string, color: string): CSSObject => {
+  const palette = getColorFromTheme(theme, color);
+  const own = buttonVariantStyles(theme, variant, palette, color);
+  if (place !== 'soft-danger Box') return own;
+  const told = buttonGroundStyles(theme, variant, palette, color, 'soft-danger');
+  return { ...own, ...told, ...(told['@media (hover: hover)'] as CSSObject | undefined) };
+};
+
+describe.each(DECLARED)('a web Button where the theme declares $declared', ({ cases }) => {
+  it.each(cases.flatMap(({ name, theme }) => PLACES.map((place) => ({ name, theme, place }))))('reads in $name, $place', ({ name, theme, place }) => {
+    const here = themeIn(place, theme);
+    const grounds = groundsIn(place, theme, [theme.palette.primary.main, theme.palette.secondary.main]);
+    const lost = VARIANTS.flatMap((variant) => COLORS.flatMap((color) =>
+      lostIn(`web | ${name} | ${place} | ${variant} ${color}`, theme, drawnBy(stylesIn(place, here, variant, color)), grounds)));
+    expect(lost).toEqual([]);
+  });
+});
+
+describe('a web Button under the keyboard', () => {
+  const theme = createTheme();
+  it.each(VARIANTS)('%s draws a ring, and no wash of its own ink under the word', (variant) => {
+    expect(focusRippleFor(variant)).toBe(false);
+    expect(buttonVariantStyles(theme, variant, getColorFromTheme(theme, 'primary'), 'primary')['&&:focus-visible']).toMatchObject({ outline: expect.stringContaining('solid') });
+  });
+});
