@@ -182,15 +182,15 @@ const StyledAvatar = styled(MuiAvatar, { shouldForwardProp: (prop) => prop !== '
   },
 );
 
-/** `disc` is what the avatar paints under the overlay. */
-const LoadingOverlay = styled('div', { shouldForwardProp: (prop) => prop !== 'disc' })<{ size: AvatarSize; disc: string }>(({ theme, size, disc }) => {
+/** `disc` is what the avatar paints under the overlay, and `variant` the shape it covers. */
+const LoadingOverlay = styled('div', { shouldForwardProp: (prop) => prop !== 'disc' && prop !== 'variant' })<{ size: AvatarSize; disc: string; variant: string }>(({ theme, size, disc, variant }) => {
   const box = boxPx(size);
   return {
     position: 'absolute',
     top: 0,
     left: 0,
     ...boxStyles(theme, size),
-    borderRadius: 'inherit',
+    ...variantRadius(variant, theme),
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -298,7 +298,7 @@ function AvatarSurface(props: AvatarViewProps): React.JSX.Element {
           )}
         </StyledAvatar>
         {showSpinner && (
-          <LoadingOverlay size={props.size} disc={props.fill ?? avatarPaint(theme, props.color).ground} data-testid={testId('loading')}>
+          <LoadingOverlay size={props.size} variant={props.variant} disc={props.fill ?? avatarPaint(theme, props.color).ground} data-testid={testId('loading')}>
             <div className="loading-spinner" data-testid={testId('loading-spinner')} />
           </LoadingOverlay>
         )}
