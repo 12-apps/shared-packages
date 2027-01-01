@@ -14,7 +14,10 @@
  *   `NONE` (MEI, não contribuinte);
  * - the net value (`vProdLiq`, NT 2026.008) where the period puts the tax
  *   inside the price (from 2027), and no key at all where it does not, so a
- *   2026 document is the one it was before the field existed.
+ *   2026 document is the one it was before the field existed;
+ * - a pure Simples Nacional seller's line names its CST and cClassTrib alone,
+ *   with no figures and no net value, and has no group at all while the
+ *   period does not apply to it (every date before 1 March 2027).
  *
  * What the engine does not know — the product code, NCM, CFOP, unit, the
  * ICMS, PIS and COFINS — arrives per line id from the host. A breakdown line
@@ -30,10 +33,22 @@ export type LineDetails = Omit<SaleLine, "id" | "quantity" | "valueCents" | "net
 
 const SEGREGATED = new Set<LineTax["source"]>(["GORJETA_EXCLUDED", "INTERMEDIATION_EXCLUDED"]);
 
+/**
+ * A pure Simples Nacional seller (not one that opted for the regular IBS/CBS,
+ * which has the same CRT): its note names each line's CST and cClassTrib and
+ * never the regular regime's figures, nor a value without the tax, which it
+ * does not owe line by line (NT 2026.005 v1.01 section 2.3, FUT-9043).
+ */
+const isPureSimples = (breakdown: TaxBreakdown): boolean => breakdown.regime === "SIMPLES";
+
+/** A pure Simples breakdown, all zeros outside a tax-inside-price period: its figures are not applied yet. */
+const isUnappliedSimples = (breakdown: TaxBreakdown): boolean =>
+  isPureSimples(breakdown) && !breakdown.taxInsidePrice && breakdown.lines.every((line) => line.taxCents === 0);
+
 function ibsCbsOf(line: LineTax, breakdown: TaxBreakdown): LineIbsCbs | null {
-  if (breakdown.treatment === "NONE") return null;
+  if (breakdown.treatment === "NONE" || isUnappliedSimples(breakdown)) return null;
   const code = { cst: line.taxClass.cstIbsCbs, classCode: line.taxClass.cClassTrib };
-  if (SEGREGATED.has(line.source)) return { ...code, figures: null };
+  if (isPureSimples(breakdown) || SEGREGATED.has(line.source)) return { ...code, figures: null };
   return {
     ...code,
     figures: {
@@ -50,6 +65,7 @@ function ibsCbsOf(line: LineTax, breakdown: TaxBreakdown): LineIbsCbs | null {
 }
 
 export function documentLines(breakdown: TaxBreakdown, details: Readonly<Record<string, LineDetails>>): SaleLine[] {
+  const pureSimples = isPureSimples(breakdown);
   return breakdown.lines.map((line) => {
     const detail = details[line.lineId];
     if (detail === undefined) {
@@ -60,7 +76,7 @@ export function documentLines(breakdown: TaxBreakdown, details: Readonly<Record<
       id: line.lineId,
       quantity: line.quantity,
       valueCents: line.valueCents,
-      ...(line.netValueCents === null ? {} : { netValueCents: line.netValueCents }),
+      ...(pureSimples || line.netValueCents === null ? {} : { netValueCents: line.netValueCents }),
       ibsCbs: ibsCbsOf(line, breakdown),
     };
   });
