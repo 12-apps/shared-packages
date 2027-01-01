@@ -9,6 +9,7 @@ import { groundsUnder, inkFor, type InkLayer, type InkTheme } from './ink-for';
 import { controlFill, fillAround, hoverOver, isAsTyped, isOnOwnFill, paintedBy, type PartPaint } from './page-around';
 import { RAISED_PAPER_LIFT } from './raised-paper.core';
 import { remember } from './remember';
+import { type PaintedRole, roleMark } from './role-paint';
 
 /** The number a word on a fill painted `painted` is held at: a brand's own colour has its label at the theme's number for a brand. */
 export const numberOn = (palette: InkTheme['palette'], painted: string): ContrastLevel => {
@@ -48,6 +49,33 @@ export const edgeOverRing = (theme: InkTheme, edge: string | undefined, ring: st
   if (!edge || !around) return edge;
   return worstRatio(edge, around, 1) > worstRatio(ring, around, 1) ? edge : undefined;
 };
+
+/** What lies under a part that paints nothing, over the plain surfaces: the fill of the `Box` around, and the see-through washes laid since. */
+export const layersHere = (theme: InkTheme): InkLayer[] => {
+  const fill = isAsTyped(theme) && fillAround(theme);
+  return [...(fill ? [fill] : []), ...(theme.washes ?? [])];
+};
+
+/**
+ * The role as a MARK (a spinner, a ring, a line) drawn straight on what lies around the part: the one {@link roleMark} gives
+ * on the page, and inside a filled `Box` or on a see-through wash the nearest shade that makes the theme's `nonText` there.
+ * A part that names every layer `over` the fill it paints there, none included, keeps the colour as typed where that reads on
+ * all of it: the page's own shade is no better on a fill.
+ */
+export const markHere = (theme: InkTheme, role: PaintedRole, over?: readonly InkLayer[]): string => {
+  const mark = roleMark(theme, role);
+  const on = [...layersHere(theme), ...(over ?? [])];
+  if (on.length === 0) return mark;
+  const held = (ink: string): string => inkFor(theme, { ink, on, as: 'nonText' });
+  const typed = tintOf(role);
+  return over && isAsTyped(theme) && fillAround(theme) && held(typed) === typed ? typed : held(mark);
+};
+
+/** `ink`, a colour a host states for a mark, held at the theme's `nonText` on what lies around the part and on the layers `over` it that the part paints. */
+export const statedMark = (theme: InkTheme, ink: string, over: readonly InkLayer[] = []): string => inkFor(theme, { ink, on: [...layersHere(theme), ...over], as: 'nonText' });
+
+/** `ink` as a word on the layers `over` what lies around the part, held at the theme's `text` there. */
+export const statedWord = (theme: InkTheme, ink: string, over: readonly InkLayer[] = []): string => inkFor(theme, { ink, on: [...layersHere(theme), ...over] });
 
 /** `wash` with a layer that is not painted (`transparent`, which has no colour to read) written as one: the ground shows through it whole. */
 const drawn = (ink: string, wash: InkLayer): InkLayer => [wash].flat().map((layer) => (layer === 'transparent' ? alpha(ink, 0) : layer));
