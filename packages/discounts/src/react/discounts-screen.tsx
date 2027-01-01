@@ -1,11 +1,8 @@
 "use client";
 
 import { useState, type ComponentType, type JSX } from "react";
-import { useSearchParams } from "react-router-dom";
 
-import AddIcon from "@mui/icons-material/Add";
-
-import { useServerDataViews } from "@12-apps/app-shell/react";
+import { ListSearchProvider, useListSearch, type useServerDataViews } from "@12-apps/app-shell/react/server-data-views";
 import { CardActionsProvider } from "@12-apps/ui/data-display/CardKit";
 import {
   DataViewsCopyProvider,
@@ -16,6 +13,8 @@ import type { RowAction } from "@12-apps/ui/data-display/DataViews";
 import { ErrorState } from "@12-apps/ui/data-display/ErrorState";
 import { LoadingState } from "@12-apps/ui/data-display/LoadingState";
 import { HeaderButton } from "@12-apps/ui/form/HeaderButton";
+import { Icon } from "@12-apps/ui/icons";
+import Add from "@12-apps/ui/icons/glyphs/Add";
 import { Dashboard } from "@12-apps/ui/layout/Dashboard";
 import { Text } from "@12-apps/ui/typography/Text";
 import { exportRows } from "@12-apps/ui/utils";
@@ -46,8 +45,8 @@ import { useOpenOnCreateRequest } from "./use-open-on-create-request";
 import type { DiscountsBulkSlotProps } from "./use-discounts-bulk";
 
 /**
- * The promotions list: a grid in SERVER mode — the URL params ARE the query —
- * a create dialog in the header, and a self-contained menu per row and card.
+ * The promotions list: a grid in SERVER mode — the list's search (the URL's params
+ * in a browser) IS the query — a create dialog in the header, and a self-contained menu per row and card.
  *
  * No saved views, deliberately: a saved-view scope is a host registry entry and
  * a database constraint, and a package cannot add either.
@@ -129,7 +128,7 @@ function HeaderControls({
       <Dashboard.Action>
         <HeaderButton
           text={copy.screen.create}
-          icon={<AddIcon fontSize="small" />}
+          icon={<Icon glyph={Add} size="sm" />}
           onClick={onCreate}
           dataTestId="new-discount-button"
         />
@@ -329,9 +328,22 @@ function ScreenBody({
   );
 }
 
+/**
+ * The list, inside what keeps its search: the address in a browser, the
+ * provider itself on a device. It goes above the loading state, which takes
+ * the grid away while a page loads.
+ */
 export function DiscountsScreen(props: DiscountsScreenProps): JSX.Element {
+  return (
+    <ListSearchProvider>
+      <DiscountsList {...props} />
+    </ListSearchProvider>
+  );
+}
+
+function DiscountsList(props: DiscountsScreenProps): JSX.Element {
   const { api, copy, formatters, onError, breadcrumb, timezone } = props;
-  const [searchParams] = useSearchParams();
+  const [searchParams] = useListSearch();
   const data = useDiscountsData(api, discountsSearch(searchParams), onError);
   const [createOpen, setCreateOpen] = useState(false);
   const ready = !data.loading && data.error === null;
@@ -342,7 +354,7 @@ export function DiscountsScreen(props: DiscountsScreenProps): JSX.Element {
 
   const rows = useDiscountRows(data.page?.data, formatters, copy, timezone);
 
-  // Seeded ONCE from the URL. Re-applying it on every render would wipe the
+  // Seeded ONCE from the search. Re-applying it on every render would wipe the
   // operator's column-visibility choices each time the query synced back.
   const [appliedState] = useState<DataViewState>(() =>
     discountsAppliedState(searchParams, copy),
