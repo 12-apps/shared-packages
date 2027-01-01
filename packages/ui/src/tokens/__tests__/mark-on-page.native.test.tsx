@@ -92,6 +92,11 @@ describe('the quiet mark, on a device', () => {
     expect(stripesOf(at('break-b'))[0]).toBe(mark);
   });
 
+  it('hatches a break with an opaque mark as it was typed where it is under the number already', () => {
+    drawBreak(typedByHand('#121212', '#1e1e1e', '#444444'));
+    expect(stripesOf(at('break-b'))[0]).toBe('#444444');
+  });
+
   it('hatches a break the same in hsl() and in rgb()', () => {
     const typed = ['hsl(220, 30%, 8%)', 'hsl(220, 25%, 13%)', 'hsl(200, 20%, 55%)'] as const;
     const [page, paper, mark] = typed.map(hslToRgb) as [string, string, string];

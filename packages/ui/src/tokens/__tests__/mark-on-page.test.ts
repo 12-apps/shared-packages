@@ -107,7 +107,7 @@ describe('markOnPage', () => {
     for (const theme of themes('light')) expect(markOnPage(theme)).toBe(typedOf(theme));
   });
 
-  it.each(['light', 'dark'] as const)('is the mark of a palette nobody solved, %s: it is under the number already', (mode) => {
+  it.each(['light', 'dark'] as const)('is the mark of a palette nobody solved, %s: it is see-through', (mode) => {
     const [ui, mui] = [createUiTheme({ mode }), createTheme({ palette: { mode } })];
     expect(markOnPage(ui)).toBe(ui.palette.action.disabled);
     expect(markOnPage(mui)).toBe(mui.palette.action.disabled);
@@ -115,6 +115,12 @@ describe('markOnPage', () => {
 
   it.each(SEE_THROUGH)('is a see-through mark as it was typed: %s', (mark) => {
     expect(markOnPage(typedByHand('#121212', '#1e1e1e', mark))).toBe(mark);
+  });
+
+  it('is an opaque mark as it was typed where it is under the number already', () => {
+    const theme = typedByHand('#121212', '#1e1e1e', '#444444');
+    expect(onPlain(theme, '#444444')).toBeLessThan(floorOf(theme));
+    expect(markOnPage(theme)).toBe('#444444');
   });
 
   it('takes an opaque mark nobody solved back too, where it is over the number', () => {
