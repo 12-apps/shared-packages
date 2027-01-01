@@ -14,8 +14,11 @@ import { createUiTheme } from '../../../tokens/theme';
 import { countBadgeSx } from '../../feedback/SequenceResolver/SequenceResolver.styles';
 import { glyphColor, metallicGreys } from '../../utility/AnimatedIcon/AnimatedIcon.base';
 import { installPromptStyles } from '../../utility/InstallPrompt/InstallPrompt.styles';
+import { Ledger } from '../CardKit/list-card-parts';
 import { LazyImage } from '../LazyImage/LazyImage';
+import { SectionOnboarding } from '../SectionOnboarding/SectionOnboarding';
 import { StatusMark } from '../StatusMark/StatusMark';
+import { StepCardList } from '../StepCardList/StepCardList';
 import { onStepCard } from '../StepCardList/StepCardList.ink';
 
 const FILLS = ['#6366f1', '#1b2a4a', '#fdf3d8'];
@@ -112,4 +115,37 @@ describe.each(cases)('the small cards, %s', (_name, { mode, ui, mui, text, nonTe
     const reads = mode === 'light' ? '#1a237e' : '#ffe082';
     expect(glyphColor({}, mui, reads)).toBe(reads);
   });
+
+  it('writes an info line of a ledger', () => {
+    render(
+      <ThemeProvider theme={mui}>
+        <Ledger lines={[{ label: 'Fee', value: '1', tone: 'info' }]} total={{ label: 'Total', value: '2' }} />
+      </ThemeProvider>,
+    );
+    holds(getComputedStyle(screen.getByText('Fee').parentElement as Element).color, page, text, 'info line');
+  });
+
+  it('draws the tick of a finished section on the page and in a filled Box', () => {
+    for (const [theme, grounds] of around) {
+      render(
+        <ThemeProvider theme={theme}>
+          <SectionOnboarding status="configured" title="Menu" startLabel="Start" editLabel="Edit" collapseLabel="Close" dataTestId="section" />
+        </ThemeProvider>,
+      );
+      const tick = screen.getByTestId('section-summary').querySelector('svg') as Element;
+      holds(getComputedStyle(tick).color, grounds, nonText, 'tick');
+      cleanup();
+    }
+  });
+});
+
+it('draws the tick of a done step in the ink that reads on the brand, where the one MUI picks does not', () => {
+  const host = createTheme({ palette: { primary: { main: '#0088cc' } } });
+  render(
+    <ThemeProvider theme={host}>
+      <StepCardList items={[{ id: 'a', title: 'A', state: 'done' }]} />
+    </ThemeProvider>,
+  );
+  const { color, backgroundColor } = getComputedStyle(document.querySelector('[data-marker]') as Element);
+  expect(worstRatio(color, [backgroundColor], 4.5)).toBeGreaterThanOrEqual(4.5);
 });
