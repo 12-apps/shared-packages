@@ -1,19 +1,14 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
-import { alpha } from '@mui/material/styles/index.js';
 
 import {
   BADGE_DESTRUCTIVE_FONT_WEIGHT,
-  GLASS_BACKGROUND_ALPHA,
-  GLASS_BLUR_PX,
-  GLASS_BORDER_ALPHA,
   GLASS_INSET_HIGHLIGHT_ALPHA,
-  GLASS_SATURATE,
   OUTLINE_BORDER_WIDTH,
-  SECONDARY_BACKGROUND_ALPHA,
-  SECONDARY_BORDER_ALPHA,
 } from './Badge.metrics';
-import type { BadgePalette, BadgeSizeStyles } from './Badge.styles';
-import { absoluteInk, onMedia, sheen } from '../../../tokens/ink';
+import type { BadgeColours } from './Badge.paint';
+import type { BadgeSizeStyles } from './Badge.styles';
+import { sheen } from '../../../tokens/ink';
+import { roleGradient } from '../../../tokens/role-paint';
 import { rem, rems } from '../../../tokens/relative';
 
 /** The chip's box, the same in every variant with text. */
@@ -25,75 +20,62 @@ const pill = (theme: Theme, sizeStyles: BadgeSizeStyles): CSSObject => ({
   borderRadius: sizeStyles.pillRadius,
 });
 
-/** The ink on a chip filled with its own colour. */
-const inkOnMain = (theme: Theme, colorPalette: BadgePalette): string =>
-  colorPalette.contrastText || theme.palette.getContrastText?.(colorPalette.main) || absoluteInk(theme).white;
+/** What a badge is filled with: its ground, or the run a `gradient` one makes of it. */
+export const badgeFill = ({ ground, end }: BadgeColours): string => (end ? roleGradient(135, `${ground} 0%`, `${end} 100%`) : ground);
 
-/** The run a `gradient` chip is filled with; a brand's ends on its hover, the shade its own ink is held on. */
-export const gradientFill = ({ main, dark, hover, brand }: BadgePalette): string =>
-  `linear-gradient(135deg, ${main} 0%, ${(brand ? hover : dark) || main} 100%)`;
+/** A filled badge: its ground under its words, inside the line the theme states for a fill the page swallows. */
+const filled = ({ ground, words, line }: BadgeColours): CSSObject => ({ backgroundColor: ground, color: words, ...(line && { borderColor: line }) });
 
 const BADGE_VARIANTS: Record<
   string,
-  (theme: Theme, colorPalette: BadgePalette, sizeStyles: BadgeSizeStyles) => CSSObject
+  (theme: Theme, colours: BadgeColours, sizeStyles: BadgeSizeStyles) => CSSObject
 > = {
-  default: (theme, colorPalette, sizeStyles) => ({
-        backgroundColor: colorPalette.main,
-        color: inkOnMain(theme, colorPalette),
+  default: (theme, colours, sizeStyles) => ({
+        ...filled(colours),
         ...pill(theme, sizeStyles) }),
-  dot: (theme, colorPalette, sizeStyles) => ({
-        backgroundColor: colorPalette.main,
+  dot: (theme, colours, sizeStyles) => ({
+        ...filled(colours),
         width: sizeStyles.dotSize,
         height: sizeStyles.dotSize,
         minWidth: sizeStyles.dotSize,
         borderRadius: '50%',
         padding: 0 }),
-  count: (theme, colorPalette, sizeStyles) => ({
-        backgroundColor: colorPalette.main,
-        color: inkOnMain(theme, colorPalette),
+  count: (theme, colours, sizeStyles) => ({
+        ...filled(colours),
         ...pill(theme, sizeStyles),
         borderRadius: '50%' }),
-  gradient: (theme, colorPalette, sizeStyles) => ({
-        background: gradientFill(colorPalette),
-        color: colorPalette.brand ? inkOnMain(theme, colorPalette) : onMedia(theme),
+  gradient: (theme, colours, sizeStyles) => ({
+        ...filled(colours),
+        background: badgeFill(colours),
         ...pill(theme, sizeStyles) }),
-  glass: (theme, colorPalette, sizeStyles) => ({
-        backgroundColor: alpha(colorPalette.main, GLASS_BACKGROUND_ALPHA),
-        backdropFilter: `blur(${rem(theme, GLASS_BLUR_PX)}) saturate(${GLASS_SATURATE * 100}%)`,
-        WebkitBackdropFilter: `blur(${rem(theme, GLASS_BLUR_PX)}) saturate(${GLASS_SATURATE * 100}%)`,
-        border: `1px solid ${alpha(colorPalette.main, GLASS_BORDER_ALPHA)}`,
-        color: colorPalette.main,
+  glass: (theme, colours, sizeStyles) => ({
+        ...filled(colours),
+        borderWidth: 1,
         ...pill(theme, sizeStyles),
         boxShadow: `inset 0 ${rems(theme, 1, 1)} ${sheen(theme, GLASS_INSET_HIGHLIGHT_ALPHA)}` }),
-  outline: (theme, colorPalette, sizeStyles) => ({
-        backgroundColor: 'transparent',
-        border: `${rem(theme, OUTLINE_BORDER_WIDTH)} solid ${colorPalette.main}`,
-        color: colorPalette.main,
+  outline: (theme, colours, sizeStyles) => ({
+        ...filled(colours),
+        borderWidth: rem(theme, OUTLINE_BORDER_WIDTH),
         ...pill(theme, sizeStyles) }),
-  secondary: (theme, colorPalette, sizeStyles) => ({
-        backgroundColor: alpha(colorPalette.main, SECONDARY_BACKGROUND_ALPHA),
-        color: colorPalette.main,
-        border: `1px solid ${alpha(colorPalette.main, SECONDARY_BORDER_ALPHA)}`,
+  secondary: (theme, colours, sizeStyles) => ({
+        ...filled(colours),
+        borderWidth: 1,
         ...pill(theme, sizeStyles) }),
-  destructive: (theme, colorPalette, sizeStyles) => ({
-        backgroundColor: theme.palette.error.main,
-        color: theme.palette.error.contrastText,
+  destructive: (theme, colours, sizeStyles) => ({
+        ...filled(colours),
         ...pill(theme, sizeStyles),
         fontWeight: BADGE_DESTRUCTIVE_FONT_WEIGHT }),
-  success: (theme, colorPalette, sizeStyles) => ({
-        backgroundColor: theme.palette.success.main,
-        color: theme.palette.success.contrastText,
+  success: (theme, colours, sizeStyles) => ({
+        ...filled(colours),
         ...pill(theme, sizeStyles) }),
-  warning: (theme, colorPalette, sizeStyles) => ({
-        backgroundColor: theme.palette.warning.main,
-        color: theme.palette.warning.contrastText,
+  warning: (theme, colours, sizeStyles) => ({
+        ...filled(colours),
         ...pill(theme, sizeStyles) }) };
 
 export const badgeVariantStyles = (
   theme: Theme,
-  colorPalette: BadgePalette,
+  colours: BadgeColours,
   sizeStyles: BadgeSizeStyles,
   customVariant?: string,
 ): CSSObject =>
-  customVariant ? (BADGE_VARIANTS[customVariant]?.(theme, colorPalette, sizeStyles) ?? {}) : {};
-
+  customVariant ? (BADGE_VARIANTS[customVariant]?.(theme, colours, sizeStyles) ?? {}) : {};

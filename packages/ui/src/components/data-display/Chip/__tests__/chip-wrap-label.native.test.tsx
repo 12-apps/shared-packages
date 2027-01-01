@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { themeAt } from './chip-outlined-ink.cases';
 import { Chip } from '../Chip.native';
 import type { ChipProps } from '../Chip.types.native';
+import { Box } from '../../../layout/Box/Box.native';
 import { UiProvider } from '../../../../provider/UiProvider.native';
 
 const draw = (props: Partial<ChipProps>) => {
@@ -30,6 +31,26 @@ describe('Chip wrapLabel (native)', () => {
     expect(draw({ wrapLabel: true, inline: true }).pill.borderTopLeftRadius).toBe('16px');
     cleanup();
     expect(draw({ inline: true }).pill.borderTopLeftRadius).toBe('999px');
+  });
+
+  it.each([
+    [{}, '16px'],
+    [{ wrapLabel: true }, '16px'],
+    [{ inline: true }, '999px'],
+    [{ inline: true, wrapLabel: true }, '16px'],
+  ] as const)('draws the line inside a pill on the pill\'s own corners, at rest and held down: %o', async (look, radius) => {
+    render(
+      <UiProvider theme={themeAt('light', [4.5, 3])}>
+        <Box bg="warning"><Chip label="Ativo" variant="soft" color="primary" testID="chip" onPress={() => undefined} {...look} /></Box>
+      </UiProvider>,
+    );
+    const pill = screen.getByTestId('chip').style;
+    const corners = () => [pill.borderTopLeftRadius, screen.getByTestId('chip-edge').style.borderTopLeftRadius];
+    expect(corners()).toEqual([radius, radius]);
+    const rest = pill.backgroundColor;
+    fireEvent.mouseDown(screen.getByTestId('chip'), { button: 0 });
+    await waitFor(() => expect(pill.backgroundColor).not.toBe(rest));
+    expect(corners()).toEqual([radius, radius]);
   });
 
   it('holds an inline pill to its label', () => {

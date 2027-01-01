@@ -166,13 +166,13 @@ const worstUnderFilter = (ink: string, fills: readonly string[], grounds: readon
 };
 
 /**
- * The first factor of `ladder` that keeps the label at AA over `fills`, else
+ * The first factor of `ladder` that keeps the label at `min` over `fills`, else
  * the best one seen; `unread` for a colour it cannot read, `start` where no
  * factor measures at all.
  */
-function heldBrightness(ladder: readonly number[], [ink, fills, grounds]: [string, readonly string[], readonly string[]], unread: number, start: number): number {
+function heldBrightness(ladder: readonly number[], [ink, fills, grounds]: [string, readonly string[], readonly string[]], unread: number, start: number, min = LABEL_MIN_CONTRAST): number {
   try {
-    return firstHeld(ladder, (factor) => worstUnderFilter(ink, fills, grounds, factor), LABEL_MIN_CONTRAST, start);
+    return firstHeld(ladder, (factor) => worstUnderFilter(ink, fills, grounds, factor), min, start);
   } catch {
     return unread;
   }
@@ -211,10 +211,11 @@ export const gradientHoverBrightness = (ink: string, stops: readonly string[]): 
  * painted, so a held pair always finds one. A glow never darkens, which is why
  * this is not the gradient's two-sided {@link gradientHoverBrightness} ladder.
  * A pair that does not hold even at 1 gets the best factor seen; a colour it
- * cannot read (`var(--x)`) keeps the look.
+ * cannot read (`var(--x)`) keeps the look. `min` is for a part that holds its
+ * words at the number its theme declares (a `Badge`).
  */
-export const glowBrightness = (look: number, ink: string, fills: readonly string[], grounds: readonly string[]): number => {
+export const glowBrightness = (look: number, ink: string, fills: readonly string[], grounds: readonly string[], min = LABEL_MIN_CONTRAST): number => {
   const hundredths = Math.round(look * 100);
   const ladder = Array.from({ length: hundredths - 99 }, (_, step) => (hundredths - step) / 100);
-  return heldBrightness(ladder, [ink, fills, grounds], look, look);
+  return heldBrightness(ladder, [ink, fills, grounds], look, look, min);
 };

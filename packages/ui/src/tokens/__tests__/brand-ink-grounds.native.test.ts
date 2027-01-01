@@ -26,8 +26,8 @@ const FLAGS = [false, true];
 const MENUBAR = on<NonNullable<MenubarProps['variant']>>({ default: true, glass: true, gradient: true, elevated: true, minimal: true, bordered: true });
 const COMMAND = on<NonNullable<CommandBaseProps['variant']>>({ default: true, glass: true, gradient: true, elevated: true, minimal: true });
 const BADGE = on<BadgeVariant>({ default: true, dot: true, count: true, gradient: true, glass: true, outline: true, secondary: true, destructive: true, success: true, warning: true });
-/** The chips that write in the colour itself, or in a signal's: no brand's ink is on them. */
-const BADGE_WITHOUT = new Set<BadgeVariant>(['dot', 'glass', 'outline', 'secondary', 'destructive', 'success', 'warning']);
+/** A dot has no words on it. */
+const BADGE_WITHOUT = new Set<BadgeVariant>(['dot']);
 
 const drawn = (what: string, ink: unknown, ...fills: unknown[]): Drawn => ({ what, ink: String(ink), fills: fills.map(String) });
 
@@ -74,7 +74,7 @@ brandInkGroundCases(
     ]),
     ...(['default', 'rounded'] as const).map((variant) => drawn(`Pagination ${variant}`, itemInk(theme, variant, ON_ITEM), itemStyle(theme, { variant, size: 'md', color: 'primary' }, ON_ITEM).backgroundColor)),
   ]),
-  ['Badge.look.native.ts', 'Command.look.native.ts', 'Menubar.look.native.ts', 'Pagination.look.native.ts', 'Slider.look.native.ts', 'Switch.look.native.ts', 'Toggle.look.native.ts'],
+  ['Command.look.native.ts', 'Menubar.look.native.ts', 'Pagination.look.native.ts', 'Slider.look.native.ts', 'Switch.look.native.ts', 'Toggle.look.native.ts'],
   {
     ...reads('its own flat colour, never a brand', ['Carousel.paint.native.ts', 'InteractiveTooltip.look.native.ts', 'TimingDiagram.views.native.tsx', 'Tooltip.look.native.ts']),
     ...reads("the brand's flat colour", ['Avatar.look.native.ts', 'Card.look.native.ts', 'EmptyState.native.tsx', 'Tabs.paint.native.ts']),
