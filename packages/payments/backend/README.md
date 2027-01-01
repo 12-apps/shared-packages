@@ -105,10 +105,17 @@ charge whose answer was lost must still be settled; to charge again, call
 
 An attempt that stopped with no answer is answered only by a later check of the
 SAME provider, by the same reference, that found no charge. A refusal, a skip or
-another provider's check recorded after it speaks for its own attempt alone. Every
-stop left open is asked about. One charge that has or can take the money is the
-answer, even when another provider cannot say. A declined or refunded one is the
-answer only when nothing else is left that cannot say.
+another provider's check recorded after it speaks for its own attempt alone. With
+no charge stored or recorded under the key, every stop left open is asked about.
+One charge that has or can take the money is the answer, even when another
+provider cannot say. A declined or refunded one is the answer only when nothing
+else is left that cannot say.
+
+A charge already stored under the key, or an attempt recorded as `SUCCEEDED` or
+`ADOPTED`, ends the ask first, as it does in `charge`: no open stop is asked
+about. So a `CHARGE` that is open or expired does not prove that no money was
+taken. An earlier stop at another provider, never asked about, may hold it. That
+takes two processes charging with one key at the same time.
 
 It throws only when a store of yours cannot be read: unread attempts are not
 "no attempt". An ask and a `charge` under one key take turns, so an ask made
