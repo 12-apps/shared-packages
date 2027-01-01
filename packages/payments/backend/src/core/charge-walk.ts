@@ -1,13 +1,14 @@
+import type { LookupTimes } from './attempt-time';
 import {
   type AttemptContext,
   type ChargeWalkDeps,
   type FailoverPolicy,
   persistCreated,
-  probe,
   resolveProvider,
   step,
 } from './charge-attempt';
 import { adoptFound, recordNoCharge } from './charge-context';
+import { probe } from './charge-probe';
 import { chainInCurrency } from './currency';
 import { withExchangeContext } from './exchange-log';
 import { AmbiguousChargeError, CredentialsError, NoProviderSucceededError } from './errors';
@@ -15,6 +16,7 @@ import type { StoredCharge } from './ports';
 import { firstTaking } from './method-head';
 import { withoutFloor } from './refund-parts';
 import { isTerminal } from './status';
+import { stoppedTimes } from './stopped-attempts';
 import type { ChargeInput, MerchantRef, ProviderName } from './types';
 import type { WalkFailure } from './walk-failure';
 
@@ -43,7 +45,8 @@ interface ChargeWalkOptions {
 interface History {
   tried: Set<ProviderName>;
   lastAttemptNo: number;
-  stopped: ProviderName | null;
+  /** The provider whose attempt stopped with no answer, and when to look for what it left. */
+  stopped: ({ provider: ProviderName } & LookupTimes) | null;
   /**
    * A charge a previous walk KNOWS was created but never got into the charge
    * store — the provider said yes and the local write failed after it. The
@@ -111,7 +114,8 @@ async function loadHistory(
       unfinished = { provider: row.provider, providerChargeId: row.providerChargeId, attemptNo: row.attemptNo };
     }
   }
-  return { tried, lastAttemptNo, stopped, unfinished };
+  const unsettled = stopped === null ? null : { provider: stopped, ...stoppedTimes(rows, stopped) };
+  return { tried, lastAttemptNo, stopped: unsettled, unfinished };
 }
 
 /**
@@ -162,7 +166,7 @@ async function namesAnotherAttemptsCharge(
 async function settleStopped(
   deps: ChargeWalkDeps,
   ctx: AttemptContext,
-  provider: ProviderName,
+  { provider, ...times }: NonNullable<History['stopped']>,
 ): Promise<StoredCharge | null> {
   const resolved = await resolveProvider(deps, ctx.merchant, provider, ctx.input.method);
   // The provider is gone from the chain or unusable; we still cannot prove
@@ -170,7 +174,7 @@ async function settleStopped(
   if ('skip' in resolved) {
     throw new AmbiguousChargeError(provider, ctx.input.reference, 'PROBE_FAILED');
   }
-  const outcome = await probe(resolved.adapter, ctx.input.reference, resolved.creds);
+  const outcome = await probe(resolved.adapter, ctx.input.reference, resolved.creds, times);
 
   if (outcome.result === 'NOT_CHARGED') {
     await recordNoCharge(deps, ctx, provider);
