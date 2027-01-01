@@ -68,6 +68,9 @@ describe('a fitted line', () => {
   });
 
   it.each(['R$ 11.234.566,99', 'R$ 999.999.999,99'])('draws %s whole, smaller before the first paint, as near its size as the box allows', (figure) => {
+    // jsdom resolves no `calc()`: the size a browser reads back while no share is written.
+    const styles = window.getComputedStyle.bind(window);
+    vi.stubGlobal('getComputedStyle', (el: Element) => Object.assign(Object.create(styles(el)), { fontSize: shareOf(el) === 1 ? '40px' : '1px' }));
     render(<Lead>{figure}</Lead>);
     const share = shareOf(lead());
     expect(lineWidth(lead())).toBeLessThanOrEqual(ROOM);
@@ -75,7 +78,7 @@ describe('a fitted line', () => {
     // Two hundredths under the share that fits is a smaller figure than the line needs.
     expect(share).toBeGreaterThan(ROOM / WIDTHS[figure]! - 0.02);
     // The box still asks for the full-size width, so its neighbours stay and it notices a wider parent.
-    expect(lead().style.getPropertyValue(HELD)).toBe(`${WIDTHS[figure]}px`);
+    expect(lead().style.getPropertyValue(HELD)).toBe(`calc(${WIDTHS[figure]! / 40}em / var(${SHARE}))`);
   });
 
   it('is one line that is never cut, clamped, faded or broken, whatever else is asked', () => {

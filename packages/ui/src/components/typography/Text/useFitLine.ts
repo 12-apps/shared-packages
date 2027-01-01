@@ -14,13 +14,16 @@ const overflows = (el: HTMLElement): boolean => el.scrollWidth > el.clientWidth;
  * Draws the line at its own size, and only where it runs past its box, smaller.
  * The box goes on asking for the line's width at full size (never more than its
  * parent has), so a smaller line neither moves what sits beside it nor hides
- * from the box that it has grown.
+ * from the box that it has grown. That width is held in `em` of the full size,
+ * so it follows the reader's text size as the line does.
  */
 function fit(el: HTMLElement): void {
   el.style.removeProperty(FIT);
   el.style.removeProperty(FIT_WIDTH);
   if (!overflows(el)) return;
-  el.style.setProperty(FIT_WIDTH, `${el.scrollWidth}px`);
+  // Read before any share is written: the size the styles state.
+  const size = parseFloat(getComputedStyle(el).fontSize);
+  el.style.setProperty(FIT_WIDTH, `calc(${el.scrollWidth / size}em / var(${FIT}))`);
   let share = 1;
   for (let pass = 0; pass < PASSES && overflows(el); pass += 1) {
     // Rounded down, so the line is never the fraction of a px too wide.
