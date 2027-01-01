@@ -6,24 +6,28 @@ import { createAttentionPreferences } from '../react/preferences';
 import { AS_READ, FROM_MAIN, hostStore } from './preferences-fixture';
 
 const KEY = 'clinic:attention';
+/** What a browser tells this page when another tab wrote `key`. */
+const anotherTabWrote = (key: string): void => {
+  window.dispatchEvent(new StorageEvent('storage', { key }));
+};
 const NEVER_CHOSE = { sound: 'off', vibration: 'off', push: 'off', dock: null };
 
 beforeEach(() => window.localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
 describe("the settings in the browser's own store", () => {
-  const store = () => createAttentionPreferences({ storageKey: KEY });
+  const inBrowser = () => createAttentionPreferences({ storageKey: KEY });
 
   it('reads the defaults when nothing was chosen', () => {
-    expect(store().read()).toEqual(NEVER_CHOSE);
+    expect(inBrowser().read()).toEqual(NEVER_CHOSE);
   });
 
   it('reads what main wrote, and writes it byte for byte', () => {
     window.localStorage.setItem(KEY, FROM_MAIN);
-    expect(store().read()).toEqual(AS_READ);
+    expect(inBrowser().read()).toEqual(AS_READ);
 
     window.localStorage.clear();
-    const fresh = store();
+    const fresh = inBrowser();
     fresh.write({ sound: 'all' });
     expect(window.localStorage.getItem(KEY)).toBe('{"sound":"all","vibration":"off","push":"off","dock":null}');
     fresh.write({ dock: { side: 'left', y: 0.25 } });
@@ -34,7 +38,7 @@ describe("the settings in the browser's own store", () => {
 
   it.each(['{broken', 'null', '7', '{"sound":"loud","dock":{"side":"up","y":1}}'])('reads the defaults from %s', (raw) => {
     window.localStorage.setItem(KEY, raw);
-    expect(store().read()).toEqual(NEVER_CHOSE);
+    expect(inBrowser().read()).toEqual(NEVER_CHOSE);
   });
 
   it('keeps a refused choice for this page, over the older value still stored', () => {
@@ -42,7 +46,7 @@ describe("the settings in the browser's own store", () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('QuotaExceededError');
     });
-    const refused = store();
+    const refused = inBrowser();
     refused.write({ sound: 'late' });
     expect(refused.read()).toEqual({ ...AS_READ, sound: 'late' });
     expect(window.localStorage.getItem(KEY)).toBe(FROM_MAIN);
@@ -52,7 +56,7 @@ describe("the settings in the browser's own store", () => {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
       throw new Error('SecurityError');
     });
-    const blocked = store();
+    const blocked = inBrowser();
     expect(blocked.read()).toEqual(NEVER_CHOSE);
     blocked.write({ vibration: 'all' });
     expect(blocked.read().vibration).toBe('all');
@@ -60,13 +64,13 @@ describe("the settings in the browser's own store", () => {
 
   it("hears another tab's change to its own key only, until it stops listening", () => {
     const heard = vi.fn();
-    const stop = store().subscribe(heard);
-    window.dispatchEvent(new StorageEvent('storage', { key: 'other' }));
+    const stop = inBrowser().subscribe(heard);
+    anotherTabWrote('other');
     expect(heard).not.toHaveBeenCalled();
-    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    anotherTabWrote(KEY);
     expect(heard).toHaveBeenCalledTimes(1);
     stop();
-    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    anotherTabWrote(KEY);
     expect(heard).toHaveBeenCalledTimes(1);
   });
 });
@@ -169,9 +173,9 @@ describe('the settings in a store the host hands in', () => {
 
   it('gives the same object while nothing changed, and stops listening when told', () => {
     const { storage, readers } = hostStore({ [KEY]: FROM_MAIN });
-    const store = createAttentionPreferences({ storageKey: KEY, storage });
-    expect(store.read()).toBe(store.read());
-    const stop = store.subscribe(vi.fn());
+    const settings = createAttentionPreferences({ storageKey: KEY, storage });
+    expect(settings.read()).toBe(settings.read());
+    const stop = settings.subscribe(vi.fn());
     expect(readers.size).toBe(1);
     stop();
     expect(readers.size).toBe(0);

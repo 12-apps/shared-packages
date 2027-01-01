@@ -57,7 +57,7 @@ describe("the phone's sound and vibration", () => {
   });
 
   it('still play on a device that refuses to vibrate', () => {
-    vibrate.mockImplementation(() => {
+    vi.spyOn(Vibration, 'vibrate').mockImplementation(() => {
       throw new Error('no VIBRATE permission');
     });
     const play = vi.fn();
@@ -90,13 +90,17 @@ describe("the phone's sound and vibration", () => {
   });
 
   it('let a play in flight end by itself after the button is gone', async () => {
-    let refuse: (reason: Error) => void = () => undefined;
+    const player = new AbortController();
+    const inFlight = () =>
+      new Promise<void>((_done, reject) => {
+        player.signal.addEventListener('abort', () => reject(new Error('player released')));
+      });
     const unhandled = vi.fn();
     process.on('unhandledRejection', unhandled);
-    const queue = openQueue({ play: () => new Promise<void>((_done, reject) => { refuse = reject; }) });
+    const queue = openQueue({ play: inFlight });
     queue.arrive(entry('a', 'late'));
     queue.unmount();
-    refuse(new Error('player released'));
+    player.abort();
     await new Promise((done) => setImmediate(done));
     process.off('unhandledRejection', unhandled);
     expect(unhandled).not.toHaveBeenCalled();

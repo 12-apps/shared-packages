@@ -120,9 +120,13 @@ describe('a host with no player of its own, in a browser', () => {
   });
 
   it('goes on when the browser refuses the file', async () => {
-    play.mockRejectedValue(new Error('NotAllowedError'));
+    const refused = vi.fn(async () => {
+      throw new Error('NotAllowedError');
+    });
+    vi.stubGlobal('Audio', class extends FakeAudio { play = refused; });
     openQueue({ urgent: '/refused.mp3' }).arrive(entry('a', 'late'));
     await new Promise((done) => setImmediate(done));
+    expect(refused).toHaveBeenCalledTimes(1);
     expect(vibrate).toHaveBeenCalledTimes(1);
   });
 
