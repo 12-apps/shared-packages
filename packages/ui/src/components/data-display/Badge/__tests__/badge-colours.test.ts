@@ -125,7 +125,7 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
   });
 
   it('keeps the ring of the card inside a filled Box and a gradient Card, but where the outline reads better there', () => {
-    const wrong: string[] = [];
+    const misses: string[] = [];
     const kept = new Set<string>();
     for (const { at, here, onWeb } of INSIDE) {
       const [ring, around] = [here.palette.background.paper, here.grounds ?? here.paintedOn?.fill ?? []];
@@ -134,12 +134,12 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
           const outline = pageLine(here, color);
           const asked = outline && lowest(outline, around) > lowest(ring, around) ? outline : ring;
           const drawn = [web(onWeb, { variant, color }).borderColor ?? ring, badgeBoxStyle(here, { variant, size: 'md', color, glow: false }).borderColor];
-          for (const line of drawn) if (line !== asked) wrong.push(`${at}, ${variant} ${color}: ${String(line)} on ${around.join()}, not ${asked}`);
+          for (const line of drawn) if (line !== asked) misses.push(`${at}, ${variant} ${color}: ${String(line)} on ${around.join()}, not ${asked}`);
           if (outline) kept.add(asked === ring ? 'the ring' : 'the outline');
         }
       }
     }
-    expect(wrong).toEqual([]);
+    expect(misses).toEqual([]);
     expect([...kept].sort()).toEqual(['the outline', 'the ring']);
   });
 
@@ -182,7 +182,7 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
   });
 
   it('draws the same colours on the web and on native, each as the one function says', () => {
-    const wrong: string[] = [];
+    const misses: string[] = [];
     for (const { at, here, onWeb } of PLACED) {
       const ring = here.palette.background.paper;
       for (const variant of VARIANTS) {
@@ -201,11 +201,11 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
             ['native ground', box.backgroundColor, ground],
             ['native line', box.borderColor, line ?? ring],
           ];
-          for (const [what, drawn, asked] of pairs) if (drawn !== asked) wrong.push(`${at}, ${variant} ${color}: ${what} ${String(drawn)}, not ${String(asked)}`);
+          for (const [what, drawn, asked] of pairs) if (drawn !== asked) misses.push(`${at}, ${variant} ${color}: ${what} ${String(drawn)}, not ${String(asked)}`);
         }
       }
     }
-    expect(wrong).toEqual([]);
+    expect(misses).toEqual([]);
   });
 
   it('keeps the width of each line: a hairline round a tint, two round an outline, the ring of the card round the rest', () => {
@@ -226,28 +226,28 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
   });
 
   it('sweeps a shimmer over the ground the variant paints and under the words, which read all the way', () => {
-    const wrong: string[] = [];
+    const misses: string[] = [];
     const sides = new Set<string>();
     for (const { at, here, onWeb } of PLACED) {
       for (const variant of VARIANTS) {
         for (const color of COLOURS) {
           const said = colours(here, variant, color);
-          const stops = said.end ? [said.ground, said.end] : [said.ground];
+          const filled = said.end ? [said.ground, said.end] : [said.ground];
           const css = web(onWeb, { variant, color, shimmer: true });
           const peak = peakOf(css);
-          const least = Math.min(text, lowest(said.words, stops));
-          const reads = (wash: string): number => lowest(said.words, stops.map((stop) => inkOn(wash, stop)));
+          const least = Math.min(text, lowest(said.words, filled));
+          const reads = (wash: string): number => lowest(said.words, filled.map((stop) => inkOn(wash, stop)));
           const on = reads(peak);
           const [white, black] = [alpha(onWeb.palette.common.white, SHIMMER.alpha), alpha('#000000', SHIMMER.alpha)];
           sides.add(peak === white ? 'white' : 'black');
           // White wherever the words allow it, black under light ones.
-          if (peak !== (reads(white) >= text ? white : black)) wrong.push(`${at}, ${variant} ${color}: ${peak} sweeps over ${stops.join()}`);
-          if (css.background !== (said.end ? `linear-gradient(135deg, ${said.ground} 0%, ${said.end} 100%)` : said.ground)) wrong.push(`${at}, ${variant} ${color}: runs over ${css.background}`);
-          if (on < least) wrong.push(`${at}, ${variant} ${color}: ${said.words} reads ${on} under ${peak}, not ${least}`);
+          if (peak !== (reads(white) >= text ? white : black)) misses.push(`${at}, ${variant} ${color}: ${peak} sweeps over ${filled.join()}`);
+          if (css.background !== (said.end ? `linear-gradient(135deg, ${said.ground} 0%, ${said.end} 100%)` : said.ground)) misses.push(`${at}, ${variant} ${color}: runs over ${css.background}`);
+          if (on < least) misses.push(`${at}, ${variant} ${color}: ${said.words} reads ${on} under ${peak}, not ${least}`);
         }
       }
     }
-    expect(wrong).toEqual([]);
+    expect(misses).toEqual([]);
     expect([...sides].sort()).toEqual(['black', 'white']);
     const layers = web(plainWeb, { variant: 'default', shimmer: true }) as unknown as { isolation: string; '&::after': { zIndex: number } };
     expect([layers.isolation, layers['&::after'].zIndex]).toEqual(['isolate', -1]);
