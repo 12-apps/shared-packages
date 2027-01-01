@@ -29,7 +29,10 @@ const stackOf = (testId: string): Element | null => {
   return at;
 };
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("the rule builders on the web", () => {
   it("a clock asks for digits, holds five characters, and sits 4px over its message", () => {
@@ -65,7 +68,8 @@ describe("the rule builders on the web", () => {
     const head = css(screen.getByTestId("combo-slot-0-remove").parentElement);
     expect([head.flexDirection, head.alignItems, head.justifyContent, head.gap]).toEqual(["row", "center", "space-between", "8px"]);
     const fields = css(screen.getByTestId("combo-slot-0").children[1]);
-    expect([fields.gap, fields.marginTop]).toEqual(["16px", "8px"]);
+    const groups = css(screen.getByTestId("combo-slots"));
+    for (const box of [fields, groups]) expect([box.gap, box.marginTop]).toEqual(["16px", "8px"]);
   });
 
   it("the free units' fields sit 16px apart", () => {
@@ -78,12 +82,28 @@ describe("the rule builders on the web", () => {
     render(<ScheduleBuilder schedule={{ windows: [blankWindow()] }} copy={copy} timezone="America/Sao_Paulo" error={null} onChange={nothing} />);
     const day = css(screen.getByTestId("schedule-day-0-Seg"));
     expect([day.minWidth, day.paddingLeft, day.paddingRight]).toEqual(["0", "0px", "0px"]);
+    expect([day.fontSize, day.whiteSpace]).toEqual(["0.875rem", "nowrap"]);
+  });
+
+  it("a phone's days are a step smaller", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener: nothing, removeEventListener: nothing }));
+    render(<ScheduleBuilder schedule={{ windows: [blankWindow()] }} copy={copy} timezone="America/Sao_Paulo" error={null} onChange={nothing} />);
+    expect(css(screen.getByTestId("schedule-day-0-Seg")).fontSize).toBe("0.8125rem");
+  });
+
+  it("the two clocks share a row that wraps, 8px apart", () => {
+    render(<ScheduleBuilder schedule={{ windows: [blankWindow()] }} copy={copy} timezone="America/Sao_Paulo" error={null} onChange={nothing} />);
+    let row: Element | null = screen.getByTestId("schedule-from-0");
+    while (row && css(row).flexWrap !== "wrap") row = row.parentElement;
+    expect(row?.contains(screen.getByTestId("schedule-to-0"))).toBe(true);
+    expect([css(row).flexDirection, css(row).gap, css(row).alignItems]).toEqual(["row", "8px", "flex-start"]);
   });
 
   it("the way to the time zone is a link's line, strong as a route, at the start", () => {
     const draw = (settings: { href: string } | { onClick: () => void }): Element => render(<DaysUnknownNotice copy={copy} message="Datas" timeZoneSettings={settings} dataTestId="notice" />).getByTestId("discounts-open-time-zone");
     const route = draw({ href: "/fuso" });
     expect([css(route.firstElementChild).fontWeight, css(route).alignSelf, css(route).textDecoration]).toEqual(["600", "flex-start", "underline"]);
+    expect(css(screen.getByTestId("notice")).paddingTop).toBe("12px");
     route.remove();
     const act = draw({ onClick: nothing });
     expect([css(act).alignSelf, css(act).textDecoration, css(act).borderWidth]).toEqual(["flex-start", "underline", "0px"]);
@@ -109,11 +129,11 @@ describe("the reward's measuring on the web", () => {
   it("the widest part sizes them all, measured by a hidden copy which is then gone", () => {
     const copies: string[] = [];
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function measure(this: HTMLElement) {
-      if (this.style.whiteSpace === "nowrap") copies.push(this.style.cssText);
+      if (this.style.whiteSpace === "nowrap") copies.push(`${this.parentElement?.dataset.testid}: ${this.style.cssText}`);
       return { width: this.textContent === "B" ? 90 : 60 } as DOMRect;
     });
     render(<Probe />);
-    const hidden = "position: absolute; visibility: hidden; width: auto; min-width: 0; flex: 0 0 auto; white-space: nowrap;";
+    const hidden = "probe: position: absolute; visibility: hidden; width: auto; min-width: 0; flex: 0 0 auto; white-space: nowrap;";
     expect(copies).toEqual([hidden, hidden]);
     expect(screen.getByTestId("probe").dataset.needed).toBe(String((90 + 1) * 2 + 3 + 4 + 5));
     expect(screen.getAllByText("A")).toHaveLength(1);

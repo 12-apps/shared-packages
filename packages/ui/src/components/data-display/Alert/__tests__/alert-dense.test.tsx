@@ -25,6 +25,14 @@ const draw = (props: { dense?: boolean }) => {
 };
 
 describe('Alert dense (web)', () => {
+  // First: React says an unknown attribute once in a file.
+  it('never reaches the element', () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(draw({ dense: true }).root.hasAttribute('dense')).toBe(false);
+    expect(said).not.toHaveBeenCalled();
+    said.mockRestore();
+  });
+
   it('takes 12px above and below, the sides left alone, and no room round the glyph', () => {
     const { box, icon } = draw({ dense: true });
     expect(box).toEqual(['12px', '16px', '12px', '16px']);
@@ -37,12 +45,5 @@ describe('Alert dense (web)', () => {
     const stated = draw({ dense: false });
     expect(stated.root.className).toBe(absent.root.className);
     expect(stated.icon).toEqual(absent.icon);
-  });
-
-  it('never reaches the element', () => {
-    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(draw({ dense: true }).root.hasAttribute('dense')).toBe(false);
-    expect(said).not.toHaveBeenCalled();
-    said.mockRestore();
   });
 });

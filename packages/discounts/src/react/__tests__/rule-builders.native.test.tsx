@@ -71,6 +71,12 @@ describe("the schedule builder on native", () => {
     expect(text("schedule-summary-0")).toBe("Toda sexta, das 22:00 às 02:00 do dia seguinte.");
   });
 
+  it("a clock asks the phone for digits, five characters at most", () => {
+    mount({ windows: [blankWindow()] });
+    const clock = screen.getByTestId("schedule-from-0");
+    expect(["inputmode", "maxlength", "autocomplete"].map((name) => clock.getAttribute(name))).toEqual(["numeric", "5", "off"]);
+  });
+
   it("a second range is added, and either is removed", () => {
     const { now } = mount({ windows: [{ days: [4], from: "16:00", to: "20:00" }] });
     expect(screen.queryByTestId("schedule-remove-0")).toBeNull();
@@ -138,6 +144,7 @@ describe("the combo's groups on native", () => {
     expect(screen.queryByTestId("combo-summary")).toBeNull();
     press("combo-add-slot");
     expect(now()).toEqual([blankSlot()]);
+    expect(screen.getByTestId("combo-slot-0").contains(screen.getByTestId("combo-slot-0-message"))).toBe(true);
     expect(text("combo-slot-0-message")).toBe(copy.form.comboSlotTargetRequired);
     type("combo-slot-0-quantity", "3");
     expect(now()[0]?.quantity).toBe(3);
@@ -191,9 +198,59 @@ describe("the free units on native", () => {
     );
     type("free-units-quantity", "4");
     type("free-units-free", "1");
+    expect(screen.getByTestId("free-units-free").getAttribute("inputmode")).toBe("numeric");
     expect(counts).toHaveBeenCalledWith([expect.objectContaining({ quantity: 4 })]);
     expect(free).toHaveBeenCalledWith("1");
     expect(text("free-units-message")).not.toBe("");
+  });
+});
+
+/** What a device draws of each box: the web tests cannot tell these props from the `sx` they replaced. */
+describe("the boxes on native", () => {
+  const parent = (element: HTMLElement): HTMLElement => element.parentElement as HTMLElement;
+  const at = (testId: string): HTMLElement => screen.getByTestId(testId);
+  const drawn = (element: HTMLElement, ...names: (keyof CSSStyleDeclaration)[]): string => names.map((name) => String(getComputedStyle(element)[name])).join(" ");
+  const FRAME = ["borderTopWidth", "borderTopColor", "borderTopLeftRadius", "paddingTop", "paddingLeft"] as const;
+  const ROW = ["flexDirection", "flexWrap", "alignItems", "justifyContent", "gap"] as const;
+
+  it("the combo's groups", () => {
+    render(<ComboSlotBuilder slots={[blankSlot()]} groups={GROUPS} copy={copy} onChange={() => {}} />);
+    const add = at("combo-add-slot");
+    expect(drawn(at("combo-slot-0"), ...FRAME)).toBe("1px rgb(211, 47, 47) 4px 16px 16px");
+    expect(drawn(parent(at("combo-slot-0-remove")), ...ROW)).toBe("row  center space-between 8px");
+    expect(drawn(at("combo-slots"), "gap", "marginTop")).toBe("16px 8px");
+    expect(drawn(parent(parent(add)), ...ROW, "columnGap", "rowGap")).toBe("row wrap center   16px 8px");
+    expect(drawn(parent(add), "flexShrink")).toBe("0");
+    expect(drawn(screen.getByText(copy.combo.addSlot), "whiteSpace")).toBe("nowrap");
+    expect(drawn(parent(at("combo-summary")), "flexGrow", "flexShrink", "flexBasis", "minWidth")).toBe("1 1 200px 0px");
+    expect(drawn(parent(at("combo-slot-0-message")), "marginTop")).toBe("-4px");
+  });
+
+  it("the schedule's rows", () => {
+    render(<ScheduleBuilder schedule={{ windows: [blankWindow(), blankWindow()] }} copy={copy} timezone="America/Sao_Paulo" error={null} onChange={() => {}} />);
+    const from = parent(screen.getAllByText(copy.schedule.fromLabel)[0] as HTMLElement);
+    const to = parent(screen.getAllByText(copy.schedule.toLabel)[0] as HTMLElement);
+    const preset = at(`schedule-preset-${copy.schedule.presetWeekend}`);
+    expect(drawn(at("schedule-window-0"), "gap", ...FRAME)).toBe("8px 1px rgba(0, 0, 0, 0.12) 4px 8px 8px");
+    expect(drawn(parent(at("schedule-remove-0")), "flexDirection", "justifyContent")).toBe("row flex-end");
+    for (const label of [from, to]) expect(drawn(label, "paddingTop")).toBe("8px");
+    expect(drawn(parent(from), ...ROW)).toBe("row wrap flex-start  8px");
+    expect(drawn(at("schedule-builder"), "gap")).toBe("8px");
+    for (const row of [at("schedule-days-0"), parent(parent(preset))]) expect(drawn(row, "gap")).toBe("2px");
+    for (const [chip, size] of [[at("schedule-day-0-Seg"), "13px"], [preset, "12px"]] as const) {
+      expect(drawn(chip, "minWidth", "paddingLeft")).toBe("0px 0px");
+      const words = chip.firstElementChild as HTMLElement;
+      expect([words.style.fontSize, drawn(words, "whiteSpace")]).toEqual([size, "nowrap"]);
+    }
+  });
+
+  it("the notice and the other two builders", () => {
+    render(<DaysUnknownListNotice rows={[{ record: { daysUnknown: true } }]} copy={copy} />);
+    render(<FreeUnitsBuilder slots={[]} groups={GROUPS} copy={copy} freeUnits="" error={undefined} targetRefused onChange={() => {}} onFreeUnitsChange={() => {}} />);
+    const notice = at("discounts-days-unknown-notice");
+    expect(drawn(notice, "paddingTop")).toBe("12px");
+    expect(drawn(parent(parent(parent(notice))), "marginBottom")).toBe("16px");
+    expect(drawn(at("free-units-builder"), "gap", "marginTop")).toBe("16px 8px");
   });
 });
 

@@ -140,7 +140,7 @@ function ComboSlotRow({
   const shown = empty && refused;
   return (
     <Box
-      dataTestId={`combo-slot-${index}`}
+      data-testid={`combo-slot-${index}`}
       bordered
       borderColor={shown ? "danger" : "divider"}
       radius="1x"
