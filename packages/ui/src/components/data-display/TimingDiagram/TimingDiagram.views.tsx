@@ -7,7 +7,7 @@ import type { FC, ReactElement } from 'react';
 import React from 'react';
 
 import { carriesLabel, formatTime, PHASE_INK, type Phase, type PhaseKey } from './timing-diagram-model';
-import { barGlow, barPaint, barWord, frameLines, frameWord, phaseMark, tipPaint, totalWord } from './TimingDiagram.ink';
+import { barGlow, barMark, barPaint, barWord, frameLines, frameWord, phaseMark, tipPaint, totalWord } from './TimingDiagram.ink';
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import type { TimingData } from './TimingDiagram.types';
 import type { TimingDiagramCopy } from '../../../copy';
@@ -36,6 +36,8 @@ export interface TimingViewProps {
 }
 
 const colorOf = (theme: Theme, phase: Phase): string => phaseColors(theme)[phase.key];
+/** The same for a bar with its time on it. */
+const labelledColorOf = (theme: Theme, phase: Phase): string => barMark(theme, uiInk(theme).timingPhases[PHASE_INK[phase.key]]);
 const widthOf = (percentages: Record<PhaseKey, number>, phase: Phase): number =>
   percentages[phase.key];
 
@@ -151,7 +153,7 @@ export const WaterfallView: FC<TimingViewProps> = ({
           <WaterfallBar
             key={phase.key}
             data-testid={`timing-segment-${phase.key}`}
-            phaseColor={colorOf(theme, phase)}
+            phaseColor={labelledColorOf(theme, phase)}
             offset={currentOffset}
             widthPct={width}
             animated={animated}
@@ -239,7 +241,7 @@ export const StackedView: FC<TimingViewProps> = ({
             <StackedSegment
               key={phase.key}
               data-testid={`timing-segment-${phase.key}`}
-              phaseColor={colorOf(theme, phase)}
+              phaseColor={labelledColorOf(theme, phase)}
               widthPct={width}
               style={{ width: `${width}%` }}
             >

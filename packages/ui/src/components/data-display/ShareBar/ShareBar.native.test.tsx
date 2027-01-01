@@ -7,7 +7,7 @@ import { shareBarPalette } from './share-bar-colors';
 import type { ShareBarProps } from './ShareBar.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
-import { inkOnData } from '../../../tokens/ink-among';
+import { figureInk } from '../HeatMap/heat-map-colors';
 
 const { viewSpy, textSpy } = vi.hoisted(() => ({
   viewSpy: vi.fn<(props: Record<string, unknown>) => void>(),
@@ -219,7 +219,7 @@ describe('ShareBar (native)', () => {
       expect(text).toHaveAttribute('data-share-inline', '');
       expect(text.parentElement).toBe(segment('pix'));
       const drawn = text.style;
-      expect(drawn.color).toBe(css(inkOnData(theme, theme.palette.info.main, [])));
+      expect(drawn.color).toBe(css(figureInk(theme, theme.palette.info.main)));
       expect([drawn.fontSize, drawn.fontWeight, styleOf(text).whiteSpace]).toEqual(['12px', '500', 'nowrap']);
       // Said twice, in the bar and in the list, and with one voice.
       expect(digitsOf('45%')).toEqual(['tabular-nums']);

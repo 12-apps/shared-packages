@@ -8,7 +8,7 @@
  */
 import { inkOnData, readableInk, tintOver } from '../../../tokens/ink-among';
 import type { InkTheme } from '../../../tokens/ink-for';
-import { contrastText } from '../../../tokens/ink-over';
+import { contrastText, DARK_TEXT_PRIMARY } from '../../../tokens/ink-over';
 import { statedMark } from '../../../tokens/words-on-fill';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import type { HeatMapTone } from './HeatMap.base';
@@ -23,10 +23,10 @@ export function roleInk(theme: RendererTheme, role: 'warning' | 'info'): string 
 
 /**
  * The ink of a figure on `ground`, a fill of the data: the first of `inks` that reads there, then the theme's own
- * contrast text, then black or white.
+ * contrast text, then the product's soft black, then black or white.
  */
 export const figureInk = (theme: RendererTheme, ground: string, inks: readonly string[] = []): string =>
-  inkOnData(theme, ground, [...inks, theme.palette.getContrastText?.(ground) ?? contrastText(ground)]);
+  inkOnData(theme, ground, [...inks, theme.palette.getContrastText?.(ground) ?? contrastText(ground), DARK_TEXT_PRIMARY]);
 
 const TINTS: Record<Exclude<HeatMapTone, 'empty'>, { role: 'warning' | 'info'; amount: number }> = {
   'above-strong': { role: 'warning', amount: 0.45 },

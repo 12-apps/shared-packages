@@ -1,7 +1,7 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { PHASE_INK, type PhaseKey } from './timing-diagram-model';
-import { barGlow, frameLines, framePanes, frameWord, phaseMark, tipPaint, totalWord } from './TimingDiagram.ink';
+import { barGlow, barMark, frameLines, framePanes, frameWord, phaseMark, tipPaint, totalWord } from './TimingDiagram.ink';
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import { ELEVATION_SHADOWS, TIMING_PHASES } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -13,6 +13,9 @@ export type Scale = (px: number) => number;
 
 /** A phase's colour, as a mark on the diagram's frame. */
 export const phaseColor = (theme: UiTheme, key: PhaseKey): string => phaseMark(theme, TIMING_PHASES[PHASE_INK[key]]);
+
+/** The same for a bar with its time on it. */
+export const labelledColor = (theme: UiTheme, key: PhaseKey): string => barMark(theme, TIMING_PHASES[PHASE_INK[key]]);
 
 const textStyle = (theme: UiTheme, fontSize: number, fontWeight: TextStyle['fontWeight']): TextStyle => ({
   ...muiTypeStyle(theme, 'body1', fontSize),

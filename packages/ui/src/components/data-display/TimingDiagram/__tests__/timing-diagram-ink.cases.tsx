@@ -1,9 +1,12 @@
-import { screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import * as React from 'react';
+import { describe, expect, it } from 'vitest';
 
 import { PT_BR_TIMING_DIAGRAM_COPY as copy } from '../../../../pt-BR.data-display';
+import { pagesOf, settingTheme } from '../../../../tokens/__tests__/contrast-settings';
 import { type Mark, readsOnGrounds, type Renderer, type Word } from '../../../../tokens/__tests__/reads-on-grounds';
-import { paintsOf } from '../../../../tokens/__tests__/seen-in';
+import { paintsOf, seenIn } from '../../../../tokens/__tests__/seen-in';
+import type { UiTheme } from '../../../../tokens/theme';
 import type { TimingDiagramBaseProps } from '../TimingDiagram.base';
 
 const DATA = { dns: 100, connect: 110, ssl: 120, request: 130, response: 140, total: 600 };
@@ -27,14 +30,38 @@ const bars = (): Mark[] =>
     return [`${key} bar`, paintsOf(painted)[0]!, painted.parentElement!];
   });
 
+/** The phases whose own colour carries its time at 7, and would be too dark for it as a mark on a light page. */
+const PALE = ['ssl', 'request', 'response'];
+/** What each of them read on a light page before it was held there, at the least. */
+const AS_TYPED = 2.05;
+
 /** The three layouts, their legend and their bars' own times (FUT-8239). */
 export function timingDiagramInkCases({ TimingDiagram, ...renderer }: Renderer & { TimingDiagram: React.ComponentType<TimingDiagramBaseProps> }): void {
   const scene = (variant: 'waterfall' | 'stacked' | 'horizontal') => (): React.JSX.Element => (
     <TimingDiagram copy={copy} data={DATA} variant={variant} animated={false} />
   );
+  /** Where the theme declares 7 and the page is light, a bar that carries a time is as dark as that time lets it be. */
+  const held = (): Mark[] => bars().filter(([name]) => !strictLight || !PALE.includes(name.split(' ')[0]!));
+  let strictLight = false;
+  const labelled = (variant: 'waterfall' | 'stacked') => (theme: UiTheme): React.JSX.Element => {
+    strictLight = theme.contrast?.text === 7 && theme.palette.mode === 'light';
+    return scene(variant)();
+  };
+
+  describe.each(['waterfall', 'stacked'] as const)('the bars of a %s that carry a time, on a light page where 7 is declared', (variant) => {
+    it.each([3, 4.5])('read their time at 7, marks at %s', (nonText) => {
+      const theme = settingTheme('light', 7, nonText);
+      render(renderer.wrap(theme, scene(variant)()));
+      for (const [name, time] of times()) {
+        if (PALE.includes(name.split(' ')[0]!)) expect(seenIn(time, pagesOf(theme)), name).toBeGreaterThanOrEqual(7);
+      }
+      for (const [name, fill, on] of bars()) expect(seenIn(on, pagesOf(theme), () => fill), name).toBeGreaterThan(AS_TYPED);
+    });
+  });
+
   readsOnGrounds('TimingDiagram', renderer, {
-    waterfall: { draw: scene('waterfall'), words: () => [...plain(), ...['0ms', '300ms', '600ms'].flatMap(everyText)], onData: times, marks: bars },
-    stacked: { draw: scene('stacked'), words: () => [...plain(), ...['0ms', copy.total('600ms')].flatMap(everyText)], onData: times, marks: bars },
+    waterfall: { draw: labelled('waterfall'), words: () => [...plain(), ...['0ms', '300ms', '600ms'].flatMap(everyText)], onData: times, marks: held },
+    stacked: { draw: labelled('stacked'), words: () => [...plain(), ...['0ms', copy.total('600ms')].flatMap(everyText)], onData: times, marks: held },
     horizontal: { draw: scene('horizontal'), words: () => [...plain(), ...times(), ...everyText(copy.totalTime('600ms'))], marks: bars },
   });
 }

@@ -23,8 +23,12 @@ describe.each(Object.entries(THEMES))('the ink of a figure, %s', (_, theme) => {
     expect(figureInk(theme, '#1B5E20').toLowerCase()).toMatch(/^#fff(fff)?$/);
   });
 
+  it('takes the soft black, never the hard one, where white has to go', () => {
+    expect(figureInk(theme, '#009DB2')).toMatch(SOFT_BLACK);
+  });
+
   it('leaves the soft ink where it misses the number the theme declares', () => {
-    expect(figureInk(theme, '#8B5CF6')).not.toMatch(SOFT_BLACK);
+    expect(figureInk(theme, '#6366F1')).not.toMatch(SOFT_BLACK);
     const strict = { ...theme, contrast: { text: 20 } };
     expect(figureInk(strict, '#FFFFFF')).not.toMatch(SOFT_BLACK);
   });

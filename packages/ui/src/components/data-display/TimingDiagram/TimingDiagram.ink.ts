@@ -1,4 +1,5 @@
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { glassOf, paneOf } from '../../../tokens/glass';
 import { hintPaint } from '../../../tokens/hint-paint';
 import { figureInk } from '../HeatMap/heat-map-colors';
@@ -32,6 +33,18 @@ export const frameWord = (theme: TimingTheme, ink: string): string => statedWord
 
 /** `color`, a phase's own, as its bar and its swatch in the legend are painted. */
 export const phaseMark = (theme: TimingTheme, color: string): string => statedMark(theme, color, [framePanes(theme)]);
+
+/**
+ * `color` as a bar that carries its time. The time comes first: where the theme declares a number that neither black nor
+ * white makes on the mark, and black did on the phase's own colour, the bar is only as dark as the time allows.
+ */
+export const barMark = (theme: TimingTheme, color: string): string => {
+  const mark = phaseMark(theme, color);
+  const under = (ink: string, fill: string): string => statedWord(theme, fill, [ink]);
+  const { black, white } = ABSOLUTE_INK;
+  const isRead = [black, white].some((ink) => under(ink, mark) === mark);
+  return isRead || under(black, color) !== color ? mark : under(black, mark);
+};
 
 /** The total under the rows, in the brand. */
 export const totalWord = (theme: TimingTheme): string => frameWord(theme, roleWord(theme.palette.primary));

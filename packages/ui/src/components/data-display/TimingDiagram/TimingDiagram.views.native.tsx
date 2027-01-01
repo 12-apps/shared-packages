@@ -11,6 +11,7 @@ import {
   barShadow,
   barTextStyle,
   captionStyle,
+  labelledColor,
   phaseColor,
   rowLabelStyle,
   rowValueStyle,
@@ -80,7 +81,7 @@ export function WaterfallView({ phases, data, animated, showLabels, showTooltips
       style={{ marginTop: theme.spacing(2), minHeight: boxHeight }}
     >
       {placed.map((phase, index) => {
-        const color = phaseColor(theme, phase.key);
+        const color = labelledColor(theme, phase.key);
         return (
           <Segment
             key={phase.key}
@@ -164,7 +165,7 @@ export function StackedView({ phases, data, copy, animated, showLabels, showTool
             barHeight={height}
             boxHeight={boxHeight}
             showLabels={showLabels}
-            textStyle={barTextStyle(theme, M.stacked.fontSize, '600', barWord(theme, phaseColor(theme, phase.key)))}
+            textStyle={barTextStyle(theme, M.stacked.fontSize, '600', barWord(theme, labelledColor(theme, phase.key)))}
             onExplain={showTooltips ? show : undefined}
             style={{
               // The wider bars give the least width up, so the stack keeps its length.
@@ -173,7 +174,7 @@ export function StackedView({ phases, data, copy, animated, showLabels, showTool
               width: animated
                 ? progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', `${phase.share}%`] })
                 : `${phase.share}%`,
-              backgroundColor: phaseColor(theme, phase.key),
+              backgroundColor: labelledColor(theme, phase.key),
               // The ends are round by themselves: a clipping parent would cut the explanation too.
               ...(index === 0 ? { borderTopLeftRadius: radius, borderBottomLeftRadius: radius } : null),
               ...(index === placed.length - 1 ? { borderTopRightRadius: radius, borderBottomRightRadius: radius } : null),
