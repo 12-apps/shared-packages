@@ -220,7 +220,7 @@ const CircularView = React.forwardRef<HTMLDivElement, ViewProps & CircularProps 
       ref: strokeArc(progressPaint(theme, getColorFromTheme(theme, color)).fill),
       'data-testid': `${dataTestId}-circular`,
     } as const;
-    const label = { size, showLabel, displayLabel, value, dataTestId, centerContent };
+    const label = { size, color, showLabel, displayLabel, value, dataTestId, centerContent };
 
     return (
       <Box ref={ref} sx={{ position: 'relative', display: 'inline-flex' }} data-testid={dataTestId}>

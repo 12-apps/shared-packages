@@ -49,6 +49,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 type ValueAria = Pick<ViewProps, 'aria-valuenow' | 'aria-valuemin' | 'aria-valuemax'>;
 
@@ -95,13 +96,14 @@ function ProgressLabel({
   size,
   label,
   testID,
-  muted = false,
+  dial,
   spaced = false,
 }: {
   size: ProgressSize;
   label: string;
   testID: string;
-  muted?: boolean;
+  /** The colour of the dial it is written in the middle of. */
+  dial?: ColorValue;
   spaced?: boolean;
 }): React.JSX.Element {
   const theme = useUiTheme();
@@ -109,7 +111,8 @@ function ProgressLabel({
     <RNText
       testID={testID}
       style={[
-        labelStyle(theme, size, muted),
+        labelStyle(theme, size, dial !== undefined),
+        dial ? { color: progressPaint(theme, progressPalette(theme, dial)).word(wordHere(theme, 'secondary'), label) } : null,
         spaced ? { marginTop: theme.spacing(LABEL_MARGIN_TOP_UNITS) } : null,
       ]}
     >
@@ -255,7 +258,7 @@ function CircularView({
           </View>
         ) : showLabel && !indeterminate ? (
           <View style={[StyleSheet.absoluteFill, styles.centre]}>
-            <ProgressLabel size={size} label={displayLabel} testID={`${testID}-label`} muted />
+            <ProgressLabel size={size} label={displayLabel} testID={`${testID}-label`} dial={color} />
           </View>
         ) : null}
       </View>

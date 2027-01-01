@@ -12,6 +12,7 @@ import { createUiTheme } from '../../../../tokens/theme';
 import { EmptyState } from '../../EmptyState/EmptyState';
 import { ERROR_ICON_BOX_OPACITY, errorDisc } from '../../ErrorState/ErrorState.metrics';
 import { LoadingState } from '../../LoadingState/LoadingState';
+import { Progress } from '../Progress';
 import { progressPalette } from '../Progress.metrics';
 import { progressPaint } from '../Progress.paint';
 import { getColorFromTheme } from '../Progress.styles';
@@ -49,6 +50,21 @@ describe.each(cases)('the parts that tell a state, %s', (_name, { ui, mui, text,
     }
   });
 
+  it('writes the words in a dial to read on its arc too, and never lower on the page for it', () => {
+    for (const [theme, role, ink] of COLORS.flatMap((color) => [
+      [mui, getColorFromTheme(mui, color), mui.palette.text.secondary] as const,
+      [ui, progressPalette(ui, color), ui.palette.text.secondary] as const,
+    ])) {
+      const paint = progressPaint(theme, role);
+      const reads = (word: string, grounds: string[]): number => worstRatio(word, grounds, text);
+      const word = paint.word(ink, '100%');
+      expect(paint.word(ink, '75%'), 'a label clear of the arc').toBe(ink);
+      expect(reads(word, page), word).toBeGreaterThanOrEqual(text);
+      if (reachable([...page, paint.fill], text) === text) expect(reads(word, [paint.fill]), `${word} on ${paint.fill}`).toBeGreaterThanOrEqual(text);
+      else expect(reads(word, [paint.fill])).toBeGreaterThanOrEqual(reads(ink, [paint.fill]));
+    }
+  });
+
   it('draws the glyph of an error on its disc, as the two show at their opacity', () => {
     for (const role of [mui.palette.error, mui.palette.warning, ui.palette.danger, ui.palette.warning]) {
       const disc = errorDisc(ui, role, ui.palette.text.primary);
@@ -68,6 +84,16 @@ describe.each(cases)('the parts that tell a state, %s', (_name, { ui, mui, text,
     );
     expect(worstRatio(getComputedStyle(screen.getByTestId('l-spinner')).color, [fill], nonText)).toBeGreaterThanOrEqual(nonText);
     expect(worstRatio(getComputedStyle(screen.getByText('help')).color, [fill], text)).toBeGreaterThanOrEqual(reachable([fill], text));
+  });
+});
+
+describe('the label a dial draws', () => {
+  it('is in the ink its own arc leaves it, for a full dial reaches under it', () => {
+    const ui = createUiTheme({ mode: 'light' });
+    const mui = createTheme(muiThemeOptionsFrom(ui));
+    render(<ThemeProvider theme={mui}><Progress variant="circular" color="warning" value={100} showLabel dataTestId="d" /></ThemeProvider>);
+    const { fill } = progressPaint(mui, mui.palette.warning);
+    expect(worstRatio(getComputedStyle(screen.getByTestId('d-label')).color, [fill], 4.5)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
