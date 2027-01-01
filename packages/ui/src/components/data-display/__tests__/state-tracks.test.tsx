@@ -8,6 +8,7 @@ import { paintedBy } from '../../../tokens/page-around';
 import { Avatar } from '../Avatar';
 import { avatarPaint } from '../Avatar/Avatar.paint';
 import { progressPaint } from '../Progress/Progress.paint';
+import { barVariantStyles } from '../Progress/Progress.styles';
 import { expectTrackShown, TRACK_THEMES } from './state-tracks.cases';
 
 afterEach(cleanup);
@@ -28,6 +29,13 @@ describe.each(TRACK_THEMES)('what is still empty, %s', (_name, ui) => {
       const { track, fill } = progressPaint(theme, primary);
       expectTrackShown(track, fill, grounds, where);
     }
+  });
+
+  it('is filled by a linear bar in the colour held on that ground', () => {
+    const onItself = paintedBy(mui, { own: [primary.main] });
+    const bar = barVariantStyles(onItself, 'linear', primary).backgroundColor;
+    expect(bar).toBe(progressPaint(onItself, primary).fill);
+    expect(bar).not.toBe(primary.main);
   });
 
   it('shows under the spinner of a loading avatar', () => {
