@@ -16,11 +16,15 @@ import { createUiTheme } from '../../../../tokens/theme';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { heldOnFill, wordHere } from '../../../../tokens/words-on-fill';
 import { Box } from '../../../layout/Box/Box';
+import { clearStyles, FreshStyles } from '../../../layout/Box/__tests__/FreshStyles';
 import { wordsAsTyped } from '../../../layout/Box/box-colors';
 import { drawnColor } from '../../__tests__/drawn-color';
 import { Select } from '../../Select/Select';
 import { Input } from '../Input';
 import { fieldPaints, fieldTints } from '../Input.styles';
+
+/** Each case starts on an empty page: a rule left by an earlier one is read again by every later one. */
+afterEach(clearStyles);
 
 /** The worker answers the runner between tests; without a turn of its own it is reported as hung. */
 afterEach(() => new Promise((done) => setTimeout(done)));
@@ -48,7 +52,7 @@ const onFill = (theme: Theme): Theme =>
 describe.each([['light', 4.5], ['light', 7], ['dark', 4.5], ['dark', 7]] as const)('in %s at %s', (mode, text) => {
   const theme = themeOf(mode, text);
   const fill = theme.palette.primary.main;
-  const inBox = (field: React.ReactElement) => render(<ThemeProvider theme={theme}><Box bg="primary">{field}</Box></ThemeProvider>);
+  const inBox = (field: React.ReactElement) => render(<ThemeProvider theme={theme}><Box bg="primary">{field}</Box></ThemeProvider>, { wrapper: FreshStyles });
   const holds = (word: HTMLElement, ground: string): void => expect(exactSeen(drawnColor(word), ground)).toBeGreaterThanOrEqual(Math.min(text, best(ground)));
   /** Two grounds can be too far apart for one ink: none may then read under the number and under the ink the theme typed. */
   const keeps = (word: HTMLElement, typed: string, ground: string): void =>
@@ -105,7 +109,7 @@ describe.each(['#6366F1', '#C0392B', '#1B263B'])('the resting label of a field i
 it('leaves a disabled field to MUI, and lets the tones win', () => {
   const theme = themeOf('dark', 4.5);
   const show = (field: React.ReactElement) => <ThemeProvider theme={theme}><Box bg="primary">{field}</Box></ThemeProvider>;
-  const { rerender } = render(show(<Input label="Street" defaultValue="Elm" disabled />));
+  const { rerender } = render(show(<Input label="Street" defaultValue="Elm" disabled />), { wrapper: FreshStyles });
   const plain = drawnColor(screen.getByText('Street', { selector: 'label' }));
   rerender(show(<Input label="Street" defaultValue="Elm" />));
   const quiet = drawnColor(screen.getByText('Street', { selector: 'label' }));
@@ -127,7 +131,7 @@ it.each(['light', 'dark'] as const)('writes a lifted floating label on its own p
   const { paper } = theme.palette.background;
   const show = (field: React.ReactElement) => <ThemeProvider theme={theme}><Box bg="primary">{field}</Box></ThemeProvider>;
   const label = () => drawnColor(screen.getByText('Street', { selector: 'label' }));
-  const { rerender } = render(show(<Input floating label="Street" defaultValue="Elm" />));
+  const { rerender } = render(show(<Input floating label="Street" defaultValue="Elm" />), { wrapper: FreshStyles });
   expect(exactSeen(label(), paper)).toBeGreaterThanOrEqual(4.5);
   rerender(show(<Input floating key="e" label="Street" defaultValue="Elm" error />));
   expect(exactSeen(label(), paper)).toBeGreaterThanOrEqual(4.5);

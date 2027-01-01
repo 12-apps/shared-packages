@@ -296,3 +296,10 @@ describe.each(SETTINGS)('a Badge, %s, words at %s and line at %s', (mode, text, 
     expect(web(plainWeb, { variant: 'default', pulse: true }).filter).toBeUndefined();
   });
 });
+
+it('lights a badge that glows with no shimmer by the whole look: no sheen it does not draw is counted under its words', () => {
+  const theme = provided(themeAt('light', [4.5, 3], '#1a1a1a'));
+  expect(web(theme, { variant: 'default', color: 'primary', glow: true }).filter).toBe(`brightness(${GLOW.brightness})`);
+  // The same badge under a shimmer has less room: without this the line above would hold whatever is counted.
+  expect(web(theme, { variant: 'default', color: 'primary', glow: true, shimmer: true }).filter).not.toBe(`brightness(${GLOW.brightness})`);
+});
