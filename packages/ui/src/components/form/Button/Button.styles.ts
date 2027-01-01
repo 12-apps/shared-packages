@@ -259,14 +259,14 @@ export const buttonEmphasis =
  * padding and height would break the line it sits in). On a phone or a touch
  * screen it takes its own line, as wide as its label and 40px tall
  * (`phoneOrTouchQuery`, the rule `Box` `below` `phoneOrTouch` hides its
- * separator by).
+ * separator by), and no narrower than `minTapWidth` there.
  */
-export const buttonInline = (theme: Theme): CSSObject => ({
+export const buttonInline = (minTapWidth?: number | BoxPx) => (theme: Theme): CSSObject => ({
   padding: 0,
   minWidth: 0,
   verticalAlign: 'baseline',
   font: 'inherit',
-  [phoneOrTouchQuery(theme)]: { display: 'flex', width: 'fit-content', minHeight: rem(theme, INLINE_TAP_HEIGHT) },
+  [phoneOrTouchQuery(theme)]: { display: 'flex', width: 'fit-content', minHeight: rem(theme, INLINE_TAP_HEIGHT), ...(minTapWidth === undefined ? {} : { minWidth: lengthCss(theme, minTapWidth) }) },
 });
 
 /** What `buttonShape` reads: the shape props, and the two states that switch them off. */
