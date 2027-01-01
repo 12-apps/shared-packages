@@ -1,3 +1,6 @@
+export { TutorialJourney, type TutorialJourneyProps } from "./tutorial-journey";
+export { createJourneyClient, type JourneyClient } from "./journey-client";
+export type { JourneyDefinition, JourneyProgress, JourneyAction } from "./journey";
 export { OnboardingProvider, useOnboarding } from "./onboarding-context";
 export { GuidedSection, type GuidedSectionProps } from "./guided-section";
 // The `createWeb*` factory the wiring contract's `surface` capability names —

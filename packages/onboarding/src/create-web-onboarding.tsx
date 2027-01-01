@@ -24,6 +24,8 @@ import type { ComponentType, ReactNode } from 'react';
 import { createOnboardingApiStore, type OnboardingApiStoreConfig } from './api-store';
 import { GuidedSection, type GuidedSectionProps } from './guided-section';
 import { OnboardingProvider } from './onboarding-context';
+import { createJourneyClient, type JourneyClient } from './journey-client';
+import { TutorialJourney, type TutorialJourneyProps } from './tutorial-journey';
 import type { OnboardingStateSnapshot, OnboardingStore } from './types';
 
 /**
@@ -37,6 +39,7 @@ import type { OnboardingStateSnapshot, OnboardingStore } from './types';
 export interface WebOnboardingConfig extends Omit<OnboardingApiStoreConfig, 'apiBase'> {
   apiBase?: string;
   store?: OnboardingStore;
+  journeyClient?: JourneyClient;
 }
 
 /** The bound surface: the two components plus the store they share. */
@@ -50,6 +53,8 @@ export interface WebOnboarding {
     children: ReactNode;
   }>;
   /** The guided flow itself; every word stays a required prop. */
+  /** Place this launcher anywhere within the authenticated shell. */
+  JourneyButton: ComponentType<Omit<TutorialJourneyProps, 'client' | 'id'> & { id?: string }>;
   Section: ComponentType<GuidedSectionProps>;
   /** The bound store, for host glue that reads or resets progress directly. */
   store: OnboardingStore;
@@ -78,6 +83,7 @@ function apiStoreConfigOf(config: WebOnboardingConfig): OnboardingApiStoreConfig
 export function createWebOnboarding(config: WebOnboardingConfig): WebOnboarding {
   const store = config.store ?? createOnboardingApiStore(apiStoreConfigOf(config));
   const featureKey = config.featureKey;
+  const client = config.journeyClient ?? (config.apiBase ? createJourneyClient(apiStoreConfigOf(config)) : null);
 
   return {
     Provider: ({ initialState, children }) => (
@@ -85,6 +91,10 @@ export function createWebOnboarding(config: WebOnboardingConfig): WebOnboarding 
         {children}
       </OnboardingProvider>
     ),
+    JourneyButton: ({ id = featureKey, ...props }) => {
+      if (!client) throw new Error('JourneyButton requires apiBase or journeyClient');
+      return <TutorialJourney {...props} id={id} client={client} />;
+    },
     Section: GuidedSection,
     store,
   };
