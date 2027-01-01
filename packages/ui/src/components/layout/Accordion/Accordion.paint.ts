@@ -2,8 +2,8 @@ import type { AccordionVariant } from './Accordion.base';
 import { ACCORDION_ACTIONS, ACCORDION_BORDERED, ACCORDION_GLASS, ACCORDION_HOVER_ALPHA, ACCORDION_RULE_ALPHA, accordionPaint, ACTIONS_PAPER, hoveredPanel } from './Accordion.metrics';
 import { glassOf } from '../../../tokens/glass';
 import type { InkLayer } from '../../../tokens/ink-for';
-import { fillAround, hoverOver, paintedBy } from '../../../tokens/page-around';
-import { inkOnPaint, type Paints, washOnPaint } from '../../../tokens/painted-ground';
+import { hoverOver, paintedBy } from '../../../tokens/page-around';
+import { fillOf, inkOnPaint, type Paints, washOnPaint } from '../../../tokens/painted-ground';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { roleHalo, roleTyped } from '../../../tokens/role-paint';
 import { markHere, markOnPaper, statedMark, statedWord } from '../../../tokens/words-on-fill';
@@ -27,7 +27,7 @@ const headerWash = (theme: RendererTheme): string =>
 const headerLayers = (theme: RendererTheme): readonly InkLayer[] => {
   const wash = headerWash(theme);
   const washed = [glassOf({ color: wash, share: 0 }), wash];
-  return fillAround(theme) ? [washed] : [washed, washed];
+  return fillOf(theme) ? [washed] : [washed, washed];
 };
 
 /** What a panel is painted in, and the lines round it. `theme` is the one around the panel. */
@@ -63,7 +63,7 @@ export const headerPaint = (theme: RendererTheme) => {
     /** A header under a pointer: its wash, its words and its icon there. */
     hover: {
       ground: wash,
-      ink: fillAround(theme) ? wordOver(theme, [wash]) : statedWord(theme, wordUnder(theme, text.primary, layers), layers),
+      ink: fillOf(theme) ? wordOver(theme, [wash]) : statedWord(theme, wordUnder(theme, text.primary, layers), layers),
       marked: marked(markHere(theme, primary, layers)),
     },
     /** A header the keyboard is on: its ground, its words and its icons there, and the ring round it, which has the header's ground on one side and what lies around on the other. */
