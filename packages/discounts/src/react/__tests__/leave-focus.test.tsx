@@ -120,7 +120,7 @@ describe("a save that lands while the question is open", () => {
 
     fireEvent.click(screen.getByTestId("opener"));
     await screen.findByTestId("change", undefined, { timeout: 10_000 });
-    expect(screen.queryByTestId("discount-leave-confirm")).toBeNull();
+    await gone("discount-leave-confirm");
   });
 });
 
@@ -152,7 +152,7 @@ describe("the Enter that discarded, still held", () => {
     const opener = await discardHolding(button);
     enterDown(opener, true);
     enterDown(opener, true);
-    expect(screen.queryByTestId("discount-dialog")).toBeNull();
+    await gone("discount-dialog");
   });
 
   it.each([

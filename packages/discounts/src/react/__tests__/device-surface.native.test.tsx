@@ -158,17 +158,21 @@ describe("leaving a changed form on a device", () => {
 
   it("asks nothing of the next form after a save that lands while it asks", async () => {
     const host = device();
-    let land = (): void => {};
-    host.answer(new Promise((resolve) => (land = () => resolve({ ok: true, data: null }))));
+    const landing = new EventTarget();
+    host.answer(
+      new Promise((resolve) =>
+        landing.addEventListener("landed", () => resolve({ ok: true, data: null }), { once: true }),
+      ),
+    );
     await askToLeave(edit, host, () => void fireEvent.click(screen.getByTestId("discount-form-submit")));
     expect(host.sent).toHaveLength(1);
 
-    land();
+    landing.dispatchEvent(new Event("landed"));
     await waitFor(() => expect(screen.queryByTestId("discount-dialog")).toBeNull());
 
     await openSaved();
     expect(await screen.findByTestId("discount-steps-identity-change")).toBeTruthy();
-    expect(screen.queryByTestId("discount-leave-confirm")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("discount-leave-confirm")).toBeNull());
   });
 });
 
