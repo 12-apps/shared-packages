@@ -33,6 +33,7 @@ import type {
 } from './Dashboard.types';
 import { sxRem } from '../../../tokens/relative';
 import { roleSelectedMark } from '../../../tokens/role-paint';
+import { mutedHere } from '../../../tokens/words-on-fill';
 import { onPage } from '../../../platform/on-page';
 import { DIALOG_ELEVATION, RAISED_POPUP, raisedPaper } from '../../../utils/raised-paper';
 
@@ -75,7 +76,7 @@ export const DashboardInfo = ({
           <InfoIcon fontSize="small" sx={{ color: 'text.secondary' }} />
           <Typography sx={{ fontWeight: 600 }}>{title}</Typography>
         </Box>
-        <Box sx={{ px: 2, py: 1.5, fontSize: sxRem(14), color: 'text.secondary' }}>{children}</Box>
+        <Box sx={{ px: 2, py: 1.5, fontSize: sxRem(14), color: (theme) => mutedHere(theme) }}>{children}</Box>
       </Popover>)}
     </>
   );

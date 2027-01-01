@@ -7,10 +7,10 @@ import type { BoxBaseProps } from '../../layout/Box/Box.base';
 import { paintedOver } from '../../../tokens/hold-contrast';
 import type { UiTheme } from '../../../tokens/theme';
 
-type Around = Pick<BoxBaseProps, 'bg' | 'bgStep' | 'tint'>;
+export type Around = Pick<BoxBaseProps, 'bg' | 'bgStep' | 'tint'>;
 
 /** What a part that paints no ground of its own stands on. */
-const AROUND: readonly Around[] = [{}, { tint: { color: 'primary', alpha: 0.12 } }, { bg: 'primary' }, { bg: 'danger', bgStep: 'solid' }];
+export const AROUND: readonly Around[] = [{}, { tint: { color: 'primary', alpha: 0.12 } }, { bg: 'primary' }, { bg: 'danger', bgStep: 'solid' }];
 
 /** The word every part below writes in the muted ink. */
 export const MUTED = 'A quiet sentence';
