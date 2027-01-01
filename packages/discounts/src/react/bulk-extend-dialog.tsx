@@ -14,6 +14,7 @@ import type { DiscountsBulkRequest } from "./use-discounts-bulk";
 import { fill } from "./copy";
 import type { DiscountsBulkCopy } from "./copy-bulk";
 import { maskDate, maskedToIso } from "./date-field";
+import { enterConfirms } from "./enter-confirms";
 
 /**
  * "Estender validade…" (FUT-4420, contract C3, C5-C7, L1): the one thing the
@@ -90,9 +91,10 @@ function ExtendFields({
   copy: DiscountsBulkCopy;
   onSubmit: () => void;
 }): JSX.Element {
+  // Enter in either field confirms, like the button: one tap less (UX3).
+  const { boxProps, fieldProps } = enterConfirms(onSubmit);
   return (
-    // Enter in either field confirms, like the button: one tap less (UX3).
-    <Box direction="column" gap={2} minWidth={0}>
+    <Box direction="column" gap={2} minWidth={0} {...boxProps}>
       <ToggleGroup
         variant="exclusive"
         fullWidth
@@ -117,7 +119,7 @@ function ExtendFields({
           suffix={copy.daysSuffix}
           error={form.tried && form.daysMessage !== undefined}
           helperText={form.tried ? form.daysMessage : undefined}
-          onSubmit={onSubmit}
+          {...fieldProps}
           data-testid="bulk-extend-days"
           autoFocus
         />
@@ -129,7 +131,7 @@ function ExtendFields({
           onChange={(event) => form.setTyped(maskDate(event.target.value, form.typed))}
           error={form.tried && form.dayMessage !== undefined}
           helperText={form.tried ? form.dayMessage : undefined}
-          onSubmit={onSubmit}
+          {...fieldProps}
           inputMode="numeric"
           maxLength={10}
           autoComplete="off"

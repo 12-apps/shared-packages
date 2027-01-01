@@ -139,6 +139,13 @@ describe("\"Estender validade…\" on a device", () => {
     expect(confirmed).toHaveBeenCalledTimes(1);
   });
 
+  it("confirms the date from the keyboard's own key, once", () => {
+    toDate();
+    type("bulk-extend-date", "20112026");
+    fireEvent.keyDown(field("bulk-extend-date"), { key: "Enter" });
+    expect(confirmed.mock.calls).toEqual([[{ operation: "extendWindow", ids: ["a", "b"], endsOn: "2026-11-20" }]]);
+  });
+
   it("closes with nothing sent", () => {
     press("discount-bulk-extend-cancel");
     expect(cancelled).toHaveBeenCalledTimes(1);
