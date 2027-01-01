@@ -46,8 +46,9 @@ export function keptOnDevice(storage: PreferencesStorage, key: string): KeptPref
 /**
  * A store the HOST hands in. It differs from the device's own in two ways.
  *
- * It may refuse in SILENCE, as `UiStorage` allows, so a write is read back: one
- * that changed nothing is held in memory, as the device's own refused write is.
+ * It may refuse in SILENCE, as `UiStorage` allows. So a choice is held in
+ * memory until the store is seen to hold something else than it did before the
+ * choice: our write, or a newer one. Either is then the store's own word.
  *
  * It may still be LOADING: a map the host fills from the disk after the first
  * paint. `null` alone does not say so, it means empty, and the newest write
@@ -63,40 +64,47 @@ export function keptByHost(
   over: (raw: string, patch: object) => string,
   loading: () => boolean,
 ): KeptPreferences {
-  let unsaved: string | null = null;
   // Chosen while the store was loading: the choices alone, and the settings they made.
   let early: { readonly patch: object; readonly whole: string } | null = null;
+  // Shown in place of `instead`, for as long as the store still holds that.
+  // `owed` is a late answer with the early choices over it, not stored yet.
+  let held: { readonly value: string; readonly instead: string | null; readonly owed: boolean } | null = null;
 
+  /** Writes nothing: React reads while it renders, where telling other readers is not allowed. */
   const read = (): string | null => {
-    const raw = get(storage, key);
-    if (early === null) return unsaved ?? raw;
-    const { patch, whole } = early;
-    // Loaded, and holding just what was chosen: nothing is left to lay over it.
-    if (raw === whole && !loading()) early = null;
-    return raw === null ? whole : over(raw, patch);
+    let raw: string | null;
+    try {
+      raw = storage.getItem(key) ?? null;
+    } catch {
+      // Not a word from the store, so nothing is settled by it.
+      return early?.whole ?? held?.value ?? null;
+    }
+    if (early !== null) {
+      const value = raw === null ? early.whole : over(raw, early.patch);
+      if (loading()) return value;
+      early = null;
+      held = { value, instead: raw, owed: true };
+    }
+    if (held?.instead !== raw) held = null;
+    return held === null ? raw : held.value;
   };
 
   const keep = (next: string): void => {
-    const before = get(storage, key);
     // Before the write: a store that tells at once is read while it tells.
-    unsaved = next;
+    held = { value: next, instead: get(storage, key), owed: false };
     try {
       storage.setItem(key, next);
     } catch {
-      return;
+      // Refused: it stays held.
     }
-    // Still what it was: refused in silence. Anything else is the store's own
-    // word, be it ours or what another reader wrote as it was told of ours.
-    if (next === before || get(storage, key) !== before) unsaved = null;
+    // Seen now, or a later write of the old value would pass for a refusal.
+    read();
   };
 
-  /** Puts the early choices and the answer together in the store, once it has loaded. */
+  /** Stores a late answer with the early choices over it, once the store has loaded. */
   const settle = (): void => {
-    if (early === null || loading()) return;
-    const { patch, whole } = early;
-    const raw = get(storage, key);
-    early = null;
-    keep(raw === null ? whole : over(raw, patch));
+    read();
+    if (held?.owed === true) keep(held.value);
   };
 
   return {

@@ -160,6 +160,26 @@ describe('the settings in a store the host hands in', () => {
     expect(store.read()).toEqual({ ...AS_READ, sound: 'late', push: 'late' });
   });
 
+  it('lets a newer write by somebody else win over a refused choice', () => {
+    const { storage, land } = hostStore({ [KEY]: FROM_MAIN });
+    const store = createAttentionPreferences({ storageKey: KEY, storage: { ...storage, setItem: () => undefined } });
+    store.subscribe(vi.fn());
+    store.write({ sound: 'late' });
+    land(KEY, JSON.stringify({ ...AS_READ, push: 'late' }));
+    land(KEY, FROM_MAIN);
+    expect(store.read()).toEqual(AS_READ);
+  });
+
+  it('keeps a refused choice through a read that fails', () => {
+    const { storage } = hostStore({ [KEY]: FROM_MAIN });
+    const getItem = vi.fn(storage.getItem);
+    const store = createAttentionPreferences({ storageKey: KEY, storage: { ...storage, getItem, setItem: () => undefined } });
+    store.write({ sound: 'late' });
+    getItem.mockImplementationOnce(() => { throw new Error('busy'); });
+    expect(store.read()).toEqual({ ...AS_READ, sound: 'late' });
+    expect(store.read()).toEqual({ ...AS_READ, sound: 'late' });
+  });
+
   it('reads the defaults from a store that throws', () => {
     const { storage } = hostStore();
     const broken = { ...storage, getItem: () => { throw new Error('gone'); } };
@@ -277,6 +297,50 @@ describe('the settings in a store that says it is still loading', () => {
     settings.write({ sound: 'late' });
     answer(KEY, '{broken');
     expect(settings.read()).toEqual({ ...NEVER_CHOSE, sound: 'late' });
+  });
+
+  it("follows the store again after an answer that holds just what was chosen, and was not heard", () => {
+    const { settings, kept, answer, land } = late({ deaf: true });
+    settings.write({ sound: 'all' });
+    answer(KEY, JSON.stringify({ ...NEVER_CHOSE, sound: 'all' }));
+    expect(settings.read()).toEqual({ ...NEVER_CHOSE, sound: 'all' });
+    settings.subscribe(vi.fn());
+    land(KEY, JSON.stringify({ ...NEVER_CHOSE, push: 'late' }));
+    expect(settings.read()).toEqual({ ...NEVER_CHOSE, push: 'late' });
+    settings.write({ vibration: 'all' });
+    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual({ ...NEVER_CHOSE, push: 'late', vibration: 'all' });
+  });
+
+  it('keeps an unheard answer with the choice over it, then gives way to a newer write', () => {
+    const { settings, kept, answer, land } = late();
+    settings.write({ sound: 'late' });
+    answer(KEY, FROM_MAIN);
+    expect(settings.read()).toEqual({ ...AS_READ, sound: 'late' });
+    land(KEY, FROM_MAIN.replace('"push":"off"', '"push":"late"'));
+    expect(settings.read()).toEqual({ ...AS_READ, push: 'late' });
+    settings.subscribe(vi.fn());
+    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual({ ...AS_READ, push: 'late' });
+  });
+
+  it('stores an earlier choice once somebody listens, when it was read first', () => {
+    const { settings, kept, answer } = late();
+    settings.write({ sound: 'late' });
+    answer(KEY, FROM_MAIN);
+    settings.read();
+    settings.subscribe(vi.fn());
+    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual({ ...AS_READ, sound: 'late' });
+  });
+
+  it('does not take a read that fails for an empty answer', () => {
+    const { storage, storageLoading, kept, answer } = lateStore();
+    const getItem = vi.fn(storage.getItem);
+    const settings = createAttentionPreferences({ storageKey: KEY, storage: { ...storage, getItem }, storageLoading });
+    settings.write({ sound: 'late' });
+    answer(KEY, FROM_MAIN);
+    getItem.mockImplementationOnce(() => { throw new Error('busy'); });
+    settings.subscribe(vi.fn());
+    expect(kept.get(KEY)).toBe(FROM_MAIN);
+    expect(settings.read()).toEqual({ ...AS_READ, sound: 'late' });
   });
 
   it('keeps an earlier choice in a store that throws before it answers', () => {

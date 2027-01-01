@@ -116,7 +116,10 @@ function parse(raw: string | null, defaults: AttentionPreferences): AttentionPre
  * defaults show meanwhile, and what the person chooses then is laid over the
  * answer, once. By the time the store tells of its answer through its own
  * `subscribe`, an empty one too, this must say `false`. Without it, a late
- * answer replaces what was chosen before it.
+ * answer replaces what was chosen before it. Such a store wants one settings
+ * store per key, and one listener kept (a mounted attention host is one) until
+ * it has answered: an answer that nobody heard or read is not known, so the
+ * choice is laid over the next write too.
  */
 export function createAttentionPreferences(options: {
   readonly storageKey: string;

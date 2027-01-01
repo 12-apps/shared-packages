@@ -434,13 +434,18 @@ give:
 - **`storage`** on `createAttentionPreferences`: `@12-apps/ui`'s `UiStorage`.
   **Without it the phone forgets the settings and the button's spot when the
   app closes.** A key that reads `null` is empty, and the newest write stays,
-  whoever made it: another tab, another settings store or the host itself.
+  whoever made it: another tab, another settings store or the host itself. A
+  choice the store refuses shows until the store holds something newer.
 - **`storageLoading()`**, beside `storage`, only for a store that answers late (a
   map filled from the disk after the first paint): `true` until it holds what
   the disk held. The defaults show meanwhile, and what the person chooses then
   is laid over the answer, once. The store tells of its answer through
   `subscribe`, an empty one too, and `storageLoading` must say `false` by then.
-  Without it, a late answer replaces what was chosen before it.
+  Without it, a late answer replaces what was chosen before it. While a store
+  loads, keep **one settings store per key** (of two, the choice stored last is
+  not always the newest) and **one listener** (a mounted `AttentionHost` is
+  one): an answer that nobody heard or read is not known, so the choice is laid
+  over the next write too.
 
 With the app in the background the button neither sounds nor buzzes, and
 nothing is replayed on the return: the push already says it. Android needs
