@@ -33,6 +33,15 @@ export const TYPED_WARNINGS: Record<'light' | 'dark', TypedWarning[]> = {
 /** A theme of a typed palette, which nobody solved. */
 export const typedTheme = (mode: 'light' | 'dark', contrast: (typeof CONTRASTS)[number], warning: TypedWarning): UiTheme => createUiTheme({ mode, contrast, palette: { warning } });
 
+/**
+ * A theme whose host states its action colours on the theme itself, where nothing holds the stripe against the cell: the
+ * hover wash darkens the cell past the stripe, so words with no fill of their own read better on the hatch.
+ */
+export const heavyCellTheme = (): UiTheme => {
+  const theme = createUiTheme({ mode: 'light', contrast: { text: 7, nonText: 3 } });
+  return { ...theme, palette: { ...theme.palette, action: { ...theme.palette.action, hover: 'rgba(0, 0, 0, 0.5)', disabled: '#949494' } } };
+};
+
 /** Themes nobody solved: of the warnings above, of a few colours under the next one or under white, and of no stated palette. */
 export const unsolvedThemes = (mode: 'light' | 'dark', contrast: (typeof CONTRASTS)[number]): UiTheme[] => [
   ...TYPED_WARNINGS[mode].map((warning) => typedTheme(mode, contrast, warning)),

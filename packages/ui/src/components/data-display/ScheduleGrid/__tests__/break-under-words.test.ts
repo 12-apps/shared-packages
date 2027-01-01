@@ -16,7 +16,7 @@ import { SCHEDULE_GRID_METRICS as M } from '../ScheduleGrid.metrics';
 import { breakSx } from '../ScheduleGrid.styles';
 import type { ScheduleBlockTone } from '../ScheduleGrid.types';
 import { blockGround, blockToneStyles, breakHatch, cellGround } from '../schedule-tones';
-import { BODY_TONES, CASES, DEFAULT, SIGNAL_TONES, solvedThemes, SPAN, themesOf, TONES, TYPED_WARNINGS, typedTheme } from './break-under-words.fixture';
+import { BODY_TONES, CASES, DEFAULT, heavyCellTheme, SIGNAL_TONES, solvedThemes, SPAN, themesOf, TONES, TYPED_WARNINGS, typedTheme } from './break-under-words.fixture';
 
 const webOf = (theme: UiTheme): Theme => createTheme(muiThemeOptionsFrom(theme));
 const bandOf = (theme: Theme, tone: ScheduleBlockTone): CSSObject => (breakSx(SPAN, tone) as (theme: Theme) => CSSObject)(theme);
@@ -85,6 +85,16 @@ describe.each(['light', 'dark'] as const)('a typed warning whose ink reads bette
     expect(bandOf(theme, 'late').background).toBe(hatchOf(theme));
     for (const tone of ['away', 'uncovered'] as const) expect(bandOf(theme, tone).background, tone).toBeUndefined();
   });
+});
+
+it('weighs the hatch against the cell where the block has no fill of its own', () => {
+  const theme = webOf(heavyCellTheme());
+  for (const tone of ['away', 'uncovered'] as const) {
+    const [onHatch, onCell] = [hatchGrounds(theme), [cellGround(theme)]].map((grounds) => worstRatio(inkOf(theme, tone), grounds, 1));
+    expect(onHatch).toBeLessThan(7);
+    expect(onHatch).toBeGreaterThan(onCell!);
+    expect(bandOf(theme, tone).background, tone).toBe(hatchOf(theme));
+  }
 });
 
 describe('readsOnHatch', () => {

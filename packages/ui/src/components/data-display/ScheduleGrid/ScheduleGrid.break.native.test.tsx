@@ -9,7 +9,7 @@ import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
 import type { ScheduleBlockTone } from './ScheduleGrid.types';
 import { nativeBlockPaint } from './block-paint.native';
 import { cellGround } from './schedule-tones.base';
-import { BODY_TONES, CASES, DEFAULT, SIGNAL_TONES, solvedThemes, SPAN, TONES, TYPED_WARNINGS, typedTheme, unsolvedThemes } from './__tests__/break-under-words.fixture';
+import { BODY_TONES, CASES, DEFAULT, heavyCellTheme, SIGNAL_TONES, solvedThemes, SPAN, TONES, TYPED_WARNINGS, typedTheme, unsolvedThemes } from './__tests__/break-under-words.fixture';
 import { at, draw } from './__tests__/native-grid.native';
 
 afterEach(cleanup);
@@ -82,6 +82,11 @@ describe.each(['light', 'dark'] as const)('a typed warning whose ink reads bette
     expect(read.get('late')?.map(({ strip }) => strip)).toEqual([WHOLE]);
     for (const tone of ['away', 'uncovered'] as const) expect(read.get(tone)?.map(({ strip }) => strip), tone).toEqual(STRIPS);
   });
+});
+
+it('weighs the hatch against the cell where the block has no fill of its own, on a device', () => {
+  const read = drawn(heavyCellTheme());
+  for (const tone of ['away', 'uncovered'] as const) expect(read.get(tone)?.map(({ strip }) => strip), tone).toEqual([WHOLE]);
 });
 
 describe.each(['light', 'dark'] as const)('on a device at the default contrast, %s', (mode) => {
