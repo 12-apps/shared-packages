@@ -73,7 +73,7 @@ const PANES: Record<string, (theme: UiTheme) => string> = {
 /** The least a pane shows at on a tint, and the most it does on any `Box`: a solved wash is the page's tint, which a tint hides and a dark fill makes a second fill of. */
 const PANE = { seen: 1.035, quiet: 1.7 };
 
-/** Whether any one ink makes the number on all of `grounds`: a pale opaque wash on a dark `Box` leaves none, and the line is then held at rest. */
+/** Whether any one ink makes the number on all of `grounds`: a wash on a fill between light and dark can leave none at 7, and the line is then held at rest. */
 const oneInkHolds = ({ nonText }: Setting, grounds: readonly string[]): boolean =>
   ['#000000', '#ffffff'].some((ink) => grounds.every((ground) => getContrastRatio(ink, ground) >= nonText));
 
