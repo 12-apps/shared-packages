@@ -7,7 +7,7 @@ import type {
   DateRangePickerMessages,
   DateRangeStatus,
   DayString,
-} from './DateRangePicker.types.native';
+} from './DateRangePicker.props.native';
 import { useAnnouncement } from '../../../platform/announce.native';
 import { useChangedText } from '../../../platform/changed-text.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';

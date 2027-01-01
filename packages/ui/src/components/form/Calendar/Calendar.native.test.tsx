@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 
 import { DAY_SIZE } from './Calendar.metrics';
 import { Calendar } from './Calendar.native';
-import type { CalendarProps, DateRange } from './Calendar.types.native';
+import type { CalendarProps, DateRange } from './Calendar.props.native';
 import { PT_BR_UI_LABELS } from '../../../pt-BR.labels';
 import { must } from '../../../test-utils/must';
 import { createUiTheme } from '../../../tokens/theme';

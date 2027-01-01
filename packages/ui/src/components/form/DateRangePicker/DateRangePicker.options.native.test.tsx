@@ -4,7 +4,7 @@ import { BackHandler } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DateRangePicker } from './DateRangePicker.native';
-import type { DateRangeDraft, DateRangePickerProps } from './DateRangePicker.types.native';
+import type { DateRangeDraft, DateRangePickerProps } from './DateRangePicker.props.native';
 import { createUiTheme } from '../../../tokens/theme';
 
 /** Each option the native picker hands on: to the months, to the entries and to the fields. */

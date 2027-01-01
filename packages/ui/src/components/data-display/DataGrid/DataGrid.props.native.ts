@@ -1,7 +1,7 @@
 import type React from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 
-import type { DataGridProps as SharedProps } from './DataGrid.base';
+import type { DataGridProps as SharedProps } from './DataGrid.types';
 
 export type {
   EditMode,
@@ -20,7 +20,7 @@ export type {
   PaginationMode,
   SortDirection,
   SortMode,
-} from './DataGrid.base';
+} from './DataGrid.types';
 
 /**
  * The props the native grid leaves out, so a caller cannot pass one that would
@@ -37,7 +37,7 @@ type WebOnlyProps =
   | 'editing';
 
 /**
- * The native DataGrid: the shared contract (`DataGrid.base.ts`) less the
+ * The native DataGrid: the shared contract (`DataGrid.types.ts`) less the
  * DOM's attributes and the props above, plus a native style and test id.
  */
 export interface DataGridProps<T = Record<string, unknown>> extends Omit<SharedProps<T>, WebOnlyProps> {

@@ -8,7 +8,7 @@ export type {
   ScheduleGridGroup,
   ScheduleGridProps,
   ScheduleGridRow,
-} from './ScheduleGrid.types.native';
+} from './ScheduleGrid.props.native';
 export { SCHEDULE_GRID_LABELS } from './schedule-grid-words.native';
 export type { ScheduleGridLabels } from './schedule-grid-words.native';
 export type { TouchDrag } from '../../../platform/touch-drag';

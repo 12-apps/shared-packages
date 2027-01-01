@@ -17,7 +17,7 @@ import type React from 'react';
 import { rem, remPx } from '../../../tokens/relative';
 
 import { useGridState, type GridState } from './DataGrid.state';
-import type { DataGridProps } from './DataGrid.base';
+import type { DataGridProps } from './DataGrid.types';
 
 /** Rows rendered on either side of the window, so a fast scroll stays filled. */
 const OVERSCAN_COUNT = 20;

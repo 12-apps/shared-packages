@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { holdAndMove, host, liftAll, liftFrom, SHIFT, standRows, targetIn } from './__tests__/native-drag.fixture';
 import { at, draw, LayoutObserver, windowOf } from './__tests__/native-grid.native';
-import type { ScheduleGridCell } from './ScheduleGrid.types.native';
+import type { ScheduleGridCell } from './ScheduleGrid.props.native';
 
 type Pressed = ReactNative.PressableProps & { testID?: string };
 const pressables = vi.hoisted((): object[] => []);

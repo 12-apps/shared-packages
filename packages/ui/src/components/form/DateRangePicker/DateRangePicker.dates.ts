@@ -19,7 +19,7 @@
  */
 import { addDays, startOfWeek } from '../Calendar/Calendar.dates';
 
-import type { DayString, WeekStart } from './DateRangePicker.base';
+import type { DayString, WeekStart } from './DateRangePicker.types';
 
 const NOON = 12;
 const MS_PER_DAY = 86_400_000;

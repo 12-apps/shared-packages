@@ -7,7 +7,7 @@ import { keepDayKeys } from './Calendar.keyboard';
 import type { PickerFocusTarget } from './Calendar.picker';
 import { useCalendarPicker } from './Calendar.picker';
 import type { ResolvedCalendarProps } from './Calendar.types';
-import type { CalendarProps, DayCellContext, DayStops } from './Calendar.types.native';
+import type { CalendarProps, DayCellContext, DayStops } from './Calendar.props.native';
 import { CalendarMonth } from './CalendarMonth.native';
 import type { ToggleRefs } from './CalendarSelectorsCaption.native';
 import { CalendarSelectorsMonth } from './CalendarSelectorsMonth.native';

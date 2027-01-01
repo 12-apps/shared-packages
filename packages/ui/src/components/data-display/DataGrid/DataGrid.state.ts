@@ -28,7 +28,7 @@ import type {
   GridFilter,
   GridSort,
   SortDirection,
-} from './DataGrid.base';
+} from './DataGrid.types';
 
 export const DEFAULT_PAGE_SIZE = 50;
 /** Below this many rows, virtualization costs more than it saves. */

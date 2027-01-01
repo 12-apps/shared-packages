@@ -14,7 +14,7 @@ import { createUiTheme } from '../../../tokens/theme';
 
 import { DataGrid } from './DataGrid.native';
 import { VIRTUALIZATION_THRESHOLD } from './DataGrid.state';
-import type { GridColumn } from './DataGrid.types.native';
+import type { GridColumn } from './DataGrid.props.native';
 
 type KeyOf = (row: unknown, index: number) => string;
 const recorded: { keyExtractor?: KeyOf; data?: unknown[] } = {};

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { at, draw, LayoutObserver, windowOf } from './__tests__/native-grid.native';
 import { blockReach } from './ScheduleGrid.styles.native';
-import type { ScheduleGridCell, ScheduleGridProps } from './ScheduleGrid.types.native';
+import type { ScheduleGridCell, ScheduleGridProps } from './ScheduleGrid.props.native';
 import { scheduleGridLayout } from './schedule-grid-layout';
 import { createUiTheme } from '../../../tokens/theme';
 

@@ -1,6 +1,6 @@
 import type { StyleProp, ViewStyle } from 'react-native';
 
-import type { DateRangePickerProps as WebDateRangePickerProps } from './DateRangePicker.base';
+import type { DateRangePickerProps as WebDateRangePickerProps } from './DateRangePicker.types';
 import type { TestIdProps } from '../../../platform/test-id';
 
 export type {
@@ -16,7 +16,7 @@ export type {
   QuickRangeContext,
   ResolvedQuickRange,
   WeekStart,
-} from './DateRangePicker.base';
+} from './DateRangePicker.types';
 
 /** The native `DateRangePicker`: the web's contract without its CSS hook, with a `style` on the root. */
 export interface DateRangePickerProps extends Omit<WebDateRangePickerProps, 'className' | 'dataTestId'>, TestIdProps {
