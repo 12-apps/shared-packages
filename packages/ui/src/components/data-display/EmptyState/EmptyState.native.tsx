@@ -35,7 +35,6 @@ import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
 import { MUI_FONT_WEIGHT_MEDIUM, MUI_TYPE, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
@@ -99,7 +98,7 @@ export function actionStyle(theme: UiTheme, variant: ActionSpec['variant']): Vie
     paddingHorizontal: padding.paddingHorizontal,
     ...(variant === 'contained'
       ? { boxShadow: MUI_CONTAINED_SHADOW, overflow: 'visible' }
-      : { borderColor: alpha(theme.palette.primary.main, ACTION_BUTTON.outlinedBorderAlpha) }),
+      : {}),
   };
 }
 

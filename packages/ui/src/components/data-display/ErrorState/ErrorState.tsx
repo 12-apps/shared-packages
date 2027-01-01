@@ -25,6 +25,7 @@ import {
 } from './ErrorState.metrics';
 import type { ErrorStateIconFrame, ErrorStateProps, ErrorStateSeverity } from './ErrorState.types';
 import { resolveTestId } from '../../../platform/test-id';
+import { outlinedAction } from '../../../tokens/control-ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import { EN_US_ERROR_STATE_LABELS } from '../../../copy/en-US.error-state';
 
@@ -164,6 +165,7 @@ export const ErrorState: React.FC<ErrorStateProps> = React.memo((props) => {
           startIcon={<RefreshIcon />}
           data-testid={testId('retry-button')}
           sx={{
+            ...outlinedAction(theme, paletteFor(theme, severity), theme.palette.action.hoverOpacity),
             mt: theme.spacing(RETRY_MARGIN_TOP_UNITS),
             minWidth: rem(theme, RETRY_MIN_WIDTH),
             minHeight: rem(theme, RETRY_MIN_HEIGHT),

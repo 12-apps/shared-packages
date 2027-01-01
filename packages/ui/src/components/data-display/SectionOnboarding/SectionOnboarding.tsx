@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { outlinedAction } from '../../../tokens/control-ink';
 import { EmptyState } from '../EmptyState/EmptyState';
 import { Stepper } from '../Stepper/Stepper';
 import type { SectionOnboardingProps } from './SectionOnboarding.types';
@@ -81,6 +82,7 @@ const ConfiguredSummary: React.FC<
           size="small"
           onClick={onToggle}
           aria-expanded={expanded}
+          sx={outlinedAction(theme, theme.palette.primary, theme.palette.action.hoverOpacity)}
           data-testid={`${dataTestId}-edit-toggle`}
         >
           {expanded ? collapseLabel : editLabel}

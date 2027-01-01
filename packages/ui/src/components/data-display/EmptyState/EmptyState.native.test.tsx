@@ -14,6 +14,7 @@ import {
 } from './EmptyState.native';
 import { MUI_CONTAINED_SHADOW } from './EmptyState.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { hexToRgb } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -102,7 +103,7 @@ describe('EmptyState (native)', () => {
     const outlined = screen.getByTestId('empty-state-secondary-action');
     expect(outlined.style.paddingTop).toBe('5px');
     expect(outlined.style.paddingLeft).toBe('15px');
-    expect(outlined.style.borderTopColor).toBe('rgba(99, 102, 241, 0.5)');
+    expect(outlined.style.borderTopColor).toBe(hexToRgb(theme.palette.primary.main));
   });
 
   it('keeps the action row for the action variant even with nothing in it', () => {

@@ -199,7 +199,6 @@
   "packages/ui/src/components/data-display/DayRuler/DayRuler.styles.native.ts — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/DayRuler/DayRuler.styles.ts — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/DayRuler/DayRuler.styles.ts — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/EmptyState/EmptyState.native.tsx — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/EmptyState/EmptyState.native.tsx — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/EmptyState/EmptyState.tsx — no-story ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/EmptyState/EmptyState.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",

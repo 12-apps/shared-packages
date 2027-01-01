@@ -9,6 +9,7 @@ import { controlFill, isAsTyped, wordGrounds } from './page-around';
 import { flatGrounds } from './page-grounds.core';
 import { raisedEdgeColor } from './raised-paper.core';
 import { remember } from './remember';
+import { type PaintedRole, roleWord } from './role-paint';
 
 /**
  * THE WORD AND THE EDGE OF A CONTROL THAT PAINTS NO FILL OF ITS OWN (FUT-8231).
@@ -108,3 +109,20 @@ export const quietShade = ({ main }: { main: string }, mode: string | undefined)
 
 /** A see-through layer of `color`, at `share` of it. One no opacity can be written on is laid whole. */
 export const layerOf = (color: string, share: number): string => (isReadable(color) ? alpha(color, share) : color);
+
+/** How much of its colour MUI's `outlined` button draws its line in at rest. */
+const OUTLINED_LINE_SHARE = 0.5;
+
+/** The colours MUI's `outlined` button writes, at rest and under a pointer. */
+type OutlinedInks = { color: string; borderColor: string };
+
+/** The word and the line of a MUI `outlined` button in `role`, which MUI paints in `main` whatever lies under it; its hover wash is `hover` of that. */
+export const outlinedAction = (theme: ControlTheme, role: PaintedRole, hover: number): OutlinedInks & { '&:hover': OutlinedInks } => {
+  const words = [role.main, roleWord(role)];
+  const wash = layerOf(role.main, hover);
+  return {
+    color: controlWord(theme, words),
+    borderColor: controlEdge(theme, [layerOf(role.main, OUTLINED_LINE_SHARE), role.main]),
+    '&:hover': { color: controlWord(theme, words, wash), borderColor: controlEdge(theme, [role.main], wash) },
+  };
+};

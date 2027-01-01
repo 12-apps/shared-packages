@@ -21,7 +21,9 @@ import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { controlWord } from '../../../tokens/control-ink';
 import { MUI_FONT_WEIGHT_MEDIUM, MUI_TYPE, muiTypeStyle } from '../../../tokens/mui-type';
+import { roleWord } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { EN_US_ERROR_STATE_LABELS } from '../../../copy/en-US.error-state';
@@ -77,6 +79,12 @@ export function retryStyle(theme: UiTheme): ViewStyle {
     borderRadius: theme.radius.md,
   };
 }
+
+/** The glyph of the retry button, in the ink of its word. */
+const retryInk = (theme: UiTheme, severity: ErrorStateSeverity): string => {
+  const role = errorStatePalette(theme, severity);
+  return controlWord(theme, [role.main, roleWord(role)]);
+};
 
 /** A text icon: the ink the web's icon inherits from the state's own text. */
 const iconText = (theme: UiTheme): TextStyle => ({ color: theme.palette.text.primary });
@@ -185,7 +193,7 @@ export const ErrorState: React.FC<ErrorStateProps> = React.memo(function ErrorSt
           variant="outline"
           color={severity === 'error' ? 'danger' : 'warning'}
           size="sm"
-          icon={<Icon name="Refresh" size={RETRY_BUTTON.iconSize} color={severity === 'error' ? 'danger' : 'warning'} />}
+          icon={<Icon name="Refresh" size={RETRY_BUTTON.iconSize} color={retryInk(theme, severity)} />}
           onClick={onRetry}
           loading={retrying}
           testID={testId('retry-button')}
