@@ -12,12 +12,8 @@ import {
 import type { RowAction } from "@12-apps/ui/data-display/DataViews";
 import { ErrorState } from "@12-apps/ui/data-display/ErrorState";
 import { LoadingState } from "@12-apps/ui/data-display/LoadingState";
-import { HeaderButton } from "@12-apps/ui/form/HeaderButton";
-import { Icon } from "@12-apps/ui/icons";
-import Add from "@12-apps/ui/icons/glyphs/Add";
 import { Dashboard } from "@12-apps/ui/layout/Dashboard";
 import { Text } from "@12-apps/ui/typography/Text";
-import { exportRows } from "@12-apps/ui/utils";
 
 import type { DiscountsApiClient, DiscountsPage } from "./api";
 import type { CompleteDiscountsWebCopy } from "./copy";
@@ -31,9 +27,9 @@ import { DiscountListCard, discountCells } from "./discount-list-card";
 import type { DiscountsFormatters } from "./format";
 import { useDiscountRows, type DiscountListItem } from "./row";
 import { toMenuBinding, usePagedServer } from "./screen-bindings";
+import { HeaderControls } from "./screen-header";
 import {
   discountColumns,
-  discountExportColumns,
   discountFilters,
   discountsAppliedState,
   discountsSearch,
@@ -92,49 +88,6 @@ export interface DiscountsScreenProps {
    * was: a batch with nowhere to report would be a silent one.
    */
   bulkSlot?: ComponentType<DiscountsBulkSlotProps>;
-}
-
-/** The header's controls: the explainer, the export, and the create button. */
-function HeaderControls({
-  rows,
-  copy,
-  onCreate,
-}: {
-  rows: DiscountListItem[];
-  copy: CompleteDiscountsWebCopy;
-  onCreate: () => void;
-}): JSX.Element {
-  return (
-    <>
-      <Dashboard.Info title={copy.screen.aboutTitle} ariaLabel={copy.screen.aboutTitle}>
-        {copy.screen.aboutBody}
-      </Dashboard.Info>
-      <Dashboard.Spacer />
-      <Dashboard.Export
-        label={copy.screen.exportAction}
-        formats={[
-          { id: "csv", label: "CSV (.csv)" },
-          { id: "json", label: "JSON (.json)" },
-        ]}
-        onExport={(format) =>
-          exportRows(
-            format === "json" ? "json" : "csv",
-            rows,
-            discountExportColumns(copy),
-            copy.screen.exportFileName,
-          )
-        }
-      />
-      <Dashboard.Action>
-        <HeaderButton
-          text={copy.screen.create}
-          icon={<Icon glyph={Add} size="sm" />}
-          onClick={onCreate}
-          dataTestId="new-discount-button"
-        />
-      </Dashboard.Action>
-    </>
-  );
 }
 
 /** Everything the row menu, both cards and the edit form are bound to. */
