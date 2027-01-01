@@ -4,10 +4,10 @@ import {
   type FailoverPolicy,
   persistCreated,
   probe,
-  recordAttempt,
   resolveProvider,
   step,
 } from './charge-attempt';
+import { adoptFound, recordNoCharge } from './charge-context';
 import { chainInCurrency } from './currency';
 import { withExchangeContext } from './exchange-log';
 import { AmbiguousChargeError, CredentialsError, NoProviderSucceededError } from './errors';
@@ -173,28 +173,12 @@ async function settleStopped(
   const outcome = await probe(resolved.adapter, ctx.input.reference, resolved.creds);
 
   if (outcome.result === 'NOT_CHARGED') {
-    await recordAttempt(deps, ctx, provider, {
-      outcome: 'FAILED_OVER',
-      failureBucket: 'AMBIGUOUS',
-      probeResult: 'NOT_CHARGED',
-      error: 're-probe on retry proved no charge exists',
-    }, 'RESOLVED_ON_RETRY');
+    await recordNoCharge(deps, ctx, provider);
     return null;
   }
 
   if (outcome.result === 'CHARGE_FOUND' && outcome.snapshot) {
-    // Record before persisting, and persist through `persistCreated` — the
-    // same two rules the initial-success path follows, for the same reason:
-    // the charge is KNOWN to exist, so a store failure here must not throw
-    // away its id.
-    const recorded = await recordAttempt(deps, ctx, provider, {
-      outcome: 'ADOPTED',
-      failureBucket: 'AMBIGUOUS',
-      probeResult: 'CHARGE_FOUND',
-      providerChargeId: outcome.snapshot.providerChargeId,
-      error: 're-probe on retry found the charge',
-    }, 'RESOLVED_ON_RETRY');
-    return persistCreated(deps, ctx, provider, outcome.snapshot, recorded);
+    return adoptFound(deps, ctx, provider, outcome.snapshot);
   }
 
   const probeResult = outcome.result === 'UNSUPPORTED' ? 'UNSUPPORTED' : 'PROBE_FAILED';

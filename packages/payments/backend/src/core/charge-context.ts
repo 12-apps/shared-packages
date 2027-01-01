@@ -41,15 +41,21 @@ export interface ChargeWalkDeps {
   onProviderFailure?: ProviderFailureReporter;
 }
 
-export interface AttemptContext {
+/** What recording an attempt and storing its charge need: an ask about one has no charge input (FUT-9770). */
+export interface AttemptRecordContext {
   merchant: MerchantRef;
-  input: ChargeInput;
+  input: Pick<ChargeInput, 'reference' | 'idempotencyKey'>;
   attemptNo: number;
   /** The provider account's environment, once its credentials resolved. */
   environment?: PaymentEnvironment;
   /** What the provider threw on this attempt — read for the failure report only. */
   cause?: unknown;
 }
+
+export interface AttemptContext extends AttemptRecordContext {
+  input: ChargeInput;
+}
+
 /**
  * Most ledger writes are best-effort ON PURPOSE. A charge that reached the
  * provider must not be reported as failed because the audit insert hit a
@@ -72,7 +78,7 @@ export interface AttemptContext {
  */
 export async function recordAttempt(
   deps: ChargeWalkDeps,
-  ctx: AttemptContext,
+  ctx: AttemptRecordContext,
   provider: ProviderName,
   fields: {
     outcome: AttemptOutcome;
@@ -103,7 +109,7 @@ export async function recordAttempt(
 
 function reportAttempt(
   deps: ChargeWalkDeps,
-  ctx: AttemptContext,
+  ctx: AttemptRecordContext,
   provider: ProviderName,
   fields: Parameters<typeof recordAttempt>[3],
   providerCodes: readonly string[] | undefined,
@@ -178,7 +184,7 @@ export async function breakerAllows(
 /** Persist a snapshot the walk has decided to keep. */
 export async function persist(
   deps: ChargeWalkDeps,
-  ctx: AttemptContext,
+  ctx: AttemptRecordContext,
   snapshot: ChargeSnapshot,
 ): Promise<StoredCharge> {
   return deps.charges.create({
@@ -198,7 +204,7 @@ export async function persist(
  */
 export async function persistCreated(
   deps: ChargeWalkDeps,
-  ctx: AttemptContext,
+  ctx: AttemptRecordContext,
   provider: ProviderName,
   snapshot: ChargeSnapshot,
   recorded: boolean,
@@ -221,3 +227,39 @@ export async function persistCreated(
   }
 }
 
+/** A STOPPED attempt asked about again: the provider proves it holds no charge. */
+export async function recordNoCharge(
+  deps: ChargeWalkDeps,
+  ctx: AttemptRecordContext,
+  provider: ProviderName,
+): Promise<void> {
+  await recordAttempt(deps, ctx, provider, {
+    outcome: 'FAILED_OVER',
+    failureBucket: 'AMBIGUOUS',
+    probeResult: 'NOT_CHARGED',
+    error: 're-probe on retry proved no charge exists',
+  }, 'RESOLVED_ON_RETRY');
+}
+
+/**
+ * A STOPPED attempt asked about again: the provider has the charge.
+ *
+ * Record before persisting, and persist through `persistCreated` — the same
+ * two rules the initial-success path follows, for the same reason: the charge
+ * is KNOWN to exist, so a store failure here must not throw away its id.
+ */
+export async function adoptFound(
+  deps: ChargeWalkDeps,
+  ctx: AttemptRecordContext,
+  provider: ProviderName,
+  snapshot: ChargeSnapshot,
+): Promise<StoredCharge> {
+  const recorded = await recordAttempt(deps, ctx, provider, {
+    outcome: 'ADOPTED',
+    failureBucket: 'AMBIGUOUS',
+    probeResult: 'CHARGE_FOUND',
+    providerChargeId: snapshot.providerChargeId,
+    error: 're-probe on retry found the charge',
+  }, 'RESOLVED_ON_RETRY');
+  return persistCreated(deps, ctx, provider, snapshot, recorded);
+}
