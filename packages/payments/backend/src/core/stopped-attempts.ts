@@ -1,4 +1,4 @@
-import { type AttemptTime, attemptTimeOf } from './attempt-time';
+import { type AttemptTime, type AttemptTimes, attemptTimeOf, LOOKUP_SLACK_MS } from './attempt-time';
 import type { ChargeAttemptRecord } from './ports';
 import type { ProviderName } from './types';
 
@@ -26,13 +26,23 @@ export function openStops(rows: readonly ChargeAttemptRecord[]): OpenStop[] {
 }
 
 /**
- * When the walk's stopped attempts at this provider were made. The walk asks
- * again about a stop already answered too, so with none open it is all of them.
+ * When the walk looks for what its stopped attempts at this provider left.
+ *
+ * With a stop still open, from the first open one to the last. With every stop
+ * answered, around NOW, for a charge made again since the answer and lost
+ * before its row was written, and around the last stop once more: one lookup
+ * while the two meet, which is an hour at most, and two once they are apart.
+ * Never a longer span, nor one over older stops: it only grows, and once it
+ * holds more than a lookup reads, the key could never be charged again.
  */
-export function stoppedTime(rows: readonly ChargeAttemptRecord[], provider: ProviderName): AttemptTime {
+export function stoppedTimes(rows: readonly ChargeAttemptRecord[], provider: ProviderName): AttemptTimes {
   const atProvider = rows.filter((row) => row.provider === provider);
   const open = [...openRows(atProvider).values()].flat();
-  return timeOf(open.length > 0 ? open : atProvider.filter((row) => row.outcome === 'STOPPED'));
+  if (open.length > 0) return [timeOf(open)];
+  const now = new Date();
+  const last = timeOf(atProvider.filter((row) => row.outcome === 'STOPPED').slice(-1));
+  const meet = last !== 'UNKNOWN' && now.getTime() - last.attemptedUntil.getTime() <= 2 * LOOKUP_SLACK_MS;
+  return meet ? [attemptTimeOf([last.attemptedUntil, now])] : [attemptTimeOf([now]), last];
 }
 
 function openRows(rows: readonly ChargeAttemptRecord[]): Map<string, ChargeAttemptRecord[]> {

@@ -111,6 +111,10 @@ One charge that has or can take the money is the answer, even when another
 provider cannot say. A declined or refunded one is the answer only when nothing
 else is left that cannot say.
 
+`charge` reads the same attempts. When your ledger does not return `createdAt`
+and the provider is searched by date (Stripe), it stops with
+`AmbiguousChargeError` too, even for a stop already answered.
+
 A charge already stored under the key, or an attempt recorded as `SUCCEEDED` or
 `ADOPTED`, ends the ask first, as it does in `charge`: no open stop is asked
 about. So a `CHARGE` that is open or expired does not prove that no money was

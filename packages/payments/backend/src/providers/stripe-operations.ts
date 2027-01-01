@@ -1,3 +1,4 @@
+import { LOOKUP_SLACK_MS } from '../core/attempt-time';
 import { ProviderRequestError } from '../core/errors';
 import type { PaymentProviderAdapter } from '../core/provider';
 import type { ChargeLookup } from '../core/settlement-hints';
@@ -204,13 +205,7 @@ export const getCharge: PaymentProviderAdapter['getCharge'] = async (
   );
 };
 
-/**
- * How far to each side of the attempt's own time the reconciliation probe
- * looks, and how many pages it will read. The time is ours (sent, or recorded
- * once the answer was lost) and Stripe's stamp is its own: 15 minutes covers a
- * hung socket and the two clocks.
- */
-const PROBE_SLACK_SECONDS = 900;
+/** How much of its window the reconciliation probe will read, in pages. */
 const PROBE_PAGE_SIZE = 100;
 const PROBE_MAX_PAGES = 5;
 
@@ -265,8 +260,8 @@ function probeWindow(reference: string, lookup: ChargeLookup | undefined): { gte
     );
   }
   return {
-    gte: Math.floor(from / 1000) - PROBE_SLACK_SECONDS,
-    lte: Math.ceil(until / 1000) + PROBE_SLACK_SECONDS,
+    gte: Math.floor((from - LOOKUP_SLACK_MS) / 1000),
+    lte: Math.ceil((until + LOOKUP_SLACK_MS) / 1000),
   };
 }
 

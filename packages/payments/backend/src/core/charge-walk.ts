@@ -1,14 +1,14 @@
-import type { AttemptTime } from './attempt-time';
+import type { AttemptTimes } from './attempt-time';
 import {
   type AttemptContext,
   type ChargeWalkDeps,
   type FailoverPolicy,
   persistCreated,
-  probe,
   resolveProvider,
   step,
 } from './charge-attempt';
 import { adoptFound, recordNoCharge } from './charge-context';
+import { probeEach } from './charge-probe';
 import { chainInCurrency } from './currency';
 import { withExchangeContext } from './exchange-log';
 import { AmbiguousChargeError, CredentialsError, NoProviderSucceededError } from './errors';
@@ -16,7 +16,7 @@ import type { StoredCharge } from './ports';
 import { firstTaking } from './method-head';
 import { withoutFloor } from './refund-parts';
 import { isTerminal } from './status';
-import { stoppedTime } from './stopped-attempts';
+import { stoppedTimes } from './stopped-attempts';
 import type { ChargeInput, MerchantRef, ProviderName } from './types';
 import type { WalkFailure } from './walk-failure';
 
@@ -46,7 +46,7 @@ interface History {
   tried: Set<ProviderName>;
   lastAttemptNo: number;
   /** The provider whose attempt stopped with no answer, and when it was tried. */
-  stopped: { provider: ProviderName; attempted: AttemptTime } | null;
+  stopped: { provider: ProviderName; attempted: AttemptTimes } | null;
   /**
    * A charge a previous walk KNOWS was created but never got into the charge
    * store — the provider said yes and the local write failed after it. The
@@ -114,7 +114,7 @@ async function loadHistory(
       unfinished = { provider: row.provider, providerChargeId: row.providerChargeId, attemptNo: row.attemptNo };
     }
   }
-  const unsettled = stopped === null ? null : { provider: stopped, attempted: stoppedTime(rows, stopped) };
+  const unsettled = stopped === null ? null : { provider: stopped, attempted: stoppedTimes(rows, stopped) };
   return { tried, lastAttemptNo, stopped: unsettled, unfinished };
 }
 
@@ -174,7 +174,7 @@ async function settleStopped(
   if ('skip' in resolved) {
     throw new AmbiguousChargeError(provider, ctx.input.reference, 'PROBE_FAILED');
   }
-  const outcome = await probe(resolved.adapter, ctx.input.reference, resolved.creds, attempted);
+  const outcome = await probeEach(resolved.adapter, ctx.input.reference, resolved.creds, attempted);
 
   if (outcome.result === 'NOT_CHARGED') {
     await recordNoCharge(deps, ctx, provider);

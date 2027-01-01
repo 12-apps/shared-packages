@@ -1,15 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AmbiguousChargeError } from '../core/errors';
-import { createPaymentsGateway } from '../core/gateway';
-import type { AttemptLedger, ChargeAttemptRecord } from '../core/ports';
-import type { PaymentProviderAdapter } from '../core/provider';
-import { defineProviders } from '../core/registry';
-import type { ChargeInput, MerchantRef } from '../core/types';
-import { createMemoryAttemptLedger, createMemoryChargeStore, createMemoryCredentialStore } from '../memory';
-import { createMemoryWebhookInbox } from '../memory-webhook-inbox';
+import type { ChargeAttemptRecord } from '../core/ports';
+import { createMemoryAttemptLedger } from '../memory';
 import { PT_BR_STRIPE_COPY } from '../providers/pt-BR';
 import { stripeProvider } from '../providers/stripe';
+import { around, at, CREDS, KEY, lostCharge, lostWithNoCharge, stoppedRow, T0, T0_SECONDS, world } from './lost-charge-world';
 import { fakeStripe } from './stripe-http-fake';
 
 /**
@@ -20,87 +16,6 @@ import { fakeStripe } from './stripe-http-fake';
  * nothing was charged, and the buyer could be charged again. The gateway and
  * the Stripe adapter here are the real ones; only Stripe's HTTP is faked.
  */
-
-const STORE: MerchantRef = { kind: 'TENANT', id: 'store-1' };
-const KEY = 'order-1';
-const ASK = { idempotencyKey: KEY, reference: KEY };
-const CREDS = { environment: 'PRODUCTION' as const, fields: { secretKey: 'sk_live_x' } };
-const T0 = new Date('2026-12-31T12:00:00Z').getTime();
-const T0_SECONDS = T0 / 1000;
-const at = (minutes: number) => vi.setSystemTime(T0 + minutes * 60_000);
-
-const order: ChargeInput = {
-  reference: KEY,
-  idempotencyKey: KEY,
-  method: 'CARD',
-  amount: { amountCents: 9900, currency: 'BRL' },
-  customer: { name: 'Cliente', email: 'c@example.com' },
-  card: { token: 'pm_1', tokenProvider: 'stripe' },
-};
-
-/** The store's second provider, a hosted page: any order given to it is charged. */
-function secondProvider(charged: string[]): PaymentProviderAdapter {
-  return {
-    name: 'pagbank',
-    displayName: 'pagbank',
-    capabilities: {
-      methods: ['CARD'], savedCards: false, refunds: false, partialRefunds: false,
-      splits: false, webhooks: true, tokenization: 'REDIRECT',
-    },
-    credentialSchema: [],
-    verifyCredentials: async () => ({ ok: true }),
-    async createCharge(input) {
-      charged.push(input.reference);
-      return { provider: 'pagbank', providerChargeId: 'pb_1', status: 'PENDING', amount: input.amount, method: input.method };
-    },
-    getCharge: async () => { throw new Error('not used'); },
-    webhook: { verify: async () => true, parse: async () => [] },
-    clientConfig: () => ({ provider: 'pagbank', tokenization: 'REDIRECT' }),
-  };
-}
-
-function world(chain: 'STRIPE' | 'STRIPE_THEN_PAGE' = 'STRIPE_THEN_PAGE', over: Partial<AttemptLedger> = {}) {
-  const stripe = fakeStripe();
-  const atSecond: string[] = [];
-  const credentials = createMemoryCredentialStore();
-  credentials.set(STORE, 'stripe', CREDS);
-  if (chain === 'STRIPE_THEN_PAGE') credentials.set(STORE, 'pagbank', CREDS);
-  const ledger = createMemoryAttemptLedger();
-  const gateway = createPaymentsGateway({
-    providers: defineProviders({ stripe: stripeProvider(PT_BR_STRIPE_COPY), pagbank: secondProvider(atSecond) }),
-    credentials,
-    charges: createMemoryChargeStore(),
-    webhooks: createMemoryWebhookInbox(),
-    attempts: { ...ledger, ...over },
-  });
-  return {
-    gateway, ledger, stripe, atSecond,
-    ask: () => gateway.resolveAttempt!(STORE, ASK),
-    charge: () => gateway.charge(STORE, order),
-    provenAbsent: () => ledger.all().filter((row) => row.probeResult === 'NOT_CHARGED'),
-  };
-}
-
-/** Stripe took the money, the answer was lost, and the lookup right after it was down too. */
-async function lostCharge(w = world()) {
-  await expect(w.charge()).rejects.toBeInstanceOf(AmbiguousChargeError);
-  expect(w.ledger.all().map((row) => row.outcome)).toEqual(['STOPPED']);
-  expect(w.stripe.intents).toHaveLength(1);
-  w.stripe.recover();
-  return w;
-}
-
-/** The same stop, and no charge at Stripe: the request never took the money. */
-async function lostWithNoCharge(w = world()) {
-  await lostCharge(w);
-  w.stripe.intents.length = 0;
-  return w;
-}
-
-const stoppedRow = (over: Partial<ChargeAttemptRecord> = {}): ChargeAttemptRecord => ({
-  merchant: STORE, idempotencyKey: KEY, reference: KEY, provider: 'stripe',
-  attemptNo: 2, outcome: 'STOPPED', failureBucket: 'AMBIGUOUS', probeResult: 'PROBE_FAILED', ...over,
-});
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -192,14 +107,13 @@ describe('a lost Stripe charge, charged again with the same key', () => {
     expect(w.stripe.windows[1]).toEqual({ gte: T0_SECONDS + 180 * 60 - 900, lte: T0_SECONDS + 180 * 60 + 900 });
   });
 
-  it('with every stop answered, looks around them once more and goes on', async () => {
+  it('with every stop answered, looks around now and around the last one, and goes on', async () => {
     const w = await lostWithNoCharge();
     at(30);
     expect(await w.ask()).toEqual({ answer: 'NO_CHARGE' });
     at(40);
     expect(await w.charge()).toMatchObject({ provider: 'pagbank' });
-    const around = { gte: T0_SECONDS - 900, lte: T0_SECONDS + 900 };
-    expect(w.stripe.windows).toEqual([around, around]);
+    expect(w.stripe.windows).toEqual([around(0), around(40), around(0)]);
   });
 
   it('proven absent, goes on to the second provider', async () => {
@@ -239,6 +153,16 @@ describe('a time nobody knows', () => {
     await expect(w.charge()).rejects.toBeInstanceOf(AmbiguousChargeError);
     expect(w.provenAbsent()).toEqual([]);
     expect([w.stripe.intents.length, w.atSecond.length]).toEqual([1, 0]);
+  });
+
+  it('is not proof for a stop already answered: the next charge stops', async () => {
+    const w = await lostWithNoCharge(timelessWorld());
+    at(5);
+    await w.ledger.record(stoppedRow({ outcome: 'FAILED_OVER', probeResult: 'NOT_CHARGED' }));
+    at(60);
+    await expect(w.charge()).rejects.toBeInstanceOf(AmbiguousChargeError);
+    expect(w.provenAbsent()).toHaveLength(1);
+    expect([w.stripe.intents.length, w.atSecond.length]).toEqual([0, 0]);
   });
 
   it('of one stop out of two makes the whole window unknown', async () => {

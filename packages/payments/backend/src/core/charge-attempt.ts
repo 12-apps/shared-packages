@@ -37,7 +37,7 @@ import type {
 } from './types';
 
 export type { AttemptContext, ChargeWalkDeps, FailoverPolicy };
-export { persistCreated, probe };
+export { persistCreated };
 
 /**
  * ONE PROVIDER'S TURN in a failover walk: attempt the charge, classify what
