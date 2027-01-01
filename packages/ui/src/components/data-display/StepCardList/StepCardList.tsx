@@ -4,7 +4,7 @@ import Box from '@mui/material/Box/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React, { useEffect, useId, useRef } from 'react';
 
-import { brandPaint } from '../../../tokens/brand-fill';
+import { controlPaint } from '../../../tokens/brand-fill';
 import { rem, sxRem } from '../../../tokens/relative';
 import { roleLine, roleMark, roleSelectedWord, roleWord } from '../../../tokens/role-paint';
 import { withStepInk } from '../../../tokens/role-step';
@@ -35,7 +35,7 @@ type MarkerKind = 'done' | 'current' | 'todo' | 'invalid';
 
 /** The marker's look: filled when done, outlined otherwise (red when the answer is invalid). */
 const markerLookSx: Readonly<Record<MarkerKind, object>> = {
-  done: { bgcolor: 'primary.main', color: (theme: Theme) => brandPaint(theme, theme.palette.primary).ink },
+  done: { bgcolor: 'primary.main', color: (theme: Theme) => controlPaint(theme, 'primary', theme.palette.primary).ink },
   invalid: {
     borderWidth: sxRem(2),
     borderStyle: 'solid',
@@ -61,10 +61,12 @@ const cardLookSx: Readonly<Record<StepCardState, object>> = {
   // `visible`, not the card's `hidden`: a clipping box is the scroll container a
   // `sticky` child pins to, and a step's face may pin its own bar from inside.
   current: { p: 1.75, boxShadow: 1, overflow: 'visible' },
-  todo: { px: 1.75, py: 1.5, borderStyle: 'dashed', bgcolor: 'action.hover' },
+  todo: { p: 0, overflow: 'visible', borderStyle: 'dashed' },
 };
 
 const rowSx = { display: 'flex', alignItems: 'center', gap: 1.5 } as const;
+/** The face of a step still to come: it pads and tints the whole card, out to the far edge of its 1px border. */
+const todoRowSx = { ...rowSx, m: sxRem(-1), px: sxRem(15), py: sxRem(13), borderRadius: 'inherit', bgcolor: 'action.hover' } as const;
 const doneRowSx = { ...rowSx, alignItems: 'flex-start' } as const;
 
 /** The done card AS a button: a native one reset to read as the card. */
@@ -240,7 +242,7 @@ function ClosedFace(props: RowProps): React.JSX.Element {
   const { item, number } = props;
   if (item.state === 'todo') {
     return (
-      <Box sx={rowSx}>
+      <Box sx={todoRowSx}>
         <Marker kind="todo" number={number} />
         {/* The page's own ink: `text.secondary` on the card's `action.hover` fill read 4.35:1 (FUT-6383). */}
         <Text as="span" size="md">

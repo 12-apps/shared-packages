@@ -4,7 +4,7 @@ import { alpha } from './color';
 import { type ContrastLevel, resolveContrast } from './contrast.core';
 import { tintOf } from './declared-role';
 import { type Glass, glassOf } from './glass';
-import { holdContrast, inkOn, worstRatio } from './hold-contrast';
+import { absoluteAway, holdContrast, inkOn, isTranslucent, paintedOver, rgbaValues, worstRatio } from './hold-contrast';
 import { groundsUnder, inkFor, type InkLayer, type InkTheme, wordOf } from './ink-for';
 import { controlFill, fillAround, hoverOver, isAsTyped, isOnOwnFill, paintedBy, type PartPaint } from './page-around';
 import { RAISED_PAPER_LIFT } from './raised-paper.core';
@@ -125,4 +125,22 @@ export const wordHere = (theme: InkTheme & { palette: { text: { primary: string;
 export const wordInside = <T extends Parameters<typeof wordHere>[0] & Parameters<typeof paintedBy>[0]>(theme: T, paint: PartPaint): string | undefined => {
   const inside = paintedBy(theme, paint);
   return inside === theme ? undefined : wordHere(inside, 'primary');
+};
+
+type WashedTheme = Parameters<typeof wordHere>[0] & { palette: { action: { hover: string } } };
+
+/**
+ * The ground of a row under the pointer: the theme's hover wash. Where the row's words were calculated on a fill or on a
+ * ground of its own, the wash is laid over that one, and turns away from the words where the theme's would dim them.
+ */
+export const hoverUnderWords = (around: WashedTheme, inside: WashedTheme, ground: string | undefined): string => {
+  const wash = around.palette.action.hover;
+  const own = inside !== around && ground !== undefined && !isTranslucent(ground) ? [ground] : undefined;
+  const on = fillAround(inside) ?? own;
+  if (on?.length !== 1) return wash;
+  const ink = wordHere(inside, 'primary');
+  const min = resolveContrast(around.contrast).text;
+  const over = paintedOver([wash], on);
+  const away = alpha(absoluteAway(ink, ABSOLUTE_INK), rgbaValues(wash)[3] ?? 1);
+  return (worstRatio(ink, over, min) >= min ? over : paintedOver([away], on)).join();
 };

@@ -1,14 +1,14 @@
 import type { BoxBaseProps, BoxBorderColor, BoxBorderStep, BoxTint } from './Box.base';
-import { alpha, blend } from '../../../tokens/color';
 import { isBrand } from '../../../tokens/brand-fill';
 import { tintOf as typedMain } from '../../../tokens/declared-role';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { flatTint } from '../../../tokens/flat-tint';
+import { glassOf, paneOf } from '../../../tokens/glass';
 import { resolveContrast } from '../../../tokens/contrast.core';
 import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
 import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped, onWash, unwashed } from '../../../tokens/page-around';
-import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { maybeOver, roleMark } from '../../../tokens/role-paint';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
@@ -33,18 +33,9 @@ type PaperGround = keyof typeof SURFACE_SLOT | keyof typeof SOFT_ROLE;
 const isSoft = (bg: PaperGround): bg is keyof typeof SOFT_ROLE => bg in SOFT_ROLE;
 const isPaperGround = (bg: string): bg is PaperGround => bg in SURFACE_SLOT || bg in SOFT_ROLE;
 
-/** `softSignal`'s default. A palette the tokens cannot decompose (a named colour) draws the paper: the web Box writes `softSignal`'s own answer over it. */
-function softGround(paper: string, main: string): string {
-  try {
-    return blend(paper, main, SOFT_SIGNAL_OPACITY);
-  } catch {
-    return paper;
-  }
-}
-
 /** A surface, or `softSignal`'s default: the web Box paints the host's `uiSoftSignal` over it when one is stated. */
 const paperGround = (theme: UiTheme, bg: PaperGround): string =>
-  isSoft(bg) ? softGround(theme.palette.background.paper, theme.palette[SOFT_ROLE[bg]].main) : theme.palette.background[SURFACE_SLOT[bg]];
+  isSoft(bg) ? flatTint(theme.palette.background.paper, theme.palette[SOFT_ROLE[bg]].main) : theme.palette.background[SURFACE_SLOT[bg]];
 
 /** How much of the body ink `inverse-opaque` mixes into the paper. */
 const INVERSE_OPAQUE_STRENGTH = 0.9;
@@ -121,7 +112,7 @@ export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, 
   // The body ink as a solid ground: dark by day, light by night (`Text`'s `ink="inverse"` reads on it).
   if (bg === 'inverse') return theme.palette.text.primary;
   // The same ink flattened onto the paper, so nothing shows through a floating layer.
-  if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
+  if (bg === 'inverse-opaque') return flatTint(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
   // The theme's own action grounds, not a tint that approximates them.
   // Or the colour it draws its lines in, as a ground: what a gap shows of it reads as a line.
   if (isOwnGround(bg)) return bg === 'divider' ? theme.palette.divider : theme.palette.action[bg];
@@ -142,12 +133,12 @@ const isTextInk = (color: string): color is keyof typeof TEXT_INK => color in TE
 
 /** The wash's colour at its alpha: `alpha` from the tokens, the same string on both renderers. */
 export function tintOf(theme: UiTheme, tint: BoxTint): string {
-  return alpha(isTextInk(tint.color) ? theme.palette.text[TEXT_INK[tint.color]] : theme.palette[tint.color].main, tint.alpha);
+  return glassOf(paneOf(isTextInk(tint.color) ? theme.palette.text[TEXT_INK[tint.color]] : theme.palette[tint.color].main, tint.alpha));
 }
 
 /** `borderAlpha` on a colour that takes one; a number that is not finite draws the colour as it is. */
 const atAlpha = (color: string, borderAlpha: number | undefined): string =>
-  borderAlpha === undefined || !Number.isFinite(borderAlpha) ? color : alpha(color, borderAlpha);
+  borderAlpha === undefined || !Number.isFinite(borderAlpha) ? color : glassOf(paneOf(color, borderAlpha));
 
 /** How a line is asked for: its step, its own `alpha`, what the Box paints `inside` it, and the theme that carries what is painted `around`. */
 interface LineLook {

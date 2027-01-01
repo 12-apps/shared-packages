@@ -40,7 +40,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { EN_US_EMPTY_STATE_LABELS } from '../../../copy/en-US.empty-state';
 import type { InlineLevel } from '../../../platform/inline-level';
-import { brandPaint } from '../../../tokens/brand-fill';
+import { controlPaint } from '../../../tokens/brand-fill';
 import { roleWordHere, wordHere } from '../../../tokens/words-on-fill';
 
 /** MUI's `h6` as an `h3`, medium weight, in the body ink, wrapping at 400px. */
@@ -120,7 +120,7 @@ function ActionButton({ spec, testID }: { spec: ActionSpec; testID: string }): R
     <Icon
       name={spec.icon}
       size={ACTION_BUTTON.iconSize}
-      color={contained ? brandPaint(theme, theme.palette.primary).ink : roleWordHere(theme, theme.palette.primary)}
+      color={contained ? controlPaint(theme, 'primary', theme.palette.primary).ink : roleWordHere(theme, theme.palette.primary)}
     />
   ) : undefined;
   return (

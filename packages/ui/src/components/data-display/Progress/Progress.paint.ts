@@ -1,8 +1,8 @@
 import { GLASS_BAR_ALPHA, GLASS_BAR_BORDER_ALPHA, TRACK_ALPHA } from './Progress.metrics';
 import { glassOf, paneOf } from '../../../tokens/glass';
-import { inkFor, type InkTheme } from '../../../tokens/ink-for';
+import type { InkTheme } from '../../../tokens/ink-for';
 import { maybeOver, type PaintedRole, roleBannerLine, roleGradient, roleHalo, roleMark, roleWash } from '../../../tokens/role-paint';
-import { layersHere } from '../../../tokens/words-on-fill';
+import { statedMark } from '../../../tokens/words-on-fill';
 
 /** The role a progress is drawn in, with the darker step its gradient ends at. */
 export interface ProgressRole extends PaintedRole {
@@ -15,8 +15,8 @@ export interface ProgressRole extends PaintedRole {
  */
 export const progressPaint = (theme: InkTheme, role: ProgressRole) => {
   const track = roleWash(role, TRACK_ALPHA);
-  const on = [...layersHere(theme), maybeOver(track)];
-  const held = (ink: string): string => inkFor(theme, { ink, on, as: 'nonText' });
+  const over = [maybeOver(track)];
+  const held = (ink: string): string => statedMark(theme, ink, over);
   const fill = held(roleMark(theme, role));
   return {
     fill,

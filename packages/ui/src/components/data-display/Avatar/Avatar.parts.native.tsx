@@ -110,7 +110,7 @@ export function contentNode({ pick, children, fallback, icon, ink }: ContentArgs
  * fades out, every two seconds. React Native has no pseudo-element, so it is a
  * sibling behind the avatar.
  */
-export function PulseRing({ size, variant, color }: { size: AvatarSize; variant: AvatarVariant; color: string }): React.JSX.Element {
+export function PulseRing({ size, variant, fill }: { size: AvatarSize; variant: AvatarVariant; fill: string }): React.JSX.Element {
   const theme = useUiTheme();
   const progress = useLoopedProgress(true, { durationMs: PULSE.durationMs });
   const box = AVATAR_SIZES[size].box;
@@ -122,7 +122,7 @@ export function PulseRing({ size, variant, color }: { size: AvatarSize; variant:
         {
           pointerEvents: 'none',
           borderRadius: avatarRadius(theme, variant, box),
-          backgroundColor: color,
+          backgroundColor: fill,
           opacity: progress.interpolate({ inputRange: [0, 0.7, 1], outputRange: [PULSE.alpha, 0, 0] }),
           transform: [
             {

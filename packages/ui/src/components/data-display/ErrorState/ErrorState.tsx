@@ -66,11 +66,16 @@ const ErrorIcon: React.FC<{
         height: rem(theme, ERROR_ICON_BOX),
         borderRadius: '50%',
         backgroundColor: disc.ground,
-        color: disc.inherited,
         opacity: ERROR_ICON_BOX_OPACITY,
       }}
     >
-      {icon || <Fallback sx={{ fontSize: sxRem(ERROR_ICON_SIZE), color: disc.glyph }} />}
+      {icon ? (
+        <Box component="span" sx={{ display: 'contents', color: disc.inherited }}>
+          {icon}
+        </Box>
+      ) : (
+        <Fallback sx={{ fontSize: sxRem(ERROR_ICON_SIZE), color: disc.glyph }} />
+      )}
     </Box>
   );
 };

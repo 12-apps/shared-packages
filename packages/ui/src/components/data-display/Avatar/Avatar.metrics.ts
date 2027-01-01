@@ -4,10 +4,11 @@ import { controlPaint, type FillRole, type FillTheme, isBrand } from '../../../t
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/absolute-ink.core';
 import { resolveContrast, type UiContrastOptions } from '../../../tokens/contrast.core';
 import { glassOf, paneOf } from '../../../tokens/glass';
-import { inkFor, type InkTheme } from '../../../tokens/ink-for';
+import type { InkTheme } from '../../../tokens/ink-for';
 import { type PaintedRole, roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { statedMark } from '../../../tokens/words-on-fill';
 
 /**
  * THE NUMBERS BOTH `Avatar` RENDERERS DRAW WITH.
@@ -100,7 +101,7 @@ type StatusRoles = Record<Exclude<AvatarStatus, 'offline'>, PaintedRole>;
 export const statusMark = (theme: InkTheme, status: AvatarStatus, roles: StatusRoles, grey: string): string =>
   status in roles
     ? roleMark(theme, roles[status as keyof StatusRoles])
-    : inkFor(theme, { ink: grey, on: [theme.palette.background.paper], as: 'nonText' });
+    : statedMark(theme, grey, [theme.palette.background.paper]);
 
 /** {@link statusMark} in the native theme's names. */
 export const statusColor = (theme: UiTheme, status: AvatarStatus): string => {
@@ -111,7 +112,7 @@ export const statusColor = (theme: UiTheme, status: AvatarStatus): string => {
 /** The ring that turns over a loading avatar: `primary` as a mark on the overlay, over the disc and over the paper. */
 export const spinnerMark = (theme: InkTheme, primary: PaintedRole, disc: string): string => {
   const { paper } = theme.palette.background;
-  return inkFor(theme, { ink: roleMark(theme, primary), on: [[paper, disc], glassOf(paneOf(paper, LOADING_OVERLAY.paperAlpha))], as: 'nonText' });
+  return statedMark(theme, roleMark(theme, primary), [[paper, disc], glassOf(paneOf(paper, LOADING_OVERLAY.paperAlpha))]);
 };
 
 export interface AvatarAccent {

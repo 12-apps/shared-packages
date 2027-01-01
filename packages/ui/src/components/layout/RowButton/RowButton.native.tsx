@@ -2,13 +2,14 @@ import * as React from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { useUnnamedRowWarning } from './RowButton.name';
-import { rowSelected, rowState, rowWash } from './RowButton.state';
+import { rowSelected, rowState } from './RowButton.state';
 import type { RowButtonProps } from './RowButton.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
+import { hoverUnderWords } from '../../../tokens/words-on-fill';
 import { contentTheme } from '../Box/box-colors';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { OptionPressable, OptionSlotContext } from '../ChoiceRow/option-slot.native';
@@ -75,7 +76,7 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
     );
   }
   return (
-    <OptionPressable copy={children} {...button} style={({ pressed: down }) => [resolved as ViewStyle, washed(down, rowWash(theme, inside, box.backgroundColor))]}>
+    <OptionPressable copy={children} {...button} style={({ pressed: down }) => [resolved as ViewStyle, washed(down, hoverUnderWords(theme, inside, box.backgroundColor))]}>
       {content}
     </OptionPressable>
   );

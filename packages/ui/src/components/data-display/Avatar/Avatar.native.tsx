@@ -141,7 +141,7 @@ export const Avatar = React.forwardRef<View, AvatarProps>((raw, ref) => {
   const surface = (
     <Animated.View style={[styles.relative, { opacity }]}>
       {pulse ? (
-        <PulseRing size={size} variant={variant} color={avatarAccent(theme, color).main} />
+        <PulseRing size={size} variant={variant} fill={avatarAccent(theme, color).main} />
       ) : null}
       <AvatarSurface {...args} forwardedRef={ref} />
     </Animated.View>

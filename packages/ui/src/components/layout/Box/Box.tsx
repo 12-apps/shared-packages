@@ -1,6 +1,6 @@
 import { ThemeContext } from '@emotion/react';
 import MuiBox, { type BoxProps as MuiBoxProps } from '@mui/material/Box/index.js';
-import { alpha, keyframes, useTheme } from '@mui/material/styles/index.js';
+import { keyframes, useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
@@ -32,6 +32,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { wordsInside } from '../../../platform/words-around';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
+import { glassOf, paneOf } from '../../../tokens/glass';
 import { rem } from '../../../tokens/relative';
 import { markHere } from '../../../tokens/words-on-fill';
 import { onOwnFill } from '../../../tokens/page-around';
@@ -191,11 +192,11 @@ function doneRingSx(theme: Theme, shadow?: string) {
   const { width, alpha: peakAlpha, peakAt, durationMs } = BOX_DONE_RING;
   const ink = markHere(theme, theme.palette.success);
   const under = shadow === undefined ? '' : `, ${shadow}`;
-  const still = shadow === undefined ? 'none' : `0 0 0 0 ${alpha(ink, 0)}${under}`;
+  const still = shadow === undefined ? 'none' : `0 0 0 0 ${glassOf(paneOf(ink, 0))}${under}`;
   const ring = keyframes`
     0% { box-shadow: ${still}; }
-    ${peakAt * 100}% { box-shadow: 0 0 0 ${rem(theme, width)} ${alpha(ink, peakAlpha)}${under}; }
-    100% { box-shadow: 0 0 0 0 ${alpha(ink, 0)}${under}; }
+    ${peakAt * 100}% { box-shadow: 0 0 0 ${rem(theme, width)} ${glassOf(paneOf(ink, peakAlpha))}${under}; }
+    100% { box-shadow: 0 0 0 0 ${glassOf(paneOf(ink, 0))}${under}; }
   `;
   return { [MOTION]: { animation: `${ring} ${durationMs}ms ease both` } };
 }

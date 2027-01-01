@@ -4,13 +4,13 @@ import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.j
 import React from 'react';
 
 import { useUnnamedRowWarning } from './RowButton.name';
-import { rowState, rowWash } from './RowButton.state';
+import { rowState } from './RowButton.state';
 import type { RowButtonProps } from './RowButton.types';
 import { useInside } from '../../../platform/on-page';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { sxRem } from '../../../tokens/relative';
-import { markHere, roleWordHere, wordHere } from '../../../tokens/words-on-fill';
+import { hoverUnderWords, markHere, roleWordHere, wordHere } from '../../../tokens/words-on-fill';
 import { focusRingSx, layoutToSx } from '../Box/Box';
 import { contentTheme } from '../Box/box-colors';
 import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
@@ -87,7 +87,7 @@ export const RowButton: React.FC<RowButtonProps> = (props) => {
   // The words stand on the row's own ground, as in a `Box` of the same `bg`.
   const contents = contentTheme(muiTheme, layout, box.backgroundColor);
   const inside = useInside(contents, muiTheme);
-  const wash = rowWash(muiTheme, contents, box.backgroundColor);
+  const wash = hoverUnderWords(muiTheme, contents, box.backgroundColor);
   return (
     <MuiBox
       component="button"

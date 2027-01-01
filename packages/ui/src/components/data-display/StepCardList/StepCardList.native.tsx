@@ -28,7 +28,7 @@ import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { brandPaint } from '../../../tokens/brand-fill';
+import { controlPaint } from '../../../tokens/brand-fill';
 import { MUI_TYPE, muiTypeStyle } from '../../../tokens/mui-type';
 import { roleLine, roleMark, roleSelectedWord, roleWord } from '../../../tokens/role-paint';
 import { withStepInk } from '../../../tokens/role-step';
@@ -45,7 +45,7 @@ type MarkerKind = 'done' | 'current' | 'todo' | 'invalid';
 export function markerLook(theme: UiTheme, kind: MarkerKind): { circle: ViewStyle; ink: string } {
   const { palette } = theme;
   if (kind === 'done') {
-    const { fill, ink } = brandPaint(theme, palette.primary);
+    const { fill, ink } = controlPaint(theme, 'primary', palette.primary);
     return { circle: { backgroundColor: fill }, ink };
   }
   // MUI's `error` is the theme's `danger`. The todo digit takes the page's ink: `text.secondary` on the card's `action.hover` fill read too faint (FUT-6400).

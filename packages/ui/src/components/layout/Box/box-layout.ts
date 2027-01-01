@@ -20,10 +20,9 @@ import { parseRem } from './box-corner';
 import { cornersLayout, radiusPx, type BoxCornersLayout } from './box-corners';
 import type { WithoutPx } from './box-px';
 import { writePx } from './box-px-write';
-import { alpha } from '../../../tokens/color';
 import type { InkTheme } from '../../../tokens/ink-for';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
-import { BLACK } from '../../../tokens/shadow';
+import { shadowAt } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 
 /**
@@ -262,7 +261,7 @@ function lookLayout({ opacity, grayscale, shadow, scale }: BoxBaseProps): BoxLay
   return {
     ...(opacity === undefined || Number.isNaN(opacity) ? {} : { opacity: Math.min(1, Math.max(0, opacity)) }),
     ...(grayscale ? { filter: BOX_GREYS[grayscale === 'faded' ? 'faded' : 'greys'] } : {}),
-    ...(shadow === undefined ? {} : { boxShadow: shadowOf(shadow, (strength) => alpha(BLACK, strength)) }),
+    ...(shadow === undefined ? {} : { boxShadow: shadowOf(shadow, shadowAt) }),
     ...(scale === undefined || !Number.isFinite(scale) || scale <= 0 ? {} : { scale }),
   };
 }
