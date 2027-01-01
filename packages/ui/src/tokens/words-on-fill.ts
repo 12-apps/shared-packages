@@ -49,6 +49,15 @@ export const edgeOverRing = (theme: InkTheme, edge: string | undefined, ring: st
   return worstRatio(edge, around, 1) > worstRatio(ring, around, 1) ? edge : undefined;
 };
 
+/** What lies under a part that paints nothing, over the plain surfaces: the fill of the `Box` around, and the see-through washes laid since. */
+export const layersHere = (theme: InkTheme): InkLayer[] => {
+  const fill = isAsTyped(theme) && fillAround(theme);
+  return [...(fill ? [fill] : []), ...(theme.washes ?? [])];
+};
+
+/** `ink` as a word on the layers `over` what lies around the part, held at the theme's `text` there. */
+export const statedWord = (theme: InkTheme, ink: string, over: readonly InkLayer[] = []): string => inkFor(theme, { ink, on: [...layersHere(theme), ...over] });
+
 /** `wash` with a layer that is not painted (`transparent`, which has no colour to read) written as one: the ground shows through it whole. */
 const drawn = (ink: string, wash: InkLayer): InkLayer => [wash].flat().map((layer) => (layer === 'transparent' ? alpha(ink, 0) : layer));
 
