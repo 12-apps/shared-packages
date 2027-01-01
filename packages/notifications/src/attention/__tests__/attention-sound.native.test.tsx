@@ -1,4 +1,4 @@
-import { cleanup } from '@testing-library/react';
+import { cleanup, renderHook } from '@testing-library/react';
 import { AppState, Vibration } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
@@ -111,5 +111,6 @@ describe("the phone's sound and vibration", () => {
 
   it('say the device can vibrate', () => {
     expect(vibration.canVibrate()).toBe(true);
+    expect(renderHook(() => vibration.useCanVibrate()).result.current).toBe(true);
   });
 });

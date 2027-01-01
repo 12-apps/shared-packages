@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent } from '@testing-library/react';
+import { cleanup, fireEvent, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { playAttentionSound, unlockAttentionAudio } from '../react/attention-sound';
+import { canVibrate, useCanVibrate } from '../react/attention-vibration';
 
 import { entry, openQueue } from './alerts-fixture';
 
 /** The browser's sound: the files and the tones, and a host's own player in their place. */
 const notes: number[] = [];
+const waves: string[] = [];
 const node = { connect: (next: unknown) => next };
 const ramp = { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() };
 const woken = vi.fn();
@@ -24,12 +26,22 @@ class FakeAudioContext {
   createGain = () => ({ ...node, gain: ramp });
   createOscillator = () => {
     const frequency = { value: 0 };
-    return { ...node, type: '', frequency, start: () => notes.push(frequency.value), stop: vi.fn() };
+    return {
+      ...node,
+      type: '',
+      frequency,
+      start() {
+        notes.push(frequency.value);
+        waves.push(this.type);
+      },
+      stop: vi.fn(),
+    };
   };
 }
 
 const play = vi.fn<() => Promise<void>>();
 const files: string[] = [];
+const players: FakeAudio[] = [];
 class FakeAudio {
   currentTime = 0;
   muted = false;
@@ -37,14 +49,27 @@ class FakeAudio {
   play = play;
   constructor(url: string) {
     files.push(url);
+    players.push(this);
   }
 }
+
+/** The player made first in this test. */
+function firstPlayer(): FakeAudio {
+  const [first] = players;
+  if (first === undefined) throw new Error('no player was made');
+  return first;
+}
+const wavesHeard = (): string[] => [...waves];
 
 const vibrate = vi.fn();
 
 beforeEach(() => {
   notes.length = 0;
+  waves.length = 0;
   files.length = 0;
+  players.length = 0;
+  ramp.setValueAtTime.mockClear();
+  ramp.exponentialRampToValueAtTime.mockClear();
   play.mockReset().mockResolvedValue(undefined);
   vibrate.mockReset();
   woken.mockClear();
@@ -138,9 +163,81 @@ describe('a host with no player of its own, in a browser', () => {
   });
 });
 
+/** Lets a play that was started settle. */
+const settled = (): Promise<void> => new Promise((done) => setImmediate(done));
+
+describe("a host's sound files, in a browser that waits for a gesture", () => {
+  it('are played muted once on the first tap, and that same player rings later', async () => {
+    const queue = openQueue({ urgent: '/primed.mp3' });
+    fireEvent.click(document.body);
+    const player = firstPlayer();
+    expect(player.muted).toBe(true);
+    player.currentTime = 3;
+    await settled();
+    expect(player).toMatchObject({ muted: false, currentTime: 0 });
+    expect(player.pause).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(document.body);
+    player.currentTime = 3;
+    queue.arrive(entry('a', 'late'));
+    expect(files).toEqual(['/primed.mp3']);
+    expect(player.currentTime).toBe(0);
+    expect(play).toHaveBeenCalledTimes(2);
+  });
+
+  it('are both made ready, and not by a finger that only came down', () => {
+    openQueue({ urgent: '/urgent-down.mp3', calm: '/calm-down.mp3' });
+    fireEvent(document.body, Object.assign(new Event('pointerdown', { bubbles: true }), { pointerType: 'touch' }));
+    expect(files).toEqual([]);
+    fireEvent(document.body, Object.assign(new Event('pointerdown', { bubbles: true }), { pointerType: 'mouse' }));
+    expect(files).toEqual(['/urgent-down.mp3', '/calm-down.mp3']);
+  });
+
+  it('are given up after three refusals', async () => {
+    vi.stubGlobal('Audio', class extends FakeAudio {
+      play = vi.fn(async () => {
+        throw new Error('NotAllowedError');
+      });
+    });
+    openQueue({ calm: '/never.mp3' });
+    for (const _tap of [1, 2, 3, 4, 5]) {
+      fireEvent.click(document.body);
+      await settled();
+    }
+    expect(files).toEqual(['/never.mp3', '/never.mp3', '/never.mp3']);
+  });
+});
+
+describe('the tones of a browser', () => {
+  it('share one audio context, and keep their wave and loudness', () => {
+    playAttentionSound('calm');
+    expect(wavesHeard()).toEqual(['sine', 'sine']);
+    expect(ramp.setValueAtTime.mock.calls).toEqual([[0.0001, 0], [0.0001, 0.16]]);
+    expect(ramp.exponentialRampToValueAtTime.mock.calls.slice(0, 2)).toEqual([[0.25, 0.02], [0.0001, 0.18]]);
+    playAttentionSound('late');
+    expect(wavesHeard().slice(2)).toEqual(['square', 'square', 'square']);
+    expect(ramp.exponentialRampToValueAtTime.mock.calls[4]).toEqual([0.12, 0.02]);
+    expect(woken.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('the vibration of a browser', () => {
+  it('is one short buzz for what is calm', () => {
+    openQueue().arrive(entry('a', 'calm'));
+    expect(vibrate.mock.calls).toEqual([[[120]]]);
+  });
+
+  it('is offered where the pointer is a finger and the device can', () => {
+    expect(renderHook(() => useCanVibrate()).result.current).toBe(true);
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    expect(canVibrate()).toBe(false);
+  });
+});
+
 describe('a browser that cannot vibrate', () => {
   it('still rings', () => {
     Object.defineProperty(navigator, 'vibrate', { value: undefined, configurable: true });
+    expect(canVibrate()).toBe(false);
     openQueue().arrive(entry('a', 'late'));
     expect(notes).toEqual([988, 988, 784]);
   });

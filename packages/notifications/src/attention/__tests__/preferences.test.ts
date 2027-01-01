@@ -52,6 +52,18 @@ describe("the settings in the browser's own store", () => {
     expect(window.localStorage.getItem(KEY)).toBe(FROM_MAIN);
   });
 
+  it('follows the store again once it takes a choice', () => {
+    const settings = inBrowser();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+      throw new Error('QuotaExceededError');
+    });
+    settings.write({ sound: 'late' });
+    settings.write({ push: 'all' });
+    expect(settings.read()).toEqual({ ...NEVER_CHOSE, sound: 'late', push: 'all' });
+    window.localStorage.setItem(KEY, FROM_MAIN);
+    expect(settings.read()).toEqual(AS_READ);
+  });
+
   it('works for this page with site data blocked', () => {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
       throw new Error('SecurityError');
@@ -117,6 +129,15 @@ describe('the settings in a store the host hands in', () => {
     expect(store.read()).toEqual({ ...AS_READ, sound: 'late' });
     store.write({ push: 'all' });
     expect(JSON.parse(kept.get(KEY) ?? '')).toEqual({ ...AS_READ, sound: 'late', push: 'all' });
+  });
+
+  it('stores an early choice as soon as somebody listens', () => {
+    const { storage, kept, land } = hostStore();
+    const store = createAttentionPreferences({ storageKey: KEY, storage });
+    store.write({ sound: 'late' });
+    land(KEY, FROM_MAIN);
+    store.subscribe(vi.fn());
+    expect(JSON.parse(kept.get(KEY) ?? '')).toEqual({ ...AS_READ, sound: 'late' });
   });
 
   it('takes a later change as it is, once the late answer was settled', () => {
