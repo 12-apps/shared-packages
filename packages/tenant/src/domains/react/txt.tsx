@@ -183,24 +183,48 @@ export type TxtAnswer =
   | { kind: 'stillDown' }
   | { kind: 'unknown' };
 
-/** The row as it was when Verificar was tapped: the answer is read against it, not against the re-read. */
-interface TxtAtTap {
-  txtMissingSince: string | null;
-  takenDownAt: string | null;
+/**
+ * Where a row stands for an answer: its TXT state, with the takedown date a
+ * count runs to. `other` is a row that is not live (a pending or failed claim),
+ * which draws no answer. `seenAt` is the last-seen time: another one is not
+ * another row, it only tells a first miss that the record was seen since.
+ */
+export interface TxtRow {
+  kind: TxtState['kind'] | 'other';
+  until: string | null;
+  seenAt: string | null;
 }
 
-export function txtAtTap(domain: TenantDomainItem): TxtAtTap {
-  return {
-    txtMissingSince: isTakenDown(domain) ? null : (domain.txtMissingSince ?? null),
-    takenDownAt: isTakenDown(domain) ? (domain.takenDownAt ?? null) : null,
-  };
+export function txtRowOf(domain: TenantDomainItem): TxtRow {
+  const txt = txtStateOf(domain);
+  const seenAt = domain.verifiedAt;
+  if (txt.kind === 'missing') return { kind: txt.kind, until: txt.until, seenAt };
+  return { kind: txt.kind === 'seen' && domain.status !== 'ACTIVE' ? 'other' : txt.kind, until: null, seenAt };
 }
 
-/** The answer to tell for what the verify saw (`txt`), read against the row at the tap. */
-export function txtAnswerOf(txt: TxtPresence, tap: TxtAtTap): TxtAnswer {
+export const sameTxtRow = (a: TxtRow, b: TxtRow): boolean => a.kind === b.kind && a.until === b.until;
+
+/** The answer to tell for what the verify saw (`txt`), read against the row at the tap, not against the re-read. */
+export function txtAnswerOf(txt: TxtPresence, tap: TxtRow): TxtAnswer {
   if (txt === 'present') return { kind: 'found' };
   if (txt === 'unknown') return { kind: 'unknown' };
-  if (tap.takenDownAt !== null) return { kind: 'stillDown' };
-  if (tap.txtMissingSince !== null) return { kind: 'stillMissing', until: takedownDate(tap.txtMissingSince) };
+  if (tap.kind === 'down') return { kind: 'stillDown' };
+  if (tap.until !== null) return { kind: 'stillMissing', until: tap.until };
   return { kind: 'firstMiss' };
+}
+
+/**
+ * The row an answer speaks of (FUT-9769); the answer is over on any other.
+ * Found and a live row's first miss move the row, so they speak of the one they
+ * lead to, and of none yet (null) while the row is still the tapped one. A row
+ * that went elsewhere, or a record seen again after its first miss, leaves them
+ * the state they lead to, which the row is not. Every other answer leaves the
+ * row as it was at the tap.
+ */
+export function txtRowTold(answer: TxtAnswer, tap: TxtRow, row: TxtRow): TxtRow | null {
+  const leadsTo = answer.kind === 'found' ? 'seen' : answer.kind === 'firstMiss' && tap.kind === 'seen' ? 'missing' : null;
+  if (leadsTo === null) return tap;
+  if (row.kind === leadsTo) return row;
+  const waits = sameTxtRow(row, tap) && (answer.kind === 'found' || row.seenAt === tap.seenAt);
+  return waits ? null : { kind: leadsTo, until: null, seenAt: null };
 }

@@ -9,134 +9,36 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { validateDomainsScreen, type TenantDomainItem, type TenantDomainRefusal } from '../domains/react';
 import {
-  TENANT_DOMAINS_COPY_SHAPE,
-  TENANT_DOMAINS_TXT_COPY_KEYS,
-  createDomainsScreen,
-  validateDomainsScreen,
-  type TenantDomainItem,
-  type TenantDomainRefusal,
-  type TenantDomainVerifyAnswer,
-  type TenantDomainWrite,
-  type TenantDomainsComponents,
-  type TenantDomainsCopy,
-} from '../domains/react';
+  Card,
+  DAY,
+  DOWN_AT,
+  HOUR,
+  NOW,
+  atNow,
+  components,
+  down,
+  focusOn,
+  iso,
+  item,
+  missing,
+  packOf,
+  settlingHost,
+  tapAndRun,
+  watchScroll,
+  type Props,
+} from './domains-txt-fixtures';
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
 
-/** Every word names its key: text `«key»`, a sentence `«key arg…»`. */
-function group(shape: Record<string, 'text' | 'sentence'>): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(shape).map(([key, kind]) => [
-      key,
-      kind === 'text' ? `«${key}»` : (...args: unknown[]) => `«${[key, ...args.map(String)].join(' ')}»`,
-    ]),
-  );
-}
-
-function packOf(withTxt: boolean): TenantDomainsCopy {
-  const active = group(TENANT_DOMAINS_COPY_SHAPE.active);
-  if (!withTxt) for (const key of TENANT_DOMAINS_TXT_COPY_KEYS) delete active[key];
-  return {
-    records: group(TENANT_DOMAINS_COPY_SHAPE.records),
-    pair: {
-      ...group(TENANT_DOMAINS_COPY_SHAPE.pair),
-      pairAnnouncement: () => ({ before: '', and: ' + ', after: '' }),
-      answersAt: () => ({ before: '«answersAt»', after: '' }),
-      redirectsFrom: () => ({ before: '', after: '' }),
-      locale: 'en-GB',
-    },
-    active,
-    closeAlert: '«close»',
-  } as unknown as TenantDomainsCopy;
-}
-
-const PACK = packOf(true);
-const components: TenantDomainsComponents = {
-  ConfirmButton: ({ children, dataTestId }) => (
-    <button type="button" data-testid={dataTestId}>
-      {children}
-    </button>
-  ),
-  Segmented: ({ dataTestId }) => <div data-testid={dataTestId} />,
-};
-const screenOf = createDomainsScreen({ copy: { locales: { 'x-test': PACK }, defaultLocale: 'x-test' }, components });
-
-const NOW = Date.parse('2026-12-30T12:00:00.000Z');
-const HOUR = 60 * 60 * 1000;
-const DAY = 24 * HOUR;
-const iso = (ms: number) => new Date(ms).toISOString();
-/** Missing since `ms` before NOW; it goes down seven days after that. */
-const since = (ms: number) => iso(NOW - ms);
-
-function item(extra: Partial<TenantDomainItem> = {}): TenantDomainItem {
-  return {
-    id: 'd1',
-    hostname: 'example.net',
-    wwwHostname: 'www.example.net',
-    principal: 'root',
-    principalHostname: 'example.net',
-    status: 'ACTIVE',
-    recordName: '_check.example.net',
-    dnsRecords: {
-      verification: { type: 'TXT', name: '_check', fqdn: '_check.example.net', values: ['tok-123'] },
-      pointing: [{ type: 'A', name: '@', fqdn: 'example.net', values: ['203.0.113.10'] }],
-    },
-    dnsPointsHere: true,
-    canonical: true,
-    archived: false,
-    archivedAt: null,
-    archivedBy: null,
-    verifiedAt: '2026-12-20T09:10:00.000Z',
-    createdAt: '2026-01-01T00:00:00Z',
-    ...extra,
-  };
-}
-
-const missing = (ms: number, extra: Partial<TenantDomainItem> = {}) => item({ txtMissingSince: since(ms), ...extra });
-const DOWN_AT = since(2 * DAY);
-const down = (extra: Partial<TenantDomainItem> = {}) =>
-  item({ status: 'FAILED', txtMissingSince: since(9 * DAY), takenDownAt: DOWN_AT, ...extra });
-
-interface Props {
-  domain?: TenantDomainItem;
-  copy?: TenantDomainsCopy;
-  busy?: boolean;
-  errors?: TenantDomainRefusal<TenantDomainItem>[];
-  run?: (write: TenantDomainWrite<TenantDomainItem>) => void;
-}
-
-function Card({ domain = item(), copy = PACK, busy = false, errors = [], run = vi.fn() }: Props) {
-  return (
-    <screenOf.DomainsCard
-      domains={[domain]}
-      removed={[]}
-      dnsTargets={['203.0.113.10']}
-      disabled={false}
-      copy={copy}
-      platformAddress="app.example.org/acme"
-      writes={{ writes: { errors, isPending: () => busy, dismiss: vi.fn() }, run, remove: vi.fn(async () => undefined) }}
-    />
-  );
-}
-
 /** The words a body sets apart: its inner spans, in order. */
 const boldIn = (body: HTMLElement) => [...body.querySelectorAll('span')].map((span) => span.textContent);
-/** A synchronous DOM focus, inside act: nothing to await. */
-function focusOn(element: HTMLElement) {
-  act(() => {
-    HTMLElement.prototype.focus.call(element);
-  });
-}
 const check = (id: string) => screen.getByTestId(`domain-check-${id}`);
 const chip = () => screen.getByTestId('domain-status');
-
-function atNow() {
-  vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setTimeout', 'clearTimeout'] });
-}
 
 describe('Falta o TXT: the record gone, the domain still up', () => {
   it('the first day: amber check, the date it goes down, seven days left, the count just started', () => {
@@ -397,18 +299,6 @@ describe('a host that sends neither field, or a pack without the new words', () 
   });
 });
 
-/** A host that answers its verify with what it saw, through `settled`, after its re-read. */
-function settlingHost(answer: TenantDomainVerifyAnswer | 'never') {
-  const writes: TenantDomainWrite<TenantDomainItem>[] = [];
-  const run = vi.fn((write: TenantDomainWrite<TenantDomainItem>) => writes.push(write));
-  const settle = () =>
-    act(() => {
-      const write = writes.at(-1);
-      if (answer !== 'never' && write?.kind === 'verify') write.settled?.(answer);
-    });
-  return { run, settle };
-}
-
 const answerShown = () => screen.queryByTestId('domain-verify-txt');
 
 describe('Verificar answers in the row with what the verify saw', () => {
@@ -542,13 +432,6 @@ describe('Verificar answers in the row with what the verify saw', () => {
   });
 });
 
-/** Taps Verificar and runs the write through busy and back, as a host's verify does (FUT-9556's signal). */
-function tapAndRun(rerender: ReturnType<typeof render>['rerender'], props: Props) {
-  fireEvent.click(screen.getByTestId('domain-verify'));
-  rerender(<Card {...props} busy />);
-  rerender(<Card {...props} />);
-}
-
 const notFoundShown = () => screen.queryByTestId('domain-verify-notfound');
 
 describe("the host's answer wins over the row's guess (with FUT-9556's not-found answer)", () => {
@@ -601,22 +484,6 @@ describe("the host's answer wins over the row's guess (with FUT-9556's not-found
     expect(check('txt').textContent).toContain('«txtNotFound»');
   });
 });
-
-/** Records each `scrollIntoView` call (jsdom has none): on which element, and with what. */
-function watchScroll() {
-  const calls: { target: Element; options: unknown }[] = [];
-  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
-    configurable: true,
-    writable: true,
-    value(this: Element, options?: unknown) {
-      calls.push({ target: this, options });
-    },
-  });
-  const stop = () => {
-    delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
-  };
-  return { calls, stop };
-}
 
 describe('the answer and Verificar stay in view when the re-read redraws the row (UI-1)', () => {
   it('a first miss told by the host keeps Verificar, under its answer, in view', () => {

@@ -769,6 +769,12 @@ pieces standalone, each checking its own: `createDnsChecks(dns)`,
   `domain-remove`, `domains-error`, `domain-restore`, …). An optional `emptyState` draws your
   own empty state (keep its `domains-empty` test id) in place of the
   package's, for tooling that reads your JSX, such as a search index.
+  A refused verify of a domain taken down is told in `active.takenDownVerifyRate`
+  and `active.takenDownPlanNote`, both optional: `verifyRate` and `planNote` are
+  for a domain that is up and may say so. Without them that row shows the
+  refusal's own `message`, so write it true for both. The answer you give
+  `settled` is shown while the row agrees with it, and ends when the row moves
+  on by itself.
 - **The screen on a device.** A React Native app imports the same
   `@12-apps/tenant/domains/react`: its `react-native` export condition gives
   the device entry, with the same factory, copy and test ids. Your
