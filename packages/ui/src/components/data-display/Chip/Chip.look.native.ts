@@ -40,9 +40,10 @@ export interface ChipPaint {
 /**
  * `Chip.paint.ts`'s colours, which the web reads too, as React Native styles. `selected` tints an OUTLINED chip; a
  * filled one is already solid. `dashed` dashes an outlined chip's border and is ignored on the other variants. An
- * `inline` one's ring is in the label's ink in every state, unless it is dashed.
+ * `inline` one's ring is in the label's ink in every state, unless it is dashed. `radius` is the pill's own: the
+ * line inside it follows the same corners.
  */
-export function chipPaint(theme: UiTheme, variant: ChipVariant, color: ChipColor, selected: boolean, dashed = false, inline = false): ChipPaint {
+export function chipPaint(theme: UiTheme, variant: ChipVariant, color: ChipColor, selected: boolean, dashed = false, inline = false, radius: ViewStyle['borderRadius'] = CHIP_RADIUS): ChipPaint {
   const outlined = variant === 'outlined';
   const ringOf = ({ edge, words, mark }: ChipColours): string => edge ?? (inline && !dashed ? words : mark);
   const [rest, pressed] = (['rest', 'pressed'] as const).map((state) => chipColours(theme, { variant, color, selected }, state)) as [ChipColours, ChipColours];
@@ -51,7 +52,7 @@ export function chipPaint(theme: UiTheme, variant: ChipVariant, color: ChipColor
     label: { color: words, ...(variant === 'soft' && { fontWeight: '600' as const }) },
     iconColor: mark,
     deleteColor: mark,
-    edge: outlined || !edge ? undefined : ({ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderWidth: CHIP_EDGE_PX, borderColor: edge, borderRadius: CHIP_INLINE_RADIUS_PX } as const),
+    edge: outlined || !edge ? undefined : ({ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderWidth: CHIP_EDGE_PX, borderColor: edge, borderRadius: radius } as const),
   });
   return {
     container: { backgroundColor: rest.ground ?? 'transparent', ...(outlined && { borderWidth: 1, borderStyle: dashed ? 'dashed' : 'solid', borderColor: ringOf(rest) }) },
