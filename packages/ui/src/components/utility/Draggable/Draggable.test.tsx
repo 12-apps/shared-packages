@@ -109,6 +109,16 @@ describe('Draggable, a press', () => {
     expect(getComputedStyle(box()).cursor).toBe('grabbing');
   });
 
+  it('that travels and comes back under the slop is still a drag', () => {
+    const { onDrop } = setup();
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [210, 410]);
+    point(box(), 'pointermove', [312, 511]);
+    expect(getComputedStyle(box())).toMatchObject({ left: '302px', top: '501px', cursor: 'grabbing' });
+    point(box(), 'pointerup', [312, 511]);
+    expect(onDrop).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ left: 302, top: 501 }));
+  });
+
   it('that leaves the box in one flick is still a drag', () => {
     const { onDrop } = setup();
     point(button(), 'pointerdown', [310, 510]);
@@ -273,6 +283,14 @@ describe('Draggable, drawn', () => {
     );
     expect(ref.current).toBe(box());
     expect(box().getAttributeNames().sort()).toEqual(['class', 'data-place', 'data-testid']);
+  });
+
+  it('is fixed at the theme drawer height, and a finger on it scrolls and selects nothing', () => {
+    setup();
+    const { drawer } = createTheme().zIndex;
+    expect(getComputedStyle(box())).toMatchObject({ position: 'fixed', zIndex: String(drawer), display: 'flex', alignItems: 'center' });
+    expect(cssOf(box())).toMatch(/touch-action: ?none/);
+    expect(cssOf(box())).toMatch(/[ {;]user-select: ?none/);
   });
 
   it('with no onDrop is a place only: no hand, and a press is not followed', () => {

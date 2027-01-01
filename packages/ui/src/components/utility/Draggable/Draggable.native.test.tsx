@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { I18nManager, Pressable, Text } from 'react-native';
+import { I18nManager, Platform, Pressable, Text } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { Finger, Hand } from '../../../__tests__/finger';
 import { createUiTheme } from '../../../tokens/theme';
+import { DRAGGABLE_SHADOW_FILTER } from './Draggable.metrics';
 import { Draggable, type DraggableProps } from './index.native';
 
 /** The window is 390 by 844, and the safe area inside it 370 by 764. */
@@ -98,6 +99,7 @@ describe('Draggable (native), a press', () => {
     expect(styleOf().left).toBe(`${INSETS.left + REST.left - 100}px`);
     expect(styleOf().top).toBe(`${INSETS.top + REST.top - 100}px`);
     finger.move(button(), 230, 320);
+    expect(styleOf().left).toBe(`${INSETS.left + REST.left - 110}px`);
     finger.up(button(), 230, 320);
     fireEvent.click(button());
     expect(onPress).not.toHaveBeenCalled();
@@ -173,6 +175,26 @@ describe('Draggable (native), a press', () => {
     expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ left: 370 - 200 - 50, width: 200 }));
   });
 
+  it('is measured again once a drag is over', () => {
+    const { onDrop, finger } = setup();
+    finger.down(button(), 340, 420);
+    finger.move(button(), 290, 420);
+    finger.up(button(), 290, 420);
+    layOut(200, 64);
+    finger.down(button(), 340, 420);
+    finger.move(button(), 290, 420);
+    finger.up(button(), 290, 420);
+    expect(onDrop).toHaveBeenLastCalledWith(expect.objectContaining({ left: 370 - 200 - 50, width: 200 }));
+  });
+
+  it('held by the left edge starts from its gap, with no jump', () => {
+    const { onDrop, finger } = setup({ spot: { x: 0, y: 0.5 }, sideGap: 16 });
+    finger.down(button(), 40, 420);
+    finger.move(button(), 80, 420);
+    finger.up(button(), 80, 420);
+    expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ left: 16 + 40 }));
+  });
+
   it('a centred box starts from its own left, with no jump', () => {
     const { onDrop, finger } = setup({ spot: { x: 'center' }, foot: 16 });
     finger.down(button(), 200, 740);
@@ -238,6 +260,8 @@ describe('Draggable (native), drawn', () => {
     );
     expect(ref.current).toBe(box());
     expect(box().getAttribute('data-place')).toBe('left');
+    const data = box().getAttributeNames().filter((name) => name.startsWith('data-'));
+    expect(data.sort()).toEqual(['data-place', 'data-testid']);
     for (const name of ['role', 'aria-label', 'tabindex']) expect(box().hasAttribute(name)).toBe(false);
   });
 
@@ -293,6 +317,35 @@ describe('Draggable (native), drawn', () => {
     expect(styleOf().left).toBe(`${INSETS.left + REST.left - 100 + 12}px`);
     finger.up(button(), 240, 420);
     expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ left: REST.left - 100, width: 64 }));
+  });
+
+  it('lays its children out as asked', () => {
+    setup({ direction: 'row-reverse', gap: 12 });
+    expect(styleOf()).toMatchObject({ flexDirection: 'row-reverse', gap: '12px' });
+  });
+
+  it('shows a hand in a browser only while it can be dragged', () => {
+    const { again, finger } = setup();
+    expect(styleOf().cursor).toBe('grab');
+    finger.down(button(), 340, 420);
+    finger.move(button(), 240, 420);
+    expect(styleOf().cursor).toBe('grabbing');
+    again({ onDrop: undefined });
+    expect(styleOf().cursor).not.toMatch(/grab/);
+  });
+
+  it.each([
+    ['android', { filter: DRAGGABLE_SHADOW_FILTER }],
+    ['ios', { boxShadow: '0px 12px 9px rgba(0,0,0,0.30)' }],
+  ] as const)('lifts with a shadow while dragged, as %s draws one', (os, shadow) => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os as never);
+    const { finger } = setup({ lifted: true });
+    const [name, drawn] = Object.entries(shadow)[0] as ['filter' | 'boxShadow', string];
+    const plain = (value: string): string => value.replace(/\s+/g, '');
+    expect(plain(styleOf()[name])).not.toContain('rgba');
+    finger.down(button(), 340, 420);
+    finger.move(button(), 240, 420);
+    expect(plain(styleOf()[name])).toContain(plain(drawn));
   });
 
   it('lets a press through between its controls only when asked', () => {
