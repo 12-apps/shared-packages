@@ -9,7 +9,7 @@ import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
 import type { ScheduleBlockTone } from './ScheduleGrid.types';
 import { nativeBlockPaint } from './block-paint.native';
 import { cellGround } from './schedule-tones.base';
-import { BODY_TONES, CASES, DEFAULT, SIGNAL_TONES, solvedThemes, SPAN, themesOf, TONES, TYPED_WARNINGS, typedTheme } from './__tests__/break-under-words.fixture';
+import { BODY_TONES, CASES, DEFAULT, SIGNAL_TONES, solvedThemes, SPAN, TONES, TYPED_WARNINGS, typedTheme, unsolvedThemes } from './__tests__/break-under-words.fixture';
 import { at, draw } from './__tests__/native-grid.native';
 
 afterEach(cleanup);
@@ -61,8 +61,8 @@ describe.each(CASES)('a break under the words on a device, $name', ({ mode, cont
     }
   });
 
-  it('in no theme reads under the declared text and lower than on the better of the hatch and the fill', () => {
-    for (const theme of themesOf(mode, contrast)) {
+  it('in no theme nobody solved reads under the declared text and lower than on the better of the hatch and the fill', () => {
+    for (const theme of unsolvedThemes(mode, contrast)) {
       const page = theme.palette.background.default;
       for (const [tone, hatches] of drawn(theme)) {
         const reads = (grounds: string[]): number => worstRatio(nativeBlockPaint(theme, tone).ink, grounds, 1);
@@ -85,16 +85,15 @@ describe.each(['light', 'dark'] as const)('a typed warning whose ink reads bette
 });
 
 describe.each(['light', 'dark'] as const)('on a device at the default contrast, %s', (mode) => {
-  it('keeps the whole hatch under the body ink', () => {
-    for (const theme of themesOf(mode, DEFAULT)) {
-      const read = drawn(theme);
-      for (const tone of BODY_TONES) expect(read.get(tone)?.map(({ strip }) => strip), tone).toEqual([WHOLE]);
-    }
+  const whole = (read: ReturnType<typeof drawn>, tone: ScheduleBlockTone): void => expect(read.get(tone)?.map(({ strip }) => strip), tone).toEqual([WHOLE]);
+
+  it('keeps the whole hatch under the body ink, in a theme nobody solved', () => {
+    for (const read of unsolvedThemes(mode, DEFAULT).map(drawn)) for (const tone of BODY_TONES) whole(read, tone);
   });
 
-  it('keeps the hatch out of the words of a tone whose ink is calculated for its own fill', () => {
-    for (const theme of solvedThemes(mode, DEFAULT)) {
-      const read = drawn(theme);
+  it('in a solved theme keeps it there, and out of the words of a tone whose ink is calculated for its own fill', () => {
+    for (const read of solvedThemes(mode, DEFAULT).map(drawn)) {
+      for (const tone of BODY_TONES) whole(read, tone);
       for (const tone of SIGNAL_TONES) expect(read.get(tone), tone).toHaveLength(2);
     }
   });

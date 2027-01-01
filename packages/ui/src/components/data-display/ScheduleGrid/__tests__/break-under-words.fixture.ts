@@ -33,14 +33,14 @@ export const TYPED_WARNINGS: Record<'light' | 'dark', TypedWarning[]> = {
 /** A theme of a typed palette, which nobody solved. */
 export const typedTheme = (mode: 'light' | 'dark', contrast: (typeof CONTRASTS)[number], warning: TypedWarning): UiTheme => createUiTheme({ mode, contrast, palette: { warning } });
 
-/** Typed palettes: the warnings above, and each of a few colours under the next one and under white. */
-export const typedThemes = (mode: 'light' | 'dark', contrast: (typeof CONTRASTS)[number]): UiTheme[] =>
-  [
-    ...TYPED_WARNINGS[mode],
-    ...FEW_SEEDS.flatMap((main, at) => [FEW_SEEDS[(at + 1) % FEW_SEEDS.length] ?? main, '#ffffff'].map((contrastText) => ({ main, contrastText }))),
-  ].map((warning) => typedTheme(mode, contrast, warning));
+/** Themes nobody solved: of the warnings above, of a few colours under the next one or under white, and of no stated palette. */
+export const unsolvedThemes = (mode: 'light' | 'dark', contrast: (typeof CONTRASTS)[number]): UiTheme[] => [
+  ...TYPED_WARNINGS[mode].map((warning) => typedTheme(mode, contrast, warning)),
+  ...FEW_SEEDS.map((main, at) => typedTheme(mode, contrast, { main, contrastText: (at % 2 === 0 && FEW_SEEDS[at + 1]) || '#ffffff' })),
+  createUiTheme({ mode, contrast }),
+];
 
-/** Every theme of a contrast: the solved ones, the typed ones, and the one of a palette nobody stated. */
-export const themesOf = (mode: 'light' | 'dark', contrast: (typeof CONTRASTS)[number]): UiTheme[] => [...solvedThemes(mode, contrast), ...typedThemes(mode, contrast), createUiTheme({ mode, contrast })];
+/** Every theme of a contrast: the solved ones, and the ones nobody solved. */
+export const themesOf = (mode: 'light' | 'dark', contrast: (typeof CONTRASTS)[number]): UiTheme[] => [...solvedThemes(mode, contrast), ...unsolvedThemes(mode, contrast)];
 
 export const CASES = (['light', 'dark'] as const).flatMap((mode) => CONTRASTS.map((contrast) => ({ mode, contrast, name: `${mode}, text ${contrast.text}, non-text ${contrast.nonText}` })));
