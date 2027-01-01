@@ -2,7 +2,7 @@ export * from './Alert';
 export * from './AlertDialog';
 export * from './AsyncStateContainer';
 export * from './Avatar/Avatar';
-export * from './Badge/Badge';
+export { Badge, type BadgeProps } from './Badge/Badge';
 export { Banner } from './Banner/Banner';
 export * from './Carousel';
 export * from './Chart';

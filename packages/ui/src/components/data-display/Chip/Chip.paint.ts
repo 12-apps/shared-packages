@@ -47,9 +47,11 @@ export interface ChipTheme extends InkTheme {
   };
 }
 
-type Roles = Partial<Record<Exclude<ChipColor, 'neutral'> | 'error', PaintedRole & FillRole>>;
+export type ChipRole = PaintedRole & FillRole;
 
-const roleOf = ({ palette }: ChipTheme, color: ChipColor): (PaintedRole & FillRole) | undefined =>
+type Roles = Partial<Record<Exclude<ChipColor, 'neutral'> | 'error', ChipRole>>;
+
+const roleOf = ({ palette }: ChipTheme, color: ChipColor): ChipRole | undefined =>
   color === 'neutral' ? undefined : (palette as Roles)[color === 'danger' && 'error' in palette ? 'error' : color];
 
 /** `ink` held where a chip stands, over the ground it paints itself. */
@@ -87,9 +89,9 @@ const outlined = (theme: ChipTheme, role: PaintedRole | undefined, pressed: bool
   return [selected ? picked(theme, pressed, word) : bare, word, role ? roleSelectedMark(theme, role) : text.secondary];
 };
 
-const drawn = (theme: ChipTheme, { variant, color, selected }: ChipLook, pressed: boolean): Drawn => {
+const drawn = (theme: ChipTheme, { variant, color, selected }: ChipLook, pressed: boolean, grey?: ChipRole): Drawn => {
   const { text: { primary, secondary }, action } = theme.palette;
-  const role = roleOf(theme, color);
+  const role = roleOf(theme, color) ?? grey;
   if (variant === 'outlined') return outlined(theme, role, pressed, selected);
   const soft = variant === 'soft';
   if (!role) return soft ? [picked(theme, pressed, secondary), secondary] : [picked(theme, pressed, primary, action.focus), primary, secondary];
@@ -101,13 +103,13 @@ const drawn = (theme: ChipTheme, { variant, color, selected }: ChipLook, pressed
 
 const painted = remember<ChipColours>(256);
 
-/** What a chip paints in `state`. */
-export const chipColours = (theme: ChipTheme, look: ChipLook, state: ChipState): ChipColours => {
+/** What a chip paints in `state`. `grey` is the role a part with a grey of its own (a `Badge`) paints for `neutral`. */
+export const chipColours = (theme: ChipTheme, look: ChipLook, state: ChipState, grey?: ChipRole): ChipColours => {
   const { variant } = look;
   return painted(
-    [variant, look.color, !!look.selected, state].join(),
+    [variant, look.color, !!look.selected, state, grey?.main].join(),
     () => {
-      const [ground, word, mark, edge] = drawn(theme, look, state === 'pressed');
+      const [ground, word, mark, edge] = drawn(theme, look, state === 'pressed', grey);
       const words = held(theme, word, 'text', ground);
       const colours = { ground, words, mark: mark ? held(theme, mark, 'nonText', ground) : words };
       return { ...colours, edge: variant === 'filled' || !ground ? edge : edgeOnFill(theme, colours.mark, ground, variant === 'outlined') };

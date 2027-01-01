@@ -51,9 +51,6 @@ const boxes = ({ mode, text }: Omit<(typeof CASES)[number], 'field'>) =>
     });
   });
 
-/** Every fill under a disabled frosted field. */
-const FROSTED = CASES.filter(({ field }) => field === 'frosted').flatMap(boxes);
-
 const least = (ink: string, grounds: readonly string[]): number => Math.min(...grounds.map((ground) => exactSeen(ink, ground)));
 
 /** Each ink a disabled field draws: what the theme has, what the styles write, the number it is held at, and whether it lies on the fill too. */
@@ -129,8 +126,9 @@ it.each(['light', 'dark'] as const)('counts the words of a disabled filled field
   for (const { ours, web } of gaveWay) expect(web).toEqual({ own: [grey], given: ours.given });
 });
 
-it('gives the icon of a disabled PhoneInput an ink that reads what the theme gave it', () => {
-  for (const { name, fill, theme } of FROSTED) {
+// One case per mode and number: the 180 fills in one took 21 s of its 20 on a loaded runner.
+it.each(CASES.filter(({ field }) => field === 'frosted'))('gives the icon of a disabled PhoneInput an ink that reads what the theme gave it, by $mode at $text', (at) => {
+  for (const { name, fill, theme } of boxes(at)) {
     const on = disabledGroundOf(theme, 'frosted');
     for (const isValid of [true, false]) {
       const own = isValid ? theme.palette.success.main : theme.palette.text.secondary;

@@ -39,6 +39,16 @@ export const edgeOnFill = (theme: InkTheme, ink: string, ground: string, bordere
   return seen(own) === own || (bordered && edge === line) ? undefined : edge;
 };
 
+/**
+ * `edge`, the outline the theme gives a fill the page swallows, for a part that stands on the fill of a `Box` or a gradient
+ * `Card`: only where it reads better there than `ring`, the line the part draws otherwise. On the page it is `edge`.
+ */
+export const edgeOverRing = (theme: InkTheme, edge: string | undefined, ring: string): string | undefined => {
+  const around = theme.grounds ?? controlFill(theme);
+  if (!edge || !around) return edge;
+  return worstRatio(edge, around, 1) > worstRatio(ring, around, 1) ? edge : undefined;
+};
+
 /** `wash` with a layer that is not painted (`transparent`, which has no colour to read) written as one: the ground shows through it whole. */
 const drawn = (ink: string, wash: InkLayer): InkLayer => [wash].flat().map((layer) => (layer === 'transparent' ? alpha(ink, 0) : layer));
 

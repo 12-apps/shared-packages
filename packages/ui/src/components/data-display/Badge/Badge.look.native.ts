@@ -7,18 +7,14 @@ import {
   BADGE_FONT_WEIGHT,
   BADGE_LETTER_SPACING_EM,
   BADGE_SIZES,
-  GLASS_BACKGROUND_ALPHA,
-  GLASS_BORDER_ALPHA,
   GLOW,
   OUTLINE_BORDER_WIDTH,
-  SECONDARY_BACKGROUND_ALPHA,
-  SECONDARY_BORDER_ALPHA,
   badgeAnchor,
   badgePalette,
   type BadgeSizeMetrics,
 } from './Badge.metrics';
-import { isBrand } from '../../../tokens/brand-fill';
-import { alpha } from '../../../tokens/color';
+import { badgeColours } from './Badge.paint';
+import { roleHalo } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -36,62 +32,19 @@ function variantPaint(
   variant: BadgeVariant,
   color: ColorValue,
 ): BadgePaint {
-  const accent = badgePalette(theme, color);
-  const filled = (background: string, ink: string): BadgePaint => ({
-    box: { backgroundColor: background },
-    ink,
-    fontWeight: BADGE_FONT_WEIGHT,
-    uppercase: false,
-  });
-  switch (variant) {
-    case 'gradient':
-      // React Native core has no gradient fill: the 135° run takes its first stop.
-      return { ...filled(accent.main, isBrand(color) ? accent.contrastText : '#fff'), uppercase: true };
-    case 'glass':
-      return {
-        box: {
-          backgroundColor: alpha(accent.main, GLASS_BACKGROUND_ALPHA),
-          borderWidth: 1,
-          borderColor: alpha(accent.main, GLASS_BORDER_ALPHA),
-        },
-        ink: accent.main,
-        fontWeight: BADGE_FONT_WEIGHT,
-        uppercase: true,
-      };
-    case 'outline':
-      return {
-        box: {
-          backgroundColor: 'transparent',
-          borderWidth: OUTLINE_BORDER_WIDTH,
-          borderColor: accent.main,
-        },
-        ink: accent.main,
-        fontWeight: BADGE_FONT_WEIGHT,
-        uppercase: false,
-      };
-    case 'secondary':
-      return {
-        box: {
-          backgroundColor: alpha(accent.main, SECONDARY_BACKGROUND_ALPHA),
-          borderWidth: 1,
-          borderColor: alpha(accent.main, SECONDARY_BORDER_ALPHA),
-        },
-        ink: accent.main,
-        fontWeight: BADGE_FONT_WEIGHT,
-        uppercase: false,
-      };
-    case 'destructive':
-      return {
-        ...filled(theme.palette.danger.main, theme.palette.danger.contrastText),
-        fontWeight: BADGE_DESTRUCTIVE_FONT_WEIGHT,
-      };
-    case 'success':
-      return filled(theme.palette.success.main, theme.palette.success.contrastText);
-    case 'warning':
-      return filled(theme.palette.warning.main, theme.palette.warning.contrastText);
-    default:
-      return filled(accent.main, accent.contrastText || '#fff');
-  }
+  // React Native core has no gradient fill: the 135° run takes its first stop.
+  const { ground, words, line } = badgeColours(theme, variant, color, theme.palette.neutral);
+  const soft = variant === 'glass' || variant === 'secondary';
+  return {
+    box: {
+      backgroundColor: ground,
+      ...(line && { borderColor: line }),
+      ...((soft || variant === 'outline') && { borderWidth: soft ? 1 : OUTLINE_BORDER_WIDTH }),
+    },
+    ink: words,
+    fontWeight: variant === 'destructive' ? BADGE_DESTRUCTIVE_FONT_WEIGHT : BADGE_FONT_WEIGHT,
+    uppercase: variant === 'gradient' || variant === 'glass',
+  };
 }
 
 export interface BadgeBoxArgs {
@@ -139,7 +92,7 @@ export function badgeBoxStyle(theme: UiTheme, a: BadgeBoxArgs): ViewStyle {
           height: metrics.dotSize,
           minWidth: metrics.dotSize,
           borderRadius: metrics.dotSize / 2,
-          backgroundColor: accent.main,
+          ...paint.box,
         }
       : {
           minWidth: metrics.minWidth,
@@ -149,7 +102,7 @@ export function badgeBoxStyle(theme: UiTheme, a: BadgeBoxArgs): ViewStyle {
           ...paint.box,
         }),
     ...(a.glow
-      ? { boxShadow: `0 0 ${GLOW.blur}px ${GLOW.spread}px ${alpha(accent.main, GLOW.alpha)}` }
+      ? { boxShadow: `0 0 ${GLOW.blur}px ${GLOW.spread}px ${roleHalo(accent, GLOW.alpha)}` }
       : {}),
   };
 }

@@ -150,6 +150,16 @@ describe('the pair the triage measured', () => {
 });
 
 describe('glowBrightness', () => {
+  it('holds the label at 4.5:1, and at the number it is given', () => {
+    const reads = (factor: number): number => exact(paint('#ffffff', factor, [0, 0, 0]), paint('#555555', factor, [0, 0, 0]));
+    expect(reads(1)).toBeGreaterThan(7);
+    expect(glowBrightness(1.1, '#ffffff', ['#555555'], ['#ffffff'])).toBe(1.1);
+    const held = glowBrightness(1.1, '#ffffff', ['#555555'], ['#ffffff'], 7);
+    expect(held).toBeLessThan(1.1);
+    expect(held).toBeGreaterThan(1);
+    expect(reads(held)).toBeGreaterThanOrEqual(7);
+    expect(reads(held + 0.01)).toBeLessThan(7);
+  });
   it('keeps the look where the brightened pair still holds', () => {
     expect(glowBrightness(1.1, '#000000', ['#ffffff'], ['#ffffff'])).toBe(1.1);
   });

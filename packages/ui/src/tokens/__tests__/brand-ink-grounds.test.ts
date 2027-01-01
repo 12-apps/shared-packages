@@ -46,8 +46,8 @@ const FLAGS = [false, true];
 const MENUBAR = on<NonNullable<MenubarProps['variant']>>({ default: true, glass: true, gradient: true, elevated: true, minimal: true, bordered: true });
 const COMMAND = on<NonNullable<CommandProps['variant']>>({ default: true, glass: true, gradient: true, elevated: true, minimal: true });
 const BADGE = on<BadgeVariant>({ default: true, dot: true, count: true, gradient: true, glass: true, outline: true, secondary: true, destructive: true, success: true, warning: true });
-/** The chips that write in the colour itself, or in a signal's: no brand's ink is on them. */
-const BADGE_WITHOUT = new Set<BadgeVariant>(['dot', 'glass', 'outline', 'secondary', 'destructive', 'success', 'warning']);
+/** A dot has no words on it. */
+const BADGE_WITHOUT = new Set<BadgeVariant>(['dot']);
 
 /** A horizontal bar's glass as a browser shows it: laid on the header, on the toolbar inside it, and once more by that toolbar's blur of the header (read from pixels). */
 const barGlass = (fill: string): string => alpha(fill, 1 - (1 - (decomposeColor(fill).values[3] ?? 1)) ** 3);
@@ -99,7 +99,7 @@ brandInkGroundCases(
     // A Command is a dialog: it stands over the page, never on the Box it is opened from.
     return [...menubar(theme), ...(fill ? [] : command(theme)), ...toggle(theme), ...others(theme)];
   },
-  ['Badge.styles.ts', 'Badge.variants.ts', 'Command.styles.ts', 'Menubar.ink.ts', 'Menubar.styles.ts', 'Pagination.styles.ts', 'RadioGroup.styles.ts', 'Slider.styles.ts', 'Toggle.styles.ts'],
+  ['Command.styles.ts', 'Menubar.ink.ts', 'Menubar.styles.ts', 'Pagination.styles.ts', 'RadioGroup.styles.ts', 'Slider.styles.ts', 'Toggle.styles.ts'],
   {
     ...reads('the signals and the neutral only', ['Tabs.tsx', 'schedule-tones.base.ts']),
     ...reads('its own flat colour, never a brand', ['Progress.metrics.ts']),

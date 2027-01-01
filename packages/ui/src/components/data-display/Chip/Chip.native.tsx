@@ -237,8 +237,8 @@ interface LookArgs {
 /** The pill's numbers, its paint, and its container style: the variant's, `inline`'s over it, the caller's, and a press's ground last. */
 function chipLook(theme: ReturnType<typeof useUiTheme>, a: LookArgs) {
   const metrics = chipMetrics(chipMuiSize(a.size));
-  const paint = chipPaint(theme, a.variant, a.color, Boolean(a.selected), a.dashed, a.inline);
   const inlined = a.inline ? chipInlineStyle(a.variant, Boolean(a.wrapLabel)) : null;
+  const paint = chipPaint(theme, a.variant, a.color, Boolean(a.selected), a.dashed, a.inline, inlined?.container.borderRadius);
   const wrapped = a.wrapLabel ? chipWrapStyle(metrics, Boolean(a.inline)) : null;
   const pill = (pressed: boolean): StyleProp<ViewStyle> => [
     chipContainerStyle(metrics, Boolean(a.disabled)),

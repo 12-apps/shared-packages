@@ -43,18 +43,12 @@ export const BADGE_CONTENT_GAP = 2;
 
 /* ── The ten variants' washes ─────────────────────────────────────────────── */
 
-export const GLASS_BACKGROUND_ALPHA = 0.1;
-export const GLASS_BORDER_ALPHA = 0.2;
-export const GLASS_BLUR_PX = 10;
-export const GLASS_SATURATE = 2;
 export const GLASS_INSET_HIGHLIGHT_ALPHA = 0.1;
 export const OUTLINE_BORDER_WIDTH = 2;
-export const SECONDARY_BACKGROUND_ALPHA = 0.15;
-export const SECONDARY_BORDER_ALPHA = 0.3;
 
 /* ── Emphasis and animation ───────────────────────────────────────────────── */
 
-/** `glow` without `pulse`: a 15px halo, brighter under the pointer. */
+/** `glow` without `pulse`: a 15px halo, brighter under the pointer. `brightness` lights the whole chip up, as far as its words allow. */
 export const GLOW = { blur: 15, spread: 3, alpha: 0.5, hoverBlur: 20, hoverSpread: 4, hoverAlpha: 0.6, brightness: 1.1 } as const;
 /** `glow` WITH `pulse`: the halo breathes between these two. */
 export const GLOW_PULSE = { fromBlur: 5, fromSpread: 2, fromAlpha: 0.4, toBlur: 20, toSpread: 4, toAlpha: 0.8 } as const;
@@ -64,7 +58,7 @@ export const PULSE = { durationMs: 2000, scale: 1.2, opacity: 0.7 } as const;
 export const BOUNCE = { durationMs: 1000, lift: 8, secondLift: 4, scale: 1.05, secondScale: 1.02 } as const;
 /** `fadeInScaleAnimation`: in from half size, overshooting to 1.1. */
 export const FADE_IN_SCALE = { durationMs: 400, from: 0.5, overshoot: 1.1 } as const;
-/** The shimmer sweep, and the white it is made of. */
+/** The shimmer sweep, and how much white, or black, it lays at its peak. */
 export const SHIMMER = { durationMs: 3000, alpha: 0.4 } as const;
 /** How long the mount animation is held before the flag clears. */
 export const MOUNT_ANIMATION_MS = 1000;
