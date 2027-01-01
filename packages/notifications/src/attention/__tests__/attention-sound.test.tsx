@@ -81,6 +81,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -191,6 +192,26 @@ describe("a host's sound files, in a browser that waits for a gesture", () => {
     expect(files).toEqual([]);
     fireEvent(document.body, Object.assign(new Event('pointerdown', { bubbles: true }), { pointerType: 'mouse' }));
     expect(files).toEqual(['/urgent-down.mp3', '/calm-down.mp3']);
+  });
+
+  it('go on being tried while one of the two is refused', async () => {
+    vi.stubGlobal('Audio', class extends FakeAudio {
+      constructor(url: string) {
+        super(url);
+        this.play = vi.fn(async () => {
+          if (url === '/refused-calm.mp3') throw new Error('NotAllowedError');
+        });
+      }
+    });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    openQueue({ urgent: '/ready-urgent.mp3', calm: '/refused-calm.mp3' });
+    fireEvent.click(document.body);
+    await settled();
+    // The page looks whether both are ready a moment after the tap.
+    vi.advanceTimersByTime(1000);
+    vi.useRealTimers();
+    fireEvent.click(document.body);
+    expect(files).toEqual(['/ready-urgent.mp3', '/refused-calm.mp3', '/refused-calm.mp3']);
   });
 
   it('are given up after three refusals', async () => {

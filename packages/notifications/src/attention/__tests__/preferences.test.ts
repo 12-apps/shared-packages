@@ -166,6 +166,14 @@ describe('the settings in a store the host hands in', () => {
     expect(two.read()).toEqual(one.read());
   });
 
+  it('goes on following the store after a choice that changed nothing', () => {
+    const { storage } = hostStore({ [KEY]: FROM_MAIN });
+    const store = createAttentionPreferences({ storageKey: KEY, storage });
+    store.write({ sound: 'all' });
+    storage.setItem(KEY, JSON.stringify({ ...AS_READ, push: 'late' }));
+    expect(store.read()).toEqual({ ...AS_READ, push: 'late' });
+  });
+
   it('keeps an early choice when the late answer is broken', () => {
     const { storage, land } = hostStore();
     const store = createAttentionPreferences({ storageKey: KEY, storage });
