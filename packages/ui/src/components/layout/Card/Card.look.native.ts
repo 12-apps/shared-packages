@@ -92,11 +92,11 @@ function neumorphicSurface(theme: UiTheme, lifted: boolean): Surface {
   };
 }
 
-function sectionSurface(theme: UiTheme, lifted: boolean): Surface {
-  const wash = CARD_SECTION_BACKGROUND[theme.mode === 'dark' ? 'dark' : 'light'];
+function sectionSurface(theme: UiTheme, lifted: boolean, washes?: readonly string[]): Surface {
+  const [rest, raised] = washes ?? Object.values(CARD_SECTION_BACKGROUND[theme.mode]);
   return {
-    surface: { backgroundColor: wash.rest, borderWidth: 0, boxShadow: undefined },
-    hover: { backgroundColor: lifted ? wash.lifted : wash.rest },
+    surface: { backgroundColor: rest, borderWidth: 0, boxShadow: undefined },
+    hover: { backgroundColor: lifted ? raised : rest },
   };
 }
 
@@ -107,7 +107,7 @@ function sectionSurface(theme: UiTheme, lifted: boolean): Surface {
  * `gradient` is the one honest gap: React Native core has no gradient fill, so
  * it paints the gradient's FIRST stop. The parity ledger records it.
  */
-export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolean): Surface {
+export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolean, section?: readonly string[]): Surface {
   switch (variant) {
     case 'outlined':
       return {
@@ -138,7 +138,7 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
     case 'neumorphic':
       return neumorphicSurface(theme, lifted);
     case 'section':
-      return sectionSurface(theme, lifted);
+      return sectionSurface(theme, lifted, section);
     default:
       // `elevated` declares only MUI's inert `elevation`, so the paper shadow
       // the base laid down (or a `glow` over it) is what shows.
@@ -158,6 +158,10 @@ export interface CardLookArgs {
   loading: boolean;
   borderRadius: CardBorderRadius;
   halo?: CardBaseProps['halo'];
+  /** A section's wash, at rest and lifted; its own by default. */
+  section?: readonly string[];
+  /** How opaque the card is, where it is not the loading one's own. */
+  faded?: number;
 }
 
 export interface CardLook {
@@ -179,14 +183,14 @@ export interface CardLook {
  */
 export function cardLook(theme: UiTheme, a: CardLookArgs): CardLook {
   const radius = cardRadius(theme, a.borderRadius);
-  const chosen = cardSurface(theme, a.variant, a.interactive);
+  const chosen = cardSurface(theme, a.variant, a.interactive, a.section);
 
   const base: ViewStyle = {
     position: 'relative',
     borderRadius: radius,
     backgroundColor: theme.palette.background.paper,
     overflow: a.pulse || a.glow || a.halo ? 'visible' : 'hidden',
-    opacity: a.loading ? CARD_LOADING.opacity : 1,
+    opacity: a.faded ?? (a.loading ? CARD_LOADING.opacity : 1),
     pointerEvents: a.loading ? 'none' : 'auto',
   };
 

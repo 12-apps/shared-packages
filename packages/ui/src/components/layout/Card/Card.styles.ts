@@ -19,6 +19,7 @@ import {
 import { inkAcross } from '../../../tokens/brand-ramp';
 import { glassOf } from '../../../tokens/glass';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
+import { fillAround } from '../../../tokens/page-around';
 import { rem, rems } from '../../../tokens/relative';
 import { roleBannerLine, roleHalo, roleMark } from '../../../tokens/role-paint';
 import type { UiShadow } from '../../../tokens/shadow';
@@ -94,7 +95,8 @@ const neumorphicShadow = (theme: Theme, lifted: boolean): string => {
   return neumorphicShadows(lifted, near, far).map((shadow) => shadowRem(theme, shadow)).join(', ');
 };
 
-const sectionBackground = (theme: Theme, lifted: boolean): string => {
+const sectionBackground = (theme: Theme, lifted: boolean, [rest, raised]: readonly string[] = []): string => {
+  if (fillAround(theme) && rest && raised) return lifted ? raised : rest;
   const wash = CARD_SECTION_ALPHA[theme.palette.mode === 'dark' ? 'dark' : 'light'];
   return shadowInk(theme, lifted ? wash.lifted : wash.rest);
 };
@@ -114,7 +116,7 @@ interface Surface {
  * Only `interactive` cards actually move on hover, so the hover half of every
  * variant reads back its resting value when `interactive` is off.
  */
-const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => Surface> = {
+const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean, section?: readonly string[]) => Surface> = {
   elevated: (_theme, lifted) => ({
     surface: { elevation: CARD_ELEVATION.rest } as CSSObject,
     hover: { elevation: lifted ? CARD_ELEVATION.lifted : CARD_ELEVATION.rest } as CSSObject,
@@ -158,13 +160,13 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
     },
     hover: { boxShadow: neumorphicShadow(theme, lifted) },
   }),
-  section: (theme, lifted) => ({
+  section: (theme, lifted, washes) => ({
     surface: {
-      backgroundColor: sectionBackground(theme, false),
+      backgroundColor: sectionBackground(theme, false, washes),
       border: 'none',
       boxShadow: 'none',
     },
-    hover: { backgroundColor: sectionBackground(theme, lifted) },
+    hover: { backgroundColor: sectionBackground(theme, lifted, washes) },
   }),
 };
 
@@ -182,7 +184,8 @@ const variantSurface = (
   theme: Theme,
   variant: CardVariant,
   interactive: boolean,
-): Surface | null => VARIANT_SURFACES[variant]?.(theme, interactive) ?? null;
+  section?: readonly string[],
+): Surface | null => VARIANT_SURFACES[variant]?.(theme, interactive, section) ?? null;
 
 interface CardStyleArgs {
   variant: CardVariant;
@@ -192,11 +195,13 @@ interface CardStyleArgs {
   borderRadius: BorderRadius;
   /** The ink of its words, under the variant's own. */
   ink?: string;
+  /** A section's wash, at rest and lifted, where a fill lies around. */
+  section?: readonly string[];
 }
 
 export const cardStyles = (
   theme: Theme,
-  { variant, interactive, glow, pulse, borderRadius, ink }: CardStyleArgs,
+  { variant, interactive, glow, pulse, borderRadius, ink, section }: CardStyleArgs,
 ): CSSObject => {
   const base: CSSObject = {
     ...(ink && { color: ink }),
@@ -207,7 +212,7 @@ export const cardStyles = (
     ),
   };
 
-  const chosen = variantSurface(theme, variant, interactive);
+  const chosen = variantSurface(theme, variant, interactive, section);
   if (!chosen) return base;
 
   return {

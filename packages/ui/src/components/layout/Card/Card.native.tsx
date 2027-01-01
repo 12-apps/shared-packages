@@ -13,7 +13,7 @@ import {
 
 import { CARD_ACCENT } from './Card.accent.metrics';
 import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
-import { cardGround, resolveCardProps } from './Card.helpers';
+import { cardGround, loadingOpacity, resolveCardProps } from './Card.helpers';
 import { cardLook, type CardLook } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
 import { CardInkContext } from './CardParts.native';
@@ -229,9 +229,9 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   const { children, loading, pulse, onClick, onPress, onFocus, onBlur, ...others } = resolved;
   const theme = useUiTheme();
   // A device paints the gradient's first stop alone.
-  const ground = cardGround(resolved, theme.mode, [theme.palette.primary.main]);
+  const ground = cardGround(resolved, theme, theme.mode, [theme.palette.primary.main]);
   // Words with no ink of their own take the card's: the page's on its paper.
-  const look = cardLook(paintedBy(theme, ground), resolved);
+  const look = cardLook(paintedBy(theme, ground), { ...resolved, section: ground.layers?.[0], faded: loading ? loadingOpacity(theme, ground) : 1 });
 
   const testID = resolveTestId(others, 'card');
   const idFor = (suffix: string): string => childTestId(others, suffix, 'card');

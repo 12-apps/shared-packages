@@ -11,7 +11,7 @@ import React from 'react';
 
 import { CARD_ACCENT } from './Card.accent.metrics';
 import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
-import { cardGround, resolveCardProps } from './Card.helpers';
+import { cardGround, loadingOpacity, resolveCardProps } from './Card.helpers';
 import {
   CARD_CONTENT_PADDING_UNITS,
   CARD_HEADER_CHILDREN_PADDING_UNITS,
@@ -198,7 +198,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
   // A loading card is inert: no handlers fire and pointer events are off, so a
   // half-rendered card cannot be clicked through.
   const idle = !loading;
-  const paint = cardGround({ variant, accent, surface }, theme.palette.mode, [theme.palette.primary.main, theme.palette.secondary.main]);
+  const paint = cardGround({ variant, accent, surface }, theme, theme.palette.mode, [theme.palette.primary.main, theme.palette.secondary.main]);
   const ink = wordInside(theme, paint);
 
   return (
@@ -209,9 +209,9 @@ export const Card: React.FC<CardProps> = (rawProps) => {
       onBlur={idle ? onBlur : undefined}
       sx={cardSx(
         {
-          ...cardStyles(theme, { variant, interactive, glow, pulse, borderRadius, ink }),
+          ...cardStyles(theme, { variant, interactive, glow, pulse, borderRadius, ink, section: paint.layers?.[0] }),
           position: 'relative',
-          opacity: loading ? CARD_LOADING.opacity : 1,
+          opacity: loading ? loadingOpacity(theme, paint) : 1,
           pointerEvents: loading ? 'none' : 'auto',
         },
         theme, { accent, surface, side: accentSide, dashed, overflow, halo, uiTheme }, sx,

@@ -24,7 +24,7 @@ export const inkOnGlass = (theme: FillTheme & SurfaceKeys, ink: string, glass: G
   inkThrough(theme, ink, absolutes, glassOf(glass));
 
 /** What `typed` reads at on a `fill` it is drawn with at `share`: both let what is behind them through, so they are read as they show over it. */
-const fadedRatio = (under: readonly string[], typed: string, { color: fill, share }: Glass, min: number): number => {
+export const fadedRatio = (under: readonly string[], typed: string, { color: fill, share }: Glass, min: number): number => {
   const [solid = typed] = paintedOver([typed], [fill]);
   return Math.min(...under.map((ground) => worstRatio(blend(ground, solid, share), [blend(ground, fill, share)], min)));
 };
