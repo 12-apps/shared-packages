@@ -113,6 +113,14 @@ describe('the one decision of the table', () => {
     for (const each of [header, ...rows]) expect(each).toMatchObject({ direction: 'row', widths: [123, 123] });
   });
 
+  it('stands side by side once a line that had no width gets one', () => {
+    draw({ a: row(WIDE, WIDE), b: row(NARROW, NARROW) });
+    layOut(0);
+    layOut(AT_390);
+    const { header, rows } = lines();
+    for (const each of [header, ...rows]) expect(each).toMatchObject({ direction: 'row', widths: [142, 142] });
+  });
+
   it('drops the figure of a row that a closed group hides', async () => {
     // Two units that cancel out: the group's sum is short, one unit's figure is long.
     const places = [...PLACES, place('d', 'g', 'unit', 'D')];
