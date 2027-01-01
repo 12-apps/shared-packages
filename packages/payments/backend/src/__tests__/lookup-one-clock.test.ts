@@ -19,6 +19,50 @@ const keyChargedAt = (w: World, seconds: number) => w.stripe.add(KEY, T0_SECONDS
 const liveCharges = (w: World) =>
   w.stripe.intents.filter((one) => one.metadata.reference === KEY).length + w.atSecond.length;
 
+/** Charged 20 minutes ago with no row here; charged again now, and Stripe gives the same intent back. */
+function chargedTwentyMinutesAgo(others: number, createTakesSeconds: number) {
+  const made = world();
+  made.stripe.state.listDown = false;
+  made.stripe.state.answerTakesMinutes = createTakesSeconds / 60;
+  keyChargedAt(made, -20 * 60);
+  othersFrom(made, -12, others, 1);
+  return made;
+}
+
+/** A create whose answer is lost after this long, its charge stamped this many minutes after it began. */
+function createLost(takesMinutes: number, stampedMinutesLater: number) {
+  const made = world();
+  Object.assign(made.stripe.state, { listDown: false, answerTakesMinutes: takesMinutes, stampedMinutesLater });
+  return made;
+}
+
+/** The answer to a create is still lost; Stripe's list works. */
+async function openStop() {
+  const made = await lostWithNoCharge();
+  made.stripe.state.loseAnswers = true;
+  at(45);
+  return made;
+}
+
+/** Charged again 895 s ago, and 502 charges of others after it: 5 pages end just short of it. */
+async function behindFivePages(pageTakesSeconds: number) {
+  const made = await openStop();
+  othersFrom(made, 0, 990, 0);
+  keyChargedAt(made, 45 * 60 - 895);
+  othersFrom(made, 45 - 892 / 60, 3, 0);
+  othersFrom(made, 45 - 14, 499, 1);
+  made.stripe.state.pageTakesSeconds = pageTakesSeconds;
+  return made;
+}
+
+/** Charged again 903 s ago: inside 15 minutes of the clock once it has stepped back. */
+async function clockStepsBack(seconds: number) {
+  const made = await openStop();
+  const { id } = keyChargedAt(made, 45 * 60 - 903);
+  credentialsTake(made, -seconds);
+  return { w: made, id };
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   at(0);
@@ -29,16 +73,6 @@ afterEach(() => {
 });
 
 describe('the lookup after a create that lost its answer', () => {
-  /** Charged 20 minutes ago with no row here; charged again now, and Stripe gives the same intent back. */
-  function chargedTwentyMinutesAgo(others: number, createTakesSeconds: number) {
-    const w = world();
-    w.stripe.state.listDown = false;
-    w.stripe.state.answerTakesMinutes = createTakesSeconds / 60;
-    keyChargedAt(w, -20 * 60);
-    othersFrom(w, -12, others, 1);
-    return w;
-  }
-
   it.each([
     [501, 2],
     [550, 2],
@@ -51,13 +85,6 @@ describe('the lookup after a create that lost its answer', () => {
     expect({ live: liveCharges(w), second: w.atSecond }).toEqual({ live: 1, second: [] });
     expect(outcome).toBeInstanceOf(AmbiguousChargeError);
   });
-
-  /** A create whose answer is lost after this long, its charge stamped this many minutes after it began. */
-  function createLost(takesMinutes: number, stampedMinutesLater: number) {
-    const w = world();
-    Object.assign(w.stripe.state, { listDown: false, answerTakesMinutes: takesMinutes, stampedMinutesLater });
-    return w;
-  }
 
   it.each([
     ['hung 20 minutes, its charge stamped at its start', 20, 0],
@@ -74,35 +101,16 @@ describe('the lookup after a create that lost its answer', () => {
 
 describe('an open stop 3 minutes old, on a store that sells 33 a minute', () => {
   it('is proven absent, though a page takes 2 s', async () => {
-    const w = await lostWithNoCharge();
-    Object.assign(w.stripe.state, { pageTakesSeconds: 2, listsOnlyPast: true });
-    othersFrom(w, -15, 23 * 33, 60 / 33);
+    const shop = await lostWithNoCharge();
+    Object.assign(shop.stripe.state, { pageTakesSeconds: 2, listsOnlyPast: true });
+    othersFrom(shop, -15, 23 * 33, 60 / 33);
     at(3);
-    expect(await w.ask()).toEqual({ answer: 'NO_CHARGE' });
-    expect(w.provenAbsent()).toHaveLength(1);
+    expect(await shop.ask()).toEqual({ answer: 'NO_CHARGE' });
+    expect(shop.provenAbsent()).toHaveLength(1);
   });
 });
 
 describe('an open stop 45 minutes old, and a charge made again with no row', () => {
-  /** The answer to a create is still lost; Stripe's list works. */
-  async function openStop() {
-    const w = await lostWithNoCharge();
-    w.stripe.state.loseAnswers = true;
-    at(45);
-    return w;
-  }
-
-  /** Charged again 895 s ago, and 502 charges of others after it: 5 pages end just short of it. */
-  async function behindFivePages(pageTakesSeconds: number) {
-    const w = await openStop();
-    othersFrom(w, 0, 990, 0);
-    keyChargedAt(w, 45 * 60 - 895);
-    othersFrom(w, 45 - 892 / 60, 3, 0);
-    othersFrom(w, 45 - 14, 499, 1);
-    w.stripe.state.pageTakesSeconds = pageTakesSeconds;
-    return w;
-  }
-
   it.each([0, 2])('is not charged at the second provider when a page takes %i s', async (seconds) => {
     const w = await behindFivePages(seconds);
     const outcome = await w.charge().catch((error: unknown) => error);
@@ -116,14 +124,6 @@ describe('an open stop 45 minutes old, and a charge made again with no row', () 
     expect(w.provenAbsent()).toEqual([]);
   });
 
-  /** Charged again 903 s ago: inside 15 minutes of the clock once it has stepped back. */
-  async function clockStepsBack(seconds: number) {
-    const w = await openStop();
-    const { id } = keyChargedAt(w, 45 * 60 - 903);
-    credentialsTake(w, -seconds);
-    return { w, id };
-  }
-
   it.each([5, 30])('is adopted when the clock steps back %i s', async (seconds) => {
     const { w, id } = await clockStepsBack(seconds);
     const outcome = await w.charge().catch((error: unknown) => error);
@@ -132,11 +132,11 @@ describe('an open stop 45 minutes old, and a charge made again with no row', () 
   });
 
   it('is adopted though 15 minutes went by since it while the credentials were read', async () => {
-    const w = await openStop();
-    const { id } = keyChargedAt(w, 45 * 60 - 890);
-    credentialsTake(w, 30);
-    expect(await w.charge()).toMatchObject({ provider: 'stripe', providerChargeId: id });
-    expect(w.atSecond).toEqual([]);
+    const shop = await openStop();
+    const { id } = keyChargedAt(shop, 45 * 60 - 890);
+    credentialsTake(shop, 30);
+    expect(await shop.charge()).toMatchObject({ provider: 'stripe', providerChargeId: id });
+    expect(shop.atSecond).toEqual([]);
   });
 
   it.each([5, 30])('is the answer of the ask when the clock steps back %i s', async (seconds) => {

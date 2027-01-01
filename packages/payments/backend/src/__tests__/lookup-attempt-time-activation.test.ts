@@ -106,9 +106,9 @@ describe('a verification cent whose answer was lost', () => {
 describe('a verification cent stamped 20 minutes after its row, when the create hung that long', () => {
   /** The create hangs 20 minutes, and Stripe takes the cent only at the end of them. */
   function hungCreate() {
-    const w = world();
-    Object.assign(w.stripe.state, { answerTakesMinutes: 20, stampedMinutesLater: 20 });
-    return w;
+    const hung = world();
+    Object.assign(hung.stripe.state, { answerTakesMinutes: 20, stampedMinutesLater: 20 });
+    return hung;
   }
 
   it('is given back at once by the lookup right after the failure', async () => {
