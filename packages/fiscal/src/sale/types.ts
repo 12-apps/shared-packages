@@ -22,6 +22,8 @@
  * an NFC-e (model 65) is the request path's choice, never this document's.
  */
 
+import type { IssuerIbsCbsRegime, LineSimplesIbsCbs, SimplesActivity } from "./simples-types";
+
 /** The 27 federative units. */
 export type Uf =
   | "AC" | "AL" | "AM" | "AP" | "BA" | "CE" | "DF" | "ES" | "GO" | "MA" | "MG" | "MS" | "MT" | "PA"
@@ -44,19 +46,6 @@ export interface Address {
 
 /** The issuer's tax regime on the document (`CRT` 1, 2, 3, 4). */
 export type IssuerTaxRegime = "SIMPLES" | "SIMPLES_EXCESS" | "NORMAL" | "MEI";
-
-/**
- * `tpRegimeIBSCBS` 1, 2, 3, 4 (NT 2026.005 v1.01): how a Simples Nacional
- * issuer, or one whose option is still pending, settles the IBS/CBS.
- *
- * - `REGULAR`: CRT 1 or 2, opted for the regular IBS/CBS regime;
- * - `PENDING_SIMPLES`: CRT 3 with the option for CRT 1 pending, not the
- *   regular regime;
- * - `PENDING_SIMPLES_EXCESS`: the same, for CRT 2;
- * - `PENDING_SIMPLES_REGULAR`: CRT 3 with the option for the Simples pending,
- *   and the regular regime.
- */
-export type IssuerIbsCbsRegime = "REGULAR" | "PENDING_SIMPLES" | "PENDING_SIMPLES_EXCESS" | "PENDING_SIMPLES_REGULAR";
 
 export interface DocumentIssuer {
   /** 14 characters; the 2026 alphanumeric CNPJ is accepted. */
@@ -158,27 +147,6 @@ export interface IbsCbsFigures {
   readonly ibsMunRateBp: number;
   readonly ibsMunCents: number;
 }
-
-/** One tax of the Simples Nacional on a line: its effective rate and its amount. */
-export interface SimplesTaxFigures {
-  readonly rateBp: number;
-  readonly cents: number;
-}
-
-/**
- * `gTribSN` (NT 2026.005 v1.01): the IBS and the CBS a Simples Nacional issuer
- * pays inside the Simples. The caller's figures, written as given: the NT
- * states no formula, rate source or rounding, and neither does this package.
- */
-export interface LineSimplesIbsCbs {
-  /** `gIBSSN`; `null` leaves it out (CRT 2, whose IBS is outside the Simples). */
-  readonly ibs: SimplesTaxFigures | null;
-  /** `gCBSSN`. */
-  readonly cbs: SimplesTaxFigures;
-}
-
-/** `cAtivSN` (NT 2026.005 v1.01), the line's Simples Nacional activity code as the layout writes it. */
-export type SimplesActivity = "01" | "02" | "03" | "04" | "90";
 
 /** The IBS/CBS group of a line. `figures: null` writes the CST and class only (immunity, say). */
 export interface LineIbsCbs {

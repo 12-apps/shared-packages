@@ -28,7 +28,8 @@
  */
 
 import type { LineTax, TaxBreakdown } from "../engine/types";
-import type { LineIbsCbs, LineSimplesIbsCbs, SaleLine } from "../sale/types";
+import type { LineSimplesIbsCbs } from "../sale/simples-types";
+import type { LineIbsCbs, SaleLine } from "../sale/types";
 import { FiscalDocumentError } from "./errors";
 
 /** Everything a document line needs that the breakdown does not carry. */

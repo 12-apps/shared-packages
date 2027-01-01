@@ -7,6 +7,7 @@
  * true>`, so the schema leaves exactly those out of `required`.
  */
 import schemaJson from "../../../sidecar/schema/sale-for-document.schema.json";
+import type { IssuerIbsCbsRegime, LineSimplesIbsCbs, SimplesActivity, SimplesTaxFigures } from "../simples-types";
 import type {
   Address,
   BuyerDocument,
@@ -15,7 +16,6 @@ import type {
   DocumentOperation,
   DocumentPurpose,
   FreightMode,
-  IssuerIbsCbsRegime,
   IssuerTaxRegime,
   OperationDestination,
   StateRegistrationStatus,
@@ -26,15 +26,12 @@ import type {
   IbsCbsFigures,
   LineContribution,
   LineIbsCbs,
-  LineSimplesIbsCbs,
   LinkedTransaction,
   PaymentMethod,
   ReferencedDocument,
   SaleForDocument,
   SaleLine,
   SalePayment,
-  SimplesActivity,
-  SimplesTaxFigures,
   TechnicalResponsible,
 } from "../types";
 
