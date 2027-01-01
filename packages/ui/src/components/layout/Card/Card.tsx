@@ -211,7 +211,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
         {
           ...cardStyles(theme, { variant, interactive, glow, pulse, borderRadius, ink, section: paint.layers?.[0] }),
           position: 'relative',
-          opacity: loading ? loadingOpacity(theme, paint) : 1,
+          opacity: loadingOpacity(loading, theme, paint),
           pointerEvents: loading ? 'none' : 'auto',
         },
         theme, { accent, surface, side: accentSide, dashed, overflow, halo, uiTheme }, sx,

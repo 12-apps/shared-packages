@@ -4,10 +4,10 @@ import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { isReadable } from '../../../tokens/color';
 import { resolveContrast } from '../../../tokens/contrast.core';
 import { fadedRatio, glassOf } from '../../../tokens/glass';
-import { paintedOver, worstRatio } from '../../../tokens/hold-contrast';
+import { paintedOver } from '../../../tokens/hold-contrast';
 import { fillAround, type PartPaint, paintedBy } from '../../../tokens/page-around';
 import { RAISED_PAPER_LIFT } from '../../../tokens/raised-paper.core';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { readsInside, wordHere } from '../../../tokens/words-on-fill';
 
 type CardDefaultedKeys =
   | 'variant'
@@ -63,10 +63,7 @@ export const sectionWashes = (theme: CardTheme, mode: Mode): readonly string[] =
   const recess = Object.values(CARD_SECTION_BACKGROUND[mode]);
   if (!fillAround(theme)) return recess;
   const { text } = resolveContrast(theme.contrast);
-  const reads = (washes: readonly string[]): number => {
-    const inside = paintedBy(theme, { veil: true, layers: [washes, ...overSection(mode)] });
-    return worstRatio(wordHere(inside, 'primary'), fillAround(inside) ?? [], text);
-  };
+  const reads = (washes: readonly string[]): number => readsInside(theme, { veil: true, layers: [washes, ...overSection(mode)] });
   const raised = Object.values(CARD_SECTION_ALPHA[mode]).map((share) => glassOf({ color: ABSOLUTE_INK.white, share }));
   return reads(recess) >= text || reads(recess) >= reads(raised) ? recess : raised;
 };
@@ -86,10 +83,11 @@ export const cardGround = (card: Ground, theme: CardTheme, mode: Mode, stops: re
 const LOADING_STEPS = [CARD_LOADING.opacity, 0.7, 0.8, 0.9, 1];
 
 /**
- * How opaque a loading card that paints `paint` is: faint, and inside a filled `Box`, which then shows through the card and
+ * How opaque a card that paints `paint` is: whole, and while it loads faint, and inside a filled `Box`, which then shows through the card and
  * its words alike, no fainter than lets those words read at the theme's number.
  */
-export const loadingOpacity = (theme: CardTheme, paint: PartPaint): number => {
+export const loadingOpacity = (loading: boolean, theme: CardTheme, paint: PartPaint): number => {
+  if (!loading) return 1;
   const around = fillAround(theme);
   const inside = paintedBy(theme, paint);
   const own = fillAround(inside) ?? (paint.veil || paint.fill ? [] : paintedOver(RAISED_PAPER_LIFT, [theme.palette.background.paper]));

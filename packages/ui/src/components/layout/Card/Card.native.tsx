@@ -231,7 +231,7 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   // A device paints the gradient's first stop alone.
   const ground = cardGround(resolved, theme, theme.mode, [theme.palette.primary.main]);
   // Words with no ink of their own take the card's: the page's on its paper.
-  const look = cardLook(paintedBy(theme, ground), { ...resolved, section: ground.layers?.[0], faded: loading ? loadingOpacity(theme, ground) : 1 });
+  const look = cardLook(paintedBy(theme, ground), { ...resolved, section: ground.layers?.[0], faded: loadingOpacity(loading, theme, ground) });
 
   const testID = resolveTestId(others, 'card');
   const idFor = (suffix: string): string => childTestId(others, suffix, 'card');

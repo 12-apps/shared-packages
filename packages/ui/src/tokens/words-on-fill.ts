@@ -144,6 +144,12 @@ export const wordInside = <T extends WordTheme & Parameters<typeof paintedBy>[0]
   return inside === theme ? undefined : wordHere(inside, 'primary');
 };
 
+/** What those words read at, inside a part that paints `paint`, on the worst ground they meet there. */
+export const readsInside = (theme: WordTheme & Parameters<typeof paintedBy>[0], paint: PartPaint): number => {
+  const inside = paintedBy(theme, paint);
+  return worstRatio(wordHere(inside, 'primary'), fillAround(inside) ?? [], resolveContrast(theme.contrast).text);
+};
+
 type WashedTheme = WordTheme & { palette: { action: { hover: string } } };
 
 /**
