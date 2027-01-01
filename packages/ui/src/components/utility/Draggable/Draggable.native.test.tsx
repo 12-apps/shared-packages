@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import * as jsxRuntime from 'react/jsx-runtime';
-import { I18nManager, Platform, Pressable, Text } from 'react-native';
+import { I18nManager, Platform, Pressable, Text, type View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
@@ -51,7 +51,9 @@ function layOut(width: number, height: number): void {
   vi.useRealTimers();
 }
 
-function setup(props: Partial<DraggableProps> = {}) {
+type Given = Partial<DraggableProps> & React.RefAttributes<View>;
+
+function setup(props: Given = {}) {
   const onDrop = vi.fn();
   const onPress = vi.fn();
   const children = (
@@ -60,7 +62,7 @@ function setup(props: Partial<DraggableProps> = {}) {
     </Pressable>
   );
   const rest = { spot: { x: 1, y: 0.5 }, size: { width: 64, height: 64 }, onDrop, dataTestId: 'box', children };
-  const element = (more: Partial<DraggableProps> = {}) => (
+  const element = (more: Given = {}) => (
     <SafeAreaInsetsContext.Provider value={INSETS}>
       <Draggable {...rest} {...props} {...more} />
     </SafeAreaInsetsContext.Provider>
@@ -69,7 +71,7 @@ function setup(props: Partial<DraggableProps> = {}) {
   const [finger, hand] = [new Finger(), new Hand()];
   // No test leaves a finger on the screen for the next one.
   onTestFinished(() => [finger, hand].forEach((each) => each.lift()));
-  return { onDrop, onPress, finger, hand, unmount, again: (more: Partial<DraggableProps>) => rerender(element(more)) };
+  return { onDrop, onPress, finger, hand, unmount, again: (more: Given) => rerender(element(more)) };
 }
 
 beforeEach(() => {
@@ -191,6 +193,23 @@ describe('Draggable (native), a press', () => {
     expect(onDrop).toHaveBeenLastCalledWith(expect.objectContaining({ left: 370 - 200 - 50, width: 200 }));
   });
 
+  it('that grows in the middle of a drag is its new size in the next one', () => {
+    const { onDrop, finger, again } = setup();
+    layOut(64, 64);
+    finger.down(button(), 340, 420);
+    finger.move(button(), 240, 420);
+    again({ size: { width: 120, height: 64 } });
+    layOut(120, 64);
+    finger.up(button(), 240, 420);
+    // The drag that was running keeps the box it pressed.
+    expect(onDrop).toHaveBeenLastCalledWith(expect.objectContaining({ left: REST.left - 100, width: 64 }));
+    // No layout follows the drop: the box is already that size.
+    finger.down(button(), 340, 420);
+    finger.move(button(), 240, 420);
+    finger.up(button(), 240, 420);
+    expect(onDrop).toHaveBeenLastCalledWith(expect.objectContaining({ left: 370 - 120 - 100, width: 120 }));
+  });
+
   it('held by the left edge starts from its gap, with no jump', () => {
     const { onDrop, finger } = setup({ spot: { x: 0, y: 0.5 }, sideGap: 16 });
     finger.down(button(), 40, 420);
@@ -209,6 +228,19 @@ describe('Draggable (native), a press', () => {
 });
 
 describe('Draggable (native), after a drag', () => {
+  it('a click is no tap, though the host drew again with a new ref in the middle of it', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    const { onDrop, onPress, finger, again } = setup({ ref: () => {} });
+    finger.down(button(), 340, 420);
+    finger.move(button(), 240, 420);
+    again({ ref: () => {} });
+    now.mockReturnValue(2000);
+    finger.up(button(), 240, 420);
+    fireEvent.click(button());
+    expect(onDrop).toHaveBeenCalledTimes(1);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
   it('a new tap is heard at once', () => {
     const { onPress, finger } = setup();
     finger.down(button(), 340, 420);
@@ -269,6 +301,15 @@ describe('Draggable (native), drawn', () => {
     for (const name of ['role', 'aria-label', 'tabindex']) expect(box().hasAttribute(name)).toBe(false);
   });
 
+  it('hands its view to a ref that is a function, and takes it back when it goes', () => {
+    const ref = vi.fn();
+    const { unmount } = setup({ ref });
+    expect(ref.mock.calls).toEqual([[box()]]);
+    unmount();
+    expect(ref).toHaveBeenCalledTimes(2);
+    expect(ref).toHaveBeenLastCalledWith(null);
+  });
+
   it('is absolute at the theme drawer height, held by the edge its share names', () => {
     const { again } = setup({ spot: { x: 0, y: 0.5 }, sideGap: { xs: 4, sm: 24 } });
     expect(styleOf().position).toBe('absolute');
@@ -307,12 +348,18 @@ describe('Draggable (native), drawn', () => {
     expect(styleOf()).toMatchObject({ left: '8px', top: '46px' });
   });
 
-  it('keeps a spot physical where React Native swaps the sides', () => {
+  // A device says it swaps the sides in every language, and does it in one read right to left.
+  it.each([
+    { isRTL: true, swaps: true },
+    { isRTL: true, swaps: false },
+    { isRTL: false, swaps: true },
+  ])('keeps a spot physical: %o', ({ isRTL, swaps }) => {
     const manager = I18nManager as unknown as Record<string, unknown>;
-    Object.assign(manager, { isRTL: true, doLeftAndRightSwapInRTL: true });
+    Object.assign(manager, { isRTL, doLeftAndRightSwapInRTL: swaps });
     try {
       setup({ spot: { x: 1, y: 0.5 } });
-      expect(styleOf().left).toBe('12px');
+      // Held 12 px from the right: by `left` where React Native swaps the two.
+      expect(styleOf()).toMatchObject(isRTL && swaps ? { left: '12px', right: '' } : { left: '', right: '12px' });
     } finally {
       delete manager.isRTL;
       delete manager.doLeftAndRightSwapInRTL;
@@ -360,6 +407,14 @@ describe('Draggable (native), drawn', () => {
     finger.down(button(), 340, 420);
     finger.move(button(), 240, 420);
     expect(plain(styleOf()[name])).toContain(plain(drawn));
+  });
+
+  it('casts no shadow while dragged unless asked', () => {
+    const { finger } = setup();
+    finger.down(button(), 340, 420);
+    finger.move(button(), 240, 420);
+    expect(styleOf().cursor).toBe('grabbing');
+    expect(styleOf().filter).toBe('');
   });
 
   it('lets a press through between its controls only when asked', () => {

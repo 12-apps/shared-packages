@@ -193,6 +193,8 @@ const WEB: Record<string, Row[]> = {
   DrawerHeader: line,
   Drawing: line,
   DragContainerProvider: asItHolds,
+  // The web's is `position: fixed`, laid over the page: it takes no line.
+  Draggable: shares,
   // The web's drop line is an absolute box laid over the card it marks: it takes no line.
   DropIndicator: shares,
   DropdownMenu: [

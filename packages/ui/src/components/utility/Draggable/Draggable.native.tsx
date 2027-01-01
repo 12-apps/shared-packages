@@ -12,6 +12,7 @@ import {
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
 import { useDragResponder, type DragOffset } from '../../../platform/drag-responder.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { splitTestId } from '../../../platform/test-id';
 import { useDragFlag, useWebTouch } from '../../../platform/use-swipe.native';
@@ -117,7 +118,6 @@ function useFingerDrag(onDrop: DraggableBaseProps['onDrop'], resting: Resting, g
   const dropFor = ({ dx, dy }: DragOffset): DraggableDrop | null =>
     pressed.current && dropAt(pressed.current, { dx, dy }, resting.margin, ground.screen);
   const rest = (): void => {
-    pressed.current = null;
     flag.end();
     setDrop(null);
   };
@@ -137,8 +137,9 @@ function useFingerDrag(onDrop: DraggableBaseProps['onDrop'], resting: Resting, g
     onCancel: rest,
   });
   const onLayout = ({ nativeEvent: { layout } }: LayoutChangeEvent): void => {
-    // Dragged, the box may be drawn another size: the one it is pressed at is its size at rest.
-    if (!pressed.current) drawn.current = sizeOf(layout.width, layout.height);
+    // Heard in the middle of a drag too, which keeps the box it pressed: a box
+    // that grew then is laid out no more once it rests.
+    drawn.current = sizeOf(layout.width, layout.height);
   };
   const listened: GestureResponderHandlers = {
     ...handlers,
@@ -148,18 +149,23 @@ function useFingerDrag(onDrop: DraggableBaseProps['onDrop'], resting: Resting, g
       return handlers.onStartShouldSetResponderCapture?.(event) ?? false;
     },
   };
-  return { drop, webRef, onLayout, handlers: onDrop ? listened : {} };
+  return { drop, webRef, onLayout, handlers: listened };
 }
 
-/** Both the drag's own ref and the caller's. */
+/**
+ * Both the drag's own ref and the caller's. The drag's stays the same callback:
+ * called again, it would hear its box leave and let go of a drag halfway, and a
+ * caller's ref written in place is a new one at every render.
+ */
 function useBothRefs(own: React.RefCallback<View>, given: React.ForwardedRef<View>): React.RefCallback<View> {
+  const box = React.useRef<View | null>(null);
+  React.useImperativeHandle<View | null, View | null>(given, () => box.current, []);
   return React.useCallback(
     (view: View | null) => {
+      box.current = view;
       own(view);
-      if (typeof given === 'function') given(view);
-      else if (given) given.current = view;
     },
-    [own, given],
+    [own],
   );
 }
 
@@ -216,6 +222,9 @@ export const Draggable = React.forwardRef<View, DraggableProps>(function Draggab
     </View>
   );
 });
+
+// Laid over the page, out of the flow (`position: fixed` on the web): it takes no line of an inline form.
+(Draggable as InlineLevel).inlineLevel = true;
 
 // A created style: react-native-web writes an inline one as it is, and a browser knows no `box-none`.
 const styles = StyleSheet.create({ pressThrough: { pointerEvents: 'box-none' } });
