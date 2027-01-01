@@ -34,7 +34,7 @@ import { roleLine, roleMark, roleSelectedWord, roleWord } from '../../../tokens/
 import { withStepInk } from '../../../tokens/role-step';
 import type { UiTheme } from '../../../tokens/theme';
 import { Card } from '../../layout/Card/Card.native';
-import { CARD_PAPER_SHADOW } from '../../layout/Card/Card.metrics';
+import { CARD_BORDER_WIDTH, CARD_PAPER_SHADOW } from '../../layout/Card/Card.metrics';
 import { Text } from '../../typography/Text/Text.native';
 import { ownWords } from '../../../platform/words-around';
 
@@ -63,13 +63,22 @@ export function cardLook(theme: UiTheme, look: StepCardState): ViewStyle {
   if (look === 'current') return { ...base, padding: OPEN_PADDING, boxShadow: [...CARD_PAPER_SHADOW], overflow: 'visible' };
   return {
     ...base,
-    paddingHorizontal: CLOSED_PADDING_X,
-    paddingVertical: CLOSED_PADDING_Y,
+    padding: 0,
+    overflow: 'visible',
     borderStyle: 'dashed',
     borderColor: theme.palette.divider,
-    backgroundColor: theme.palette.action.hover,
   };
 }
+
+/** The face of a step still to come: it pads and tints the whole card, out to the far edge of its border, over the card's own paper. */
+export const todoRowLook = (theme: UiTheme): ViewStyle => ({
+  ...row,
+  margin: -CARD_BORDER_WIDTH,
+  paddingHorizontal: CLOSED_PADDING_X + CARD_BORDER_WIDTH,
+  paddingVertical: CLOSED_PADDING_Y + CARD_BORDER_WIDTH,
+  borderRadius: STEP_CARD_RADIUS,
+  backgroundColor: theme.palette.action.hover,
+});
 
 /** The "change" word: the primary as a word on the hovered card (FUT-6400). */
 export function changeWordStyle(theme: UiTheme, narrow: boolean): TextStyle {
@@ -247,9 +256,10 @@ function CurrentBody({ item, number, arrived, quiet, headingLevel }: CurrentProp
 /** A closed card's face: the answer of a done step, or the name of one still to come. */
 function ClosedFace(props: RowProps): React.JSX.Element {
   const { item, number } = props;
+  const theme = useUiTheme();
   if (item.state !== 'todo') return <DoneRow {...props} />;
   return (
-    <View style={row}>
+    <View style={todoRowLook(theme)}>
       <Marker kind="todo" number={number} />
       {/* The page's own ink: `text.secondary` on the card's `action.hover` fill read 4.35:1 (FUT-6383). */}
       <Text size="md">{item.title}</Text>

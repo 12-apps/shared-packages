@@ -3,12 +3,16 @@ import * as React from 'react';
 import { Text as RNText } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { cardLook, changeWordStyle, focusRingLook, markerLook, StepCardList } from './StepCardList.native';
+import { cardLook, changeWordStyle, focusRingLook, markerLook, StepCardList, todoRowLook } from './StepCardList.native';
 import type { StepCardItem } from './StepCardList.types.native';
 import { changeWordIsNarrow } from './StepCardList.metrics';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { inkOn } from '../../../tokens/hold-contrast';
 import { roleMark, roleSelectedWord } from '../../../tokens/role-paint';
 import { withStepInk } from '../../../tokens/role-step';
 import { createUiTheme } from '../../../tokens/theme';
+import { expectRead, FILLS, THEMES } from '../../layout/__tests__/pointed-parts-contrast.cases';
+import { Box } from '../../layout/Box/Box.native';
 
 /**
  * Rendered through react-native-web: `testID` is `data-testid`, a `dataSet`
@@ -46,6 +50,9 @@ function drawnWith(testId: string): Record<string, unknown> {
   if (!found) throw new Error(`nothing was drawn as ${testId}`);
   return found;
 }
+
+/** A hex as the browser reports it. */
+const rgb = (color: string): string => inkOn('rgba(0, 0, 0, 0)', color);
 
 const light = createUiTheme();
 const dark = createUiTheme({ mode: 'dark' });
@@ -185,7 +192,8 @@ describe('StepCardList (native)', () => {
     expect(markerLook(light, 'done')).toMatchObject({ circle: { backgroundColor: light.palette.primary.main }, ink: light.palette.primary.contrastText });
     expect(markerLook(light, 'invalid').circle).toMatchObject({ borderColor: light.palette.danger.main });
     expect(markerLook(light, 'todo')).toMatchObject({ circle: { borderColor: light.palette.divider }, ink: light.palette.text.primary });
-    expect(cardLook(light, 'todo')).toMatchObject({ borderStyle: 'dashed', backgroundColor: light.palette.action.hover, borderRadius: 12 });
+    expect(cardLook(light, 'todo')).toEqual({ borderStyle: 'dashed', borderColor: light.palette.divider, borderRadius: 12, padding: 0, overflow: 'visible' });
+    expect(todoRowLook(light)).toMatchObject({ margin: -1, paddingHorizontal: 15, paddingVertical: 13, borderRadius: 12, backgroundColor: light.palette.action.hover });
     expect(cardLook(light, 'current')).toMatchObject({ padding: 14, overflow: 'visible' });
     expect(cardLook(light, 'done')).toMatchObject({ padding: 0, overflow: 'hidden' });
     expect(changeWordStyle(light, false)).toMatchObject({ color: light.palette.primary.dark, paddingHorizontal: 8, fontWeight: '600' });
@@ -193,5 +201,21 @@ describe('StepCardList (native)', () => {
     expect(changeWordIsNarrow(null, light.breakpoints.sm)).toBe(false);
     expect(changeWordIsNarrow(light.breakpoints.sm, light.breakpoints.sm)).toBe(true);
     expect(changeWordIsNarrow(light.breakpoints.sm + 1, light.breakpoints.sm)).toBe(false);
+  });
+
+  it.each(THEMES)('keeps a card its paper under the wash of a step still to come, in a filled Box too, %s', (_name, theme) => {
+    for (const around of FILLS) {
+      const { unmount } = render(
+        <UiProvider theme={theme}>
+          <Box {...around}>
+            <StepCardList items={[{ id: 'pay', title: 'Payment', state: 'todo' }]} dataTestId="steps" />
+          </Box>
+        </UiProvider>,
+      );
+      const card = getComputedStyle(screen.getByTestId('steps-pay').firstElementChild as Element).backgroundColor;
+      expect(card).toBe(rgb(theme.palette.background.paper));
+      expectRead(theme, 'text', getComputedStyle(screen.getByText('Payment')).color, [card], [theme.palette.action.hover]);
+      unmount();
+    }
   });
 });
