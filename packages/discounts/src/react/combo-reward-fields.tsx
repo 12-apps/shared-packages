@@ -1,18 +1,18 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type JSX, type RefObject } from "react";
+import type { JSX } from "react";
 
 import { Fields, useFormContext } from "@12-apps/ui/form/total-form";
-import { Box } from "@12-apps/ui/mui/Box";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import { Box } from "@12-apps/ui/layout/Box";
+import { Stack } from "@12-apps/ui/layout/Stack";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import type { DiscountsWebCopy } from "./copy";
 import { InlineComboCartPreview } from "./combo-cart-preview";
 import type { CurrencyFieldComponent } from "./discount-form-fields";
 import { COMBO_REWARDS, comboRewardOf } from "./form-kind";
-import { useElementWidth } from "./kind-field";
 import { PercentField } from "./number-fields";
+import { useRewardParts } from "./reward-parts";
 
 /**
  * A combo's reward: which of the three, how much, and what it comes to in the
@@ -32,63 +32,8 @@ import { PercentField } from "./number-fields";
  * the choices where both fit on one row, and under them otherwise.
  */
 
-/**
- * What one part needs before a label wraps inside it, when nothing could
- * measure it (a test DOM): the kind toggle's own figure for "Porcentagem".
- */
-const FALLBACK_PART_PX = 136;
-
 /** The gap between the choices and the value's field, `gap: 2`. */
 const ROW_GAP_PX = 16;
-
-const PART_SELECTOR = '[data-testid^="total-form-field-comboReward-item-"]';
-
-/**
- * A part's width with its label on ONE line: a hidden, unwrapped clone of it,
- * measured beside it so it inherits the same type.
- */
-function naturalWidth(part: HTMLElement): number {
-  const clone = part.cloneNode(true) as HTMLElement;
-  Object.assign(clone.style, {
-    position: "absolute",
-    visibility: "hidden",
-    width: "auto",
-    minWidth: "0",
-    flex: "none",
-    whiteSpace: "nowrap",
-  });
-  (part.parentElement ?? document.body).appendChild(clone);
-  const width = clone.getBoundingClientRect().width;
-  clone.remove();
-  return width;
-}
-
-/**
- * The width the three equal parts need, measured off the toggle the first time
- * it is on screen — the theme decides the type size and the padding, so a
- * figure typed here would be wrong in the next density mode. Parts are equal,
- * so the widest label sizes all three; the group's own padding and gaps are
- * added on top.
- */
-function useTogglePartsWidth(box: RefObject<HTMLElement | null>): number {
-  const [measured, setMeasured] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    if (measured !== null || box.current === null) return;
-    const parts = [...box.current.querySelectorAll<HTMLElement>(PART_SELECTOR)];
-    const group = parts[0]?.parentElement;
-    if (parts.length === 0 || !group) return;
-    const widest = Math.max(...parts.map(naturalWidth));
-    if (widest <= 0) return;
-    const style = getComputedStyle(group);
-    const chrome =
-      (parseFloat(style.paddingLeft) || 0) +
-      (parseFloat(style.paddingRight) || 0) +
-      (parseFloat(style.columnGap) || 0) * (parts.length - 1);
-    // +1 px a part: sub-pixel widths round the other way often enough to wrap.
-    setMeasured(Math.ceil((widest + 1) * parts.length + chrome));
-  });
-  return measured ?? COMBO_REWARDS.length * FALLBACK_PART_PX;
-}
 
 /** The value's input for the chosen reward; the other two are unmounted (`discounts_value_check`). */
 function RewardValueField({
@@ -115,9 +60,7 @@ export function ComboRewardFields({
   currencyField: CurrencyFieldComponent;
 }): JSX.Element {
   const { values } = useFormContext();
-  const box = useRef<HTMLDivElement>(null);
-  const width = useElementWidth(box);
-  const needed = useTogglePartsWidth(box);
+  const { measureProps, width, needed } = useRewardParts(COMBO_REWARDS.length);
   const reward = comboRewardOf({ type: values.comboReward ?? "" });
   const options = COMBO_REWARDS.map((value) => ({
     value,
@@ -127,16 +70,9 @@ export function ComboRewardFields({
   const column = width === null ? null : sideBySide ? (width - ROW_GAP_PX) / 2 : width;
   const fits = column === null || column >= needed;
   return (
-    <Stack spacing={0.5} ref={box} sx={{ minWidth: 0 }}>
-      <Box
-        data-testid="combo-reward-row"
-        sx={{
-          display: "grid",
-          gap: 2,
-          gridTemplateColumns: sideBySide ? "1fr 1fr" : "1fr",
-        }}
-      >
-        <Box sx={{ minWidth: 0 }}>
+    <Stack gap={0.5} minWidth={0} {...measureProps}>
+      <Box dataTestId="combo-reward-row" columns={sideBySide ? ["1fr", "1fr"] : ["1fr"]} gap={2}>
+        <Box minWidth={0}>
           {fits ? (
             <Fields.ToggleField
               name="comboReward"

@@ -1,5 +1,7 @@
 - It is a `Pressable` with the link role and no look, pressed or not. Bare text in it is drawn as text in the theme's ink (`text.primary`), light and dark, not blue. `underline="always"` underlines it; `none`, `hover` (a device has no hover) and no `underline` at all draw no line, as `Link` does.
 - `underline` reaches bare text alone: an element inside draws itself, so a `Text` there takes its own `underline`. The web has no such limit.
+- `underline="soft"` is always drawn and never turns to the words' ink: a device has no pointer over it. Android gives a line no colour of its own, so there it is in the words' ink.
+- `color="inherit"` is the one `color` it takes: the words, `InlineText`s among them, are drawn in the type and ink of the `Alert` or the table's cell around (`text.primary` at the body's size outside one), and a press reaches 48dp over and under them without moving anything. The link then holds words alone.
 - `to` moves through the bound navigator, with `replace` and `state`; a link to the current address replaces the entry, as on the web.
 - `href` is handed to the OS (`Linking`), with no provider. An address the OS refuses, a path among them, does nothing.
 - `href` does not ask the host's `openExternal` first, as the native `Link external` does: a host that binds one is passed by.

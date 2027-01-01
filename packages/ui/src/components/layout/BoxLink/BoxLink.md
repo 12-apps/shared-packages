@@ -21,7 +21,7 @@ import { BoxLink } from '@12-apps/ui/layout/BoxLink';
 | `replace` | `boolean` | with `to`. Left out, only a link to the current address replaces the entry |
 | `state` | `unknown` | with `to` |
 | `href` | `string \| undefined` | a plain anchor. `to` or `href`, never both |
-| `underline` | `'none' \| 'hover' \| 'always'` | the line under its text. Left out, the browser's own, which underlines |
+| `underline` | `'none' \| 'hover' \| 'always' \| 'soft'` | the line under its text. `soft` is the brand's colour at 40%, and the words' ink under the pointer. Left out, the browser's own, which underlines |
 | `target`, `rel`, `title`, `aria-*`, `onClick`… | the `<a>`'s | an inline handler reads its event's type |
 | `sx`, `className`, `style` | | for existing code only, see below |
 | `ref` | `HTMLAnchorElement` | |
@@ -44,6 +44,9 @@ import { BoxLink } from '@12-apps/ui/layout/BoxLink';
   `underline="none"` drops the line, `"hover"` draws it under a pointer alone,
   and the web's `color` (`"inherit"`, `"text.primary"`…) gives the anchor and its
   line an ink.
+- In a notice, `color="inherit" underline="soft"` draws the words in the notice's
+  ink with a lighter line. Both hold on native, where `color` takes `"inherit"`
+  alone. A press that is not an address is `BoxButton appearance="link"`.
 - `sx`, `className` and `style` are for existing code only. They go when their
   count is zero, and they never hold a colour. New code uses the `Box` props and
   `underline`; until they go, an `sx` still wins over both.

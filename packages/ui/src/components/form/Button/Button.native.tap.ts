@@ -57,6 +57,7 @@ interface ButtonShape {
   paddingX?: number | BoxPx;
   paddingY?: number | BoxPx;
   dense?: boolean;
+  equalPart?: boolean;
   inline?: boolean;
   iconOnly: boolean;
 }
@@ -68,15 +69,17 @@ interface ButtonShape {
  * its own is what keeps a `fullWidth` one from stretching in a column.
  * `paddingX`: that inline padding. `dense`: the size's one step down. None on
  * an `inline` button, `dense` not on an icon-only one; `tapSize` first, then
- * `paddingX`. `paddingY`: that padding above and below, beside either of the two.
+ * `paddingX`. `equalPart`: the width of its place, no minimum, no inline
+ * padding, over those two. `paddingY`: that padding above and below, beside either of the two.
  */
-export function shapeStyles(size: SizeValue, { tapSize, paddingX, paddingY, dense, inline, iconOnly }: ButtonShape): ViewStyle[] {
+export function shapeStyles(size: SizeValue, { tapSize, paddingX, paddingY, dense, equalPart, inline, iconOnly }: ButtonShape): ViewStyle[] {
   if (inline) return [];
   if (tapSize !== undefined) {
     const side = pxAsDp(tapSize);
     return [{ width: side, height: side, minWidth: 0, minHeight: 0, paddingHorizontal: 0, paddingVertical: 0 }];
   }
   const styles: ViewStyle[] = paddingY === undefined ? [] : [{ paddingVertical: pxAsDp(paddingY) }];
+  if (equalPart) return [...styles, { width: '100%', minWidth: 0, paddingHorizontal: 0 }];
   if (paddingX !== undefined) return [...styles, { paddingHorizontal: pxAsDp(paddingX) }];
   return dense && !iconOnly ? [...styles, { paddingHorizontal: BUTTON_DENSE_PADDING[size] }] : styles;
 }

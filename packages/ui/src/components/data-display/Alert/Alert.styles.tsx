@@ -15,6 +15,7 @@ import { ALERT_CLOSE_CLASS } from './Alert.ink';
 import {
   ACTION_SLOT,
   ALERT_EASING,
+  ALERT_DENSE_PADDING_UNITS,
   ALERT_PADDING_UNITS,
   ALERT_TRANSITION_MS,
   type AlertPalette,
@@ -147,6 +148,7 @@ export const getVariantIcon = (variant: string): React.ReactNode => {
 export const alertLayoutStyles = (
   theme: Theme,
   { line }: Pick<Notice, 'line'>,
+  dense?: boolean,
 ): CSSObject => ({
   // ROOM TO READ.
   //
@@ -159,7 +161,7 @@ export const alertLayoutStyles = (
   //
   // Padding stays overridable by an `sx` (a full-bleed strip legitimately wants
   // it tight), because this is a default rather than a rule.
-  padding: theme.spacing(ALERT_PADDING_UNITS.vertical, ALERT_PADDING_UNITS.horizontal),
+  padding: theme.spacing(dense ? ALERT_DENSE_PADDING_UNITS : ALERT_PADDING_UNITS.vertical, ALERT_PADDING_UNITS.horizontal),
 
   '.MuiAlert-message': {
     display: 'flex',
@@ -201,7 +203,8 @@ export const alertLayoutStyles = (
     // halfway down a three-line message points at nothing.
     alignSelf: 'flex-start',
     marginRight: theme.spacing(ICON_SLOT.marginRightUnits),
-    paddingTop: theme.spacing(ICON_SLOT.paddingTopUnits),
+    paddingTop: dense ? 0 : theme.spacing(ICON_SLOT.paddingTopUnits),
+    ...(dense ? { paddingBottom: 0 } : {}),
     // MUI fades the slot to 0.9. The fade is in the mark's own colour, where the theme's number is asked of it.
     opacity: 1,
     // No `animation`: on the web the icon arrives with its alert and stays

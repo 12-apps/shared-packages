@@ -279,6 +279,15 @@ export interface ButtonBaseProps<Ground = never, OneLine = never> {
   dense?: boolean;
 
   /**
+   * One of several equal parts of a row or a grid (a day of the week, a
+   * preset): the button is as wide as the place its parent gives it, with no
+   * minimum width and no inline padding, so the places stay equal whatever the
+   * labels say. Wins over `paddingX` and `dense`. Nothing with `tapSize` nor on
+   * an `inline` button. The height stays the size's, `minTapHeight` included.
+   */
+  equalPart?: boolean;
+
+  /**
    * What the button changes while a container is narrower than a width (see
    * {@link ButtonBelow}): dense padding, a smaller label and, on the web, a
    * smaller icon, for an action on a card that can be narrow. The web writes

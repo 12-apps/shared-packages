@@ -593,6 +593,16 @@ export const InkSteps: Story = {
   ),
 };
 
+/** `ink="darkAsTyped"`: the role's dark step with no contrast rule, next to `dark`, which the rule may move. Only for a colour a screen already draws. */
+export const InkAsTyped: Story = {
+  render: () => (
+    <LayoutBox gap={0.5}>
+      <Text color="warning" ink="dark" size={20} weight="bold">warning · dark</Text>
+      <Text color="warning" ink="darkAsTyped" size={20} weight="bold">warning · darkAsTyped</Text>
+    </LayoutBox>
+  ),
+};
+
 /** `preserveLines`: a payload with its own lines and indentation; the long line still wraps inside its box. */
 export const PreserveLines: Story = {
   render: () => (

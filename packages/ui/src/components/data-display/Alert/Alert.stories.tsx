@@ -609,3 +609,14 @@ export const WithAction: Story = {
     </UiStack>
   ),
 };
+
+/** `dense`: 12px above and below and a glyph one line tall, for a short notice above a form; over it, the same words without the prop. */
+export const Dense: Story = {
+  render: () => (
+    <UiStack gap={2}>
+      <Alert variant="warning" animate={false} description="Datas indisponíveis" />
+      <Alert variant="warning" animate={false} dense description="Datas indisponíveis" />
+      <Alert variant="warning" animate={false} dense description={LONG_WORDS} />
+    </UiStack>
+  ),
+};

@@ -18,6 +18,7 @@ import { BoxButton } from '@12-apps/ui/layout/BoxButton';
 | `type` | `'button' \| 'submit' \| 'reset'` | none is `submit`, as in HTML: inside a form write `button` for a press that sends nothing |
 | `onClick`, `disabled`, `aria-*`, `title`, `onKeyDown`… | the `<button>`'s | an inline handler reads its event's type |
 | `hover` | `'shade'` | the whole button is dimmed under the pointer, whatever its ground: `filter: brightness(0.97)` by day and `brightness(1.15)` by night, only where a pointer hovers (`@media (hover: hover)`) and never when `disabled`; it comes before the caller's `sx`, which still wins. None by default; native draws nothing |
+| `appearance` | `'link'` | words in a sentence or a notice that press: the browser's own button taken off, the type and ink of what is around, `BoxLink`'s `soft` line. An address is a `BoxLink` |
 | `ref` | `HTMLButtonElement` | |
 
 The shade scales the ink and the ground together: in the default theme the
