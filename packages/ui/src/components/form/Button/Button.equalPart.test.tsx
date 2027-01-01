@@ -41,6 +41,7 @@ describe('Button equalPart (web)', () => {
   it('wins over paddingX and dense, and its words get no room of their own on one line', () => {
     const { unmount } = draw({ equalPart: true, paddingX: 'px(9)', noWrap: oneLine });
     expect(act()).toHaveStyle(PART);
+    expect(getComputedStyle(act()).getPropertyValue('--button-label-room')).toBe('');
     unmount();
     draw({ equalPart: true, dense: true });
     expect(act()).toHaveStyle(PART);

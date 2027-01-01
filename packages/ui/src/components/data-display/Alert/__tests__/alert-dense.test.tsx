@@ -3,7 +3,7 @@ import Warning from '@mui/icons-material/Warning';
 import MuiAlert from '@mui/material/Alert/index.js';
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { cleanup, render } from '@testing-library/react';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { Alert } from '../Alert';
 
@@ -40,6 +40,9 @@ describe('Alert dense (web)', () => {
   });
 
   it('never reaches the element', () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(draw({ dense: true }).root.hasAttribute('dense')).toBe(false);
+    expect(said).not.toHaveBeenCalled();
+    said.mockRestore();
   });
 });

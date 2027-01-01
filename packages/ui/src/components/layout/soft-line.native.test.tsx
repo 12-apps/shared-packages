@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { BoxButton } from './BoxButton/BoxButton.native';
 import { BoxLink } from './BoxLink/BoxLink.native';
+import { NoticeTypeContext } from '../../platform/notice-type.native';
+import { OverlayScope } from '../../platform/overlay-scope.native';
 import { UiProvider } from '../../provider/UiProvider.native';
 import { createUiTheme } from '../../tokens/theme';
 import { Alert } from '../data-display/Alert/Alert.native';
@@ -65,6 +67,35 @@ describe('the words inside', () => {
     const words = screen.getByText('Abrir');
     expect(getComputedStyle(words).fontWeight).toBe('600');
     expect(getComputedStyle(words.parentElement as HTMLElement).color).toBe(getComputedStyle(screen.getByText('Datas')).color);
+  });
+});
+
+describe('the words around', () => {
+  const link = <BoxLink href="/ajustes" underline="soft" color="inherit">Abrir</BoxLink>;
+  const ink = (words: string): string => getComputedStyle(screen.getByText(words)).color;
+
+  it('an overlay opened in an alert is out of it; one the web keeps in the page is not', () => {
+    const { palette } = createUiTheme();
+    const probe = document.createElement('i');
+    probe.style.color = palette.text.primary;
+    const { unmount } = render(<Alert variant="warning" animate={false}>Datas<OverlayScope>{link}</OverlayScope></Alert>);
+    expect(ink('Abrir')).toBe(probe.style.color);
+    unmount();
+    render(<Alert variant="warning" animate={false}>Datas<OverlayScope inPage>{link}</OverlayScope></Alert>);
+    expect(ink('Abrir')).toBe(ink('Datas'));
+  });
+
+  it('an alert drawn again hands down the same type, so a link in it is not drawn again', () => {
+    const seen: unknown[] = [];
+    const Probe = (): null => {
+      seen.push(React.useContext(NoticeTypeContext));
+      return null;
+    };
+    const ui = (): React.ReactElement => <Alert variant="warning" animate={false}><Probe /></Alert>;
+    render(ui()).rerender(ui());
+    expect(seen.length).toBeGreaterThan(1);
+    expect(seen[0]).not.toBeNull();
+    expect(new Set(seen).size).toBe(1);
   });
 });
 
