@@ -558,14 +558,14 @@ describe('resolveAttempt and charge share the lock of the key', () => {
     ['another merchant', OTHER_TENANT],
     ['the platform under the same id', { kind: 'PLATFORM', id: TENANT.id }],
   ] as [string, MerchantRef][])('the same key at %s does not wait', async (_name, merchant) => {
-    const wire = deferred<ChargeSnapshot>();
-    const given = world({ a: { charge: () => wire.promise } });
+    const held = deferred<ChargeSnapshot>();
+    const given = world({ a: { charge: () => held.promise } });
     const charging = given.gateway.charge(TENANT, INPUT);
     const order: string[] = [];
     const asking = given.gateway.resolveAttempt(merchant, ASK).then((answer) => { order.push(answer.answer); });
     await new Promise((done) => { setImmediate(done); });
     expect(order).toEqual(['NO_ATTEMPT']);
-    wire.resolve(snapshot('a', 'PAID'));
+    held.resolve(snapshot('a', 'PAID'));
     await Promise.all([asking, charging]);
     expect(given.charged()).toEqual(['a']);
   });
