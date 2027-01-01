@@ -27,7 +27,7 @@ export function DraggableSection(): React.JSX.Element {
   const [tabTaps, setTabTaps] = React.useState(0);
   const [drop, setDrop] = React.useState('none');
   return (
-    <Box flex={1} p={2} gap={1} testID="draggable-root">
+    <Box flex={1} bg="default" p={2} gap={1} testID="draggable-root">
       <Text testID="draggable-taps">{`Round ${taps}, tab ${tabTaps}`}</Text>
       <Text testID="draggable-drop">{`Dropped at ${drop}`}</Text>
       <Draggable
