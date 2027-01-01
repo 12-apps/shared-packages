@@ -215,4 +215,33 @@ describe("the Enter that discarded, still held", () => {
     expect(heard()).toBe(1);
     listen.mockRestore();
   });
+
+  it("keeps its repeats from whoever else listens on the page", async () => {
+    const other = vi.fn();
+    render(<Page />);
+    await discardHolding(discardButton);
+    document.addEventListener("keydown", other);
+    repeats("Enter");
+    expect(other).not.toHaveBeenCalled();
+    repeats("Tab");
+    expect(other).toHaveBeenCalledTimes(1);
+    document.removeEventListener("keydown", other);
+  });
+
+  it("takes its listeners off the window once it is released", async () => {
+    const listen = vi.spyOn(window, "addEventListener");
+    const unlisten = vi.spyOn(window, "removeEventListener");
+    /** The page's other listeners stay, so what counts is what the release takes off. */
+    const left = (type: string): number => {
+      const removed = unlisten.mock.calls.filter((call) => call[0] === type).map((call) => call[1]);
+      return listen.mock.calls.filter((call) => call[0] === type && !removed.includes(call[1])).length;
+    };
+    render(<Page />);
+    const opener = await discardHolding(discardButton);
+    const [keyup, blur] = [left("keyup"), left("blur")];
+    fireEvent.keyUp(opener, { key: "Enter" });
+    expect([keyup - left("keyup"), blur - left("blur")]).toEqual([1, 1]);
+    listen.mockRestore();
+    unlisten.mockRestore();
+  });
 });
