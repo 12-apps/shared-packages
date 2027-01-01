@@ -15,7 +15,7 @@ export interface PageSessionProps {
   prepare?: (stepId: string) => Promise<void>;
 }
 
-export interface Presentation {
+interface Presentation {
   steps: TutorialStep[];
   index: number;
   updates: boolean;
@@ -40,7 +40,7 @@ async function initial(props: PageSessionProps, state: PageProgress) {
   return null;
 }
 
-export function usePageSession(props: PageSessionProps) {
+function usePageSession(props: PageSessionProps) {
   const { client, id } = props;
   const latest = useRef(props);
   latest.current = props;
