@@ -7,7 +7,7 @@ import type { FC, ReactElement } from 'react';
 import React from 'react';
 
 import { carriesLabel, formatTime, PHASE_INK, type Phase, type PhaseKey } from './timing-diagram-model';
-import { barGlow, barPaint, barWord, frameLines, frameWord, totalWord } from './TimingDiagram.ink';
+import { barGlow, barPaint, barWord, frameLines, frameWord, tipPaint, totalWord } from './TimingDiagram.ink';
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import type { TimingData } from './TimingDiagram.types';
 import type { TimingDiagramCopy } from '../../../copy';
@@ -15,7 +15,6 @@ import { uiInk } from '../../../tokens/ui-ink';
 import { sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { roleGradient } from '../../../tokens/role-paint';
-import { HINT_SLOT } from '../hint-paint';
 
 // Each phase's colour, from the theme's named timing set (`uiInk`).
 export const phaseColors = (theme: Theme): Record<PhaseKey, string> => {
@@ -45,6 +44,9 @@ const colorOf = (theme: Theme, phase: Phase): string => phaseColors(theme)[phase
 const widthOf = (percentages: Record<PhaseKey, number>, phase: Phase): number =>
   percentages[phase.key];
 
+/** The `slotProps` that hand MUI's tooltip the bubble of this diagram. */
+const TIP_SLOT = { tooltip: { sx: tipPaint } };
+
 // Waterfall and stacked both offer the same hover explanation of a segment; only
 // whether tooltips are on at all varies.
 const withTooltip = (
@@ -58,7 +60,7 @@ const withTooltip = (
       title={`${phase.label}: ${formatTime(phase.value)}`}
       placement="top"
       role="tooltip"
-      slotProps={HINT_SLOT}
+      slotProps={TIP_SLOT}
       aria-describedby={`tooltip-${phase.key}`}
     >
       {element}

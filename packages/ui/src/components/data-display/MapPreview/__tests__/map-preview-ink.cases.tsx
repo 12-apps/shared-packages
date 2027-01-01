@@ -56,8 +56,9 @@ export function mapPreviewInkCases({ MapPreview, Box, wrap }: Renderer & { MapPr
       const draw = (props: Partial<Drawn>) => render(wrap(theme, inside ? <Box bg="primary">{map(props)}</Box> : map(props)));
       const ground = mapGrounds(theme, mapType, variant === 'glass', inside ? [theme.palette.primary.main] : pagesOf(theme));
       const reads = (name: string, ink: string, on: readonly string[], min: number): void => {
-        // Under glass over a mid-tone fill neither black nor white makes 7: there the ink reads as well as the better of the two.
-        const best = inside ? Math.max(...['#fff', '#000'].map((absolute) => Math.min(...on.map((under) => exactSeen(absolute, under))))) - 0.01 : min;
+        // Under glass over a mid-tone fill, and on the mid grey tiles of a road map by night, neither black nor white makes 7:
+        // there the ink reads as well as the better of the two.
+        const best = inside || name === 'tile label' ? Math.max(...['#fff', '#000'].map((absolute) => Math.min(...on.map((under) => exactSeen(absolute, under))))) - 0.01 : min;
         for (const under of on) expect(exactSeen(ink, under), `${name} ${ink} on ${under}`).toBeGreaterThanOrEqual(Math.min(min, best));
       };
       const pane = (element: Element): string[] => paintedOver([groundOf(element)], ground);

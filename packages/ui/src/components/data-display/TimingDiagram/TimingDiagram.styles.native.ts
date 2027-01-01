@@ -1,13 +1,12 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { PHASE_INK, type PhaseKey } from './timing-diagram-model';
-import { barGlow, frameLines, framePanes, frameWord, totalWord } from './TimingDiagram.ink';
+import { barGlow, frameLines, framePanes, frameWord, tipPaint, totalWord } from './TimingDiagram.ink';
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import { ELEVATION_SHADOWS, TIMING_PHASES } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
-import { hintPaint } from '../hint-paint';
 
 /** A design px as the reader's font scale draws it: what `rem` is on the web. */
 export type Scale = (px: number) => number;
@@ -87,12 +86,12 @@ export const tipStyle = (theme: UiTheme): ViewStyle => ({
   paddingVertical: M.tip.paddingVertical,
   paddingHorizontal: M.tip.paddingHorizontal,
   borderRadius: theme.radius.md,
-  backgroundColor: hintPaint(theme).backgroundColor,
+  backgroundColor: tipPaint(theme).backgroundColor,
 });
 
 export const tipTextStyle = (theme: UiTheme): TextStyle => ({
   fontFamily: theme.typography.fontFamily,
   fontSize: M.tip.fontSize,
   lineHeight: M.tip.lineHeight,
-  color: hintPaint(theme).color,
+  color: tipPaint(theme).color,
 });

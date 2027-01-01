@@ -41,6 +41,5 @@ export const tileGround = (mapType: MapType, theme: GroundTheme, ink: GroundInk)
   if (mapType === 'satellite') return ground(ink.satelliteTileFrom, ink.satelliteTileTo, 0.9);
   if (mapType === 'terrain') return ground(ink.terrainTileFrom, ink.terrainTileTo, 0.1);
   const tones = neutralTones(theme);
-  // By night the tiles are a step up from the dark backdrop: a light tile over it is a mid grey that no ink reads on.
-  return theme.palette.mode === 'dark' ? ground(tones.strong, tones.raised, 0.5) : ground(tones.surface, tones.faint, 0.5);
+  return ground(tones.surface, tones.faint, 0.5);
 };

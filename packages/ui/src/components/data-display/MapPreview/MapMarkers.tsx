@@ -15,7 +15,6 @@ import type { MapPreviewCopy } from '../../../copy';
 import { bounceKeyframes, inkOf } from './mapSurface';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
-import { HINT_SLOT } from '../hint-paint';
 
 // Kept module-local: styled() components cannot be exported across a module
 // boundary here without tripping TS2742.
@@ -61,7 +60,7 @@ export const MapMarkers: FC<MapMarkersProps> = ({ markers, centre, animated, map
           onClick={markerItem.onClick}
           title={markerItem.title}
         >
-          <Tooltip title={markerItem.description || markerItem.title || ''} slotProps={HINT_SLOT}>
+          <Tooltip title={markerItem.description || markerItem.title || ''} slotProps={{ tooltip: { sx: inkOf(theme, mapType).hint } }}>
             <LocationIcon
               sx={{
                 fontSize: rem(theme, MARKER.size),

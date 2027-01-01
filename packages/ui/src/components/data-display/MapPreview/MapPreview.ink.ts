@@ -3,6 +3,7 @@ import { DECORATIVE_PINS, ROUTE, TILES } from './MapPreview.metrics';
 import type { MapType } from './MapPreview.types';
 import type { ContrastLevel } from '../../../tokens/contrast.core';
 import { glassOf, paneOf } from '../../../tokens/glass';
+import { hintPaint } from '../../../tokens/hint-paint';
 import type { InkTheme } from '../../../tokens/ink-for';
 import type { GreyTheme } from '../../../tokens/neutral-tones';
 import { inkOnPaint, type Paints } from '../../../tokens/painted-ground';
@@ -64,5 +65,7 @@ export const mapInk = (theme: MapTheme, mapType: MapType, surfaces: GroundInk, a
     pin: held(brand, 'nonText', map, DECORATIVE_PINS.opacity),
     route: held(brand, 'nonText', map, ROUTE.opacity),
     ring: held(brand, 'nonText'),
+    /** The bubble that names a control or a marker. */
+    hint: hintPaint(theme, map),
   };
 };
