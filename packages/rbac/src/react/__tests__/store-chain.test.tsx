@@ -247,6 +247,22 @@ function inputOf(testId: string): HTMLInputElement {
 
 const searchFor = (value: string) => fireEvent.change(inputOf('store-chain-search'), { target: { value } });
 
+/**
+ * Types in the search and runs its 250 ms pause on a fake clock. On a loaded
+ * runner that pause and the render after it outlast a wait's default second.
+ */
+async function searchPastThePause(value: string): Promise<void> {
+  vi.useFakeTimers();
+  try {
+    searchFor(value);
+    await act(async () => {
+      vi.advanceTimersByTime(250);
+    });
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 /** The search boxes the roster's grid draws itself. */
 const gridSearches = () => within(screen.getByTestId('team-grid-container')).queryAllByRole('textbox');
 
@@ -278,7 +294,7 @@ describe('store Equipe in a network', () => {
     await screen.findByTestId('store-chain-accesses');
     await screen.findByTestId('team-actions-chef-1');
     expect(gridSearches()).toHaveLength(0);
-    searchFor('camila');
+    await searchPastThePause('camila');
     await waitFor(() => expect(screen.queryByTestId('store-chain-person-u-ana')).toBeNull());
     expect(screen.getByTestId('store-chain-person-chef-1')).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('query').textContent).toContain('q=camila'));
@@ -307,7 +323,7 @@ describe('store Equipe in a network', () => {
     const empty = await screen.findByTestId('team-empty-filtered', {}, { timeout: 5000 });
     expect(empty.textContent).toContain(CHAIN.nobodyFound);
     expect(screen.queryAllByText('nova@example.com')).toHaveLength(0);
-    searchFor('NOVA');
+    await searchPastThePause('NOVA');
     expect(await screen.findAllByText('nova@example.com')).not.toHaveLength(0);
   });
 

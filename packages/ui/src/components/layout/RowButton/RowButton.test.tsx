@@ -123,3 +123,39 @@ describe('RowButton (web): its name (FUT-7256)', () => {
     vi.unstubAllEnvs();
   });
 });
+
+describe('RowButton (web): its data attributes (FUT-7200)', () => {
+  it('writes the data attributes it is given, a marker with no value included', () => {
+    render(<RowButton aria-label="Row" onClick={() => {}} data-foo="1" data-ui-overlay="" data-testid="row" />);
+    const row = screen.getByRole('button', { name: 'Row' });
+    expect(row).toHaveAttribute('data-foo', '1');
+    expect(row).toHaveAttribute('data-ui-overlay', '');
+    expect(row).toHaveAttribute('data-testid', 'row');
+  });
+
+  it('resolves its test id from the three spellings, in the same order, beside a data attribute', () => {
+    const spellings = { 'data-foo': '1', 'data-testid': 'raw' };
+    render(
+      <>
+        <RowButton aria-label="Raw" onClick={() => {}} {...spellings} />
+        <RowButton aria-label="House" onClick={() => {}} {...spellings} dataTestId="house" />
+        <RowButton aria-label="Native" onClick={() => {}} {...spellings} dataTestId="house" testID="native" />
+      </>,
+    );
+    const ids = screen.getAllByRole('button').map((row) => [row.getAttribute('data-testid'), row.getAttribute('data-foo')]);
+    expect(ids).toEqual([['raw', '1'], ['house', '1'], ['native', '1']]);
+  });
+
+  it('still drops what is outside its contract', () => {
+    const onDoubleClick = vi.fn();
+    const outside = { className: 'mine', title: 'Mine', id: 'mine', style: { color: 'red' }, sx: { color: 'red' }, 'aria-haspopup': 'menu', onDoubleClick, 'data-foo': '1' };
+    render(<RowButton aria-label="Row" onClick={() => {}} {...outside} />);
+    const row = screen.getByRole('button', { name: 'Row' });
+    expect(row).toHaveAttribute('data-foo', '1');
+    expect(row).not.toHaveClass('mine');
+    for (const name of ['title', 'id', 'style', 'sx', 'aria-haspopup']) expect(row).not.toHaveAttribute(name);
+    expect(row).not.toHaveStyle({ color: 'rgb(255, 0, 0)' });
+    fireEvent.doubleClick(row);
+    expect(onDoubleClick).not.toHaveBeenCalled();
+  });
+});
