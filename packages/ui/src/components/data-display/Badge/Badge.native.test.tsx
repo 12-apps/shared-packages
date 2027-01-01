@@ -7,6 +7,7 @@ import { BADGE_SIZES, badgeAnchor, badgePalette } from './Badge.metrics';
 import { Badge } from './Badge.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, hexToRgb } from '../../../tokens/color';
+import { inkOn } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -110,11 +111,13 @@ describe('Badge (native)', () => {
       </>,
     );
     const main = theme.palette.primary.main;
+    // A tinted badge hangs over other parts: its tint is laid over the card, so nothing shows through under its words.
+    const tint = inkOn(alpha(main, 0.14), theme.palette.background.paper);
     expect(chip('o').style.borderTopColor).toBe(paint(main));
     expect(chip('o').style.borderTopWidth).toBe('2px');
-    expect(chip('s').style.backgroundColor).toBe(alpha(main, 0.15));
+    expect(chip('s').style.backgroundColor).toBe(tint);
     expect(chip('x').style.backgroundColor).toBe(paint(theme.palette.danger.main));
-    expect(chip('g').style.backgroundColor).toBe(alpha(main, 0.1));
+    expect(chip('g').style.backgroundColor).toBe(tint);
     const destructive = screen.getByTestId('x-content').firstElementChild as HTMLElement;
     expect(destructive.style.fontWeight).toBe('700');
     const glass = screen.getByTestId('g-content').firstElementChild as HTMLElement;

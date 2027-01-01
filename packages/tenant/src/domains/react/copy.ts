@@ -124,14 +124,19 @@ export interface TenantDomainActiveCopy {
    * the TXT record. Without it the row gives that verify no answer.
    */
   readonly verifyNotFound?: string;
-  /** A re-verify refused for asking too often. */
+  /**
+   * A re-verify refused for asking too often. Told on a row that is up only, so
+   * it may say the domain stays live; a domain taken down gets `takenDownVerifyRate`.
+   */
   readonly verifyRate: string;
-  /** In the verify button's place when the plan does not include it, and the line under it. */
+  /** In the verify button's place when the plan does not include it. */
   readonly planLocked: string;
+  /** The line under it, told on a row that is up only, as `verifyRate`; a domain taken down gets `takenDownPlanNote`. */
   readonly planNote: string;
   /*
    * The TXT record gone from the provider (FUT-9526), all OPTIONAL: a pack
-   * without every one of them keeps today's live row. Dates are ISO times;
+   * without every one of them (the two `takenDown…` refusals at the end aside)
+   * keeps today's live row. Dates are ISO times;
    * `hostnames` are the domain's names (one, or a pair's two).
    */
   /** The TXT check's title while the record is missing. */
@@ -173,6 +178,16 @@ export interface TenantDomainActiveCopy {
   verifyStillDown?(platformAddress: string | null): string;
   /** A verify that could not ask the provider: try again later. */
   readonly verifyUnknown?: string;
+  /**
+   * OPTIONAL on their own (FUT-9769): a verify of a domain TAKEN DOWN refused
+   * for asking too often, and one the plan does not include. The domain is off
+   * the air, so never say here that it stays live. Without them that row shows
+   * the refusal's own `message`, as the host's route wrote it, and never
+   * `verifyRate` or `planNote`: that message must be true of a domain that is
+   * down too.
+   */
+  readonly takenDownVerifyRate?: string;
+  readonly takenDownPlanNote?: string;
 }
 
 /** The keys a live row needs to draw the missing-TXT and taken-down states: all of them, or none. */
@@ -308,6 +323,8 @@ export const TENANT_DOMAINS_COPY_SHAPE = {
     verifyStillMissing: 'sentence',
     verifyStillDown: 'sentence',
     verifyUnknown: 'text',
+    takenDownVerifyRate: 'text',
+    takenDownPlanNote: 'text',
   },
   closeAlert: 'text',
 } as const satisfies {
@@ -326,4 +343,6 @@ export const TENANT_DOMAINS_OPTIONAL_COPY_KEYS: ReadonlySet<string> = new Set([
   ...TENANT_DOMAINS_TXT_COPY_KEYS.map((key) => `active.${key}`),
   'active.txtNotFound',
   'active.verifyNotFound',
+  'active.takenDownVerifyRate',
+  'active.takenDownPlanNote',
 ]);

@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { solveBrandPalette } from '../../../tokens/brand-palette';
 import { blend, decomposeColor } from '../../../tokens/color';
-import { disabledFieldInk } from '../../../tokens/disabled-field';
+import { disabledFieldInk, disabledFieldTints } from '../../../tokens/disabled-field';
 import { roleWord } from '../../../tokens/role-paint';
 import { createUiTheme } from '../../../tokens/theme';
 import { exactSeen } from '../../../tokens/__tests__/measure';
@@ -25,7 +25,7 @@ import { Box } from '../../layout/Box/Box';
 import { FreshStyles, clearStyles } from '../../layout/Box/__tests__/FreshStyles';
 import { wordsAsTyped } from '../../layout/Box/box-colors';
 import { AddressTextField } from '../AddressAutocomplete/AddressTextField';
-import { muiFilledTint } from '../focused-label';
+import { muiFilledDisabled, muiFilledTint } from '../focused-label';
 import { Input } from '../Input/Input';
 import { muiDisabledGrey } from '../Input/Input.disabled-ground';
 import { disabledGround, fadedInk, FILLED_WASH, INPUT_GRADIENT, PLACEHOLDER_OPACITY } from '../Input/Input.metrics';
@@ -225,6 +225,24 @@ it.each(['light', 'dark'] as const)('counts the grey that MUI paints in a focuse
   expect(painted).toBe(rgbToHex(muiFilledTint(mui, 'rest')).toLowerCase());
 });
 
+// MUI writes its grey after the Box writes its own, so only the weight of the Box's rule makes the grey give way.
+it("outweighs MUI's grey with the one that gives way inside a filled Box, on a page that held neither", () => {
+  const { mui } = themeAt({ mode: 'light', text: 4.5, primary: '#6366F1' });
+  const inside = wordsAsTyped(mui, mui.palette.primary.main);
+  const hex = (color = ''): string => rgbToHex(color).toLowerCase();
+  const given = hex(muiFilledTint(inside, 'rest'));
+  expect(given).not.toBe(hex(muiFilledTint(mui, 'rest')));
+  const show = (state: object) => <ThemeProvider theme={mui}><Box bg="primary"><AddressTextField addressVariant="filled" label="Street" {...state} /></Box></ThemeProvider>;
+  const { container, rerender } = render(show({}), { wrapper: FreshStyles });
+  const drawn = (): string => drawnColor(container.querySelector('.MuiFilledInput-root') as HTMLElement, 'background-color');
+  expect(drawn(), 'at rest').toBe(given);
+  fireEvent.focusIn(container.querySelector('input') as HTMLElement);
+  expect(container.querySelector('.MuiFilledInput-root.Mui-focused')).not.toBeNull();
+  expect(drawn(), 'focused').toBe(given);
+  rerender(show({ disabled: true }));
+  expect(drawn(), 'disabled').toBe(hex(disabledFieldTints(inside, muiFilledDisabled(inside))[0]));
+});
+
 it.each(['light', 'dark'] as const)('lies a disabled Input of the filled look on the grey of MUI, the one its words are counted on, by %s', (mode) => {
   const { mui } = themeAt({ mode, text: 4.5, primary: '#6366F1' });
   const { container } = render(<ThemeProvider theme={mui}><Input variant="filled" label="Street" disabled /></ThemeProvider>);
@@ -298,15 +316,21 @@ describe('what the focused label leaves alone', () => {
   it.each<[string, ReactElement]>([
     ["the label's own sx", <Input key="a" label="Street" InputLabelProps={{ sx: { '&.Mui-focused': HOST } }} />],
     ["the label's own sx, as a function", <Input key="b" label="Street" InputLabelProps={{ sx: () => ({ '&.Mui-focused': HOST }) }} />],
-    ["the field's sx", <AddressTextField key="c" addressVariant="outlined" label="Street" sx={{ '& .Mui-focused': HOST }} />],
     ["the field's sx, by the label's name", <AddressTextField key="f" addressVariant="outlined" label="Street" sx={{ '& label.Mui-focused': HOST }} />],
     ["an address field's label sx", <AddressTextField key="d" addressVariant="outlined" label="Street" InputLabelProps={{ sx: { '&.Mui-focused': HOST } }} />],
     ["an address field's slot", <AddressTextField key="e" addressVariant="glass" label="Street" slotProps={{ inputLabel: { sx: { '&.Mui-focused': HOST } } }} />],
   ])('keeps the colour a caller states through %s', (_spelling, field) => {
-    // An `sx` on the field weighs what MUI's own rule does, and the later of the two in the page wins: draw the label first,
-    // that of an Input and that of an address field, which is another rule.
-    labelInk(<Input label="Street" />, theme);
-    labelInk(<AddressTextField addressVariant="outlined" label="Street" />, theme);
+    expect(labelInk(field, theme)).toBe('#123456');
+  });
+
+  it.each<[string, ReactElement, ReactElement]>([
+    ['an address field', <AddressTextField key="a" addressVariant="outlined" label="Street" />, <AddressTextField key="b" addressVariant="outlined" label="Street" sx={{ '& .Mui-focused': HOST }} />],
+    ['a plain TextField', <TextField key="a" label="Street" />, <TextField key="b" label="Street" sx={{ '& .Mui-focused': HOST }} />],
+  ])("keeps the colour a caller states through the field's sx once the label is in the page, on %s", (_name, bare, field) => {
+    // A bare `& .Mui-focused` weighs what the rule of the label does, so the later of the two wins. Alone it is the earlier.
+    expect(labelInk(field, theme)).toBe(labelInk(bare, theme));
+    clearStyles();
+    labelInk(bare, theme);
     expect(labelInk(field, theme)).toBe('#123456');
   });
 

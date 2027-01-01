@@ -109,7 +109,9 @@ Circular badge optimized for displaying numeric counts.
 ```
 
 ### Gradient
-Badge with gradient background from main to dark color.
+Badge whose ground runs from the colour to its pressed shade. Where the words would not read on both ends, the ground stays the one colour.
+
+Every variant writes its words at the contrast the theme declares on the ground it paints, in each colour, in light and dark.
 
 ```tsx
 <Badge variant="gradient" content="Pro" color="primary">
@@ -118,7 +120,7 @@ Badge with gradient background from main to dark color.
 ```
 
 ### Glass
-Modern glassmorphism effect with blur and transparency.
+A tint of the colour laid over the card, inside a line of the colour, with a highlight along its top edge. Its ground is opaque, so what the badge hangs over never shows under its words.
 
 ```tsx
 <Badge variant="glass" content="Beta" color="primary">
@@ -127,7 +129,7 @@ Modern glassmorphism effect with blur and transparency.
 ```
 
 ### Outline
-Transparent badge with colored border.
+The ground it sits on (the card, or the fill of the `Box` it is in) inside a coloured border.
 
 ```tsx
 <Badge variant="outline" content="Draft" color="neutral">
@@ -136,7 +138,7 @@ Transparent badge with colored border.
 ```
 
 ### Secondary
-Badge with light background and colored text.
+A tint of the colour laid over the card, inside a line of the colour, with coloured text.
 
 ```tsx
 <Badge variant="secondary" content="New" color="primary">

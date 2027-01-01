@@ -22,7 +22,9 @@ import { DOMAINS_COPY, OVERVIEW_COPY } from './tenant-domains-copy';
  * `./network/overview` through their `react-native` conditions. The android
  * export bundling them proves that no MUI, emotion or react-dom comes along.
  * A workspace app is the host: its words, its two widgets, and a server that
- * answers at once, or refuses under `&state=refused`.
+ * answers at once, or refuses under `&state=refused`. `down-rate` and
+ * `down-plan` refuse the verify of a domain taken down; in `answer-ends` the
+ * verify still misses the record, then the server's own check finds it.
  */
 const CONFIRM_COPY = {
   cancel: 'Cancel',
@@ -104,6 +106,15 @@ const STARTS: Record<string, readonly [TenantDomainItem[], TenantDomainItem[]]> 
 STARTS.refused = STARTS.all!;
 STARTS.plan = STARTS.all!;
 STARTS.rate = STARTS.all!;
+const DOWN = { status: 'FAILED', txtMissingSince: '2026-12-20T12:00:00Z', takenDownAt: '2026-12-27T12:00:00Z' };
+STARTS['down-rate'] = [[domain('down', 'example.com', DOWN)], []];
+STARTS['down-plan'] = STARTS['down-rate'];
+STARTS['answer-ends'] = [[domain('missing', 'example.com', { ...LIVE, txtMissingSince: new Date(Date.now() - 2 * 86_400_000).toISOString() })], []];
+
+/** The reason each state refuses a write with; a state that is not here applies it. */
+const REFUSES: Readonly<Record<string, 'plan' | 'rate' | undefined>> = {
+  refused: undefined, plan: 'plan', rate: 'rate', 'down-plan': 'plan', 'down-rate': 'rate',
+};
 
 type Refusal = TenantDomainRefusal<TenantDomainItem>;
 const REFUSED = 'The server is busy. Try again in a minute.';
@@ -113,7 +124,7 @@ const refusalOf = ({ kind, domain: asked }: TenantDomainWrite<TenantDomainItem>,
   key: asked.id,
   message: REFUSED,
   input: { kind, domain: asked },
-  reason: kind === 'verify' && state !== 'refused' ? (state as 'plan' | 'rate') : undefined,
+  reason: kind === 'verify' ? REFUSES[state] : undefined,
 });
 
 /** What an applied verify or principal write leaves in the domain. */
@@ -127,7 +138,7 @@ const applied = (write: TenantDomainWrite<TenantDomainItem>): Partial<TenantDoma
 function useDomains(state: string, say: (text: string) => void) {
   const [[live, removed], setLists] = React.useState(STARTS[state] ?? STARTS.all!);
   const [errors, setErrors] = React.useState<readonly Refusal[]>([]);
-  const refuses = state === 'refused' || state === 'plan' || state === 'rate';
+  const refuses = state in REFUSES;
   const dismiss = (id: string): void => setErrors((now) => now.filter((each) => each.key !== id));
   const run = (write: TenantDomainWrite<TenantDomainItem>): void => {
     const { kind, domain: asked } = write;
@@ -139,6 +150,8 @@ function useDomains(state: string, say: (text: string) => void) {
     } else if (kind === 'restore') {
       setLists(([now, gone]) => [[...now, { ...asked, archived: false }], gone.filter((each) => each.id !== asked.id)]);
       write.settled?.(null);
+    } else if (kind === 'verify' && state === 'answer-ends') {
+      write.settled?.({ txt: 'absent' });
     } else {
       setLists(([now, gone]) => [now.map((each) => (each.id === asked.id ? { ...each, ...applied(write) } : each)), gone]);
     }
@@ -148,11 +161,13 @@ function useDomains(state: string, say: (text: string) => void) {
     setLists(([now, gone]) => [now.filter((each) => each.id !== asked.id), [{ ...asked, ...GONE }, ...gone]]);
     return Promise.resolve();
   };
-  return { live, removed, writes: { writes: { errors, isPending: () => false, dismiss }, run, remove } };
+  /** The server's own check finds every record: the rows move on with no verify of the person. */
+  const found = (): void => setLists(([now, gone]) => [now.map((each) => ({ ...each, ...LIVE, txtMissingSince: null })), gone]);
+  return { live, removed, found, writes: { writes: { errors, isPending: () => false, dismiss }, run, remove } };
 }
 
 function Domains({ state, say }: { state: string; say: (text: string) => void }): React.JSX.Element {
-  const { live, removed, writes } = useDomains(state, say);
+  const { live, removed, found, writes } = useDomains(state, say);
   return (
     <>
       <PairAnnouncement root="example.com" www="www.example.com" copy={DOMAINS_COPY.pair} />
@@ -166,6 +181,7 @@ function Domains({ state, say }: { state: string; say: (text: string) => void })
         onShowPlans={() => say('plans')}
         writes={writes}
       />
+      {state === 'answer-ends' && <Button variant="outline" onClick={found} testID="domains-server-found">The server finds the record</Button>}
     </>
   );
 }

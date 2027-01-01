@@ -5,7 +5,7 @@
 import { type Theme, ThemeProvider, createTheme } from '@mui/material/styles';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { drawnColor } from './drawn-color';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
@@ -17,6 +17,7 @@ import { solveBrandPalette } from '../../../tokens/brand-palette';
 import { paintedOver } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box';
+import { clearStyles, FreshStyles } from '../../layout/Box/__tests__/FreshStyles';
 import { wordsAsTyped } from '../../layout/Box/box-colors';
 import { AddressTextField } from '../AddressAutocomplete/AddressTextField';
 import { muiFilledTint } from '../focused-label';
@@ -24,6 +25,9 @@ import { Label } from '../Label';
 import { PhoneInput } from '../PhoneInput';
 import { MenuSelect } from '../Select/Select.menu';
 import { UploadButton } from '../UploadButton';
+
+/** Each case starts on an empty page: a rule left by an earlier one is read again by every later one. */
+afterEach(clearStyles);
 
 const CASES = (['light', 'dark'] as const).flatMap((mode) =>
   ['#1B263B', '#6366F1', '#C0392B', '#F8D7A8'].flatMap((primary) => (['primary', 'success', 'danger', 'inverse'] as const).map((bg) => ({ mode, primary, bg }))),
@@ -33,7 +37,7 @@ type Case = (typeof CASES)[number];
 /** Draws `part` in the Box, and answers with the colour of its fill and what an ink reads on it under a `tint` the part paints. */
 const draw = ({ mode, primary, bg }: Case, part: ReactElement, text = 4.5) => {
   const theme: Theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, brandPalette: solveBrandPalette({ primary, mode, contrast: { text } }) })));
-  const { container } = render(<ThemeProvider theme={theme}><Box bg={bg} dataTestId="fill">{part}</Box></ThemeProvider>);
+  const { container } = render(<ThemeProvider theme={theme}><Box bg={bg} dataTestId="fill">{part}</Box></ThemeProvider>, { wrapper: FreshStyles });
   const [fill = ''] = paintedOver([getComputedStyle(screen.getByTestId('fill')).backgroundColor], [theme.palette.background.paper]);
   const reads = (ink: string, tints: readonly string[] = []): number => Math.min(...(tints.length ? paintedOver(tints, [fill]) : [fill]).map((ground) => exactSeen(ink, ground)));
   return { container, theme, fill, reads };

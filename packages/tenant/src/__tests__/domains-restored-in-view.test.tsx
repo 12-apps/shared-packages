@@ -4,7 +4,7 @@
  * (FUT-9323), each time it is restored: the list it lands in can be long.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 
 import {
   TENANT_DOMAINS_COPY_SHAPE,
@@ -13,6 +13,8 @@ import {
   type TenantDomainWrite,
   type TenantDomainsCopy,
 } from '../domains/react';
+import { DomainsScreenProvider } from '../domains/react/context';
+import { DomainRow } from '../domains/react/row';
 
 afterEach(cleanup);
 
@@ -55,24 +57,35 @@ const GONE: TenantDomainItem = {
   createdAt: '2026-01-01T00:00:00Z',
 };
 
+const run = vi.fn((write: TenantDomainWrite<TenantDomainItem>) => {
+  if (write.kind === 'restore') write.settled?.(null);
+});
+
+/** The card with the domain live, or among the removed ones; a restore settles at once. */
+const card = (live: boolean) => (
+  <DomainsCard
+    domains={live ? [{ ...GONE, archived: false }] : []}
+    removed={live ? [] : [GONE]}
+    dnsTargets={['203.0.113.10']}
+    disabled={false}
+    copy={PACK}
+    writes={{ writes: { errors: [], isPending: () => false, dismiss: vi.fn() }, run, remove: async () => undefined }}
+  />
+);
+
+// The first draw of the card in a file writes its style rules, and costs more
+// than either case: it belongs to the set-up, not to the first case's 5 s.
+beforeAll(() => {
+  const view = render(card(false));
+  view.rerender(card(true));
+  cleanup();
+});
+
 it('brings a restored row to the top and gives it the focus, the second time too', async () => {
   const seen: [Element, unknown][] = [];
   Element.prototype.scrollIntoView = function scrollIntoView(this: Element, how) {
     seen.push([this, how]);
   };
-  const run = vi.fn((write: TenantDomainWrite<TenantDomainItem>) => {
-    if (write.kind === 'restore') write.settled?.(null);
-  });
-  const card = (live: boolean) => (
-    <DomainsCard
-      domains={live ? [{ ...GONE, archived: false }] : []}
-      removed={live ? [] : [GONE]}
-      dnsTargets={['203.0.113.10']}
-      disabled={false}
-      copy={PACK}
-      writes={{ writes: { errors: [], isPending: () => false, dismiss: vi.fn() }, run, remove: async () => undefined }}
-    />
-  );
   const view = render(card(false));
   for (const time of [1, 2]) {
     fireEvent.click(screen.getByTestId('domain-restore'));
@@ -90,19 +103,6 @@ it('brings a restored row into view once: the row coming back later without a re
   Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
     seen.push(this);
   };
-  const run = vi.fn((write: TenantDomainWrite<TenantDomainItem>) => {
-    if (write.kind === 'restore') write.settled?.(null);
-  });
-  const card = (live: boolean) => (
-    <DomainsCard
-      domains={live ? [{ ...GONE, archived: false }] : []}
-      removed={live ? [] : [GONE]}
-      dnsTargets={['203.0.113.10']}
-      disabled={false}
-      copy={PACK}
-      writes={{ writes: { errors: [], isPending: () => false, dismiss: vi.fn() }, run, remove: async () => undefined }}
-    />
-  );
   const view = render(card(false));
   fireEvent.click(screen.getByTestId('domain-restore'));
   view.rerender(card(true));
@@ -111,4 +111,42 @@ it('brings a restored row into view once: the row coming back later without a re
   view.rerender(card(true));
   // `rerender` runs in act(): the row's effects have run by now, so a second reveal would already be seen.
   expect(seen).toHaveLength(1);
+});
+
+it('the row itself: told to show, it comes to the top once, takes the focus with no scroll of its own, and says it did', async () => {
+  const seen: [Element, unknown][] = [];
+  Element.prototype.scrollIntoView = function scrollIntoView(this: Element, how) {
+    seen.push([this, how]);
+  };
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+  const onRevealed = vi.fn();
+  const row = (reveal: boolean) => (
+    <DomainsScreenProvider value={{ copy: PACK, components: { ConfirmButton: () => null, Segmented: () => null } }}>
+      <DomainRow
+        domain={{ ...GONE, archived: false }}
+        dnsTargets={['203.0.113.10']}
+        disabled={false}
+        busy={false}
+        reveal={reveal}
+        onRevealed={onRevealed}
+        onVerify={vi.fn()}
+        onPrincipal={vi.fn()}
+        onRemove={async () => undefined}
+      />
+    </DomainsScreenProvider>
+  );
+  try {
+    const view = render(row(false));
+    expect([seen.length, focus.mock.calls.length]).toEqual([0, 0]);
+    view.rerender(row(true));
+    const shown = screen.getByTestId('domain-row');
+    await waitFor(() => expect(document.activeElement).toBe(shown));
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    // The card takes `reveal` back at once: the row still comes into view, once.
+    view.rerender(row(false));
+    await waitFor(() => expect(seen).toEqual([[shown, { block: 'start' }]]));
+    expect(onRevealed).toHaveBeenCalledTimes(1);
+  } finally {
+    focus.mockRestore();
+  }
 });

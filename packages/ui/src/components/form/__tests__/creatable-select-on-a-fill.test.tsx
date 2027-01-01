@@ -4,7 +4,7 @@
  */
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { drawnColor } from './drawn-color';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
@@ -13,7 +13,11 @@ import { paintedOver } from '../../../tokens/hold-contrast';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { createUiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box';
+import { clearStyles, FreshStyles } from '../../layout/Box/__tests__/FreshStyles';
 import { CreatableSelect, type CreatableSelectProps } from '../CreatableSelect';
+
+/** Each case starts on an empty page: a rule left by an earlier one is read again by every later one. */
+afterEach(clearStyles);
 
 const CASES = (['light', 'dark'] as const).flatMap((mode) =>
   ['#1B263B', '#6366F1', '#F8D7A8'].flatMap((primary) => (['primary', 'success', 'inverse'] as const).map((bg) => ({ mode, primary, bg }))),
@@ -35,6 +39,7 @@ function readings({ mode, primary, bg }: (typeof CASES)[number], props: Partial<
         <CreatableSelect options={[{ value: 'a', label: 'A' }]} value="a" onChange={() => undefined} placeholder="Pick" createOptionLabel={(text) => text} noOptionsText="None" {...props} />
       </Box>
     </ThemeProvider>,
+    { wrapper: FreshStyles },
   );
   const part = (selector: string): Element => container.querySelector(selector) as Element;
   const [fill = ''] = paintedOver([getComputedStyle(part('[data-testid="fill"]')).backgroundColor], [ui.palette.background.paper]);

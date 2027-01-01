@@ -5,6 +5,7 @@ import { glowAnimation, gradientShiftAnimation, pulseAnimation } from './Slider.
 import { geometryFor, labelScaleFor, type SliderGeometry } from './Slider.metrics';
 import { isBrand } from '../../../tokens/brand-fill';
 import { brandRamp } from '../../../tokens/brand-ramp';
+import { markUnder } from '../../../tokens/mark-on-page';
 import { rem } from '../../../tokens/relative';
 
 import { absoluteInk, controlNeutral, onMedia, sheen } from '../../../tokens/ink';
@@ -110,8 +111,8 @@ const trackPart = ({ theme, flags, palette, geometry }: PartInput): CSSObject =>
   };
 };
 
-const railPart = ({ theme, flags, geometry }: PartInput): CSSObject => ({
-  color: alpha(theme.palette.action.disabled, 0.3),
+const railPart = ({ theme, flags, palette, geometry }: PartInput): CSSObject => ({
+  color: markUnder(theme, palette.main, 0.3),
   opacity: 1,
   height: rem(theme, geometry.heightPx),
   borderRadius: rem(theme, geometry.heightPx / 2),
@@ -123,9 +124,9 @@ const railPart = ({ theme, flags, geometry }: PartInput): CSSObject => ({
   }),
   ...(flags.customVariant === 'gradient' && {
     background: `linear-gradient(90deg,
-          ${alpha(theme.palette.action.disabled, 0.2)},
-          ${alpha(theme.palette.action.disabled, 0.3)},
-          ${alpha(theme.palette.action.disabled, 0.2)})`,
+          ${markUnder(theme, palette.main, 0.2)},
+          ${markUnder(theme, palette.main, 0.3)},
+          ${markUnder(theme, palette.main, 0.2)})`,
   }),
 });
 
