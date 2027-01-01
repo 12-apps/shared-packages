@@ -213,8 +213,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, r
     title,
     description,
     children,
-    animate,
-    dense,
+    animate, dense,
     iconPlacement,
     role: _role, announce: _announce, // resolved from `alertProps` — see `resolveAnnouncement`
     'aria-atomic': ariaAtomic,
@@ -265,8 +264,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, r
           notice={notice}
           glow={glow}
           pulse={pulse}
-          animate={animate}
-          dense={dense}
+          animate={animate} dense={dense}
           icon={slot}
           role={announcement.role}
           aria-live={announcement['aria-live']}
