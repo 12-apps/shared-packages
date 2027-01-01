@@ -37,8 +37,8 @@ describe('a verify that learned nothing of the TXT record', () => {
 
   it('told nothing by the host: no answer, and the row does not guess a missing record', () => {
     verifiedWith(null);
-    expect(screen.queryByTestId('domain-verify-txt')).toBeNull();
-    expect(screen.queryByTestId('domain-verify-notfound')).toBeNull();
+    expect(screen.queryAllByTestId('domain-verify-txt')).toHaveLength(0);
+    expect(screen.queryAllByTestId('domain-verify-notfound')).toHaveLength(0);
     expect(txtCheck()).toContain('«txtFound»');
     expect(txtCheck()).not.toContain('«txtNotFound»');
   });
