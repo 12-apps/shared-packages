@@ -35,7 +35,8 @@ import {
   type TenantOverviewValues,
 } from './model';
 import { FOCUS_TARGET } from './platform';
-import { OverviewFigures, OverviewNotices, OverviewPath, OverviewTable, type TenantOverviewFigure } from './parts';
+import { OverviewNotices } from './notices';
+import { OverviewFigures, OverviewPath, OverviewTable, type TenantOverviewFigure } from './parts';
 
 export type { TenantOverviewCopy } from './copy';
 export type { TenantOverviewNotice, TenantOverviewValues } from './model';

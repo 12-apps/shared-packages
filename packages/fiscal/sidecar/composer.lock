@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "381edbf91fdc5e4ff5f888abca51cc58",
+    "content-hash": "b83b9a02642009675d3b2ac6bdb53be1",
     "packages": [
         {
             "name": "chillerlan/php-qrcode",
@@ -540,16 +540,16 @@
         },
         {
             "name": "nfephp-org/sped-nfe",
-            "version": "v5.2.11",
+            "version": "v5.2.14",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nfephp-org/sped-nfe.git",
-                "reference": "4596b89e457d27ad2c114dda2b2ed04043f6327c"
+                "reference": "f556b1ba7803090d8b4ed70c10673684e762b946"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nfephp-org/sped-nfe/zipball/4596b89e457d27ad2c114dda2b2ed04043f6327c",
-                "reference": "4596b89e457d27ad2c114dda2b2ed04043f6327c",
+                "url": "https://api.github.com/repos/nfephp-org/sped-nfe/zipball/f556b1ba7803090d8b4ed70c10673684e762b946",
+                "reference": "f556b1ba7803090d8b4ed70c10673684e762b946",
                 "shasum": ""
             },
             "require": {
@@ -616,9 +616,9 @@
             ],
             "support": {
                 "issues": "https://github.com/nfephp-org/sped-nfe/issues",
-                "source": "https://github.com/nfephp-org/sped-nfe/tree/v5.2.11"
+                "source": "https://github.com/nfephp-org/sped-nfe/tree/v5.2.14"
             },
-            "time": "2026-11-13T20:31:48+00:00"
+            "time": "2026-12-21T12:10:18+00:00"
         },
         {
             "name": "psr/log",

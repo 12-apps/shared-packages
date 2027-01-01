@@ -1482,6 +1482,9 @@ describe('review regressions', () => {
  * ever reported when it is genuinely proof of absence.
  */
 describe('reconciliation probes', () => {
+  /** Stripe is searched by date, so its lookup is told when the charge was tried (FUT-9790). */
+  const TRIED = { attemptedFrom: new Date('2026-12-31T12:00:00Z'), attemptedUntil: new Date('2026-12-31T12:00:00Z') };
+
   it('stripe reads the LIST endpoint, not search, and matches on metadata', async () => {
     const calls = stubFetch([
       {
@@ -1495,7 +1498,7 @@ describe('reconciliation probes', () => {
       },
     ]);
 
-    const found = await stripeProvider(PT_BR_STRIPE_COPY).findChargeByReference!('order-1', LIVE);
+    const found = await stripeProvider(PT_BR_STRIPE_COPY).findChargeByReference!('order-1', LIVE, TRIED);
 
     expect(found?.providerChargeId).toBe('pi_hit');
     // The list endpoint reads the primary datastore; `/search` is index-backed
@@ -1507,7 +1510,7 @@ describe('reconciliation probes', () => {
 
   it('stripe reports a MISS only after reading the whole window', async () => {
     stubFetch([{ body: { data: [{ id: 'pi_a', metadata: {} }], has_more: false } }]);
-    await expect(stripeProvider(PT_BR_STRIPE_COPY).findChargeByReference!('order-1', LIVE)).resolves.toBeNull();
+    await expect(stripeProvider(PT_BR_STRIPE_COPY).findChargeByReference!('order-1', LIVE, TRIED)).resolves.toBeNull();
   });
 
   it('stripe refuses to call an exhausted page budget a MISS', async () => {
@@ -1515,7 +1518,7 @@ describe('reconciliation probes', () => {
     // proving absence, which is inconclusive — and must NOT be reported as
     // "no charge", or the walk would go charge someone else.
     const calls = stubFetch([{ body: { data: [{ id: 'pi_z', metadata: {} }], has_more: true } }]);
-    await expect(stripeProvider(PT_BR_STRIPE_COPY).findChargeByReference!('order-1', LIVE)).rejects.toThrow(
+    await expect(stripeProvider(PT_BR_STRIPE_COPY).findChargeByReference!('order-1', LIVE, TRIED)).rejects.toThrow(
       /undetermined, not absent/,
     );
     expect(calls.length).toBeGreaterThan(1);

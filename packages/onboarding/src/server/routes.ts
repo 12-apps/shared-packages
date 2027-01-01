@@ -59,7 +59,7 @@ function requireFeatureKey(
   locale: string | undefined,
 ): string {
   const featureKey = params.featureKey;
-  if (!featureKey || (config.journeys?.length && featureKey.startsWith(journeyPrefix))) {
+  if (!featureKey || ((config.journeys?.length || config.pageTutorials?.length) && featureKey.startsWith(journeyPrefix))) {
     throw new OnboardingApiError(404, messagesOf(config, locale).unknownFeature);
   }
   if (config.featureKeys && !config.featureKeys.includes(featureKey)) {

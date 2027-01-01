@@ -1,4 +1,5 @@
 import { blend, darken, decomposeColor, getContrastRatio, getLuminance, lighten } from '../../../tokens/color';
+import { isTranslucent } from '../../../tokens/hold-contrast';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import type { ScheduleBlockTone } from './ScheduleGrid.types';
 
@@ -22,6 +23,12 @@ function flatten(ground: string, overlay: string): string {
 /** The ground a block with no fill of its own sits on: a cell (or a track) over the page. */
 export function cellGround(theme: RendererTheme): string {
   return flatten(theme.palette.background.default, theme.palette.action.hover);
+}
+
+/** What a block filled with `fill` is seen as: the fill, over its cell where the fill is none or see-through. */
+export function blockGround(theme: RendererTheme, fill: string): string {
+  if (fill === 'transparent') return cellGround(theme);
+  return isTranslucent(fill) ? flatten(cellGround(theme), fill) : fill;
 }
 
 /** The first ink that reads at {@link TONE_TEXT_CONTRAST} on `ground`; none does, the one that reads best. */

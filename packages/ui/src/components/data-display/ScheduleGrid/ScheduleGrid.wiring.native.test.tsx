@@ -147,7 +147,8 @@ describe('ScheduleGrid (native) draws', () => {
 
   it('a break on the page’s own ground', () => {
     draw();
-    expect((at('break-k1').firstElementChild as HTMLElement).style.backgroundColor).toBe(ink(LIGHT.palette.background.default));
+    const hatches = [...at('break-k1').querySelectorAll('svg')].map((svg) => svg.parentElement?.style.backgroundColor);
+    expect(hatches).toEqual([ink(LIGHT.palette.background.default)]);
   });
 
   it('only the blocked day’s word on a day that is closed too', () => {

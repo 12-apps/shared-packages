@@ -288,6 +288,26 @@ describe('Button (native)', () => {
     expect(labelOf('copy').style.textDecoration).toBe('underline');
   });
 
+  it('inline with a minTapWidth keeps a short label that wide; any other button ignores it', () => {
+    render(
+      <>
+        <Button variant="text" size="sm" inline minTapWidth={40} dataTestId="wide">
+          Sul
+        </Button>
+        <Button variant="text" size="sm" inline minTapHeight="px(40)" minTapWidth="px(44)" dataTestId="exact">
+          Sul
+        </Button>
+        <Button variant="text" size="sm" minTapWidth={80} dataTestId="not-inline">
+          Sul
+        </Button>
+      </>,
+    );
+    expect(screen.getByTestId('wide')).toHaveStyle({ minWidth: '40px', alignSelf: 'flex-start' });
+    expect(screen.getByTestId('exact')).toHaveStyle({ minWidth: '44px', minHeight: '40px' });
+    expect(screen.getByTestId('not-inline')).toHaveStyle({ minWidth: '64px' });
+    expect(screen.getByTestId('wide')).not.toHaveAttribute('mintapwidth');
+  });
+
   it('inline with a taller minTapHeight keeps the caller floor; a shorter one keeps the 40px line', () => {
     render(
       <>

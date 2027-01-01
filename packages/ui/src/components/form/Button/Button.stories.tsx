@@ -294,6 +294,17 @@ export const Inline: Story = {
   ),
 };
 
+/** `minTapWidth`: under `md` or on a coarse pointer a short `inline` label ("Sul") has a target 40px wide; beside a mouse each is as wide as its label. */
+export const InlineTapWidth: Story = {
+  render: () => (
+    <Box direction="row" align="center" gap={1} wrap>
+      <Button variant="text" inline minTapWidth={40} dataTestId="story-tap-width-short">Sul</Button>
+      <Text color="secondary" aria-hidden>›</Text>
+      <Button variant="text" inline minTapWidth={40} dataTestId="story-tap-width-long">Regional Nordeste</Button>
+    </Box>
+  ),
+};
+
 /** `labelAlign`: the icon and the label together, in a button wider than they are. */
 export const LabelAlign: Story = {
   render: () => (

@@ -186,6 +186,17 @@ export interface TextBaseProps {
    */
   truncate?: boolean;
   /**
+   * Keep the text whole on one line, at its own size where that fits and only
+   * as much smaller as the line needs where it does not: no cut, no ellipsis.
+   * For the one figure a card leads with. The web measures the line before it
+   * paints, on a block of its own (a flex child also needs `minWidth={0}` on
+   * its box to shrink), and draws every change at once, as `transition="none"`;
+   * native shrinks the font itself (`adjustsFontSizeToFit`). `noWrap`,
+   * `wrapAnywhere`, `preserveLines`, `truncate`, `lines` and `balance` say
+   * nothing beside it.
+   */
+  fitLine?: boolean;
+  /**
    * Show at most this many lines and end the last with an ellipsis: a line
    * clamp on the web (`-webkit-line-clamp`, on a block of its own),
    * `numberOfLines` with a tail ellipsis on native. A whole number from 1;

@@ -1,4 +1,5 @@
 import type { PendingVerification } from '../config/types';
+import { attemptTimeOf, lookupAt } from '../core/attempt-time';
 import type { PaymentProviderAdapter } from '../core/provider';
 import type { ChargeSnapshot, ResolvedCredentials } from '../core/types';
 
@@ -60,7 +61,7 @@ export type LostCardAttempt =
  */
 export async function probeLostCardAttempt(
   adapter: PaymentProviderAdapter,
-  reference: string,
+  attempt: Pick<PendingVerification, 'reference' | 'startedAt'>,
   credentials: ResolvedCredentials,
 ): Promise<LostCardAttempt> {
   if (!adapter.findChargeByReference) {
@@ -68,7 +69,11 @@ export async function probeLostCardAttempt(
   }
   let snapshot: ChargeSnapshot | null;
   try {
-    snapshot = await adapter.findChargeByReference(reference, credentials);
+    snapshot = await adapter.findChargeByReference(
+      attempt.reference,
+      credentials,
+      lookupAt({ attempted: attemptTimeOf([attempt.startedAt]) }),
+    );
   } catch (error) {
     return { kind: 'UNANSWERED', error };
   }

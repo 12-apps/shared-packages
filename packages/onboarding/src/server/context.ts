@@ -129,6 +129,7 @@ export interface OnboardingServerConfig {
    * accept ANY key (the origin host's original behaviour).
    */
   featureKeys?: readonly string[];
+  pageTutorials?: readonly import("../page-tutorial").PageTutorialDefinition[];
   /** Optional server-owned catalog. Enables the journey routes. */
   journeys?: readonly import("../journey").JourneyDefinition[];
   /**

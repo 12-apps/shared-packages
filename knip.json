@@ -190,8 +190,9 @@
         "// The published subpaths, each reached by a CONSUMER import.",
         "src/*/index.ts",
         "src/network/react.tsx",
-        "// The device's side of `platform.ts`: only Metro resolves it.",
+        "// The device's side of `platform.ts` and `figure-columns.ts`: only Metro resolves it.",
         "src/domains/react/platform.native.ts",
+        "src/network/overview/figure-columns.native.ts",
         "src/network/overview/platform.native.ts",
         "src/lifecycle/react/platform.native.ts",
         "src/manifest/*.ts",
@@ -433,8 +434,16 @@
         "src/hono/index.ts",
         "src/react/index.ts",
         "src/web-push/index.ts",
+        "// The native twins of the attention button's device services, read only by",
+        "// Metro and by the extensions of vitest.native.config.ts.",
+        "src/attention/react/*.native.ts",
         "vitest.native.config.ts",
         "scripts/*.mjs"
+      ],
+      "ignoreDependencies": [
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import (the ui package's position).",
+        "react-native-web"
       ]
     },
     "packages/observability-frontend": {

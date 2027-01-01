@@ -140,7 +140,8 @@ const documents = createFiscalDocuments({
   cipher,                // the host's { encrypt, decrypt }: certificate, password and CSC at rest
   readCertificate,       // the host's: an A1's expiry, or a throw when it does not open
   storage,               // where the XMLs live
-  sales,                 // SaleSource: the host's sale as a SaleDraft (`documentLines` maps the engine's breakdown)
+  sales,                 // SaleSource: the host's sale as a SaleDraft (`documentLines` maps the engine's breakdown;
+                         // a line's `simplesActivity` and `simplesIbsCbs`, NT 2026.005, are the host's or are not written)
   notify,                // the host's notifier (never throws)
   now: () => new Date(),
   utcOffset: (ownerId, at) => "-03:00",

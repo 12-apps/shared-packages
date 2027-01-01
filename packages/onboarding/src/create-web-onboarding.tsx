@@ -24,7 +24,9 @@ import type { ComponentType, ReactNode } from 'react';
 import { createOnboardingApiStore, type OnboardingApiStoreConfig } from './api-store';
 import { GuidedSection, type GuidedSectionProps } from './guided-section';
 import { OnboardingProvider } from './onboarding-context';
-import { createJourneyClient, type JourneyClient } from './journey-client';
+import { createJourneyClient, createPageTutorialClient, type JourneyClient } from './journey-client';
+import { PageTutorial, type PageTutorialProps } from './page-surface';
+import type { PageTutorialClient } from './page-tutorial';
 import { TutorialJourney, type TutorialJourneyProps } from './tutorial-journey';
 import type { OnboardingStateSnapshot, OnboardingStore } from './types';
 
@@ -40,6 +42,7 @@ export interface WebOnboardingConfig extends Omit<OnboardingApiStoreConfig, 'api
   apiBase?: string;
   store?: OnboardingStore;
   journeyClient?: JourneyClient;
+  pageClient?: PageTutorialClient;
 }
 
 /** The bound surface: the two components plus the store they share. */
@@ -52,7 +55,8 @@ export interface WebOnboarding {
     initialState: OnboardingStateSnapshot | null;
     children: ReactNode;
   }>;
-  /** The guided flow itself; every word stays a required prop. */
+  /** Mount at page lifetime, passing its controls to the host menu. */
+  PageTutorial: ComponentType<Omit<PageTutorialProps, 'client' | 'id'> & { id?: string }>;
   /** Place this launcher anywhere within the authenticated shell. */
   JourneyButton: ComponentType<Omit<TutorialJourneyProps, 'client' | 'id'> & { id?: string }>;
   Section: ComponentType<GuidedSectionProps>;
@@ -83,6 +87,7 @@ function apiStoreConfigOf(config: WebOnboardingConfig): OnboardingApiStoreConfig
 export function createWebOnboarding(config: WebOnboardingConfig): WebOnboarding {
   const store = config.store ?? createOnboardingApiStore(apiStoreConfigOf(config));
   const featureKey = config.featureKey;
+  const pages = config.pageClient ?? (config.apiBase ? createPageTutorialClient(apiStoreConfigOf(config)) : null);
   const client = config.journeyClient ?? (config.apiBase ? createJourneyClient(apiStoreConfigOf(config)) : null);
 
   return {
@@ -91,6 +96,10 @@ export function createWebOnboarding(config: WebOnboardingConfig): WebOnboarding 
         {children}
       </OnboardingProvider>
     ),
+    PageTutorial: ({ id = featureKey, ...props }) => {
+      if (!pages) throw new Error('PageTutorial requires apiBase or pageClient');
+      return <PageTutorial {...props} id={id} client={pages} />;
+    },
     JourneyButton: ({ id = featureKey, ...props }) => {
       if (!client) throw new Error('JourneyButton requires apiBase or journeyClient');
       return <TutorialJourney {...props} id={id} client={client} />;

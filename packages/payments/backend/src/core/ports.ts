@@ -350,6 +350,12 @@ export interface ChargeAttemptRecord {
   probeResult?: ProbeResult | null;
   providerChargeId?: string | null;
   error?: string | null;
+  /**
+   * When the attempt was recorded. The LEDGER sets it, and a read gives it
+   * back; absent, a charge the attempt may have left cannot be looked up at a
+   * provider that needs the time (FUT-9790).
+   */
+  createdAt?: Date | null;
 }
 
 /**

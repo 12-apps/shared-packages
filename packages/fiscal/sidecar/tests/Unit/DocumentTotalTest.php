@@ -132,6 +132,52 @@ final class DocumentTotalTest extends TestCase
         self::assertSame([], $x('//n:total/n:vNFTot'));
     }
 
+    /** @return iterable<string, array{list<array{int|null, int}|null>, list<string>, list<string>}> */
+    public static function simplesFigures(): iterable
+    {
+        // [IBS, CBS] of each line in cents (null: no gTribSN), then the totals' vIBSSN and vCBSSN.
+        yield 'every line' => [[[2, 14], [1, 7], [10, 29]], ['0.13'], ['0.50']];
+        yield 'zeros' => [[[0, 0], [0, 0]], ['0.00'], ['0.00']];
+        yield 'some lines only' => [[[7, 70], null], ['0.07'], ['0.70']];
+        yield 'the CBS alone' => [[[null, 14], [null, 29]], ['0.00'], ['0.43']];
+        yield 'many cents' => [array_fill(0, 30, [10, 1]), ['3.00'], ['0.30']];
+        yield 'no line' => [[null, null], [], []];
+    }
+
+    /**
+     * Rules 1275, 1276, 1277 and 1284 of NT 2026.005: the totals exist exactly
+     * when an item has the group, and each is the sum of the items.
+     *
+     * @param list<array{int|null, int}|null> $figures
+     * @param list<string> $ibs
+     * @param list<string> $cbs
+     */
+    #[DataProvider('simplesFigures')]
+    public function testTheSimplesTotalsAreTheSumOfTheItems(array $figures, array $ibs, array $cbs): void
+    {
+        $clock = '2027-03-01T12:00:00-03:00';
+        $document = self::sale($clock, false, array_fill(0, count($figures), [10880, 0]), 0);
+        foreach ($figures as $index => $line) {
+            $document['lines'][$index]['ibsCbs'] = ['cst' => '000', 'classCode' => '000001', 'figures' => null];
+            if ($line !== null) {
+                [$ibsCents, $cbsCents] = $line;
+                $document['lines'][$index]['ibsCbs']['simples'] = [
+                    'ibs' => $ibsCents === null ? null : ['rateBp' => 4, 'cents' => $ibsCents],
+                    'cbs' => ['rateBp' => 36, 'cents' => $cbsCents],
+                ];
+            }
+        }
+
+        $x = self::built($document, Model::NFCE, $clock);
+
+        self::assertSame($ibs, $x('//n:IBSCBSTot/n:gTribSN/n:vIBSSN'));
+        self::assertSame($cbs, $x('//n:IBSCBSTot/n:gTribSN/n:vCBSSN'));
+        $sum = static fn (string $query): int => array_sum(array_map(self::cents(...), $x($query)));
+        self::assertSame($sum('//n:det//n:vIBSSN'), $sum('//n:IBSCBSTot/n:gTribSN/n:vIBSSN'));
+        self::assertSame($sum('//n:det//n:vCBSSN'), $sum('//n:IBSCBSTot/n:gTribSN/n:vCBSSN'));
+        self::assertSame($x('//n:ICMSTot/n:vNF'), $x('//n:total/n:vNFTot'), 'the group adds nothing to what is paid');
+    }
+
     /**
      * @param list<array{int, int}> $lines
      * @return array<string, mixed>

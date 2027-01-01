@@ -32,6 +32,7 @@ import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
 import { belowQuery } from '../../layout/Box/box-query';
+import { FIT, FIT_WIDTH, useFitLine } from './useFitLine';
 
 /** The MUI palette entry behind a role colour; `danger` is MUI's `error`. */
 const ROLE_KEY: Record<Exclude<ColorValue, 'neutral' | 'secondary'>, 'primary' | 'success' | 'warning' | 'info' | 'error'> = {
@@ -78,7 +79,7 @@ const WEIGHT_MAP: Record<string, number> = TEXT_WEIGHTS;
 /** The props of `Text` that draw. Each is named here once: what the styles read is kept off the element. */
 const DRAWN = [
   'variant', 'color', 'ink', 'noWrap', 'wrapAnywhere', 'preserveLines', 'weight', 'italic', 'underline', 'strikethrough', 'fade',
-  'align', 'family', 'tabularNums', 'tracking', 'lineHeight', 'truncate', 'lines', 'balance', 'transition', 'below',
+  'align', 'family', 'tabularNums', 'tracking', 'lineHeight', 'truncate', 'fitLine', 'lines', 'balance', 'transition', 'below',
 ] as const satisfies readonly (keyof TextProps)[];
 
 /**
@@ -109,7 +110,8 @@ const baseTextStyles = (theme: Theme, a: TextLook): VariantStyles => ({
   fontWeight: WEIGHT_MAP[a.weight ?? 'normal'],
   fontStyle: a.italic ? 'italic' : 'normal',
   textDecoration: decorationFor(a.underline, a.strikethrough),
-  transition: a.transition ?? 'all 0.2s ease',
+  // A fade on the size would draw a fitted line too wide first, and be measured half way.
+  transition: a.transition ?? (a.fitLine ? 'none' : 'all 0.2s ease'),
 });
 
 // Captions and code shrink relative to the body scale, but only at the default
@@ -171,6 +173,20 @@ const textVariantStyles = (theme: Theme, a: TextLook, base: VariantStyles): Vari
   }
 };
 
+/** A size `fitLine` may draw smaller: the share the measure wrote on the element, 1 until it writes one. */
+const fitted = (a: TextLook, fontSize: string | undefined): string | undefined =>
+  a.fitLine && fontSize !== undefined ? `calc(${fontSize} * var(${FIT}))` : fontSize;
+
+/**
+ * `fitLine`: one line on a block of its own, whose width `useFitLine` holds at
+ * the line's own while it draws it smaller. Both values are stated here, so a
+ * fitted text never takes those of one around it.
+ */
+const fitLineStyles = (a: TextLook, fontSize: string | undefined): CSSObject =>
+  a.fitLine
+    ? { [FIT]: 1, [FIT_WIDTH]: 'auto', display: 'block', fontSize: fitted(a, fontSize), maxWidth: '100%', minWidth: 0, whiteSpace: 'nowrap', width: `var(${FIT_WIDTH})` }
+    : {};
+
 /**
  * `below`: one container query holding the size and line height the variant
  * draws at `below.size`, so the text under the width is the text that `size`
@@ -180,7 +196,7 @@ const belowStyles = (theme: Theme, a: TextLook, below: TextBelow | undefined): C
   if (below === undefined) return {};
   const narrow = { ...a, textStep: below.size };
   const { fontSize, lineHeight } = textVariantStyles(theme, narrow, baseTextStyles(theme, narrow));
-  return { [belowQuery(theme, below)]: { fontSize, lineHeight } };
+  return { [belowQuery(theme, below)]: { fontSize: fitted(a, fontSize), lineHeight } };
 };
 
 /** `family`: unset declares nothing, so the variant's own font stands. */
@@ -236,15 +252,28 @@ const StyledText = styled(Typography, { shouldForwardProp: (prop) => ![...DRAWN,
   // Alignment is a property of a line box, which the default `<span>` does not
   // own, so an aligned Text is a block of its own — as the native Text is.
   const aligned = align ? { display: 'block', textAlign: align } : {};
+  const variant = textVariantStyles(theme, look, baseTextStyles(theme, look));
   return {
-    ...textVariantStyles(theme, look, baseTextStyles(theme, look)),
+    ...variant,
     ...familyStyles(look.family),
     ...aligned,
     ...balanceStyles(look),
     ...lineStyles(look),
+    ...fitLineStyles(look, variant.fontSize),
     ...belowStyles(theme, look, look.below),
   };
 });
+
+/** A `fitLine` text: the drawn one, measured. Its own component, so no other text pays for the measure. */
+const FittedText = React.forwardRef<HTMLElement, React.ComponentProps<typeof StyledText>>((props, ref) => {
+  const line = useFitLine();
+  React.useImperativeHandle(ref, () => line.current as HTMLElement);
+  return <StyledText {...props} ref={line} />;
+});
+FittedText.displayName = 'FittedText';
+
+/** One line that fits has nothing to cut, clamp or balance. */
+const ONE_FITTED_LINE = { truncate: false, lines: undefined, balance: false } as const;
 
 export const Text = React.forwardRef<HTMLElement, TextProps>(
   (given, ref) => {
@@ -256,16 +285,17 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
     // The drawing props go no further than `StyledText`, whose filter drops them.
     const props: Omit<typeof others, (typeof DRAWN)[number]> = withoutTestIdProps(others);
     const wholeWords = keepsWhole(others.wrapAnywhere, around);
+    const Drawn = others.fitLine ? FittedText : StyledText;
     return (
-      <StyledText
+      <Drawn
         ref={ref}
         data-testid={testId}
-        look={{ ...others, ...saidBy(others, around), textStep: size, wholeWords }}
+        look={{ ...others, ...saidBy(others, around), textStep: size, wholeWords, ...(others.fitLine && ONE_FITTED_LINE) }}
         {...(as && { as })}
         {...props}
       >
         {inLine(around, children)}
-      </StyledText>
+      </Drawn>
     );
   },
 );

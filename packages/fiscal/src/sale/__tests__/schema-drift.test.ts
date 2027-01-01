@@ -7,6 +7,7 @@
  * true>`, so the schema leaves exactly those out of `required`.
  */
 import schemaJson from "../../../sidecar/schema/sale-for-document.schema.json";
+import type { IssuerIbsCbsRegime, LineSimplesIbsCbs, SimplesActivity, SimplesTaxFigures } from "../simples-types";
 import type {
   Address,
   BuyerDocument,
@@ -75,7 +76,9 @@ function describedKeys(node: JsonSchemaNode): { required: string[]; properties: 
 const OPTIONAL: Readonly<Record<string, readonly string[]>> = {
   SaleForDocument: optional<SaleForDocument>({ operation: true, referencedDocuments: true }),
   SalePayment: optional<SalePayment>({ linkedTransaction: true }),
-  SaleLine: optional<SaleLine>({ netValueCents: true }),
+  SaleLine: optional<SaleLine>({ netValueCents: true, simplesActivity: true }),
+  DocumentIssuer: optional<DocumentIssuer>({ ibsCbsRegime: true }),
+  LineIbsCbs: optional<LineIbsCbs>({ simples: true }),
 };
 
 const cases: ReadonlyArray<readonly [string, JsonSchemaNode, string[]]> = [
@@ -135,6 +138,7 @@ const cases: ReadonlyArray<readonly [string, JsonSchemaNode, string[]]> = [
       legalName: true,
       tradeName: true,
       taxRegime: true,
+      ibsCbsRegime: true,
       address: true,
     }),
   ],
@@ -161,6 +165,7 @@ const cases: ReadonlyArray<readonly [string, JsonSchemaNode, string[]]> = [
       ncm: true,
       cest: true,
       cfop: true,
+      simplesActivity: true,
       unit: true,
       quantity: true,
       valueCents: true,
@@ -182,8 +187,10 @@ const cases: ReadonlyArray<readonly [string, JsonSchemaNode, string[]]> = [
   [
     "LineIbsCbs",
     definition("ibsCbs"),
-    fields<LineIbsCbs>({ cst: true, classCode: true, figures: true }),
+    fields<LineIbsCbs>({ cst: true, classCode: true, figures: true, simples: true }),
   ],
+  ["LineSimplesIbsCbs", definition("simplesIbsCbs"), fields<LineSimplesIbsCbs>({ ibs: true, cbs: true })],
+  ["SimplesTaxFigures", definition("simplesTaxFigures"), fields<SimplesTaxFigures>({ rateBp: true, cents: true })],
   [
     "IbsCbsFigures",
     definition("ibsCbsFigures"),
@@ -302,6 +309,18 @@ describe("the SaleForDocument type and its JSON schema", () => {
       "IssuerTaxRegime",
       enumOf(definition("issuer").properties?.taxRegime),
       fields<Record<IssuerTaxRegime, true>>({ SIMPLES: true, SIMPLES_EXCESS: true, NORMAL: true, MEI: true }),
+    ],
+    [
+      "IssuerIbsCbsRegime, or null",
+      enumOf(definition("issuer").properties?.ibsCbsRegime),
+      fields<Record<IssuerIbsCbsRegime | "null", true>>({
+        REGULAR: true, PENDING_SIMPLES: true, PENDING_SIMPLES_EXCESS: true, PENDING_SIMPLES_REGULAR: true, null: true,
+      }),
+    ],
+    [
+      "SimplesActivity, or null",
+      enumOf(definition("line").properties?.simplesActivity),
+      fields<Record<SimplesActivity | "null", true>>({ "01": true, "02": true, "03": true, "04": true, "90": true, null: true }),
     ],
     [
       "StateRegistrationStatus",

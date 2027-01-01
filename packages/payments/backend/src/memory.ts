@@ -359,7 +359,7 @@ export function createMemoryAttemptLedger(): MemoryAttemptLedger {
 
   return {
     async record(attempt) {
-      rows.push({ ...attempt });
+      rows.push({ ...attempt, createdAt: attempt.createdAt ?? new Date() });
     },
     async listByIdempotencyKey(merchant, key) {
       return rows.filter(
