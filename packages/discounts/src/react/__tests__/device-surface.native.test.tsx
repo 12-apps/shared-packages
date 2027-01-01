@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { discountsWebManifest } from "../../manifest/web";
 import { STORY_DISCOUNTS } from "../__stories__/fixtures";
+import { TextAction } from "../form-pieces.native";
 import { PT_BR_DISCOUNTS_WEB_COPY } from "../pt-BR";
 
 import { device, mount, type DeviceHost } from "./device-fixture.native";
@@ -126,5 +127,12 @@ describe("a rule deleted on a device", () => {
     expect((await screen.findAllByText("Cupom em uso.")).length).toBeGreaterThan(0);
     expect(host.reported).toEqual(["discounts.delete"]);
     expect(host.asked.length).toBe(before);
+  });
+});
+
+describe("the line of words in the form's head", () => {
+  it("breaks into lines, so a large font never pushes it off a phone", () => {
+    mount(<TextAction label={COPY.steps.seeAll} onPress={() => undefined} dataTestId="see-all" />);
+    expect(getComputedStyle(screen.getByText(COPY.steps.seeAll)).whiteSpace).not.toBe("nowrap");
   });
 });

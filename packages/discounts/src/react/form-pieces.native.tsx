@@ -76,7 +76,7 @@ export function StatusStrip({ copy, chips, onChip }: StatusStripProps): JSX.Elem
 /** A line of words that acts as a button: the chrome's "Ver tudo numa página". */
 export function TextAction({ label, onPress, dataTestId }: TextActionProps): JSX.Element {
   return (
-    <Button variant="text" size="sm" noWrap onClick={onPress} dataTestId={dataTestId}>
+    <Button variant="text" size="sm" wrapLabel onClick={onPress} dataTestId={dataTestId}>
       {label}
     </Button>
   );
