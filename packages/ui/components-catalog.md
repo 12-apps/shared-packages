@@ -1354,6 +1354,14 @@ General-purpose utility components.
 **Location**: `src/components/utility/Storage`
 **Docs**: `src/components/utility/Storage/Storage.md`
 
+### Draggable
+**Purpose**: A box held over the page that a person can drag, kept inside the screen (web AND React Native)
+**Use Cases**: A floating round button a person moves to the other side, a tab on the screen's edge, instead of pointer listeners and `position: fixed` in the app
+**Features**: `spot` (shares of the screen: held by an edge at an `x` of 0 or 1, `'center'`, with or without a `y`), `size`, `onDrop` (where it was let go; left out, nothing drags it), `foot`, `margin`, `sideGap`, `draggedSize` and `children({ dragging })` for another shape while dragged, `pressThrough`, `direction`, `gap`, `lifted`, `zIndex`; a press that does not travel is a tap of what is inside, the click a drag ends with is swallowed, and a quick flick off a small box drags it; no role, name or tab stop of its own; web: `position: fixed` where it is written, in the dynamic viewport; native: absolute in the screen's root view, inside the safe area
+**Native**: yes
+**Location**: `src/components/utility/Draggable`
+**Docs**: `src/components/utility/Draggable/Draggable.md`
+
 ### FixedLayer
 **Purpose**: A layer held to an edge of the screen (bottom, or top) while the page scrolls under it, above the content and under every Dialog and toast, taking no room (web AND React Native)
 **Use Cases**: A floating undo receipt or action bar, a notice held to the top, instead of `position: fixed` with a hand-picked z-index plus a spacer

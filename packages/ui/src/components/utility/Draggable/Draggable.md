@@ -1,0 +1,86 @@
+# Draggable
+
+A box held over the page that a person can drag. A press that travels is a
+drag: the box follows the pointer or the finger, kept inside the screen, and
+`onDrop` says where it was let go. A press that does not travel is a tap, and
+reaches whatever was pressed inside.
+
+It is only a place. It draws nothing but its children, and it has no role, no
+name and no tab stop: the button inside keeps its own name, focus ring and
+keyboard.
+
+```tsx
+import { Draggable, type DraggableSpot } from '@12-apps/ui/utility/Draggable';
+
+const [spot, setSpot] = useState<DraggableSpot>({ x: 1 });
+
+<Draggable
+  spot={spot}
+  size={{ width: 64, height: 64 }}
+  margin={8}
+  sideGap={{ xs: 12, sm: 24 }}
+  foot={16}
+  onDrop={({ left, top, width, height, screen }) =>
+    setSpot({ x: left / (screen.width - width), y: (top - 8) / (screen.height - height - 16) })
+  }
+>
+  <BoxButton aria-label={copy.help} width="px(64)" height="px(64)" radius="full" bg="primary" onClick={open} />
+</Draggable>
+```
+
+The host keeps the spot: the piece goes back to `spot` when it is let go, so a
+host that wants it to stay, to snap to a side or to be stored decides it in
+`onDrop`. With no `onDrop` the box cannot be dragged.
+
+## Props
+
+Lengths are the screen's own px (dp on a device): they do not follow the type
+scale, because a pointer is measured in them.
+
+| prop | type | default | |
+|---|---|---|---|
+| `children` | `ReactNode \| (state) => ReactNode` | | What is dragged. The function form gets `{ dragging }`. |
+| `spot` | `{ x: number \| 'center'; y?: number }` | | Where it rests, as shares of the screen from 0 to 1. At an `x` of 0 or 1 that edge holds the box. Without `y` it stands `foot` off the bottom. |
+| `size` | `{ width, height }` | | Its size at rest, for the sums that place it. It does not size the children. |
+| `onDrop` | `(drop) => void` | | Where it was let go: `left`, `top`, `width`, `height` and the `screen` then. |
+| `foot` | `number \| string` | `0` | How far off the bottom it stands, and the lowest a `y` may put it. The web also takes a CSS length. |
+| `margin` | `number` | `0` | The least room kept to the screen's edges, dragged or placed by `y`. |
+| `sideGap` | `number \| { xs, sm }` | `0` | The room to the edge that holds it. |
+| `draggedSize` | `{ width, height }` | | The size drawn while dragged, when it is another one; centred on the box that was pressed. |
+| `zIndex` | `number` | the theme's `drawer` | How high it is drawn. |
+| `pressThrough` | `boolean` | `false` | A press between or around the controls inside goes to the page under the box. |
+| `direction` | `'row' \| 'row-reverse'` | `'row'` | The order the children are laid out in. |
+| `gap` | `number` | `0` | The room between the children. |
+| `lifted` | `boolean` | `false` | Casts a shadow of the children's own shape while dragged. |
+| `dataTestId` | `string` | | On the box. Any other `data-*` attribute goes there too. |
+
+## Tap or drag
+
+A pointer that travels 6px in a straight line (4dp on a device) is a drag.
+The click a drag ends with is swallowed, so the button that was held is not
+pressed; a key pressed afterwards is not. A quick flick that leaves a small box
+before one move was seen over it still drags it. A second finger, a secondary
+mouse button and a cancelled pointer never do.
+
+The drop is the corner of the box as it was pressed, even when `draggedSize`
+draws another one. A box larger than the screen keeps its top left in sight.
+
+## Motion and keyboard
+
+Nothing is animated, so there is nothing to turn off for reduced motion: the
+box is where the pointer is. A drag has no keyboard equal here. When where the
+box stands matters to a person who uses a keyboard, give them another control
+that changes `spot`.
+
+## Web
+
+`position: fixed`, drawn where it is written, with no portal: an ancestor with
+a `transform`, a `filter` or a container query holds it instead of the screen.
+`x` is physical in every reading direction. The height follows the dynamic
+viewport, as a phone browser's bars come and go. A handler inside that stops
+`pointerdown` keeps its own presses from starting a drag.
+
+## React Native
+
+The same import path and props. Write it in the screen's root view, beside the
+`ScrollView`, never inside it. The gaps are listed in `NATIVE-NOTES.md`.

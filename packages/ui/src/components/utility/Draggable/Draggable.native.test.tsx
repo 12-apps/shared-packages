@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { I18nManager, Pressable, Text } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { Finger, Hand } from '../../../__tests__/finger';
 import { createUiTheme } from '../../../tokens/theme';
@@ -34,13 +34,16 @@ const box = (): HTMLElement => screen.getByTestId('box');
 const button = (): HTMLElement => screen.getByRole('button', { name: 'Open' });
 const styleOf = (): CSSStyleDeclaration => window.getComputedStyle(box());
 
-async function layOut(width: number, height: number): Promise<void> {
+/** A device's layout answers a tick later; here it has answered when this returns. */
+function layOut(width: number, height: number): void {
   Object.defineProperty(box(), 'offsetWidth', { configurable: true, value: width });
   Object.defineProperty(box(), 'offsetHeight', { configurable: true, value: height });
-  await act(async () => {
+  vi.useFakeTimers();
+  act(() => {
     layout.notify?.([{ target: box() } as unknown as ResizeObserverEntry], {} as ResizeObserver);
-    await new Promise((done) => setTimeout(done, 0));
+    vi.runAllTimers();
   });
+  vi.useRealTimers();
 }
 
 function setup(props: Partial<DraggableProps> = {}) {
@@ -57,21 +60,18 @@ function setup(props: Partial<DraggableProps> = {}) {
       <Draggable {...rest} {...props} {...more} />
     </SafeAreaInsetsContext.Provider>
   );
-  const view = render(element());
-  return { onDrop, onPress, view, again: (more: Partial<DraggableProps>) => view.rerender(element(more)) };
+  const { rerender, unmount } = render(element());
+  const [finger, hand] = [new Finger(), new Hand()];
+  // No test leaves a finger on the screen for the next one.
+  onTestFinished(() => [finger, hand].forEach((each) => each.lift()));
+  return { onDrop, onPress, finger, hand, unmount, again: (more: Partial<DraggableProps>) => rerender(element(more)) };
 }
 
-let finger: Finger;
-let hand: Hand;
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', LayoutObserver);
   setWindow(390, 844);
-  finger = new Finger();
-  hand = new Hand();
 });
 afterEach(() => {
-  finger.lift();
-  hand.lift();
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -82,7 +82,7 @@ const REST = { left: 306, top: 350 };
 
 describe('Draggable (native), a press', () => {
   it('that stays is a tap of what was pressed, and reports nothing', () => {
-    const { onDrop, onPress } = setup();
+    const { onDrop, onPress, finger } = setup();
     finger.down(button(), 340, 420);
     finger.move(button(), 342, 421);
     finger.up(button(), 342, 421);
@@ -92,7 +92,7 @@ describe('Draggable (native), a press', () => {
   });
 
   it('that travels is a drag: the box follows, the release says where, and nothing is pressed', () => {
-    const { onDrop, onPress } = setup();
+    const { onDrop, onPress, finger } = setup();
     finger.down(button(), 340, 420);
     finger.move(button(), 240, 320);
     expect(styleOf().left).toBe(`${INSETS.left + REST.left - 100}px`);
@@ -107,7 +107,7 @@ describe('Draggable (native), a press', () => {
   });
 
   it('that leaves the box in one flick is still a drag', () => {
-    const { onDrop } = setup();
+    const { onDrop, hand } = setup();
     hand.down(1, button(), 340, 420);
     hand.move(1, 40, 420);
     hand.up(1);
@@ -115,7 +115,7 @@ describe('Draggable (native), a press', () => {
   });
 
   it('dragged and let go past the edge rests inside the safe area and its margin', () => {
-    const { onDrop } = setup({ margin: 8 });
+    const { onDrop, finger } = setup({ margin: 8 });
     finger.down(button(), 340, 420);
     finger.move(button(), 900, 1900);
     finger.up(button(), 900, 1900);
@@ -123,7 +123,7 @@ describe('Draggable (native), a press', () => {
   });
 
   it('with a second finger follows the first alone', () => {
-    const { onDrop } = setup();
+    const { onDrop, hand } = setup();
     hand.down(1, button(), 340, 420);
     hand.move(1, 300, 420);
     hand.down(2, button(), 350, 430);
@@ -135,7 +135,7 @@ describe('Draggable (native), a press', () => {
   });
 
   it('the system takes away goes back to rest and reports nothing', () => {
-    const { onDrop } = setup();
+    const { onDrop, finger } = setup();
     finger.down(button(), 340, 420);
     finger.move(button(), 240, 420);
     finger.taken(button());
@@ -144,7 +144,7 @@ describe('Draggable (native), a press', () => {
   });
 
   it('under a screen that turned is let go inside the new one', () => {
-    const { onDrop } = setup();
+    const { onDrop, finger } = setup();
     finger.down(button(), 340, 420);
     finger.move(button(), 330, 500);
     setWindow(844, 390);
@@ -155,18 +155,18 @@ describe('Draggable (native), a press', () => {
     );
   });
 
-  it('on a box larger than the screen keeps its top left in sight', async () => {
-    const { onDrop } = setup({ spot: { x: 0, y: 0 }, size: { width: 500, height: 900 } });
-    await layOut(500, 900);
+  it('on a box larger than the screen keeps its top left in sight', () => {
+    const { onDrop, finger } = setup({ spot: { x: 0, y: 0 }, size: { width: 500, height: 900 } });
+    layOut(500, 900);
     finger.down(button(), 100, 100);
     finger.move(button(), 60, 60);
     finger.up(button(), 60, 60);
     expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ left: 0, top: 0, width: 500, height: 900 }));
   });
 
-  it('starts from the size the box was laid out at, not the one it was given', async () => {
-    const { onDrop } = setup();
-    await layOut(200, 64);
+  it('starts from the size the box was laid out at, not the one it was given', () => {
+    const { onDrop, finger } = setup();
+    layOut(200, 64);
     finger.down(button(), 340, 420);
     finger.move(button(), 290, 420);
     finger.up(button(), 290, 420);
@@ -174,7 +174,7 @@ describe('Draggable (native), a press', () => {
   });
 
   it('a centred box starts from its own left, with no jump', () => {
-    const { onDrop } = setup({ spot: { x: 'center' }, foot: 16 });
+    const { onDrop, finger } = setup({ spot: { x: 'center' }, foot: 16 });
     finger.down(button(), 200, 740);
     finger.move(button(), 200, 700);
     finger.up(button(), 200, 700);
@@ -184,7 +184,7 @@ describe('Draggable (native), a press', () => {
 
 describe('Draggable (native), after a drag', () => {
   it('a later key press of the child is heard', () => {
-    const { onPress } = setup();
+    const { onPress, finger } = setup();
     finger.down(button(), 340, 420);
     finger.move(button(), 240, 420);
     finger.up(button(), 240, 420);
@@ -197,17 +197,17 @@ describe('Draggable (native), after a drag', () => {
 
   it('removed halfway reports nothing and leaves no error', () => {
     const errors = vi.spyOn(console, 'error');
-    const { onDrop, view } = setup();
+    const { onDrop, finger, unmount } = setup();
     finger.down(button(), 340, 420);
     finger.move(button(), 240, 420);
-    view.unmount();
+    unmount();
     finger.up(document.body, 240, 420);
     expect(onDrop).not.toHaveBeenCalled();
     expect(errors).not.toHaveBeenCalled();
   });
 
   it('told halfway that it cannot be dragged goes back to rest', () => {
-    const { onDrop, again } = setup();
+    const { onDrop, again, finger } = setup();
     finger.down(button(), 340, 420);
     finger.move(button(), 240, 420);
     again({ onDrop: undefined });
@@ -271,11 +271,11 @@ describe('Draggable (native), drawn', () => {
   });
 
   it('draws another size while dragged, centred on the pressed box, and still reports that box', () => {
-    const { onDrop } = setup({
+    const { onDrop, finger } = setup({
       draggedSize: { width: 40, height: 40 },
       children: ({ dragging }) => <Pressable role="button" aria-label="Open">{dragging ? <Text>moving</Text> : null}</Pressable>,
     });
-    expect(screen.queryByText('moving')).toBeNull();
+    expect(button()).toBeEmptyDOMElement();
     finger.down(button(), 340, 420);
     finger.move(button(), 240, 420);
     expect(screen.getByText('moving')).toBeTruthy();

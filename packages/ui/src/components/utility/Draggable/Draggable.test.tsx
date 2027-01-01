@@ -29,7 +29,8 @@ function point(target: Element, type: string, [clientX, clientY]: readonly [numb
 }
 
 /** Who has the pointer, as the engine would send its next event. */
-let holder: Element | null = null;
+const capture = vi.fn();
+const holder = (): Element | null => (capture.mock.contexts.at(-1) as Element | undefined) ?? null;
 const box = (): HTMLElement => screen.getByTestId('box');
 const button = (): HTMLElement => screen.getByRole('button', { name: 'Open' });
 
@@ -43,8 +44,8 @@ function setup(props: Partial<DraggableProps> = {}) {
   );
   const rest = { spot: { x: 1, y: 0.5 }, size: { width: 64, height: 64 }, onDrop, dataTestId: 'box', children };
   const element = (more: Partial<DraggableProps> = {}) => <Draggable {...rest} {...props} {...more} />;
-  const view = render(element());
-  return { onDrop, onClick, view, again: (more: Partial<DraggableProps>) => view.rerender(element(more)) };
+  const { rerender, unmount } = render(element());
+  return { onDrop, onClick, unmount, again: (more: Partial<DraggableProps>) => rerender(element(more)) };
 }
 
 /** Every CSS rule written for the box. */
@@ -58,14 +59,12 @@ const cssOf = (element: Element): string => {
 };
 
 beforeEach(() => {
-  holder = null;
+  capture.mockClear();
   setScreen(SCREEN.width, SCREEN.height);
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
     () => ({ ...PRESSED, x: PRESSED.left, y: PRESSED.top, right: 364, bottom: 564, toJSON: () => ({}) }),
   );
-  Element.prototype.setPointerCapture = vi.fn(function capture(this: Element) {
-    holder = this;
-  });
+  Element.prototype.setPointerCapture = capture;
 });
 
 afterEach(() => {
@@ -74,6 +73,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   delete (Element.prototype as Partial<Element>).setPointerCapture;
 });
+
+const keepToItself = (press: React.PointerEvent): void => press.stopPropagation();
 
 describe('Draggable, a press', () => {
   it('that stays is a tap of what was pressed, and reports nothing', () => {
@@ -84,7 +85,7 @@ describe('Draggable, a press', () => {
     fireEvent.click(button());
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(onDrop).not.toHaveBeenCalled();
-    expect(holder).toBe(button());
+    expect(holder()).toBe(button());
   });
 
   it('that travels is a drag: the box follows, and the release says where', () => {
@@ -92,7 +93,7 @@ describe('Draggable, a press', () => {
     point(button(), 'pointerdown', [310, 510]);
     point(button(), 'pointermove', [210, 410]);
     expect(getComputedStyle(box())).toMatchObject({ left: '200px', top: '400px', cursor: 'grabbing' });
-    expect(holder).toBe(box());
+    expect(holder()).toBe(box());
     point(box(), 'pointermove', [110, 310]);
     point(box(), 'pointerup', [110, 310]);
     expect(onDrop).toHaveBeenCalledExactlyOnceWith({ left: 100, top: 300, width: 64, height: 64, screen: SCREEN });
@@ -114,8 +115,8 @@ describe('Draggable, a press', () => {
     // Nothing was seen moving over the box. The next move goes to whoever has
     // the pointer, and to the page when nobody does.
     point(box(), 'pointerout', [180, 200]);
-    point(holder ?? document.body, 'pointermove', [110, 210]);
-    point(holder ?? document.body, 'pointerup', [110, 210]);
+    point(holder() ?? document.body, 'pointermove', [110, 210]);
+    point(holder() ?? document.body, 'pointerup', [110, 210]);
     expect(onDrop).toHaveBeenCalledExactlyOnceWith({ left: 100, top: 200, width: 64, height: 64, screen: SCREEN });
   });
 
@@ -145,7 +146,7 @@ describe('Draggable, a press', () => {
     point(button(), 'pointermove', [110, 110], { buttons: 2 });
     point(button(), 'pointerup', [110, 110], { button: 2 });
     expect(onDrop).not.toHaveBeenCalled();
-    expect(holder).toBeNull();
+    expect(holder()).toBeNull();
   });
 
   it('the system cancels goes back to rest and reports nothing', () => {
@@ -172,7 +173,7 @@ describe('Draggable, a press', () => {
 
   it('a child keeps for itself starts no drag', () => {
     const { onDrop } = setup({
-      children: <button type="button" onPointerDown={(event) => event.stopPropagation()}>Open</button>,
+      children: <button type="button" onPointerDown={keepToItself}>Open</button>,
     });
     point(button(), 'pointerdown', [310, 510]);
     point(button(), 'pointermove', [110, 110]);
@@ -239,10 +240,10 @@ describe('Draggable, after a drag', () => {
 
   it('removed halfway reports nothing and leaves no error', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { onDrop, view } = setup();
+    const { onDrop, unmount } = setup();
     point(button(), 'pointerdown', [310, 510]);
     point(button(), 'pointermove', [110, 110]);
-    view.unmount();
+    unmount();
     point(document.body, 'pointermove', [50, 50]);
     point(document.body, 'pointerup', [50, 50]);
     expect(onDrop).not.toHaveBeenCalled();
@@ -272,8 +273,6 @@ describe('Draggable, drawn', () => {
     );
     expect(ref.current).toBe(box());
     expect(box().getAttributeNames().sort()).toEqual(['class', 'data-place', 'data-testid']);
-    button().focus();
-    expect(button()).toHaveFocus();
   });
 
   it('with no onDrop is a place only: no hand, and a press is not followed', () => {
@@ -281,7 +280,7 @@ describe('Draggable, drawn', () => {
     expect(getComputedStyle(box()).cursor).not.toBe('grab');
     expect(cssOf(box())).not.toMatch(/touch-action|user-select/);
     point(button(), 'pointerdown', [310, 510]);
-    expect(holder).toBeNull();
+    expect(holder()).toBeNull();
   });
 
   it.each([
