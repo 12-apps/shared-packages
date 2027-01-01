@@ -1,16 +1,31 @@
-import type { Theme } from '@mui/material/styles/index.js';
+import { controlPaint } from '../../../tokens/brand-fill';
+import type { RendererTheme } from '../../../tokens/renderer-theme';
+import { roleWord, roleWordOver } from '../../../tokens/role-paint';
+import { stepFills } from '../../../tokens/step-tones';
+import { markHere, statedWord } from '../../../tokens/words-on-fill';
 
-import { inkPair } from '../../../tokens/ink';
-import { stepFills, stepInkOver } from '../../../tokens/step-tones';
+/** The stepper's colours, for both renderers: each is the theme's, and reads at the number it declares. */
 
-/** The circle's fill and digit ink, at rest and under the pointer. */
-export function circlePaint(theme: Theme, lit: boolean) {
+/** The circle's fill and digit ink, at rest and under the pointer: the brand where the step is done or current, the mode's grey otherwise. */
+export function circlePaint(theme: RendererTheme, lit: boolean) {
   const { primary, text } = theme.palette;
-  const fills = lit ? { idle: primary.main, hover: primary.dark } : stepFills(theme);
-  const ink = lit ? primary.contrastText : text.primary;
-  const inkOn = (fill: string) => stepInkOver(theme, fill, ink, inkPair(theme));
-  return {
-    rest: { backgroundColor: fills.idle, color: lit ? ink : inkOn(fills.idle) },
-    hover: { backgroundColor: fills.hover, color: inkOn(fills.hover) },
-  };
+  if (lit) {
+    const { fill, ink, hover } = controlPaint(theme, 'primary', primary, undefined, 'text');
+    return { rest: { backgroundColor: fill, color: ink }, hover: { backgroundColor: hover, color: ink } };
+  }
+  const { idle, hover } = stepFills(theme);
+  const grey = (fill: string) => ({ backgroundColor: fill, color: roleWordOver(theme, { main: text.primary }, fill) });
+  return { rest: grey(idle), hover: grey(hover) };
 }
+
+/** The line after a step: the brand's mark once the step is done, the idle grey before. */
+export const connectorInk = (theme: RendererTheme, done: boolean): string => (done ? markHere(theme, theme.palette.primary) : stepFills(theme).idle);
+
+/** The words under a circle, which stand on whatever the stepper does. */
+export const labelInks = (theme: RendererTheme, isActive: boolean) => {
+  const { primary, text } = theme.palette;
+  return {
+    title: statedWord(theme, isActive ? roleWord(primary) : text.primary),
+    caption: statedWord(theme, text.secondary),
+  };
+};

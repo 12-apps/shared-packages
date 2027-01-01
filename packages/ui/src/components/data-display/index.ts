@@ -32,7 +32,7 @@ export * from './Sheet';
 export * from './StatCard';
 export * from './StatusMark/StatusMark';
 export * from './StepCardList';
-export * from './Stepper/Stepper';
+export { Stepper } from './Stepper/Stepper';
 export * from './Table';
 export * from './Timeline';
 export * from './TimingDiagram';

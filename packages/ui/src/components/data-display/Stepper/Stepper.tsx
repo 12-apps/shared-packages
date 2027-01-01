@@ -19,7 +19,7 @@ import {
   stepAriaLabel,
   stepIsClickable,
 } from './Stepper.metrics';
-import { circlePaint } from './Stepper.paint';
+import { circlePaint, connectorInk, labelInks } from './Stepper.paint';
 import type { Step, StepItemProps, StepperProps } from './Stepper.types';
 import { inkPair } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
@@ -110,7 +110,7 @@ const StepConnector = styled(Box, {
     !['orientation', 'isCompleted', 'size', 'dense'].includes(prop as string),
 })<{ orientation: 'horizontal' | 'vertical'; isCompleted: boolean; size: SizeValue; dense: boolean }>(
   ({ theme, orientation, isCompleted, size, dense }) => ({
-    backgroundColor: isCompleted ? theme.palette.primary.main : stepFills(theme).idle,
+    backgroundColor: connectorInk(theme, isCompleted),
     transition: theme.transitions.create('background-color', {
       duration: theme.transitions.duration.short,
     }),
@@ -139,8 +139,11 @@ const StepConnector = styled(Box, {
 );
 
 const StepLabel = styled(Box, {
-  shouldForwardProp: (prop) => prop !== 'orientation',
-})<{ orientation: 'horizontal' | 'vertical' }>(({ theme, orientation }) => ({
+  shouldForwardProp: (prop) => !['orientation', 'isActive'].includes(prop as string),
+})<{ orientation: 'horizontal' | 'vertical'; isActive: boolean }>(({ theme, orientation, isActive }) => ({
+  // The words in it name no ink of their own but the captions, which take the quiet one.
+  color: labelInks(theme, isActive).title,
+  '& .stepper-caption': { color: labelInks(theme, isActive).caption },
   textAlign: 'center',
   marginTop: orientation === 'horizontal' ? rem(theme, 8) : 0,
   // Last resort only: a single word wider than the whole row may break.
@@ -236,26 +239,23 @@ const StepLabelBlock: React.FC<StepPartProps & { orientation: 'horizontal' | 've
 }) => (
   <StepLabel
     orientation={orientation}
+    isActive={isActive}
     data-testid={`stepper-step-label-${index}`}
     sx={size === 'sm' && orientation === 'horizontal' ? { mt: sxRem(2) } : undefined}
   >
-    <Typography
-      variant={labelVariant}
-      fontWeight={isActive ? 'bold' : 'normal'}
-      color={isActive ? 'primary' : 'textPrimary'}
-    >
+    <Typography variant={labelVariant} fontWeight={isActive ? 'bold' : 'normal'}>
       {step.label}
       {/* A break opportunity with no width: a narrow column may put the marker
           on its own line instead of welding it to the label's last word. */}
       {step.optional && <wbr />}
       {step.optional && (
-        <Typography component="span" variant="caption" color="textSecondary" sx={{ ml: 1 }}>
+        <Typography component="span" variant="caption" className="stepper-caption" sx={{ ml: 1 }}>
           ({labels.optional})
         </Typography>
       )}
     </Typography>
     {step.description && (
-      <Typography variant="caption" color="textSecondary" display="block">
+      <Typography variant="caption" className="stepper-caption" display="block">
         {step.description}
       </Typography>
     )}
