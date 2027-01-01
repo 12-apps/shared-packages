@@ -32,8 +32,9 @@ const railOf = (theme: UiTheme, color: Role): HTMLElement => {
   return screen.getByTestId('s-track').previousElementSibling as HTMLElement;
 };
 /** A grid with one block and its break. */
-const drawBreak = (theme: UiTheme): void =>
+const drawBreak = (theme: UiTheme): void => {
   draw({ groups: [{ rows: [{ id: 'ana', label: 'Ana Lima' }] }], cell: (_row, day) => ({ blocks: day === 0 ? [{ id: 'b', label: '08:00–14:00', tone: 'plan', breakSpan: { start: 0.25, end: 0.5 } }] : [] }) }, theme);
+};
 /** The two colours a hatch is drawn in, the stripe first. */
 const stripesOf = (band: HTMLElement): (string | null)[] => [...band.querySelectorAll('pattern rect')].map((rect) => rect.getAttribute('fill'));
 
