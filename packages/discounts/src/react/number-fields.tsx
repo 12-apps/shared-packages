@@ -2,12 +2,12 @@
 
 import { useState, type JSX } from "react";
 
-import { FormMessage } from "@12-apps/ui/form/Form";
 import { Input } from "@12-apps/ui/form/Input";
 import { Fields, type TextFieldInputProps } from "@12-apps/ui/form/total-form";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import { Stack } from "@12-apps/ui/layout/Stack";
 
 import type { DiscountsWebCopy } from "./copy";
+import { StackedMessage } from "./stacked-message";
 
 /**
  * The form's number boxes, and the keypad each one asks the phone for
@@ -24,7 +24,7 @@ import type { DiscountsWebCopy } from "./copy";
 const DECIMAL_KEYPAD: TextFieldInputProps = { inputMode: "decimal" };
 
 /** A count of uses or units takes digits and nothing else. */
-const WHOLE_NUMBER_KEYPAD: TextFieldInputProps = { inputMode: "numeric", pattern: "[0-9]*" };
+const WHOLE_NUMBER_KEYPAD = { inputMode: "numeric", pattern: "[0-9]*" } as const;
 
 /** Digits only, as typed. */
 function isWholeNumber(typed: string): boolean {
@@ -67,7 +67,7 @@ export function WholeNumberInput({
       label={label}
       value={value}
       error={error}
-      inputProps={WHOLE_NUMBER_KEYPAD}
+      {...WHOLE_NUMBER_KEYPAD}
       onChange={(event) => onChange(event.target.value)}
       data-testid={dataTestId}
     />
@@ -121,7 +121,7 @@ export function CountInput({
   const notDigits = shown.trim() !== "" && !isWholeNumber(shown);
   const refused = !Number.isInteger(value) || value <= 0;
   return (
-    <Stack spacing={0.5}>
+    <Stack gap={0.5}>
       <WholeNumberInput
         label={label}
         value={shown}
@@ -133,9 +133,9 @@ export function CountInput({
         }}
       />
       {refused && (
-        <FormMessage error dataTestId={`${dataTestId}-message`}>
+        <StackedMessage dataTestId={`${dataTestId}-message`}>
           {notDigits ? copy.form.wholeNumberOnly : invalidMessage}
-        </FormMessage>
+        </StackedMessage>
       )}
     </Stack>
   );

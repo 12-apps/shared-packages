@@ -96,4 +96,23 @@ describe('Text (web): the held inks (FUT-9036)', () => {
       }
     }
   });
+
+  // darkAsTyped (FUT-9321): a grey that reads 3.45:1 on white, so `dark` is moved by day and `darkAsTyped` never;
+  // a text ink has no step and stays held.
+  it.each(['light', 'dark'] as const)('draws darkAsTyped as the theme types it, and leaves dark held, %s', (mode) => {
+    const typed = createTheme({ palette: { mode } });
+    const palette = { ...typed.palette, warning: { ...typed.palette.warning, dark: '#8a8a8a' } };
+    render(
+      <ThemeProvider theme={{ ...typed, palette }}>
+        <Text color="warning" ink="darkAsTyped" dataTestId="typed">Datas</Text>
+        <Text color="warning" ink="dark" dataTestId="held">Datas</Text>
+        <Text color="secondary" ink="darkAsTyped" dataTestId="muted">Datas</Text>
+        <Text color="secondary" dataTestId="muted-main">Datas</Text>
+      </ThemeProvider>,
+    );
+    const ink = (id: string): string => getComputedStyle(screen.getByTestId(id)).color;
+    expect(ink('typed')).toBe('rgb(138, 138, 138)');
+    expect(getContrastRatio(ink('held'), typed.palette.background.paper)).toBeGreaterThanOrEqual(4.5);
+    expect(ink('muted')).toBe(ink('muted-main'));
+  });
 });

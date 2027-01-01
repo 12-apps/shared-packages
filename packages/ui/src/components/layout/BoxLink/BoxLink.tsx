@@ -5,11 +5,13 @@ import type { BoxLinkProps, BoxLinkRouteProps } from './BoxLink.types';
 import { useRouteLink } from './useRouteLink';
 import { isRouterClick } from '../../navigation/Link/Link.helpers';
 import { fixedElement } from '../fixed-element';
+import { softLineSx } from '../soft-line-sx';
 
 const DECORATION: Record<BoxLinkUnderline, object> = {
   none: { textDecoration: 'none' },
   hover: { textDecoration: 'none', '&:hover': { textDecoration: 'underline' } },
   always: { textDecoration: 'underline' },
+  soft: softLineSx,
 };
 
 /** The `Box` as an `<a>`, its `underline` written ahead of the caller's `sx`, which still wins. */

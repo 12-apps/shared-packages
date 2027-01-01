@@ -168,11 +168,12 @@
         "// side effect, the same shape as impersonation above.",
         "src/e2e/index.ts",
         "src/e2e/steps/**/*.ts",
-        "// The device's twins of `scroll-area.tsx` and `form-pieces.tsx`, read only by",
+        "// The device's twins of `scroll-area.tsx`, `form-pieces.tsx` and `reward-parts.ts`, read only by",
         "// the extensions of vitest.native.config.ts until the package publishes a",
         "// `react-native` condition (FUT-9322).",
         "src/react/scroll-area.native.tsx",
         "src/react/form-pieces.native.tsx",
+        "src/react/reward-parts.native.ts",
         "vitest.native.config.ts"
       ],
       "ignoreDependencies": [

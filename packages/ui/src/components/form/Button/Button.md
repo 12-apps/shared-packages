@@ -80,6 +80,7 @@ import { Button } from '@procurement/ui';
 | `paddingX` | `number \| px(N)` | the size's own | The inline padding on both sides, in design px (`8`, through the type scale) or exactly (`'px(8)'`). Wins over `dense`; `tapSize` wins over it; `below.dense` wins under its width. Nothing on an `inline` button. Both renderers |
 | `paddingY` | `number \| px(N)` | none | The padding above and below the label, in design px or exactly (`'px(6)'`). The size's height stays the floor, so it shows once the label outgrows it (two lines, text at 200%). Beside `paddingX` and `dense`; nothing with `tapSize` nor on an `inline` button. Both renderers |
 | `dense` | `boolean` | `false` | The size's inline padding one step down: 4 / 8 / 12 / 16 / 20px for `xs` to `xl` (`sm` draws 8 where it draws 12). Height, type and minimum width stay the size's. Nothing on an icon-only or `inline` button, nor with `tapSize`. Both renderers |
+| `equalPart` | `boolean` | `false` | One of several equal parts of a grid: it fills its track, may be narrower than its label and has no side padding, so seven days fit a phone's row. Wins over `paddingX` and `dense`; nothing with `tapSize` or on an `inline` button. The height stays the size's. Both renderers |
 | `below` | `{ width, container?, dense?, iconSize?, labelSize? }` | - | What the button changes while a container is narrower than `width` design px (strictly): `dense`, the icon slot's `iconSize` (`'xs'` is 16px) and the label's `labelSize` (a `Text` size, `12`). `container` names a `Box container`; unset asks the nearest one. No container: no change. See [Below a container width](#below-a-container-width). |
 | `noWrap` | `boolean \| oneLine` | `false` | The label stays on one line (web: `white-space: nowrap`). With the value `oneLine` of `@12-apps/ui/button-extras`, a label in a button too narrow for it first uses the side padding, then ends in an ellipsis; the icon and the spinner keep their size. Only a label that is all text. Native: nothing to add, a label is already so there. Wins over `wrapLabel` on both renderers |
 | `fullWidth`  | `boolean`                                                                     | `false`     | Fills the container's width (web: MUI `fullWidth`; native: stretches in a column; as a direct child of a row `Box` or `Stack` it also takes the room its siblings leave, and two share it; not an `inline` one). Native keeps the label's width in a row where a sibling has `flex` or `grow` or is anything but `Box`, `Stack`, `Text`, `Button` or React Native's `View`, `Text`, `Image`, `Pressable` and `TextInput`, in a row holding a generator, a `Set` or a context, where the button has its own `width`, and in a row drawn by anything else (a bare `View`) |
@@ -299,6 +300,9 @@ import { oneLine } from '@12-apps/ui/button-extras';
 - **`dense`:** the size's inline padding one step down (`BUTTON_DENSE_PADDING`
   in `Button.metrics.ts`, read by both renderers). The height does not change:
   pair it with `minTapHeight` for a touch target.
+- **`equalPart`:** one cell of a `Box columns={n}`: the track's whole width, no
+  minimum width and no side padding. Keep the labels short: with no padding a
+  long one reaches the edge.
 - **`noWrap`:** the web label breaks when its button is squeezed; with
   `noWrap` it stays on one line, painted past the edge of a button narrower
   than it. `noWrap={oneLine}` ends it in an ellipsis instead, while the icon and

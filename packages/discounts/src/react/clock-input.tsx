@@ -2,11 +2,12 @@
 
 import { useState, type JSX } from "react";
 
-import { FormMessage } from "@12-apps/ui/form/Form";
 import { Input } from "@12-apps/ui/form/Input";
-import { Stack } from "@12-apps/ui/mui/Stack";
+import { Stack } from "@12-apps/ui/layout/Stack";
 
 import { toMinutes } from "../engine/schedule";
+
+import { StackedMessage } from "./stacked-message";
 
 /**
  * A 24-hour `HH:MM` box that is NOT `<input type="time">` (FUT-4143).
@@ -81,7 +82,7 @@ export function ClockInput({
   const unfinished = !whole && ((left && value !== "") || submitted);
   const message = impossible ? invalidMessage : unfinished ? incompleteMessage : undefined;
   return (
-    <Stack spacing={0.5}>
+    <Stack gap={0.5}>
       <Input
         type="text"
         size="sm"
@@ -89,7 +90,9 @@ export function ClockInput({
         value={value}
         error={message !== undefined}
         aria-label={label}
-        inputProps={{ inputMode: "numeric", maxLength: 5, autoComplete: "off" }}
+        inputMode="numeric"
+        maxLength={5}
+        autoComplete="off"
         onBlur={() => setLeft(true)}
         onChange={(event) => {
           setLeft(false);
@@ -98,9 +101,9 @@ export function ClockInput({
         data-testid={dataTestId}
       />
       {message !== undefined && (
-        <FormMessage error dataTestId={`${dataTestId}-message`}>
+        <StackedMessage dataTestId={`${dataTestId}-message`}>
           {message}
-        </FormMessage>
+        </StackedMessage>
       )}
     </Stack>
   );

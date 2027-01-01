@@ -6,3 +6,4 @@
 - `aria-pressed` is also written as `aria-selected`, the state React Native reads. Web-only `aria-*` and `data-*` attributes are dropped on a device.
 - `focusRing` is not drawn: a native control takes no `:focus-visible`.
 - `hover="shade"` is accepted and draws nothing, at rest, pressed or under a pointer in react-native-web: it is taken off before the rest reaches the `Pressable`, which keeps no look of its own.
+- `appearance="link"` is the web's at rest: words in the type and ink of the `Alert` or the table's cell around (`text.primary` at the body's size outside one), the soft line under them. The line does not darken, for there is no pointer, and Android draws it in the words' ink. A press reaches 48dp; it then holds words alone.

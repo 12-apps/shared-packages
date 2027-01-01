@@ -8,4 +8,9 @@ export type BoxButtonProps = FixedElementProps<'button'> & {
    * pointer hovers (`@media (hover: hover)`), never on a disabled button.
    */
   hover?: 'shade';
+  /**
+   * `link` draws the button as words in a sentence: no box of its own, the type
+   * and the ink of what is around it, and `BoxLink`'s `soft` line under them.
+   */
+  appearance?: 'link';
 };

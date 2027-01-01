@@ -34,6 +34,7 @@ A beautiful and versatile Alert component with multiple variants, animations, an
 | `glow` | `boolean` | `false` | Add a glowing shadow effect |
 | `pulse` | `boolean` | `false` | Add a pulsing animation effect |
 | `animate` | `boolean` | `true` | Whether to animate the alert on mount |
+| `dense` | `boolean` | `false` | A tighter alert, for a short notice inside a form: 12px of padding above and below (14px without it) and no padding of the icon's own. Sides, type and ink stay. Both renderers |
 | `announce` | `'polite' \| 'assertive'` | - | Sets `role` and `aria-live` together — see [Accessibility](#accessibility) |
 | `iconPlacement` | `'gutter' \| 'title'` | theme's `uiAlert.iconPlacement`, else `'gutter'` | Icon in its own column, or on the title's line — see [Theming](#theming) |
 | `className` | `string` | - | Additional CSS classes |
