@@ -18,9 +18,13 @@ const room = vi.fn<() => number>();
 const WIDTHS: Record<string, number> = { 'R$ 45,00': 180, 'R$ 11.234.566,99': 360, 'R$ 999.999.999,99': 386 };
 const watching = new Set<() => void>();
 
+/** The line has this much room, and nobody is told. */
+const narrow = (width: number): void => {
+  room.mockReturnValue(width);
+};
 /** The box takes this width, and whoever watches it is told. */
 const resize = (width: number): void => {
-  room.mockReturnValue(width);
+  narrow(width);
   act(() => watching.forEach((changed) => changed()));
 };
 const shareOf = (el: Element): number => Number((el as HTMLElement).style.getPropertyValue(SHARE) || 1);
@@ -116,6 +120,41 @@ describe('a fitted line', () => {
     vi.stubGlobal('ResizeObserver', undefined);
     render(<Lead>R$ 999.999.999,99</Lead>);
     expect(shareOf(lead())).toBeLessThan(1);
+  });
+
+  describe('with the page fonts still on their way', () => {
+    const arriving = () => {
+      const loading = vi.fn<(loaded: () => void) => void>();
+      const ready = new Promise<void>(loading);
+      const frame = vi.fn((run: () => void) => { run(); return 1; });
+      vi.stubGlobal('requestAnimationFrame', frame);
+      Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+      const arrive = async (): Promise<void> => {
+        await act(async () => { loading.mock.calls[0]![0](); await ready; });
+      };
+      return { frame, arrive };
+    };
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'fonts');
+    });
+
+    it('measures again once they arrive, the box as it was', async () => {
+      const { arrive } = arriving();
+      render(<Lead>R$ 11.234.566,99</Lead>);
+      const before = shareOf(lead());
+      // A wider face, as a narrower room: the line has less of what it needs, and no box changed.
+      narrow(200);
+      expect(shareOf(lead())).toBe(before);
+      await arrive();
+      expect(shareOf(lead())).toBeLessThan(before);
+    });
+
+    it('measures nothing once it is gone', async () => {
+      const { frame, arrive } = arriving();
+      render(<Lead>R$ 45,00</Lead>).unmount();
+      await arrive();
+      expect(frame).not.toHaveBeenCalled();
+    });
   });
 
   it('draws the same under a provider', () => {
