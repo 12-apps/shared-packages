@@ -33,9 +33,9 @@ export function avatarRadius(theme: UiTheme, variant: AvatarVariant, box: number
 /** The host's `fill`, or the accent where there is none and where a device cannot read it. */
 export const groundOf = (main: string, fill: string | undefined): string => (fill && processColor(fill) != null ? fill : main);
 
-/** The ink of the initials and of the glyph: the accent's, or the one that reads on the host's `fill`. */
-export const avatarInk = (theme: UiTheme, color: ColorValue, fill?: string): string =>
-  fillInk(theme, avatarAccent(theme, color).contrastText, fill);
+/** The ink of the initials and of the glyph: the accent's, the one that reads on the host's `fill`, or the failed portrait's. */
+export const avatarInk = (theme: UiTheme, color: ColorValue, fill?: string, imageError = false): string =>
+  imageError ? errorPaint(theme).ink : fillInk(theme, avatarAccent(theme, color).contrastText, fill);
 
 export interface AvatarSurfaceArgs {
   variant: AvatarVariant;
@@ -84,7 +84,7 @@ export function avatarTextStyle(
     fontFamily: theme.typography.fontFamily,
     fontSize: AVATAR_SIZES[size].fontSize,
     textAlign: 'center',
-    color: imageError ? errorPaint(theme).ink : avatarInk(theme, color, fill),
+    color: avatarInk(theme, color, fill, imageError),
   };
 }
 

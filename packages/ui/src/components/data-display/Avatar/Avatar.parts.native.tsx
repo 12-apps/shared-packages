@@ -31,6 +31,7 @@ import {
 } from './Avatar.look.native';
 import { AVATAR_SIZES, FADE_MS, GLYPH_SIZE, PULSE, SPINNER, avatarAccent } from './Avatar.metrics';
 import { Icon } from '../../../icons/Icon.native';
+import { inkedIcon } from '../../../icons/inked-icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -101,7 +102,7 @@ interface ContentArgs {
 export function contentNode({ pick, children, fallback, icon, ink }: ContentArgs): React.ReactNode {
   if (pick === 'children') return children;
   if (pick === 'fallback') return fallback;
-  if (pick === 'icon') return icon;
+  if (pick === 'icon') return inkedIcon(icon, ink);
   return <Icon name={pick === 'broken' ? 'BrokenImage' : 'Person'} size={GLYPH_SIZE} color={ink} />;
 }
 

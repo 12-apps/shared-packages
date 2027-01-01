@@ -135,6 +135,9 @@ export const worstRatio = (color: string, against: readonly string[], min: numbe
 
 export const holdsAt = (fill: string, ink: string, min: number): boolean => worstRatio(ink, [fill], min) >= min;
 
+/** Whether a `shape` filled with one colour is told from the `page` around it at the theme's `min` for a mark. */
+export const standsOut = (shape: string, page: string, min: number): boolean => worstRatio(shape, [page], min) >= min;
+
 const STEPS = Array.from({ length: MAX_STEPS }, (_, index) => index + 1);
 
 /** The first of `ladder` whose `ratio` makes `min`, else the best one seen; `best`, at `bestRatio`, is what they have to beat. */

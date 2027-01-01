@@ -4,7 +4,7 @@ import { controlPaint, type FillRole, type FillTheme, isBrand } from '../../../t
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/absolute-ink.core';
 import { resolveContrast, type UiContrastOptions } from '../../../tokens/contrast.core';
 import { glassOf, paneOf } from '../../../tokens/glass';
-import { absoluteAway, absoluteOver, worstRatio } from '../../../tokens/hold-contrast';
+import { absoluteAway, absoluteOver, standsOut } from '../../../tokens/hold-contrast';
 import type { InkTheme } from '../../../tokens/ink-for';
 import { type PaintedRole, roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
@@ -133,7 +133,7 @@ export function brandAccent(theme: FillTheme, color: 'primary' | 'secondary', ro
  * and fell through to primary: a red avatar rendering blue, silently.
  */
 export function avatarAccent(theme: UiTheme, color: ColorValue): AvatarAccent {
-  if (color === 'neutral') return { main: NEUTRAL_RAMP[700], contrastText: ABSOLUTE_INK.white };
+  if (color === 'neutral') return statusAccent(theme, { main: NEUTRAL_RAMP[700], contrastText: ABSOLUTE_INK.white });
   const accent = theme.palette[color];
   if (isBrand(color)) return brandAccent(theme, color, accent);
   return statusAccent(theme, accent);
@@ -145,7 +145,7 @@ interface DiscTheme {
   palette: { background: { paper: string } };
 }
 
-/** A status behind the initials: the role's own pair where it reads at the theme's number for text, else one that does. */
+/** A status, or the grey, behind the initials: its own pair where it reads at the theme's number for text, else one that does. */
 export function statusAccent(theme: DiscTheme, { main, contrastText }: { main: string; contrastText?: string }): AvatarAccent {
   const { fill, ink } = avatarErrorPaint(theme, main, contrastText);
   return { main: fill, contrastText: ink };
@@ -167,7 +167,7 @@ export function avatarErrorPaint(theme: DiscTheme, main: string, contrastText: s
   const { text, nonText } = resolveContrast(theme.contrast);
   const { paper } = theme.palette.background;
   const held = solidAtRest(main, contrastText || ABSOLUTE_INK.white, ABSOLUTE_INK, { light: ABSOLUTE_INK.white, dark: ABSOLUTE_INK.black }, text);
-  if (held.fill === main || worstRatio(held.fill, [paper], nonText) >= nonText) return held;
+  if (held.fill === main || standsOut(held.fill, paper, nonText)) return held;
   const ink = absoluteAway(absoluteOver([paper], ABSOLUTE_INK), ABSOLUTE_INK);
   return { ink, fill: fillUnderInk(main, ink, ABSOLUTE_INK, text) };
 }

@@ -15,7 +15,8 @@ export const avatarPaint = (theme: Theme, color: string): { ground: string; word
   const { palette } = theme;
   const status = STATUS[color as keyof typeof STATUS];
   const brand = color === 'secondary' ? color : 'primary';
-  const { main, contrastText } = status ? statusAccent(theme, palette[status]) : color === 'neutral' ? controlNeutral(theme) : brandAccent(theme, brand, palette[brand]);
+  const held = color === 'neutral' ? controlNeutral(theme) : status && palette[status];
+  const { main, contrastText } = held ? statusAccent(theme, held) : brandAccent(theme, brand, palette[brand]);
   return { ground: main, words: contrastText ?? absoluteInk(theme).white };
 };
 

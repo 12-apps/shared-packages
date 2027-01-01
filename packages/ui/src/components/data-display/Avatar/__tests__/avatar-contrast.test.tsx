@@ -29,19 +29,22 @@ const cases = (['light', 'dark'] as const).flatMap((mode) =>
   ),
 );
 
+/** Every colour that is not a brand's: a brand stays as the store typed it. */
+const HELD = COLORS.slice(2);
+
 describe.each(cases)('an Avatar reads, %s', (_name, { ui, mui, text, nonText }) => {
   const { paper } = ui.palette.background;
 
-  it('in its status words, on both platforms, each status on a ground of its own', () => {
+  it('in its words, on both platforms, the grey and each status on a ground of its own', () => {
     const grounds = new Set<string>();
-    for (const color of COLORS.slice(3)) {
+    for (const color of HELD) {
       const web = avatarPaint(mui, color);
       const native = avatarAccent(ui, color);
       expect(worstRatio(web.words, [web.ground], text), `${color} web`).toBeGreaterThanOrEqual(text);
       expect(worstRatio(native.contrastText, [native.main], text), `${color} native`).toBeGreaterThanOrEqual(text);
       grounds.add(web.ground);
     }
-    expect(grounds.size).toBe(4);
+    expect(grounds.size).toBe(5);
   });
 
   it('in the initials of a portrait that failed', () => {
@@ -50,9 +53,9 @@ describe.each(cases)('an Avatar reads, %s', (_name, { ui, mui, text, nonText }) 
     expect(worstRatio(ink, [fill], text)).toBeGreaterThanOrEqual(text);
   });
 
-  it('in the disc itself against the page, a failed portrait too: a status stepped under its words is not lost on the page', () => {
+  it('in the disc itself against the page, a failed portrait too: a colour stepped under its words is not lost on the page', () => {
     const { danger } = ui.palette;
-    for (const color of COLORS.slice(3)) {
+    for (const color of HELD) {
       expect(worstRatio(avatarPaint(mui, color).ground, [paper], nonText), `${color} web`).toBeGreaterThanOrEqual(nonText);
       expect(worstRatio(avatarAccent(ui, color).main, [paper], nonText), `${color} native`).toBeGreaterThanOrEqual(nonText);
     }
