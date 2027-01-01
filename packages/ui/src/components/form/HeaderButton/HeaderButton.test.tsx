@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { HeaderButton } from './HeaderButton';
 import { HEADER_CONTROL, HEADER_CONTROL_XXS_MAX_WIDTH } from './HeaderButton.metrics';
 import { BUTTON_LINE_HEIGHT } from '../Button/Button.metrics';
+import { Box } from '../../layout/Box/Box';
 import { Text } from '../../typography/Text/Text';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
@@ -117,6 +118,19 @@ describe('HeaderButton: a word for a glyph', () => {
       view.unmount();
     }
     expect([inheritFill(theme, false), inheritFill(theme, true)]).toEqual([theme.palette.grey[300], theme.palette.grey.A100]);
+  });
+
+  it.each((['light', 'dark'] as const).flatMap((mode) => [[mode, undefined], [mode, 'inverse']] as const))('calculates every ink on that grey, and hands the page back to a paper laid on it, %s, in a Box %s', (mode, bg) => {
+    const page = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text: 7 } })));
+    const inks = (['primary', 'danger', 'neutral'] as const).flatMap((color) => (['onFill', 'onSolid'] as const).map((ink) => [color, ink] as const));
+    const words = (at: string) => inks.map(([color, ink]) => <Text key={color + ink} color={color} ink={ink}>{`${color} ${ink} ${at}`}</Text>);
+    const button = <HeaderButton text="Nova mesa" color="inherit" icon={<>{words('own')}<Box bg="paper">{words('paper')}</Box></>} />;
+    render(<ThemeProvider theme={page}>{words('outside')}{bg ? <Box bg={bg}>{button}</Box> : button}</ThemeProvider>);
+    const inkOf = (word: string): string => getComputedStyle(screen.getByText(word)).color;
+    for (const [color, ink] of inks) {
+      expect(exactSeen(inkOf(`${color} ${ink} own`), inheritFill(page, false)), `${color} ${ink}`).toBeGreaterThanOrEqual(7);
+      expect(inkOf(`${color} ${ink} paper`), `${color} ${ink}`).toBe(inkOf(`${color} ${ink} outside`));
+    }
   });
 
   it('keeps the ink of the fill at rest where the device hovers nothing, and after it was disabled under the pointer', () => {
