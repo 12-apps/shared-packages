@@ -897,7 +897,7 @@ export const TruncateTest: Story = {
   },
 };
 
-/** `fitLine`: a figure that fits keeps its size, a longer one is whole on one line, smaller. Measured on the web only. */
+/** `fitLine`: a figure that fits keeps its size, a longer one is whole: on one line, smaller, on the web; wrapped at its own size under react-native-web. */
 export const FitLineTest: Story = {
   name: '↔️ Fit Line',
   render: () => (
@@ -910,10 +910,17 @@ export const FitLineTest: Story = {
     const canvas = within(canvasElement);
     const long = canvas.getByTestId('long');
     await expect(window.getComputedStyle(canvas.getByTestId('fits')).fontSize).toBe('44px');
-    await expect(lineBoxes(long)).toHaveLength(1);
     await expect(long.getBoundingClientRect().width).toBeLessThanOrEqual(300);
-    // react-native-web has no adjustsFontSizeToFit: the browser's Text alone is measured.
-    if (long.style.getPropertyValue('--ui-text-fit') === '') return;
+    // react-native-web has no adjustsFontSizeToFit: the text keeps its size and wraps there, whole, with no share of
+    // its own in its styles. The browser's Text always states one (1 until it is fitted), so it never leaves here.
+    if (window.getComputedStyle(long).getPropertyValue('--ui-text-fit') === '') {
+      await expect(long).toHaveTextContent('R$ 999.999.999,99');
+      await expect(long.scrollWidth).toBeLessThanOrEqual(long.clientWidth);
+      // Under half a line: the last line's ink passes its tight line height by a few px, a clamped line by all of it.
+      await expect(long.scrollHeight - long.clientHeight).toBeLessThan(parseFloat(window.getComputedStyle(long).lineHeight) / 2);
+      return;
+    }
+    await expect(lineBoxes(long)).toHaveLength(1);
     await expect(lineBoxes(long)[0]!.width).toBeLessThanOrEqual(300);
     await expect(parseFloat(window.getComputedStyle(long).fontSize)).toBeGreaterThan(30);
   },

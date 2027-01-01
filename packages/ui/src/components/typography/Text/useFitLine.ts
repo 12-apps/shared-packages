@@ -20,14 +20,16 @@ const overflows = (el: HTMLElement): boolean => el.scrollWidth > el.clientWidth;
 function fit(el: HTMLElement): void {
   el.style.removeProperty(FIT);
   el.style.removeProperty(FIT_WIDTH);
-  if (!overflows(el)) return;
+  // A box with no width yet has no size to offer: written from it, the line and the
+  // width it holds are both 0px, and a box that never grows is never measured again.
+  if (el.clientWidth === 0 || !overflows(el)) return;
   // Read before any share is written: the size the styles state.
   const size = parseFloat(getComputedStyle(el).fontSize);
   el.style.setProperty(FIT_WIDTH, `calc(${el.scrollWidth / size}em / var(${FIT}))`);
   let share = 1;
   for (let pass = 0; pass < PASSES && overflows(el); pass += 1) {
-    // Rounded down, so the line is never the fraction of a px too wide.
-    share = Math.floor(((share * el.clientWidth) / el.scrollWidth) * 1000) / 1000;
+    // Rounded down, so the line is never the fraction of a px too wide, and never to 0, which would lose it for good.
+    share = Math.max(1, Math.floor(((share * el.clientWidth) / el.scrollWidth) * 1000)) / 1000;
     el.style.setProperty(FIT, String(share));
   }
 }

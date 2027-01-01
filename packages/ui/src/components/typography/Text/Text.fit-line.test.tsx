@@ -15,7 +15,8 @@ const SHARE = '--ui-text-fit';
 const HELD = '--ui-text-fit-width';
 const ROOM = 324;
 const room = vi.fn<() => number>();
-const WIDTHS: Record<string, number> = { 'R$ 45,00': 180, 'R$ 11.234.566,99': 360, 'R$ 999.999.999,99': 386 };
+const ENDLESS = 'a line thousands of times its box';
+const WIDTHS: Record<string, number> = { 'R$ 45,00': 180, 'R$ 11.234.566,99': 360, 'R$ 999.999.999,99': 386, [ENDLESS]: 5000 };
 const watching = new Set<() => void>();
 
 /** The line has this much room, and nobody is told. */
@@ -105,6 +106,36 @@ describe('a fitted line', () => {
     resize(ROOM);
     rerender(<Lead>R$ 45,00</Lead>);
     expect(lead().style.getPropertyValue(HELD)).toBe('');
+  });
+
+  it('comes back once a box that had no width gets one', () => {
+    // At a share of 0 the line and the width it holds are both 0px: its box never grows again, so nobody is told.
+    const drawn = (): void => {
+      expect(lead().style.getPropertyValue(SHARE)).toBe('');
+      expect(lead().style.getPropertyValue(HELD)).toBe('');
+    };
+    narrow(0);
+    const { unmount } = render(<Lead>R$ 999.999.999,99</Lead>);
+    drawn();
+    resize(ROOM);
+    const fitted = shareOf(lead());
+    expect(fitted).toBeGreaterThan(ROOM / WIDTHS['R$ 999.999.999,99']! - 0.02);
+    expect(fitted).toBeLessThan(1);
+    resize(0);
+    drawn();
+    resize(ROOM);
+    expect(shareOf(lead())).toBe(fitted);
+    unmount();
+    // A total that fits is not lost either.
+    narrow(0);
+    render(<Lead>R$ 45,00</Lead>);
+    drawn();
+  });
+
+  it('never draws a line at no size at all, however much longer than its box', () => {
+    narrow(1);
+    render(<Lead>{ENDLESS}</Lead>);
+    expect(shareOf(lead())).toBeGreaterThan(0);
   });
 
   it('fits the size `below` draws too', () => {
