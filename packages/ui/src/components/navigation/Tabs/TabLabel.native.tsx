@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text as RNText, View, type TextStyle } from 'rea
 
 import type { TabCount, TabItem } from './Tabs.base';
 import { COUNT_PILL, TAB_BADGE, TAB_CLOSE, TAB_LABEL_GAP } from './Tabs.metrics';
-import { closeLook, countLook, solidLook } from './Tabs.paint.native';
+import { alarmLook, closeLook, countLook, type TabUnder } from './Tabs.inks';
 import { Icon } from '../../../icons/Icon.native';
 import { tapReach } from '../../../platform/tap-reach';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -40,9 +40,9 @@ const styles = StyleSheet.create({
   },
 });
 
-function Count({ count }: { count: TabCount }): React.JSX.Element {
+function Count({ count, place }: { count: TabCount; place: TabUnder }): React.JSX.Element {
   const theme = useUiTheme();
-  const { ground, ink } = countLook(theme, count.tone ?? 'neutral');
+  const { ground, ink } = countLook(theme, count.tone ?? 'neutral', theme.palette.danger, place);
   return (
     <View style={[styles.count, { paddingHorizontal: theme.spacing(COUNT_PILL.px), backgroundColor: ground }]}>
       <RNText
@@ -70,7 +70,7 @@ function FloatingBadge({ badge }: { badge: string | number }): React.JSX.Element
   const theme = useUiTheme();
   const text = badgeText(badge);
   if (text === null) return null;
-  const { ground, ink } = solidLook(theme.palette.danger);
+  const { ground, ink } = alarmLook(theme, theme.palette.danger);
   return (
     <View style={[styles.badge, { backgroundColor: ground }]}>
       <RNText
@@ -87,8 +87,9 @@ function FloatingBadge({ badge }: { badge: string | number }): React.JSX.Element
   );
 }
 
-function CloseButton({ label, disabled, onSolid, onClose }: { label: string; disabled: boolean; onSolid: boolean; onClose: () => void }): React.JSX.Element {
+function CloseButton({ label, disabled, place, onClose }: { label: string; disabled: boolean; place: TabUnder; onClose: () => void }): React.JSX.Element {
   const theme = useUiTheme();
+  const { rest, hot } = closeLook(theme, theme.palette.danger, place);
   return (
     <Pressable
       role="button"
@@ -100,11 +101,11 @@ function CloseButton({ label, disabled, onSolid, onClose }: { label: string; dis
         styles.close,
         {
           marginLeft: theme.spacing(TAB_CLOSE.ml),
-          backgroundColor: closeLook(theme, onSolid, pressed).ground,
+          backgroundColor: (pressed ? hot : rest).ground,
         },
       ]}
     >
-      {({ pressed }) => <Icon name="Close" size={TAB_CLOSE.size - 2 * theme.spacing(TAB_CLOSE.p)} color={closeLook(theme, onSolid, pressed).ink} />}
+      {({ pressed }) => <Icon name="Close" size={TAB_CLOSE.size - 2 * theme.spacing(TAB_CLOSE.p)} color={(pressed ? hot : rest).ink} />}
     </Pressable>
   );
 }
@@ -114,21 +115,21 @@ export interface TabLabelProps {
   /** The strip's own state too: a tab in a disabled strip closes nothing. */
   disabled: boolean;
   closeTabLabel: string;
-  /** The tab is a solid fill: a selected pill. */
-  onSolid: boolean;
+  /** The tab's own ground is what its count and its close glyph read on. */
+  place: TabUnder;
   onClose: () => void;
   textStyle: TextStyle;
 }
 
 /** A tab's label: icon, text, count, close affordance, and the badge over its corner. */
-export function TabLabel({ item, disabled, closeTabLabel, onSolid, onClose, textStyle }: TabLabelProps): React.JSX.Element {
+export function TabLabel({ item, disabled, closeTabLabel, place, onClose, textStyle }: TabLabelProps): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <View style={[styles.row, { gap: theme.spacing(TAB_LABEL_GAP) }]}>
       {renderTextChildren(item.icon, textStyle)}
       <RNText style={textStyle}>{item.label}</RNText>
-      {item.count !== undefined && <Count count={item.count} />}
-      {item.closable === true && <CloseButton label={closeTabLabel} disabled={disabled} onSolid={onSolid} onClose={onClose} />}
+      {item.count !== undefined && <Count count={item.count} place={place} />}
+      {item.closable === true && <CloseButton label={closeTabLabel} disabled={disabled} place={place} onClose={onClose} />}
       {item.badge !== undefined && <FloatingBadge badge={item.badge} />}
     </View>
   );

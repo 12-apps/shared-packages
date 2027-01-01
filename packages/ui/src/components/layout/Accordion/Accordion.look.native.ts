@@ -114,7 +114,7 @@ export function accordionLook(theme: UiTheme, variant: AccordionVariant, state: 
 }
 
 /** `roomy` is the taller header of an open panel that keeps its gutters. */
-export function summaryLook(theme: UiTheme, state: AccordionState & { roomy: boolean; focusVisible: boolean }): ViewStyle {
+export function summaryLook(theme: UiTheme, state: AccordionState & { roomy: boolean; focusVisible?: boolean }): ViewStyle {
   const { focusRing, minHeight } = ACCORDION_SUMMARY;
   const { focus, wash } = headerPaint(theme);
   return {
@@ -151,7 +151,7 @@ export function summaryContentLook(roomy: boolean, childCount: number): ViewStyl
 }
 
 /** The icon's ink: `primary` while open or pressed. A press lays its own wash over a focused header's ground. */
-export const iconInk = (theme: UiTheme, state: AccordionState & { focusVisible: boolean }): string => {
+export const iconInk = (theme: UiTheme, state: AccordionState & { focusVisible?: boolean }): string => {
   const paint = headerPaint(theme);
   const { marked, icon } = state.focusVisible && !state.pressed ? paint.focus : paint;
   return state.expanded || state.pressed ? marked : icon;
@@ -182,7 +182,7 @@ export const actionsLook = (theme: UiTheme, disableSpacing: boolean): ViewStyle 
 });
 
 /** The ink of a header's words: the panel's `words`, or the ones a focus is read on. */
-export const headerInk = (theme: UiTheme, words: string, state: AccordionState & { focusVisible: boolean }): string =>
+export const headerInk = (theme: UiTheme, words: string, state: AccordionState & { focusVisible?: boolean }): string =>
   state.focusVisible && !state.pressed ? headerPaint(theme).focus.ink : words;
 
 /** A bare string in any part, in MUI's `body1` and the panel's `ink`. */

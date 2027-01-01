@@ -2,8 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { alarmLook, closeLook, countLook } from './Tabs.inks';
 import { Tabs } from './Tabs.native';
-import { closeLook, countLook, solidLook, tabsPaint } from './Tabs.paint.native';
+import { tabsPaint } from './Tabs.paint.native';
 import type { TabItem, TabsProps } from './Tabs.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
@@ -45,10 +46,13 @@ const paintOf = (mode: Mode, variant: 'default' | 'underline' | 'pills' | 'enclo
 
 describe.each(['light', 'dark'] as const)('Tabs (native): the drawn colours, %s', (mode) => {
   const theme = createUiTheme({ mode });
+  const { danger } = theme.palette;
+  /** The first tab as `draw` leaves it: selected, and not pressed. */
+  const picked = { variant: 'default', selected: true, hot: false } as const;
 
   it('the badge', () => {
     draw(mode, { badge: 5 });
-    const { ground, ink } = solidLook(theme.palette.danger);
+    const { ground, ink } = alarmLook(theme, danger);
     const text = screen.getByText('5');
     expect(text).toHaveStyle({ color: ink });
     expect(text.parentElement).toHaveStyle({ backgroundColor: ground });
@@ -56,7 +60,7 @@ describe.each(['light', 'dark'] as const)('Tabs (native): the drawn colours, %s'
 
   it.each(['neutral', 'warning', 'danger'] as const)('a %s count', (tone) => {
     draw(mode, { count: { value: 7, tone } });
-    const { ground, ink } = countLook(theme, tone);
+    const { ground, ink } = countLook(theme, tone, danger, picked);
     const text = screen.getByText('7');
     expect(text).toHaveStyle({ color: ink });
     expect(text.parentElement).toHaveStyle({ backgroundColor: ground });
@@ -64,7 +68,7 @@ describe.each(['light', 'dark'] as const)('Tabs (native): the drawn colours, %s'
 
   it('a count with no tone is neutral', () => {
     draw(mode, { count: { value: 7 } });
-    expect(screen.getByText('7').parentElement).toHaveStyle({ backgroundColor: countLook(theme, 'neutral').ground });
+    expect(screen.getByText('7').parentElement).toHaveStyle({ backgroundColor: countLook(theme, 'neutral', danger, picked).ground });
   });
 
   it.each(['default', 'underline', 'enclosed'] as const)('the close glyph on a selected %s tab, which is no solid fill', (variant) => {
@@ -74,7 +78,7 @@ describe.each(['light', 'dark'] as const)('Tabs (native): the drawn colours, %s'
 
   it('a pressed close button, its ground and its glyph', async () => {
     draw(mode, { closable: true });
-    const { ground, ink } = closeLook(theme, false, true);
+    const { ground, ink } = closeLook(theme, danger, picked).hot;
     expect(glyphInk()).not.toBe(ink);
     fireEvent.mouseDown(closeButton());
     await waitFor(() => expect(closeButton()).toHaveStyle({ backgroundColor: ground }));
@@ -95,7 +99,7 @@ describe.each(['light', 'dark'] as const)('Tabs (native): the drawn colours, %s'
     draw(mode, {}, { variant: 'underline', value: 'b' });
     expect(screen.getByText('Itens')).toHaveStyle({ color: theme.palette.text.secondary });
     fireEvent.mouseDown(firstTab());
-    await waitFor(() => expect(screen.getByText('Itens')).toHaveStyle({ color: theme.palette.primary.main }));
+    await waitFor(() => expect(screen.getByText('Itens')).toHaveStyle({ color: theme.palette.primary.ink }));
   });
 
   it('the ink of a disabled tab', () => {

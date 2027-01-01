@@ -1,11 +1,10 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
-import { alpha } from '@mui/material/styles/index.js';
-import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_DIVIDER_ALPHA, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
-import { controlPaint } from '../../../tokens/brand-fill';
+import type { TabsBaseProps, TabsVariant } from './Tabs.base';
+import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
+import { indicatorPaint, selectedPill, tabGround, tabInk, tabRule } from './Tabs.inks';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
-import { fillAround, isAsTyped } from '../../../tokens/page-around';
 import { rem, rems } from '../../../tokens/relative';
-import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
+import { roleGradient } from '../../../tokens/role-paint';
 
 const sizeStyles = (theme: Theme, size?: string): CSSObject => ({
     ...(size === 'sm' && {
@@ -28,23 +27,12 @@ const sizeStyles = (theme: Theme, size?: string): CSSObject => ({
 
 });
 
-/** The selected pill: the brand as typed, and its hover under the same ink. */
-const selectedPill = (theme: Theme): CSSObject => {
-  const { fill, ink, hover } = controlPaint(theme, 'primary', theme.palette.primary);
-  return {
-    backgroundColor: fill,
-    color: ink,
-    boxShadow: `0 ${rems(theme, PILL_TAB.shadow.y, PILL_TAB.shadow.blur)} ${alpha(fill, PILL_TAB.shadow.opacity)}`,
-    '&:hover': { backgroundColor: hover },
-  };
-};
-
 const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject => ({
     ...(customVariant === 'default' && {
       '& .MuiTabs-indicator': {
         height: rem(theme, TAB_INDICATOR.default.height),
         borderRadius: rems(theme, TAB_INDICATOR.default.radius, TAB_INDICATOR.default.radius, 0, 0),
-        background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+        background: roleGradient(90, indicatorPaint(theme).from, indicatorPaint(theme).to),
       },
     }),
 
@@ -59,10 +47,15 @@ const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject =
         minWidth: 'auto',
         transition: 'all 0.3s ease',
         '&:hover': {
-          backgroundColor: alpha(theme.palette.primary.main, PILL_TAB.hoverWash),
+          backgroundColor: tabGround(theme, { variant: 'pills', selected: false }).hot,
           transform: `translateY(${rem(theme, -1)})`,
         },
-        '&.Mui-selected': selectedPill(theme),
+        '&.Mui-selected': {
+          backgroundColor: selectedPill(theme).fill,
+          color: selectedPill(theme).ink,
+          boxShadow: `0 ${rems(theme, PILL_TAB.shadow.y, PILL_TAB.shadow.blur)} ${selectedPill(theme).glow}`,
+          '&:hover': { backgroundColor: selectedPill(theme).hover },
+        },
       },
     }),
 
@@ -76,7 +69,7 @@ const boxedVariantStyles = (theme: Theme, customVariant?: string): CSSObject => 
       },
       '& .MuiTabs-indicator': {
         height: rem(theme, TAB_INDICATOR.underline.height),
-        backgroundColor: theme.palette.primary.main,
+        backgroundColor: indicatorPaint(theme).from,
         borderRadius: rem(theme, TAB_INDICATOR.underline.radius),
       },
       '& .MuiTab-root': {
@@ -84,11 +77,7 @@ const boxedVariantStyles = (theme: Theme, customVariant?: string): CSSObject => 
         fontWeight: UNDERLINE_TAB.fontWeight,
         padding: theme.spacing(UNDERLINE_TAB.py, UNDERLINE_TAB.px),
         minWidth: 'auto',
-        '&:hover': {
-          color: theme.palette.primary.main,
-        },
         '&.Mui-selected': {
-          color: theme.palette.primary.main,
           fontWeight: UNDERLINE_TAB.selectedWeight,
         },
       },
@@ -109,9 +98,9 @@ const boxedVariantStyles = (theme: Theme, customVariant?: string): CSSObject => 
         margin: theme.spacing(0, ENCLOSED_TAB.mx),
         // Overlap the list's own hairline so the selected tab reads as open.
         marginBottom: `-${FIELD_BORDER_WIDTH}px`,
-        backgroundColor: alpha(theme.palette.action.hover, ENCLOSED_TAB.ground),
+        backgroundColor: tabGround(theme, { variant: 'enclosed', selected: false }).rest,
         '&:hover': {
-          backgroundColor: alpha(theme.palette.action.hover, ENCLOSED_TAB.hoverGround),
+          backgroundColor: tabGround(theme, { variant: 'enclosed', selected: false }).hot,
         },
         '&.Mui-selected': {
           backgroundColor: theme.palette.background.paper,
@@ -138,7 +127,7 @@ const dividerStyles = (
     customVariant !== 'enclosed' &&
     customVariant !== 'pills' && {
       '& .MuiTab-root:not(:last-child)': {
-        borderRight: `1px solid ${alpha(theme.palette.divider, TAB_DIVIDER_ALPHA)}`,
+        borderRight: `1px solid ${tabRule(theme)}`,
       },
     }),
 });
@@ -158,25 +147,23 @@ const densityStyles = (theme: Theme, density?: string): CSSObject => ({
   }),
 });
 
-/** The labels in a filled `Box`, which no variant paints under: held on that fill. The chosen pill and the open enclosed tab have a ground of their own. */
-const labelsOnFill = (theme: Theme, { customVariant, textColor, sticky }: Pick<TabsRootLook, 'customVariant' | 'textColor' | 'sticky'>): CSSObject => {
-  if (sticky || !isAsTyped(theme) || !fillAround(theme)) return {};
+/** The labels' inks. A disabled one keeps MUI's, but for the selected pill and the selected underlined tab, which name their own over it. */
+const labelStyles = (theme: Theme, { customVariant: variant = 'default', textColor }: Pick<TabsRootLook, 'customVariant' | 'textColor'>): CSSObject => {
+  const idle = tabInk(theme, { variant, selected: false }, textColor);
+  const selected = tabInk(theme, { variant, selected: true }, textColor);
+  const over = variant === 'underline' ? '' : ':not(.Mui-disabled)';
   return {
-    '& .MuiTab-root:not(.Mui-selected):not(.Mui-disabled)': { color: wordHere(theme, 'secondary') },
-    ...(customVariant !== 'pills' && customVariant !== 'enclosed' && {
-      '& .MuiTab-root.Mui-selected:not(.Mui-disabled)': { color: heldOnFill(theme, theme.palette[textColor ?? 'primary'].main) },
-    }),
+    '& .MuiTab-root:not(.Mui-selected):not(.Mui-disabled)': { color: idle.rest, '&:hover': { color: variant === 'default' ? idle.rest : idle.hot } },
+    ...(variant !== 'pills' && { [`& .MuiTab-root.Mui-selected${over}`]: { color: selected.rest } }),
   };
 };
 
 interface TabsRootLook {
-  customVariant?: string;
+  customVariant?: TabsVariant;
   size?: string;
   showDividers?: boolean;
   density?: string;
-  /** The strip paints the page's ground under itself. */
-  sticky?: boolean;
-  textColor?: 'primary' | 'secondary';
+  textColor?: TabsBaseProps['color'];
 }
 
 // The root Tabs styling, kept out of Tabs.tsx so the styled() call stays small.
@@ -188,7 +175,6 @@ export const tabsRootStyles = ({
   size,
   showDividers,
   density,
-  sticky,
   textColor,
 }: TabsRootLook & { theme: Theme }): CSSObject => ({
     position: 'relative',
@@ -206,5 +192,5 @@ export const tabsRootStyles = ({
   ...variantStyles(theme, customVariant),
   ...dividerStyles(theme, customVariant, showDividers),
   ...densityStyles(theme, density),
-  ...labelsOnFill(theme, { customVariant, textColor, sticky }),
+  ...labelStyles(theme, { customVariant, textColor }),
 });

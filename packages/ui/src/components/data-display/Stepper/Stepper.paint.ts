@@ -10,7 +10,7 @@ import { markHere, statedWord } from '../../../tokens/words-on-fill';
 export function circlePaint(theme: RendererTheme, lit: boolean) {
   const { primary, text } = theme.palette;
   if (lit) {
-    const { fill, ink, hover } = controlPaint(theme, 'primary', primary, undefined, 'text');
+    const { fill, ink, hover } = controlPaint(theme, 'primary', primary);
     return { rest: { backgroundColor: fill, color: ink }, hover: { backgroundColor: hover, color: ink } };
   }
   const { idle, hover } = stepFills(theme);

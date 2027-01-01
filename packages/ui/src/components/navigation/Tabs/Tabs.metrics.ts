@@ -53,7 +53,7 @@ export const PILL_TAB = {
   shadow: { y: 4, blur: 12, opacity: 0.3 },
 } as const;
 export const UNDERLINE_TAB = { gap: 2, py: 1, px: 0, fontWeight: 500, selectedWeight: 600 } as const;
-export const ENCLOSED_TAB = { radius: 1, mx: 0.5, ground: 0.5, hoverGround: 0.8 } as const;
+export const ENCLOSED_TAB = { radius: 1, mx: 0.5 } as const;
 /** The rule between two tabs: the divider colour at this alpha. */
 export const TAB_DIVIDER_ALPHA = 0.5;
 

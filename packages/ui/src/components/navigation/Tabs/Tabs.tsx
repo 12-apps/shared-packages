@@ -4,7 +4,7 @@ import Box from '@mui/material/Box/index.js';
 import Divider from '@mui/material/Divider/index.js';
 import MuiTab from '@mui/material/Tab/index.js';
 import MuiTabs from '@mui/material/Tabs/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
@@ -18,50 +18,63 @@ import {
   TAB_CLOSE,
   TAB_LABEL_GAP,
 } from './Tabs.metrics';
+import { alarmLook, closeLook, countLook, indicatorPaint, type TabPlace, type TabUnder } from './Tabs.inks';
 import { tabsRootStyles } from './Tabs.styles';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
 import { OnPage } from '../../../platform/on-page';
 import { rem, sxRem } from '../../../tokens/relative';
 
 const StyledTabs = styled(MuiTabs, {
-  shouldForwardProp: (prop) => !['customVariant', 'size', 'density', 'showDividers', 'sticky'].includes(prop as string) })<{ customVariant?: string; size?: string; density?: string; showDividers?: boolean; sticky?: boolean }>(
-  ({ theme, customVariant, size, density, showDividers, sticky, textColor }) => ({
-    ...tabsRootStyles({ theme, customVariant, size, density, showDividers, sticky, textColor: textColor === 'secondary' ? 'secondary' : 'primary' }) }),
+  shouldForwardProp: (prop) => !['customVariant', 'size', 'density', 'showDividers', 'sticky'].includes(prop as string) })<{ customVariant?: TabsProps['variant']; size?: string; density?: string; showDividers?: boolean; sticky?: boolean }>(
+  ({ theme, customVariant, size, density, showDividers, textColor }) => ({
+    ...tabsRootStyles({ theme, customVariant, size, density, showDividers, textColor: textColor === 'secondary' ? 'secondary' : 'primary' }) }),
 );
 
-const CloseButton = styled(Box)(({ theme }) => ({
-  marginLeft: theme.spacing(TAB_CLOSE.ml),
-  padding: theme.spacing(TAB_CLOSE.p),
-  width: rem(theme, TAB_CLOSE.size),
-  height: rem(theme, TAB_CLOSE.size),
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  cursor: 'pointer',
-  borderRadius: '50%',
-  color: theme.palette.action.active,
-  '&:hover': {
-    backgroundColor: alpha(theme.palette.error.main, TAB_CLOSE.hoverWash),
-    color: theme.palette.error.main } }));
+/** Which tab a part is drawn in: it is the tab's ground the part reads on. */
+const placed = { shouldForwardProp: (prop: string) => prop !== 'place' && prop !== 'tone' };
 
-const BadgeWrapper = styled(Badge)(({ theme }) => ({
-  '& .MuiBadge-badge': {
-    right: rem(theme, TAB_BADGE.right),
-    top: rem(theme, TAB_BADGE.top),
-    fontSize: rem(theme, TAB_BADGE.fontSize),
-    minWidth: rem(theme, TAB_BADGE.size),
-    height: rem(theme, TAB_BADGE.size),
-    padding: 0 } }));
+/** The tab a part lies on at rest, and under a pointer, which lays nothing on a plain one. */
+const atRest = (place: TabPlace): TabUnder => ({ ...place, hot: false });
+const atHover = (place: TabPlace): TabUnder => ({ ...place, hot: place.variant !== 'default' });
+const TAB_HOVER = '.MuiTab-root:hover &';
+
+const CloseButton = styled(Box, placed)<{ place: TabPlace }>(({ theme, place }) => {
+  const { rest } = closeLook(theme, theme.palette.error, atRest(place));
+  const { rest: still, hot } = closeLook(theme, theme.palette.error, atHover(place));
+  return {
+    marginLeft: theme.spacing(TAB_CLOSE.ml),
+    padding: theme.spacing(TAB_CLOSE.p),
+    width: rem(theme, TAB_CLOSE.size),
+    height: rem(theme, TAB_CLOSE.size),
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    borderRadius: '50%',
+    color: rest.ink,
+    [TAB_HOVER]: { color: still.ink },
+    '.MuiTab-root &:hover': {
+      backgroundColor: hot.ground,
+      color: hot.ink } };
+});
+
+const BadgeWrapper = styled(Badge)(({ theme }) => {
+  const { ground, ink } = alarmLook(theme, theme.palette.error);
+  return {
+    '& .MuiBadge-badge': {
+      right: rem(theme, TAB_BADGE.right),
+      top: rem(theme, TAB_BADGE.top),
+      fontSize: rem(theme, TAB_BADGE.fontSize),
+      minWidth: rem(theme, TAB_BADGE.size),
+      height: rem(theme, TAB_BADGE.size),
+      padding: 0,
+      backgroundColor: ground,
+      color: ink } };
+});
 
 /** A tab's inline count pill, toned by what it asks for. */
-const CountPill = styled('span', {
-  shouldForwardProp: (prop) => prop !== 'tone',
-})<{ tone: NonNullable<TabCount['tone']> }>(({ theme, tone }) => {
-  const look = {
-    neutral: { backgroundColor: theme.palette.action.selected, color: theme.palette.text.secondary },
-    warning: { backgroundColor: alpha(theme.palette.warning.main, COUNT_PILL.warningWash), color: theme.palette.warning.dark },
-    danger: { backgroundColor: theme.palette.error.main, color: theme.palette.error.contrastText },
-  }[tone];
+const CountPill = styled('span', placed)<{ tone: NonNullable<TabCount['tone']>; place: TabPlace }>(({ theme, tone, place }) => {
+  const { ground, ink } = countLook(theme, tone, theme.palette.error, atRest(place));
   return {
     display: 'inline-flex',
     alignItems: 'center',
@@ -73,7 +86,9 @@ const CountPill = styled('span', {
     fontSize: rem(theme, COUNT_PILL.fontSize),
     fontWeight: COUNT_PILL.fontWeight,
     lineHeight: 1,
-    ...look,
+    backgroundColor: ground,
+    color: ink,
+    [TAB_HOVER]: { color: countLook(theme, tone, theme.palette.error, atHover(place)).ink },
   };
 });
 
@@ -191,26 +206,28 @@ const buildTabsSx = ({
     borderBottom: 1,
     borderColor: 'divider' }),
   ...(indicatorColor && {
-    '& .MuiTabs-indicator': { backgroundColor: indicatorColor } }),
+    '& .MuiTabs-indicator': { backgroundColor: (theme: Theme) => indicatorPaint(theme, indicatorColor).from } }),
   ...(disabled && { opacity: DISABLED_STRIP_OPACITY, pointerEvents: 'none' }) });
 
 // A tab's label: icon, text, optional close affordance, optionally badged.
 const TabLabel: React.FC<{
   item: TabItem;
+  place: TabPlace;
   closeTabLabel: string;
   onClose: (event: React.MouseEvent | React.KeyboardEvent, tabId: string) => void;
-}> = ({ item, closeTabLabel, onClose }) => {
+}> = ({ item, place, closeTabLabel, onClose }) => {
   const content = (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: TAB_LABEL_GAP }}>
       {item.icon}
       <span>{item.label}</span>
       {item.count !== undefined && (
-        <CountPill tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
+        <CountPill place={place} tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
           {item.count.value}
         </CountPill>
       )}
       {item.closable && (
         <CloseButton
+          place={place}
           onClick={(e) => onClose(e, item.id)}
           role="button"
           tabIndex={0}
@@ -229,7 +246,7 @@ const TabLabel: React.FC<{
   if (item.badge === undefined) return content;
 
   return (
-    <BadgeWrapper badgeContent={item.badge} color="error">
+    <BadgeWrapper badgeContent={item.badge}>
       {content}
     </BadgeWrapper>
   );
@@ -277,7 +294,7 @@ const TabsBar: React.FC<
       <MuiTab
         key={item.id}
         value={item.id}
-        label={<TabLabel closeTabLabel={p.closeTabLabel} item={item} onClose={onCloseTab} />}
+        label={<TabLabel closeTabLabel={p.closeTabLabel} item={item} place={{ variant: p.variant ?? 'default', selected: item.id === value }} onClose={onCloseTab} />}
         disabled={item.disabled || p.disabled}
         className={item.className}
         id={`tab-${item.id}`}

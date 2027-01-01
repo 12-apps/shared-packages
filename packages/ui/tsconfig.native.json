@@ -21,5 +21,5 @@
     "types": ["react-native"]
   },
   "include": ["src/**/*.native.ts", "src/**/*.native.tsx"],
-  "exclude": ["node_modules", "dist", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"]
+  "exclude": ["node_modules", "dist", "src/test-utils", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"]
 }

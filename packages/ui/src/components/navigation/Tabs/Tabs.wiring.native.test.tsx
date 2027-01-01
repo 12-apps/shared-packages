@@ -82,7 +82,7 @@ describe('Tabs (native): props reach what they draw', () => {
     ['variant', { variant: 'enclosed' }, 'tab', { borderTopWidth: '1px' }],
     ['size', { size: 'lg' }, 'tab', { minHeight: `${TAB_SIZES.lg.minHeight}px` }],
     ['density', { density: 'compact' }, 'tab', { minHeight: `${COMPACT_TAB.minHeight}px`, paddingTop: '2px', paddingBottom: '2px' }],
-    ['color', { color: 'secondary' }, 'label', { color: palette.secondary.main }],
+    ['color', { color: 'secondary' }, 'label', { color: String(palette.secondary.ink) }],
     ['orientation', { orientation: 'vertical' }, 'track', { flexDirection: 'column' }],
     ['centered', { centered: true }, 'track', { justifyContent: 'center' }],
     ['showDividers', { showDividers: true }, 'tab', { borderRightWidth: '1px' }],
@@ -97,7 +97,7 @@ describe('Tabs (native): props reach what they draw', () => {
   it('none of them: a default strip, medium, primary, in a row that does not scroll', () => {
     render(strip());
     expect(drawn('tab')).toHaveStyle({ minHeight: `${MUI_TAB.minHeight}px`, minWidth: `${MUI_TAB.minWidth}px`, flexShrink: '1' });
-    expect(drawn('label')).toHaveStyle({ fontSize: `${MUI_TAB.fontSize}px`, color: palette.primary.main });
+    expect(drawn('label')).toHaveStyle({ fontSize: `${MUI_TAB.fontSize}px`, color: String(palette.primary.ink) });
     expect(drawn('track')).toHaveStyle({ flexDirection: 'row' });
     expect(drawn('track')).not.toHaveStyle({ justifyContent: 'center' });
     expect(drawn('tab').lastElementChild).toHaveStyle({ height: `${TAB_INDICATOR.default.height}px` });

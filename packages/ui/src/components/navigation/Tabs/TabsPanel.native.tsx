@@ -6,7 +6,7 @@ import type { TabPanelProps } from './Tabs.types.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { markHere, wordHere } from '../../../tokens/words-on-fill';
 
 const styles = StyleSheet.create({
   panel: { width: '100%' },
@@ -21,7 +21,7 @@ function PanelSpinner(): React.JSX.Element {
     <View style={styles.loading}>
       <ActivityIndicator
         size={Platform.OS === 'ios' ? 'large' : PANEL_LOADING.spinner}
-        color={theme.palette.primary.main}
+        color={markHere(theme, theme.palette.primary)}
       />
     </View>
   );

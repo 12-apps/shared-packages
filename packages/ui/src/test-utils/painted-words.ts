@@ -121,17 +121,19 @@ const isFolded = (painted: Painted, element: Element): boolean => chain(element)
 const isSizeless = (painted: Painted, element: Element): boolean => /^0(px|rem)?$/u.test(painted.inherited(element, 'font-size') ?? '');
 const ownWords = (element: Element): string => [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent ?? '').join('').trim();
 
+/** The colours of each layer a part paints, the lowest first. */
+const layersOf = (painted: Painted, part: Element): string[][] => {
+  const stated = new Set([painted.stated(part, 'background', 'background-color'), painted.stated(part, 'background', 'background-image')]);
+  return [...stated].map((layer) => (CLEAR.test(layer ?? '') ? [] : [...(layer?.match(COLOUR) ?? [])])).filter((colours) => colours.length > 0);
+};
+
 const groundsOf = (painted: Painted, element: Element, page: string): { grounds: string[]; share: number } => {
   let grounds = [page];
   let share = 1;
   for (const part of chain(element)) {
     share *= Number(painted.stated(part, 'opacity') ?? 1);
-    const ground = painted.stated(part, 'background', 'background-color');
-    const image = painted.stated(part, 'background', 'background-image');
-    for (const layer of new Set([ground, image])) {
-      const colours = CLEAR.test(layer ?? '') ? [] : (layer?.match(COLOUR) ?? []);
-      if (colours.length) grounds = paintedOver(colours.map((color) => faded(color, share)), grounds);
-    }
+    const seen = (color: string): string => faded(color, share);
+    grounds = layersOf(painted, part).reduce((under, colours) => paintedOver(colours.map(seen), under), grounds);
   }
   return { grounds, share };
 };

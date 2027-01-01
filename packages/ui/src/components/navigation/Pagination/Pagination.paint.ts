@@ -2,6 +2,7 @@ import type { PaginationColor, PaginationVariant } from './Pagination.base';
 import { DOT_ALPHA, MUI_PAGINATION_ITEM, POINTER_WASH } from './Pagination.metrics';
 import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
 import { neutralTones } from '../../../tokens/neutral-tones';
+import { fillAround, type SurfaceKeys } from '../../../tokens/page-around';
 import { augmentColor, solidRole } from '../../../tokens/palette-role';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleHalo, roleTyped, roleWash, roleWord } from '../../../tokens/role-paint';
@@ -20,7 +21,7 @@ const currentFill = (theme: RendererTheme, color: PaginationColor): SolidPaint =
     const { main, contrastText, hover } = solidRole(theme, role);
     return { fill: main, ink: contrastText, hover };
   };
-  return controlPaint(theme, color, role, grey, 'text');
+  return controlPaint(theme, color, role, grey);
 };
 
 /** The line round the current page: the one that shows where its fill ends, where the ground around swallows it. */
@@ -44,16 +45,16 @@ const idlePaint = (theme: RendererTheme, variant: PaginationVariant, color: Pagi
 };
 
 /** The current page where it has no fill to write on: the minimal one's word and line, and the dot. */
-const currentMark = (theme: RendererTheme, role: PaintedRole & { dark?: string; hover?: string }) => {
+const currentMark = (theme: RendererTheme & SurfaceKeys, role: PaintedRole, { hover }: SolidPaint) => {
   const mark = markHere(theme, role);
-  return { mark, hover: statedMark(theme, role.hover ?? role.dark ?? mark) };
+  return { mark, hover: fillAround(theme) ? statedMark(theme, hover) : hover };
 };
 
 /** Every colour one variant draws a page with. */
 export const paginationPaint = (theme: RendererTheme, variant: PaginationVariant, color: PaginationColor) => {
   const role = roleOf(theme, color);
   const solid = currentFill(theme, color);
-  const { mark, hover } = currentMark(theme, role);
+  const { mark, hover } = currentMark(theme, role, solid);
   const idle = idlePaint(theme, variant, color);
   return {
     idle,
