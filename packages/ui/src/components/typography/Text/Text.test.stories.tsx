@@ -915,9 +915,10 @@ export const FitLineTest: Story = {
     // its own in its styles. The browser's Text always states one (1 until it is fitted), so it never leaves here.
     if (window.getComputedStyle(long).getPropertyValue('--ui-text-fit') === '') {
       await expect(long).toHaveTextContent('R$ 999.999.999,99');
-      await expect(long.scrollWidth).toBeLessThanOrEqual(long.clientWidth);
-      // Under half a line: the last line's ink passes its tight line height by a few px, a clamped line by all of it.
-      await expect(long.scrollHeight - long.clientHeight).toBeLessThan(parseFloat(window.getComputedStyle(long).lineHeight) / 2);
+      const lines = lineBoxes(long);
+      await expect(Math.min(...lines.map((line) => Math.min(line.left, line.right)))).toBeGreaterThanOrEqual(0);
+      // Room for every line, to half of one: a clamped text keeps the lines it hides, and is shorter than them.
+      await expect(long.getBoundingClientRect().height).toBeGreaterThan((lines.length - 0.5) * parseFloat(window.getComputedStyle(long).lineHeight));
       return;
     }
     await expect(lineBoxes(long)).toHaveLength(1);
