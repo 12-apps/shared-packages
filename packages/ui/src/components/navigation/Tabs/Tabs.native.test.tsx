@@ -348,9 +348,9 @@ describe('tabsPaint', () => {
 
   it('tones each count', () => {
     const { palette } = theme;
-    expect(countLook(theme, 'neutral', palette.danger, picked).ink).toBe(palette.text.secondary);
-    expect(countLook(theme, 'neutral', palette.danger, picked).ground).not.toBe(countLook(theme, 'warning', palette.danger, picked).ground);
-    expect(countLook(theme, 'danger', palette.danger, picked)).toEqual({ ground: palette.danger.main, ink: palette.danger.contrastText });
+    expect(countLook(theme, 'neutral', palette.danger, picked, true).ink).toBe(palette.text.secondary);
+    expect(countLook(theme, 'neutral', palette.danger, picked, true).ground).not.toBe(countLook(theme, 'warning', palette.danger, picked, true).ground);
+    expect(countLook(theme, 'danger', palette.danger, picked, true)).toEqual({ ground: palette.danger.main, ink: palette.danger.contrastText });
   });
 
   it('keeps the close glyph grey, red when pressed, and in the ink of a selected pill', () => {

@@ -42,16 +42,17 @@ export function pendingFill(theme: RendererTheme): string {
 
 /**
  * A pending step: the quiet track by day. At night that light grey sat under
- * light text (1.22:1), so the fill is the idle step's (FUT-8133). `outlined`
+ * light text (1.22:1), so the fill is the idle step's (FUT-8133), and its number the strong ink. `outlined`
  * paints no fill, and keeps its border.
  */
 function pendingColors(theme: RendererTheme, variant: WorkflowStepVariant | undefined): StepColors {
+  const { mode, text } = theme.palette;
   const fill = pendingFill(theme);
-  const rimmed = theme.palette.mode === 'dark' && variant === 'outlined';
+  const night = mode === 'dark';
   return {
     backgroundColor: fill,
-    borderColor: rimmed ? neutralTones(theme).track : fill,
-    textColor: roleWordOver(theme, { main: theme.palette.text.secondary }, fill),
+    borderColor: night && variant === 'outlined' ? neutralTones(theme).track : fill,
+    textColor: roleWordOver(theme, { main: night ? text.primary : text.secondary }, fill),
   };
 }
 

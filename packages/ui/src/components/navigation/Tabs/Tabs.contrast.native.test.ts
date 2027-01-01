@@ -71,7 +71,7 @@ describe.each(['light', 'dark'] as const)('what Tabs paints reads, %s', (mode) =
   it.each(['neutral', 'warning', 'danger'] as const)('a %s count, on a plain tab, an idle enclosed one and a selected pill', (tone) => {
     for (const [variant, selected] of TABS) {
       for (const hot of [false, true]) {
-        const { ground, ink } = countLook(theme, tone, danger, { variant, selected, hot });
+        const { ground, ink } = countLook(theme, tone, danger, { variant, selected, hot }, true);
         expect(ratio(ink, background.paper, groundOf(variant, { ...off, selected, pressed: hot }), ground)).toBeGreaterThanOrEqual(TEXT);
       }
     }

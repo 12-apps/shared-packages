@@ -60,7 +60,7 @@ describe.each(['light', 'dark'] as const)('Tabs (native): the drawn colours, %s'
 
   it.each(['neutral', 'warning', 'danger'] as const)('a %s count', (tone) => {
     draw(mode, { count: { value: 7, tone } });
-    const { ground, ink } = countLook(theme, tone, danger, picked);
+    const { ground, ink } = countLook(theme, tone, danger, picked, true);
     const text = screen.getByText('7');
     expect(text).toHaveStyle({ color: ink });
     expect(text.parentElement).toHaveStyle({ backgroundColor: ground });
@@ -68,7 +68,7 @@ describe.each(['light', 'dark'] as const)('Tabs (native): the drawn colours, %s'
 
   it('a count with no tone is neutral', () => {
     draw(mode, { count: { value: 7 } });
-    expect(screen.getByText('7').parentElement).toHaveStyle({ backgroundColor: countLook(theme, 'neutral', danger, picked).ground });
+    expect(screen.getByText('7').parentElement).toHaveStyle({ backgroundColor: countLook(theme, 'neutral', danger, picked, true).ground });
   });
 
   it.each(['default', 'underline', 'enclosed'] as const)('the close glyph on a selected %s tab, which is no solid fill', (variant) => {

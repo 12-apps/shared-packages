@@ -5,7 +5,8 @@
  * the heavier one last. A state is asked for by name, and `:hover` or `:focus-visible` then matches as if it were so.
  * Both renderers write a style sheet and inline styles, so one reading serves the web and native.
  */
-import { inkOn, paintedOver } from '../tokens/hold-contrast';
+import { alpha, decomposeColor } from '../tokens/color';
+import { paintedOver } from '../tokens/hold-contrast';
 import { exactSeen } from '../tokens/__tests__/measure';
 
 /** A pseudo-class that holds for every part asked about. */
@@ -107,11 +108,8 @@ export interface Reading {
 
 const chain = (element: Element): Element[] => (element.parentElement ? [...chain(element.parentElement), element] : [element]);
 
-const faded = (color: string, share: number): string => {
-  const [r = 0, g = 0, b = 0, a = 1] = (inkOn(color, '#000').match(/[\d.]+/gu) ?? []).map(Number);
-  const own = Number(/^(?:rgba|hsla)\((?:[^,]+,){3}\s*([\d.]+)\)/u.exec(color)?.[1] ?? a);
-  return share === 1 ? color : own < 1 ? color.replace(/[\d.]+\)$/u, `${own * share})`) : `rgba(${r}, ${g}, ${b}, ${share})`;
-};
+/** `color` under an opacity of `share`, whatever form it is written in. */
+const faded = (color: string, share: number): string => (share === 1 ? color : alpha(color, (decomposeColor(color).values[3] ?? 1) * share));
 
 const isOff = (element: Element): boolean => element.closest('[aria-disabled="true"], [disabled], .Mui-disabled, [data-off]') !== null;
 const isHidden = (element: Element): boolean => element.closest('[hidden], title, style, script') !== null;

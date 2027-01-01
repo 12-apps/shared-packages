@@ -62,7 +62,7 @@ const underPart = (theme: RendererTheme, place: TabUnder): InkLayer[] => layer(t
 export const tabInk = (theme: RendererTheme, place: TabPlace, color: Color = 'primary'): { rest: string; hot: string } => {
   const { variant, selected } = place;
   const { [color]: picked, primary, text } = theme.palette;
-  if (selected && variant === 'pills') {
+  if (isSolid(place)) {
     const { ink } = selectedPill(theme);
     return { rest: ink, hot: ink };
   }
@@ -92,13 +92,16 @@ export const alarmLook = (theme: RendererTheme, alarm: PaintedRole & { contrastT
   return { ground: main, ink: contrastText };
 };
 
-/** The count pill, by what the count asks for: a wash on the tab, and on the selected pill, whose brand no wash shows on, the same wash laid on paper. */
-export const countLook = (theme: RendererTheme, tone: Tone, alarm: Parameters<typeof alarmLook>[1], place: TabUnder): Look => {
+/** Whether the tab is the selected pill: a solid fill, whose brand shows through a wash. */
+const isSolid = ({ variant, selected }: TabPlace): boolean => selected && variant === 'pills';
+
+/** The count pill, by what the count asks for: a wash on the tab, or that wash `onPaper`, as on the selected pill and on every tab of a device. */
+export const countLook = (theme: RendererTheme, tone: Tone, alarm: Parameters<typeof alarmLook>[1], place: TabUnder, onPaper = isSolid(place)): Look => {
   const { action, background, text, warning } = theme.palette;
   if (tone === 'danger') return alarmLook(theme, alarm);
   const ink = tone === 'warning' ? roleWord(warning) : text.secondary;
   const wash = tone === 'warning' ? roleWash(warning, COUNT_PILL.warningWash) : action.selected;
-  const ground = place.selected && place.variant === 'pills' ? paintedOver([wash], [background.paper]).join() : wash;
+  const ground = onPaper ? paintedOver([wash], [background.paper]).join() : wash;
   return { ground, ink: statedWord(theme, ink, [...underPart(theme, place), ground]) };
 };
 
@@ -107,7 +110,7 @@ export const closeLook = (theme: RendererTheme & SurfaceKeys, alarm: PaintedRole
   // The glyph's grey is the page's in every theme, so the fill of a `Box` around is named even where the words' inks are solved on it.
   const fill = fillAround(theme);
   const under = [...(fill ? [fill] : []), ...underPart(theme, place)];
-  if (place.selected && place.variant === 'pills') {
+  if (isSolid(place)) {
     const { ink } = selectedPill(theme);
     const ground = glassOf({ color: ink, share: TAB_CLOSE.hoverWash });
     return { rest: { ground: NOTHING, ink }, hot: { ground, ink: statedMark(theme, ink, [...under, ground]) } };

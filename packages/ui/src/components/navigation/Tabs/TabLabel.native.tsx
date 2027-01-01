@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
 
 function Count({ count, place }: { count: TabCount; place: TabUnder }): React.JSX.Element {
   const theme = useUiTheme();
-  const { ground, ink } = countLook(theme, count.tone ?? 'neutral', theme.palette.danger, place);
+  const { ground, ink } = countLook(theme, count.tone ?? 'neutral', theme.palette.danger, place, true);
   return (
     <View style={[styles.count, { paddingHorizontal: theme.spacing(COUNT_PILL.px), backgroundColor: ground }]}>
       <RNText
