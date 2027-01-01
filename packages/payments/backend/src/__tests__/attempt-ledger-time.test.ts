@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { attemptTimeOf } from '../core/attempt-time';
 import type { ChargeAttemptRecord } from '../core/ports';
 import { createMemoryAttemptLedger } from '../memory';
 import { createPrismaAttemptLedger, type ChargeAttemptDelegate } from '../prisma/attempt-ledger';
@@ -34,4 +35,19 @@ describe('the time of an attempt', () => {
     expect(rows[0]).not.toHaveProperty('createdAt');
     expect(await ledger.listByIdempotencyKey(MERCHANT, 'key-1')).toMatchObject([{ ...ATTEMPT, createdAt: T0 }]);
   });
+});
+
+describe('the span of several moments', () => {
+  const LATER = new Date(T0.getTime() + 60_000);
+
+  it('goes from the first to the last, in any order and as a date or its text', () => {
+    expect(attemptTimeOf([LATER.toISOString(), T0])).toEqual({ attemptedFrom: T0, attemptedUntil: LATER });
+  });
+
+  it.each([['none at all', []], ['one missing', [T0, null]], ['one that is no date', [T0, 'yesterday']]])(
+    'is unknown with %s',
+    (_what, moments) => {
+      expect(attemptTimeOf(moments)).toBe('UNKNOWN');
+    },
+  );
 });

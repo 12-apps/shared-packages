@@ -181,6 +181,27 @@ describe('a lost Stripe charge, charged again with the same key', () => {
     expect(w.atSecond).toEqual([]);
   });
 
+  it('a stop already answered does not widen the window of the one still open', async () => {
+    const w = await lostWithNoCharge();
+    at(30);
+    expect(await w.ask()).toEqual({ answer: 'NO_CHARGE' });
+    at(180);
+    await w.ledger.record(stoppedRow({ attemptNo: 3 }));
+    at(200);
+    await w.charge();
+    expect(w.stripe.windows[1]).toEqual({ gte: T0_SECONDS + 180 * 60 - 900, lte: T0_SECONDS + 180 * 60 + 900 });
+  });
+
+  it('with every stop answered, looks around them once more and goes on', async () => {
+    const w = await lostWithNoCharge();
+    at(30);
+    expect(await w.ask()).toEqual({ answer: 'NO_CHARGE' });
+    at(40);
+    expect(await w.charge()).toMatchObject({ provider: 'pagbank' });
+    const around = { gte: T0_SECONDS - 900, lte: T0_SECONDS + 900 };
+    expect(w.stripe.windows).toEqual([around, around]);
+  });
+
   it('proven absent, goes on to the second provider', async () => {
     const w = await lostWithNoCharge();
     at(120);
