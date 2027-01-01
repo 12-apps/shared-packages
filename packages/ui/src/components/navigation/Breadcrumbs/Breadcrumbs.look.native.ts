@@ -83,7 +83,7 @@ export interface CrumbState {
 export const crumbInk = ({ theme, variant, currentInk }: CrumbLook, active: boolean, { pressed, focused }: Partial<CrumbState> = {}): string => {
   if (active) return currentCrumb(theme, variant, currentInk).ink;
   const link = linkCrumb(theme, variant);
-  if (pressed) return link.pressed.ink;
+  if (pressed) return link.pressed.quiet;
   return focused ? link.focus.ink : link.ink;
 };
 

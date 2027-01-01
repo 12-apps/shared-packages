@@ -72,6 +72,14 @@ describe('Breadcrumbs (native)', () => {
     expect(off).toEqual([true, false]);
   });
 
+  it.each(['default', 'glass', 'elevated', 'outlined'] as const)('keeps the quiet word of a crumb under a finger (%s)', (variant) => {
+    for (const mode of ['light', 'dark'] as const) {
+      const own = createUiTheme({ mode });
+      const look: CrumbLook = { theme: own, size: 'md', variant, narrow: false };
+      expect(crumbTextStyle(look, false, { pressed: true, focused: false }).color).toBe(own.palette.text.secondary);
+    }
+  });
+
   it('spells every id from the trail, and an item keeps its own', () => {
     trail({ dataTestId: 't', items: [{ label: 'A' }, { label: 'B', dataTestId: 'own' }, { label: 'C' }] });
     for (const id of ['t', 't-link-0', 'own', 't-item-2']) expect(screen.getByTestId(id)).toBeTruthy();

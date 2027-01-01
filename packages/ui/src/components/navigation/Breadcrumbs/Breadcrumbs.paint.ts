@@ -63,7 +63,8 @@ export const linkCrumb = (theme: RendererTheme, variant: Variant) => {
   return {
     ink: statedWord(inside, text.secondary),
     hover: { ground: ground.hover, ink: on(roleWord(primary), ground.hover) },
-    pressed: { ground: ground.pressed, ink: on(roleWord(primary), ground.pressed) },
+    /** Under a pointer the word is already the primary's; `quiet` is the word of a finger, which hovers nothing first. */
+    pressed: { ground: ground.pressed, ink: on(roleWord(primary), ground.pressed), quiet: on(text.secondary, ground.pressed) },
     focus: { ground: ground.focus, ink: on(text.secondary, ground.focus) },
     ring: markHere(inside, primary),
     /** What slides over the wash of a crumb on glass under a pointer. */
