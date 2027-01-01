@@ -70,7 +70,7 @@ describe('the network overview on a device', () => {
     expect(screen.getByTestId('tenant-overview-empty').textContent).toContain(COPY.emptyBody);
   });
 
-  it('a short store name keeps a 40px wide button', () => {
+  it('a short name keeps a 40px wide button', () => {
     overview();
     const buttons = screen.getAllByTestId(/^tenant-overview-open-/);
     expect(buttons.length).toBeGreaterThan(1);

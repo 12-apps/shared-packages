@@ -77,7 +77,7 @@ describe.each([
     }
   });
 
-  it('a short store name keeps a 40px wide button', () => {
+  it('a short name keeps a 40px wide button', () => {
     draw(compact);
     // "Beta" gave a target 33 px wide (FUT-9782 R1-U3). The floor is the button's alone: a longer name sets its own width.
     for (const { open } of rows()) {
