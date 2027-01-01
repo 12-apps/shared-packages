@@ -42,7 +42,7 @@ export function RegionMapLegend({
             border: 1,
             borderColor: ink.line,
             borderRadius: 0.5,
-            background: `repeating-linear-gradient(135deg, ${ink.line} 0 ${line}, ${ink.hatch} ${line} ${rem(theme, M.linePitch)})`,
+            backgroundImage: ink.stripes(line, rem(theme, M.linePitch)),
           }}
         />
       </LegendItem>

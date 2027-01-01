@@ -13,9 +13,10 @@ import { useTheme } from '@mui/material/styles/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import React from 'react';
 
+import { inkOnData } from '../../../tokens/ink-among';
 import { remPx, sxRem } from '../../../tokens/relative';
+import { statedWord } from '../../../tokens/words-on-fill';
 import { useMeasuredWidth } from '../../utility/Overflow/overflow';
-import { readableInk } from '../HeatMap/heat-map-colors';
 import { shareBarFill } from './share-bar-colors';
 import { fitsInline, segmentWidth, shareBarParts, type ShareBarPart } from './share-bar-model';
 import { SHARE_BAR_TEST_ID, wholePercent } from './ShareBar.base';
@@ -46,7 +47,7 @@ function Segment({
         flex: `${part.share} 1 0`,
         minWidth: 0,
         bgcolor: color,
-        color: readableInk(theme, color, []),
+        color: inkOnData(theme, color, []),
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -78,6 +79,8 @@ function ShareBarList({
   formatValue?: (value: number) => string;
   dataTestId: string;
 }): React.JSX.Element {
+  const theme = useTheme();
+  const quiet = statedWord(theme, theme.palette.text.secondary);
   return (
     <Box
       component="ul"
@@ -97,14 +100,14 @@ function ShareBarList({
             aria-hidden="true"
             sx={{ width: sxRem(M.swatch), height: sxRem(M.swatch), borderRadius: sxRem(M.swatchRadius), bgcolor: colorOf(index), flexShrink: 0 }}
           />
-          <Typography variant="body2" component="span" sx={{ color: 'text.secondary' }}>
+          <Typography variant="body2" component="span" sx={{ color: quiet }}>
             {part.label}
           </Typography>
-          <Typography variant="body2" component="span" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+          <Typography variant="body2" component="span" sx={{ color: statedWord(theme, theme.palette.text.primary), fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
             {formatPercent(part.percent)}
           </Typography>
           {formatValue ? (
-            <Typography variant="body2" component="span" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+            <Typography variant="body2" component="span" sx={{ color: quiet, fontVariantNumeric: 'tabular-nums' }}>
               {formatValue(part.value)}
             </Typography>
           ) : null}

@@ -5,7 +5,7 @@ import React from 'react';
 
 import { SR_ONLY_SX } from '../../form/Label/Label.styles';
 import { rem } from '../../../tokens/relative';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { statedWord } from '../../../tokens/words-on-fill';
 import { EmptyState } from '../EmptyState/EmptyState';
 
 import { FleetBody } from './FleetBody';
@@ -126,7 +126,7 @@ export const FleetMap: React.FC<FleetMapProps> = React.memo(
           variant="subtitle1"
           component="h2"
           data-testid={`${testId}-title`}
-          sx={{ color: wordHere(theme, 'primary'), fontWeight: theme.typography.fontWeightMedium }}
+          sx={{ color: statedWord(theme, theme.palette.text.primary), fontWeight: theme.typography.fontWeightMedium }}
         >
           {copy.title}
         </Typography>

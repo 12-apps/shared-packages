@@ -1,12 +1,14 @@
 /**
  * The heat map's colours, chosen for CONTRAST in the theme they are drawn in
  * (FUT-4063). A tint is flattened onto the card's ground, and the ink is the
- * first candidate that reads at 4.5:1 on it — the role's own dark shade in a
- * light theme, its light shade in a dark one, then the palette's contrast text
+ * first candidate that reads on it at the number the theme declares — the role's own dark shade in a
+ * light theme, its light shade in a dark one, then black or white
  * — so a host palette or night mode never leaves a figure unreadable. Both
  * renderers call it: it reads only what their two themes share.
  */
-import { readableInk, tintOver } from '../../../tokens/ink-among';
+import { inkOnData, readableInk, tintOver } from '../../../tokens/ink-among';
+import type { InkTheme } from '../../../tokens/ink-for';
+import { inkOnPaint } from '../../../tokens/painted-ground';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import type { HeatMapTone } from './HeatMap.base';
 
@@ -33,9 +35,17 @@ const TINTS: Record<Exclude<HeatMapTone, 'empty'>, { role: 'warning' | 'info'; a
 export function heatMapToneColors(tone: HeatMapTone, theme: RendererTheme): { backgroundColor: string; color: string } {
   if (tone === 'empty') {
     const backgroundColor = tintOver(theme, theme.palette.action.disabledBackground, 1);
-    return { backgroundColor, color: readableInk(theme, backgroundColor, [theme.palette.text.secondary]) };
+    return { backgroundColor, color: inkOnData(theme, backgroundColor, [theme.palette.text.secondary]) };
   }
   const { role, amount } = TINTS[tone];
   const backgroundColor = tintOver(theme, theme.palette[role].main, amount);
-  return { backgroundColor, color: readableInk(theme, backgroundColor, [roleInk(theme, role)]) };
+  return { backgroundColor, color: inkOnData(theme, backgroundColor, [roleInk(theme, role)]) };
 }
+
+/** An unmeasured cell's ring, drawn on the ground of a cell with no figure. */
+export const unmeasuredRing = (theme: RendererTheme): string =>
+  inkOnData(theme, heatMapToneColors('empty', theme).backgroundColor, [theme.palette.text.secondary], 'nonText');
+
+/** The same ring round the legend's swatch, where it stands on what lies around the legend. */
+export const legendRing = (theme: InkTheme & { palette: { text: { secondary: string } } }): string =>
+  inkOnPaint(theme, { ink: theme.palette.text.secondary, as: 'nonText' });

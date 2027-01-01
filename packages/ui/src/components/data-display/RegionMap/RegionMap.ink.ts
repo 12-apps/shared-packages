@@ -42,7 +42,16 @@ export const aroundInk = (theme: RegionMapTheme) => {
   const { pin, circle, hatch } = drawingInk(theme);
   const mark = (ink: string): string => heldOnFill(theme, ink, undefined, 'nonText');
   const quiet = theme.palette.text.secondary;
-  return { quiet: statedWord(theme, quiet), line: mark(quiet), pin: mark(pin), circle: mark(circle), hatch };
+  const line = mark(quiet);
+  return {
+    quiet: statedWord(theme, quiet),
+    line,
+    pin: mark(pin),
+    circle: mark(circle),
+    hatch,
+    /** The swatch of the web's legend: the drawing's hatch, a line every `pitch`. */
+    stripes: (width: string, pitch: string): string => `repeating-linear-gradient(135deg, ${line} 0 ${width}, ${hatch} ${width} ${pitch})`,
+  };
 };
 
 /** How much of white or black a wash is where the theme's own would dim the words. */

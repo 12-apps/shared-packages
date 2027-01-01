@@ -9,9 +9,10 @@ import type { ShareBarProps } from './ShareBar.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { inkOnData } from '../../../tokens/ink-among';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
+import { statedWord } from '../../../tokens/words-on-fill';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
-import { readableInk } from '../HeatMap/heat-map-colors';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 const TABULAR: TextStyle = { fontVariant: ['tabular-nums'] };
@@ -52,7 +53,7 @@ function Segment({
               fontFamily: theme.typography.fontFamily,
               fontSize: M.fontSize,
               fontWeight: `${MUI_FONT_WEIGHT_MEDIUM}`,
-              color: readableInk(theme, color, []),
+              color: inkOnData(theme, color, []),
             },
           ]}
           {...webData({ shareInline: '' })}
@@ -85,7 +86,7 @@ function ShareBarRow({
 }): React.JSX.Element {
   const theme = useUiTheme();
   const body = muiTypeStyle(theme, 'body2');
-  const quiet: TextStyle = { ...body, color: theme.palette.text.secondary, maxWidth: '100%' };
+  const quiet: TextStyle = { ...body, color: statedWord(theme, theme.palette.text.secondary), maxWidth: '100%' };
   return (
     <View
       // One stop for a screen reader: "Pix, 45%, R$ 4.500".
@@ -105,7 +106,7 @@ function ShareBarRow({
       />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing(0.75), flexShrink: 1 }}>
         <Text style={quiet}>{part.label}</Text>
-        <Text style={[body, TABULAR, { color: theme.palette.text.primary, fontWeight: '600', maxWidth: '100%' }]}>
+        <Text style={[body, TABULAR, { color: statedWord(theme, theme.palette.text.primary), fontWeight: '600', maxWidth: '100%' }]}>
           {percent}
         </Text>
         {figure === null ? null : <Text style={[quiet, TABULAR]}>{figure}</Text>}
