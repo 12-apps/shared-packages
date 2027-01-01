@@ -70,9 +70,41 @@ These are the seams hosts most often re-implement by accident:
 | `chargeDeadlinePassed`, `pixChargePayable`, `hostedChargePayable` | whether a charge already raised is still payable |
 | `gateway.captureCharge` | takes the money an AUTHORIZED charge only holds, and persists the PAID it answers (FUT-4082); `UnsupportedOperationError` where the provider cannot |
 | `gateway.quoteInstallments` | the provider's own price for a card charge in 2..12, the buyer paying the interest (FUT-4382) — what to show before paying; a typed `refusal` where the provider quotes none |
+| `gateway.resolveAttempt` | what became of an earlier `charge`, without ever charging (FUT-9770): the charge, the proof that there is none, or why nobody can say. See below |
 | `attemptIdempotencyKey` | the per-attempt key that keeps a repriced order from being handed the old amount |
 | `spreadTenders(bills, tenders)` | which part of each tender pays each bill when one payment settles several (FUT-8072): exact to the cent on both sides, in the order given. Tenders come net of change; a total that does not match, or an amount that is not whole cents, is a typed `refusal` with nothing spread |
 | `createCaptureRecompose({ stores })`, `judgeCapture` | a Pix sale with lines written off after its charge was raised (FUT-1262), after the payment: the total rewritten to the live one, a partial over-capture recorded and alerted, a full write-off refunded whole (recorded when it cannot be) |
+
+### Asking about an earlier attempt (FUT-9770)
+
+`gateway.resolveAttempt(merchant, { idempotencyKey, reference })` asks what an
+earlier `charge` with that key left behind. It NEVER charges, on any path. Use
+it where the money is no longer wanted (the card is gone, the plan ended) and a
+charge whose answer was lost must still be settled; to charge again, call
+`charge` with the same key. `reference` is the one the charge was made with.
+
+| `answer` | means |
+|---|---|
+| `CHARGE` | the stored charge, in whatever state: paid, open or refused. Read `charge.snapshot.status`. One that only the provider had is stored first |
+| `NO_CHARGE` | proven: no attempt under the key left a charge |
+| `NO_ATTEMPT` | nothing is recorded under the key, and no provider was asked. NOT proof: an attempt is recorded only once the provider answers, so another process may be mid-charge. Decide by the age of your own row |
+| `CANNOT_SAY` | not an answer about the money. Ask again later and do not charge. `provider`, `message` and, when something was thrown, `error` are for your log |
+
+| `reason` of a `CANNOT_SAY` | when |
+|---|---|
+| `PROVIDER_UNREGISTERED`, `PROVIDER_NOT_CONNECTED` | the provider is not in this gateway, or the merchant disconnected it or turned it off |
+| `LOOKUP_UNSUPPORTED`, `LOOKUP_FAILED` | the provider has no lookup by reference, or the lookup failed or timed out |
+| `CONFIRMED_BY_HAND` | only the store can confirm this provider's charges |
+| `NO_CHARGE_ID` | the attempt created a charge and recorded no id for it |
+| `ATTEMPT_UNPROVEN` | an attempt is recorded that proves neither a charge nor the lack of one |
+| `ANOTHER_KEYS_CHARGE` | the charge found is stored under another key; it is never returned |
+| `REFERENCE_MISMATCH` | the attempt was made with another reference |
+| `CHARGE_NOT_SAVED` | the provider has the charge and your charge store refused it; `message` names its id |
+
+It throws only when a store of yours cannot be read: unread attempts are not
+"no attempt". An ask and a `charge` under one key take turns, so an ask made
+during a charge answers from what the charge left. That lock is per process, as
+the one between two charges is.
 
 ### A card refused as PagBank 400 (FUT-6219)
 

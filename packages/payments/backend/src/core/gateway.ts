@@ -1,3 +1,5 @@
+import { attemptFlights } from './attempt-flights';
+import { resolveAttemptAt, type AttemptResolveMethods } from './attempt-resolve';
 import { cancelChargeAt } from './charge-cancel';
 import { captureChargeAt, type CaptureChargeMethods } from './charge-capture';
 import { manualChargeMethods, type ManualChargeMethods } from './manual-charge';
@@ -146,7 +148,7 @@ export interface ChargeOptions<P extends string = string> {
 }
 
 export interface PaymentsGateway<P extends string = string>
-  extends ManualChargeMethods<P>, CaptureChargeMethods<P>, InstallmentQuoteMethods<P> {
+  extends ManualChargeMethods<P>, CaptureChargeMethods<P>, InstallmentQuoteMethods<P>, AttemptResolveMethods {
   /**
    * Create a charge, walking the merchant's provider chain until one
    * succeeds. Throws `AmbiguousChargeError` when a provider's outcome cannot
@@ -314,29 +316,17 @@ function manualDepsOf<P extends string>(config: PaymentsGatewayConfig<P>) {
 
 export function createPaymentsGateway<P extends string>(
   given: PaymentsGatewayConfig<P>,
-): PaymentsGateway<P> & Required<InstallmentQuoteMethods<P>> {
+): PaymentsGateway<P> & Required<InstallmentQuoteMethods<P> & AttemptResolveMethods> {
   const config = { ...given, providers: withIntegrationLog(given.providers, given.integrationLog) };
   const resolve = makeResolver(config);
   const walkDeps = walkDepsOf(config);
-  // Same-process single-flight per (merchant, idempotencyKey): concurrent
-  // calls with one key share ONE WALK instead of racing to it. Coalescing at
-  // this level rather than per-provider is deliberate — two concurrent calls
-  // must not each start their own failover walk down the same chain.
-  const inFlight = new Map<string, Promise<StoredCharge>>();
+  const flights = attemptFlights();
 
-  // Spread over, not wrapped: a quote is a read the walk's reporter never sees.
-  const gateway = { quoteInstallments: quoteInstallmentsAt(resolve), ...withProviderFailureReports(config.onProviderFailure, {
+  // Spread over, not wrapped: a quote and an ask are reads the walk's reporter never sees.
+  const gateway = { quoteInstallments: quoteInstallmentsAt(resolve), resolveAttempt: resolveAttemptAt(walkDeps, flights), ...withProviderFailureReports(config.onProviderFailure, {
     async charge(merchant, input, options = {}) {
       if (!input.idempotencyKey) return walkChargeChain(walkDeps, merchant, input, options);
-      // JSON tuple, not delimiter concatenation — distinct (merchant, key)
-      // tuples must never collide on an id/key containing the delimiter.
-      const flightKey = JSON.stringify([merchant.kind, merchant.id, input.idempotencyKey]);
-      const pending = inFlight.get(flightKey);
-      if (pending) return pending;
-      const run = walkChargeChain(walkDeps, merchant, input, options);
-      inFlight.set(flightKey, run);
-      void run.catch(() => undefined).finally(() => inFlight.delete(flightKey));
-      return run;
+      return flights.charge(merchant, input.idempotencyKey, () => walkChargeChain(walkDeps, merchant, input, options));
     },
 
     refreshCharge: (merchant, provider, chargeId, hints, options) =>

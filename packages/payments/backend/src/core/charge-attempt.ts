@@ -36,7 +36,7 @@ import type {
 } from './types';
 
 export type { AttemptContext, ChargeWalkDeps, FailoverPolicy };
-export { persistCreated, probe, recordAttempt };
+export { persistCreated, probe };
 
 /**
  * ONE PROVIDER'S TURN in a failover walk: attempt the charge, classify what
@@ -137,12 +137,12 @@ async function handleDecline(
   throw thrownDecline(provider, reason, message, ctx.cause);
 }
 
-/** Resolve the adapter + credentials for one provider, or explain why not. */
+/** Resolve the adapter + credentials for one provider, or explain why not. `null` skips the method check. */
 export async function resolveProvider(
   deps: ChargeWalkDeps,
   merchant: MerchantRef,
   provider: ProviderName,
-  method: ChargeInput['method'],
+  method: ChargeInput['method'] | null,
 ): Promise<{ adapter: PaymentProviderAdapter; creds: ResolvedCredentials } | Skipped> {
   if (!deps.providers.has(provider)) {
     return { skip: `provider ${provider} is not registered`, reason: 'UNKNOWN_PROVIDER' };
@@ -152,7 +152,7 @@ export async function resolveProvider(
   // whose first provider cannot do boleto should fall through to one that
   // can, not fail the charge outright. A PINNED call keeps the old, precise
   // error — see `skipError`.
-  if (!adapter.capabilities.methods.includes(method)) {
+  if (method && !adapter.capabilities.methods.includes(method)) {
     return {
       skip: `provider ${provider} does not support method ${method}`,
       reason: 'UNSUPPORTED_METHOD',
