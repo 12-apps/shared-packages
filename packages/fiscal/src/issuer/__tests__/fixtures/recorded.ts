@@ -11,6 +11,7 @@ import nfceIssueDenied from "./sidecar/nfce-issue-denied.json";
 import nfceIssueRejected from "./sidecar/nfce-issue-rejected.json";
 import nfceIssueRetryable from "./sidecar/nfce-issue-retryable.json";
 import nfceIssueUnanswered from "./sidecar/nfce-issue-unanswered.json";
+import nfceIssueSimples2027 from "./sidecar/nfce-issue-simples-2027.json";
 import nfceLinkPayment from "./sidecar/nfce-link-payment.json";
 import nfceLinkPaymentDuplicate from "./sidecar/nfce-link-payment-duplicate.json";
 import nfceLinkPaymentDuplicateOther from "./sidecar/nfce-link-payment-duplicate-other.json";
@@ -54,6 +55,7 @@ export const RECORDED_ANSWERS: Readonly<Record<string, RecordedAnswer>> = {
   "nfce-issue-denied": nfceIssueDenied,
   "nfce-issue-rejected": nfceIssueRejected,
   "nfce-issue-retryable": nfceIssueRetryable,
+  "nfce-issue-simples-2027": nfceIssueSimples2027,
   "nfce-issue-unanswered": nfceIssueUnanswered,
   "nfce-lookup-authorized": nfceLookupAuthorized,
   "nfce-lookup-not-found": nfceLookupNotFound,

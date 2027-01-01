@@ -108,4 +108,26 @@ describe("the document lines by the seller's regime (FUT-9043)", () => {
       expect(line).not.toHaveProperty("netValueCents");
     }
   });
+
+  const simplesIbsCbs = { ibs: { rateBp: 4, cents: 2 }, cbs: { rateBp: 36, cents: 14 } };
+  const given = { ...DETAILS, burger: { ...DETAILS.burger, simplesActivity: "01" as const, simplesIbsCbs } };
+
+  it("writes the host's activity code and Simples figures on the line that has them, and no key on the others (NT 2026.005)", () => {
+    const breakdown = on("SIMPLES", "2027-03-01");
+    const [burger, ...others] = documentLines(breakdown, given);
+    expect(burger).toMatchObject({ id: "burger", simplesActivity: "01", ibsCbs: { figures: null, simples: simplesIbsCbs } });
+    expect(burger).not.toHaveProperty("simplesIbsCbs");
+    expect(others).toEqual(documentLines(breakdown, DETAILS).slice(1));
+    for (const line of others) {
+      expect(line).not.toHaveProperty("simplesActivity");
+      expect(line.ibsCbs).not.toHaveProperty("simples");
+    }
+  });
+
+  it("refuses Simples figures on a line with no IBS/CBS group, and takes null as none", () => {
+    const breakdown = on("SIMPLES", "2027-02-28");
+    expect(() => documentLines(breakdown, given)).toThrow(/line burger has Simples IBS\/CBS figures and no IBS\/CBS group/);
+    const none = { ...DETAILS, burger: { ...DETAILS.burger, simplesIbsCbs: null } };
+    expect(documentLines(breakdown, none)).toEqual(documentLines(breakdown, DETAILS));
+  });
 });

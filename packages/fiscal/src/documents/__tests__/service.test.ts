@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { Issuer, IssuerOutcome } from "../../issuer/port";
+import type { SaleForDocument } from "../../sale/types";
 import type { SaleDraft } from "../ports";
 import type { EmitterProfileInput } from "../profile-input";
-import { draftOf } from "../context";
+import { draftOf, issuerOf } from "../context";
 import { createMemoryFiscalStore } from "../memory";
 import { LATE_CANCEL_CODES, createFiscalDocuments } from "../service";
 import { createSigningIdentities } from "../signing";
@@ -157,6 +158,29 @@ describe("the document service", () => {
     });
     expect(JSON.stringify(store.events)).not.toContain(PASSWORD);
     expect(store.events.map((event) => event.kind)).toEqual(["SUBMIT", "AUTHORIZE"]);
+  });
+
+  it.each([
+    ["SIMPLES_IBS_CBS_REGULAR", "2026-11-20", "REGULAR"],
+    ["SIMPLES_IBS_CBS_REGULAR", "2026-11-21", undefined],
+    ["SIMPLES", "2026-01-01", undefined],
+    ["REGIME_REGULAR", "2026-01-01", undefined],
+    ["MEI", "2026-01-01", undefined],
+    ["NAO_CONTRIBUINTE", "2026-01-01", undefined],
+  ] as const)("a %s store since %s, on a note of 2026-11-20, sends ibsCbsRegime %s", async (regime, regimeEffectiveFrom, expected) => {
+    const { service, calls } = await setup({ issue: ["nfce-issue-authorized"] }, { regime, regimeEffectiveFrom });
+    await service.issue(ISSUE);
+    const { issuer } = (calls[0]!.call as { document: SaleForDocument }).document;
+    expect(issuer.ibsCbsRegime).toBe(expected);
+    expect("ibsCbsRegime" in issuer).toBe(expected !== undefined);
+  });
+
+  it("reads the note's day on Brasilia's clock, whatever offset the note is written in", async () => {
+    const { store } = await setup({}, { regime: "SIMPLES_IBS_CBS_REGULAR", regimeEffectiveFrom: "2027-01-01" });
+    const profile = (await store.getProfile("owner-1"))!;
+    expect(issuerOf(profile, "2026-12-31T23:59:59-03:00")).not.toHaveProperty("ibsCbsRegime");
+    expect(issuerOf(profile, "2027-01-01T00:00:00-03:00")).toMatchObject({ ibsCbsRegime: "REGULAR" });
+    expect(issuerOf(profile, "2026-12-31T22:00:00-05:00")).toMatchObject({ ibsCbsRegime: "REGULAR" });
   });
 
   it("is idempotent per subject: a second issue answers the live document and draws no number", async () => {

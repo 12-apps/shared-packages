@@ -18,7 +18,9 @@ final class DocumentSchemaTest extends TestCase
         DocumentSchema::assertValid(Fixtures::document('nfce-simples'));
         DocumentSchema::assertValid(Fixtures::document('nfe-normal-company-buyer'));
         DocumentSchema::assertValid(Fixtures::document('nfce-2027-tax-inside'));
-        $this->addToAssertionCount(3);
+        DocumentSchema::assertValid(Fixtures::document('nfce-simples-2027-not-opted'));
+        DocumentSchema::assertValid(Fixtures::document('nfce-simples-2027-opted'));
+        $this->addToAssertionCount(5);
     }
 
     /** @return iterable<string, array{callable(array<string, mixed>): array<string, mixed>, string}> */
@@ -41,6 +43,18 @@ final class DocumentSchemaTest extends TestCase
             $d['lines'][0]['netValueCents'] = -1;
             return $d;
         }, 'lines[0].netValueCents'];
+        yield 'an IBS/CBS regime not in the list' => [static function (array $d): array {
+            $d['issuer']['ibsCbsRegime'] = 'SIMPLES';
+            return $d;
+        }, 'issuer.ibsCbsRegime'];
+        yield 'an activity code not in the list' => [static function (array $d): array {
+            $d['lines'][0]['simplesActivity'] = '05';
+            return $d;
+        }, 'lines[0].simplesActivity'];
+        yield 'Simples figures with no CBS' => [static function (array $d): array {
+            $d['lines'][0]['ibsCbs']['simples'] = ['ibs' => ['rateBp' => 4, 'cents' => 2]];
+            return $d;
+        }, 'lines[0].ibsCbs'];
         yield 'a version from the future' => [static fn (array $d): array => ['version' => 2] + $d, 'version'];
         yield 'an offset-less issue time' => [static function (array $d): array {
             $d['issuedAt'] = '2026-11-20T12:30:00';
