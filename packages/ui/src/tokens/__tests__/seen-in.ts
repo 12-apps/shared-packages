@@ -55,14 +55,21 @@ const painted = (chain: readonly Element[], backdrop: Rgb, inkOf: (style: CSSSty
     .map(({ ink, ground }) => ({ ink: mix(backdrop, ink, opacity), ground: mix(backdrop, ground, opacity) }));
 };
 
+const chainTo = (element: Element): Element[] => {
+  const chain: Element[] = [];
+  for (let node: Element | null = element; node && node !== document.documentElement; node = node.parentElement) chain.unshift(node);
+  return chain.filter((node) => node !== document.body);
+};
+
+/** What `element` shows behind its words over each of `pages`, each stop of a gradient on its own. */
+export const groundsSeen = (element: Element, pages: readonly string[]): string[] =>
+  pages.flatMap((page) => painted(chainTo(element), read(page).rgb, () => '#000')).map(({ ground }) => write(ground));
+
 /**
  * The lowest ratio a reader sees `element` at, over each of `pages`: every ground and every opacity from the document's
  * root down to it laid in turn, the stops of a gradient each on its own. `inkOf` names the colour measured: the words
  * unless said, or a mark's fill or border.
  */
 export const seenIn = (element: Element, pages: readonly string[], inkOf: (style: CSSStyleDeclaration) => string = ({ color }) => color): number => {
-  const chain: Element[] = [];
-  for (let node: Element | null = element; node && node !== document.documentElement; node = node.parentElement) chain.unshift(node);
-  const inside = chain.filter((node) => node !== document.body);
-  return Math.min(...pages.flatMap((page) => painted(inside, read(page).rgb, inkOf)).map(ratioOf));
+  return Math.min(...pages.flatMap((page) => painted(chainTo(element), read(page).rgb, inkOf)).map(ratioOf));
 };

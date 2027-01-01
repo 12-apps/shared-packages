@@ -3,13 +3,14 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { CONTRAST_SETTINGS, pagesOf, settingTheme } from './contrast-settings';
-import { exactSeen } from './measure';
-import { seenIn } from './seen-in';
+import { channelShift, exactSeen } from './measure';
+import { groundsSeen, seenIn } from './seen-in';
 import { wordsAsTyped } from '../../components/layout/Box/box-colors';
+import { solveBrandPalette } from '../brand-palette.js';
 import { alpha } from '../color';
 import { paintedOver } from '../hold-contrast';
-import { onWash } from '../page-around';
-import type { UiTheme } from '../theme';
+import { onWash, type SurfaceKeys } from '../page-around';
+import { createUiTheme, type UiTheme } from '../theme';
 
 /** A `Box` that is no page: filled with a role, or washed with one. */
 export interface BoxGround {
@@ -93,6 +94,9 @@ export const readsOnGrounds = (component: string, { Box, wrap }: Renderer, scene
   });
 };
 
+/** The theme a part reads inside a `Box` tinted with `wash`. */
+const inTint = (theme: UiTheme, wash: string): UiTheme => onWash<UiTheme & SurfaceKeys>(theme, wash);
+
 /** What a row that washes itself under a pointer or a press stands on: each ground, and the theme a part reads there. */
 const washGrounds = (theme: UiTheme): (readonly [name: string, inside: UiTheme, under: readonly string[]])[] => {
   const pages = pagesOf(theme);
@@ -101,7 +105,7 @@ const washGrounds = (theme: UiTheme): (readonly [name: string, inside: UiTheme, 
     ['the page', theme, pages],
     ['a Box filled with the brand', wordsAsTyped(theme, primary.main), [primary.main]],
     ['a Box filled with danger', wordsAsTyped(theme, danger.main), [danger.main]],
-    ...[alpha(primary.main, 0.16), alpha(danger.main, 0.24)].map((wash) => [`a Box tinted ${wash}`, onWash(theme, wash), pages.flatMap((page) => paintedOver([wash], [page]))] as const),
+    ...[alpha(primary.main, 0.16), alpha(danger.main, 0.24)].map((wash) => [`a Box tinted ${wash}`, inTint(theme, wash), pages.flatMap((page) => paintedOver([wash], [page]))] as const),
   ];
 };
 
@@ -112,6 +116,46 @@ export const readsOnWashes = (component: string, drawn: (theme: UiTheme) => read
       const atRest = Math.max(...['#fff', '#000'].map((ink) => Math.min(...under.map((ground) => exactSeen(ink, ground)))));
       for (const [name, word, wash] of drawn(inside))
         for (const ground of under) expect(exactSeen(word, paintedOver([wash], [ground])[0]!), name).toBeGreaterThanOrEqual(Math.min(text, atRest) - 0.01);
+    });
+  });
+};
+
+/** The least a wash moves some channel of what it lies on, 0-255: under it the eye finds no edge. */
+const SHOWS = 5;
+/** A solved palette states its washes opaque, mixed over the page and the card at these shares: a `Box` tinted alike is that very colour. */
+const ALIKE = [0.12, 0.16, 0.24];
+const SOLVED = (['light', 'dark'] as const).flatMap((mode) => ['#6366f1', '#f2c94c', '#1565c0', '#2e7d32'].map((brand) => [mode, brand] as const));
+const TINTS = (['primary', 'danger'] as const).flatMap((color) => ALIKE.map((share) => [color, share] as const));
+
+/** Something that tells a part by a wash alone: where it is drawn, or the wash itself where only a pointer brings it. */
+interface Washed {
+  draw: () => React.ReactNode;
+  drawn: () => readonly Word[];
+  /** What is written on the washes drawn. */
+  words: () => readonly Word[];
+  under: (theme: UiTheme) => readonly (readonly [name: string, word: string, wash: string])[];
+}
+
+/** Every wash of a component, under a solved brand inside a `Box` tinted with that brand or with danger: it still shows, and its words still read. */
+export const washesShowOnTints = (component: string, { Box, wrap }: Renderer, { draw, drawn, words, under }: Washed): void => {
+  describe.each(SOLVED)(`${component} in a tinted Box, %s, under the solved brand %s`, (mode, brand) => {
+    const theme = createUiTheme({ brandPalette: solveBrandPalette({ mode, primary: brand }) });
+    const pages = pagesOf(theme);
+    it.each(TINTS)('shows its washes on %s at %s', (color, share) => {
+      render(wrap(theme, <Box tint={{ color, alpha: share }}>{draw()}</Box>));
+      for (const [name, element] of drawn()) {
+        const behind = groundsSeen(element.parentElement!, pages);
+        groundsSeen(element, pages).forEach((ground, index) => expect(channelShift(ground, behind[index]!), name).toBeGreaterThanOrEqual(SHOWS));
+      }
+      for (const [name, element] of words()) expect(seenIn(element, pages), name).toBeGreaterThanOrEqual(4.5);
+      cleanup();
+      const wash = alpha(theme.palette[color].main, share);
+      for (const [name, word, own] of under(inTint(theme, wash)))
+        for (const ground of pages.flatMap((page) => paintedOver([wash], [page]))) {
+          const washed = paintedOver([own], [ground])[0]!;
+          expect(channelShift(washed, ground), name).toBeGreaterThanOrEqual(SHOWS);
+          expect(exactSeen(word, washed), name).toBeGreaterThanOrEqual(4.49);
+        }
     });
   });
 };

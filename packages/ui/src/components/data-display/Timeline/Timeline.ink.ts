@@ -3,7 +3,7 @@ import { celebrationPaint } from '../../../tokens/celebration';
 import { glassOf, paneOf } from '../../../tokens/glass';
 import type { InkLayer, InkTheme } from '../../../tokens/ink-for';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
-import { maybeOver, type PaintedRole, roleMark, roleTyped, roleWash } from '../../../tokens/role-paint';
+import { maybeOver, type PaintedRole, roleMark, roleTyped } from '../../../tokens/role-paint';
 import { statedMark, statedWord } from '../../../tokens/words-on-fill';
 
 /**
@@ -23,7 +23,8 @@ const brandMark = (theme: TimelineTheme): string => statedMark(theme, roleMark(t
 export const cardInk = (theme: TimelineTheme) => {
   const { background, divider, text, action, primary } = theme.palette;
   const panes = [M.card.paperAlpha, M.card.paperEndAlpha].map((share) => glassOf(paneOf(background.paper, share)));
-  const chipGround = roleWash(primary, M.chip.fillAlpha);
+  /** See-through under any brand: a solved one's own wash is opaque, and made for the page. */
+  const chipGround = roleTyped(primary, M.chip.fillAlpha);
   const word = (ink: string, ...over: readonly InkLayer[]): string => statedWord(theme, ink, [panes, ...over]);
   return {
     panes,

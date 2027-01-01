@@ -4,7 +4,8 @@ import * as React from 'react';
 import { REGION_MAP_AREAS, REGION_MAP_CENTER, REGION_MAP_COPY } from '../RegionMap.fixtures';
 import { rowInk, toggleInk } from '../RegionMap.ink';
 import type { RegionMapCopy, RegionMapRegion } from '../RegionMap.types';
-import { type Mark, readsOnGrounds, readsOnWashes, type Renderer, type Word } from '../../../../tokens/__tests__/reads-on-grounds';
+import type { UiTheme } from '../../../../tokens/theme';
+import { type Mark, readsOnGrounds, readsOnWashes, type Renderer, type Word, washesShowOnTints } from '../../../../tokens/__tests__/reads-on-grounds';
 
 interface MapProps {
   regions: readonly RegionMapRegion[];
@@ -44,6 +45,17 @@ const marks = (): Mark[] => {
   ];
 };
 
+/** The words of a row and of the toggle on the wash each lays. An excluded row has a ground of its own. */
+const washed = (theme: UiTheme): (readonly [string, string, string])[] => {
+  const [row, quiet, toggle] = [rowInk(theme, false, false), rowInk(theme, false, true), toggleInk(theme, theme.palette.action.hover)];
+  return [
+    ['a row', row.name, row.pressedGround],
+    ["a row's detail", row.detail, row.pressedGround],
+    ['a quiet row', quiet.name, quiet.pressedGround],
+    ['the toggle', toggle.word, toggle.wash],
+  ];
+};
+
 /** The words and marks a region map writes straight on what lies around it (FUT-8239). */
 export function regionMapInkCases({ RegionMap, ...renderer }: Renderer & { RegionMap: React.ComponentType<MapProps> }): void {
   const map = (listMode: MapProps['listMode']) => (): React.JSX.Element => (
@@ -53,17 +65,6 @@ export function regionMapInkCases({ RegionMap, ...renderer }: Renderer & { Regio
     'the open list': { draw: map('shown'), words, marks },
     'the closed list': { draw: map('collapsed'), words: () => [['toggle', screen.getByText(TOGGLE)]] },
   });
-}
-
-/** The words of a row and of the toggle on the wash each lays. An excluded row has a ground of its own. */
-export function regionMapWashCases(): void {
-  readsOnWashes('RegionMap', (theme) => {
-    const [row, quiet, toggle] = [rowInk(theme, false, false), rowInk(theme, false, true), toggleInk(theme, theme.palette.action.hover)];
-    return [
-      ['a row', row.name, row.pressedGround],
-      ["a row's detail", row.detail, row.pressedGround],
-      ['a quiet row', quiet.name, quiet.pressedGround],
-      ['the toggle', toggle.word, toggle.wash],
-    ];
-  });
+  readsOnWashes('RegionMap', washed);
+  washesShowOnTints('RegionMap', renderer, { draw: map('shown'), drawn: () => [], words, under: washed });
 }

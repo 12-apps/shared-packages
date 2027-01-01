@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import * as React from 'react';
 
-import { readsOnGrounds, type Mark, type Renderer, type Word } from '../../../../tokens/__tests__/reads-on-grounds';
+import { readsOnGrounds, type Mark, type Renderer, type Word, washesShowOnTints } from '../../../../tokens/__tests__/reads-on-grounds';
 import { paintsOf } from '../../../../tokens/__tests__/seen-in';
 import type { TimelineBaseProps, TimelineItem } from '../Timeline.base';
 
@@ -41,5 +41,11 @@ export function timelineInkCases({ Timeline, inkOf, ...renderer }: TimelineRende
   readsOnGrounds('Timeline', renderer, {
     detailed: { draw: scene('detailed'), words: () => [...words(), ...chips()], marks: () => [discs()[0]!, ...line(), ...toggles()], marksOnData: discs },
     compact: { draw: scene('compact'), words, marks: () => [discs()[0]!, ...line()], marksOnData: discs },
+  });
+  washesShowOnTints('Timeline', renderer, {
+    draw: scene('detailed'),
+    drawn: () => chips().map(([name, word]) => [name, word.parentElement!] as const),
+    words: chips,
+    under: () => [],
   });
 }
