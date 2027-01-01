@@ -16,6 +16,7 @@ import { EdgePairs } from './ChoiceRowPieces';
 import { CreatableSelectSections } from './CreatableSelectSections';
 import { DataViewsSection } from './DataViewsSection';
 import { DialogPlacementSection } from './DialogPlacementSection';
+import { DiscountsView } from './DiscountsView';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { EntitlementsView } from './EntitlementsView';
 import { FeatureFlagsSection } from './FeatureFlagsSection';
@@ -53,6 +54,7 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'select-list': () => <SelectListSections />,
   'email-previews': () => <EmailPreviewsSection />,
   entitlements: () => <EntitlementsView screen={queryParam('screen') ?? 'page'} state={queryParam('state')} />,
+  discounts: () => <DiscountsView state={queryParam('state')} locale={queryParam('locale')} />,
   'feature-flags': () => <FeatureFlagsSection />,
   'integration-log': () => <IntegrationLogView />,
   'audit-trail': () => <AuditTrailView fontScale={Number(queryParam('fontScale')) || undefined} />,
@@ -79,6 +81,8 @@ PORTAL_VIEWS.add('product-research');
 PORTAL_VIEWS.add('tenant-lifecycle').add('tenant-domains');
 // The question before an assistant is disconnected does too.
 PORTAL_VIEWS.add('ai-connect');
+// The discount form, its pickers and the bulk dialog do too.
+PORTAL_VIEWS.add('discounts');
 
 /** What the `Screen` holds: the sections of one view, or the whole gallery. */
 function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' }): React.JSX.Element {
@@ -140,6 +144,8 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * `&screen=network` its network overview.
  * `?view=entitlements` renders the plan page of `@12-apps/entitlements`,
  * `&screen=summary` its summary, `&screen=locked` a page the plan locks.
+ * `?view=discounts` is the discounts admin of `@12-apps/discounts`,
+ * `&state=empty`, `fails` or `refused` what its server answers.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`, and `?view=toast-host` the
  * toast host of `@12-apps/notifications/toast/react`, under a `PortalHost`

@@ -91,6 +91,10 @@ const MUST_CONTAIN = [
   ['the native tender split of @12-apps/payments-frontend/tender-split', 'tender-actions'],
   // The upload page, one for both platforms (FUT-7315).
   ['the upload page of @12-apps/storage/react', 'storage-upload-page'],
+  // A chip of the list's card and a box of the form's last step: the whole admin was
+  // bundled, from one set of files for both platforms (FUT-9322).
+  ['the list of @12-apps/discounts/react', 'discount-card-scope-'],
+  ['the form of @12-apps/discounts/react', 'discount-first-order-only'],
   // What the pull says of itself on a device with nothing to run (FUT-7299).
   ['the pull of @12-apps/pwa/react/pull-to-refresh', 'pwa: pull-to-refresh not mounted'],
 ];
