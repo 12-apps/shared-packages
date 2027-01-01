@@ -22,7 +22,7 @@ import { DomainsScreenProvider, useDomainsScreen, type TenantDomainItem, type Te
 import type { TenantDomainPairCopy, TenantDomainsCopy } from './copy';
 import { PointingRecord, domainName } from './records';
 import { RemovedList } from './removed';
-import type { TenantDomainVerifyAnswer } from './reverify';
+import type { TenantDomainVerifyAnswer } from './verify-answer';
 import { DomainRow, type RowRefusalState } from './row';
 
 /**

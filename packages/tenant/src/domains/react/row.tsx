@@ -29,11 +29,10 @@ import {
 import {
   ReVerifyAnswer,
   VerifyControl,
-  useReVerifyFound,
   type RowAnswer,
   type RowRefusalState,
-  type TenantDomainVerifyAnswer,
 } from './reverify';
+import { useReVerifyFound, type TenantDomainVerifyAnswer } from './verify-answer';
 import { isTakenDown, txtStateOf } from './txt';
 import { txtCopyOf, type TenantDomainsCopy } from './copy';
 
@@ -335,7 +334,7 @@ export function DomainRow({
           <>
             {/* Each record it needs sits in its check: one warning per problem, not three (FUT-9526). */}
             <ActiveChecks domain={domain} copy={live} platformAddress={platformAddress} dnsTargets={dnsTargets} txtMissing={reVerify.missing} />
-            <ReVerifyAnswer reVerify={reVerify} refusal={answered} platformAddress={platformAddress} />
+            <ReVerifyAnswer domain={domain} reVerify={reVerify} refusal={answered} platformAddress={platformAddress} />
             {told('other')}
             {actions}
             {principal}

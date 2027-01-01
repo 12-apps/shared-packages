@@ -15,7 +15,7 @@ export {
   type TenantDomainWrite,
   type TenantDomainWrites,
 } from './card';
-export type { TenantDomainVerifyAnswer } from './reverify';
+export type { TenantDomainVerifyAnswer } from './verify-answer';
 export {
   type TenantDomainItem,
   type TenantDomainItemRecord,

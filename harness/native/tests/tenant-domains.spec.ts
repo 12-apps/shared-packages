@@ -80,6 +80,31 @@ for (const width of [320, 390]) {
     expect(await rightEdge(page)).toBeLessThanOrEqual(width);
   });
 
+  for (const [state, words] of [
+    ['down-rate', 'It is still down. Wait a few minutes'],
+    ['down-plan', 'This domain is down, and your plan does not verify it again.'],
+  ] as const) {
+    test(`refuses the verify of a domain taken down (${state}) in its own words at ${String(width)} px`, async ({ page }, testInfo) => {
+      await open(page, width, `&state=${state}`);
+      await page.getByTestId('domain-verify').click();
+      await expect(page.getByTestId('domains-error')).toContainText(words);
+      await testInfo.attach(state, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+      expect(await rightEdge(page)).toBeLessThanOrEqual(width);
+    });
+  }
+
+  test(`ends a verify's answer when the row moves on by itself at ${String(width)} px`, async ({ page }, testInfo) => {
+    await open(page, width, '&state=answer-ends');
+    await page.getByTestId('domain-verify').click();
+    await expect(page.getByTestId('domain-verify-txt')).toContainText('We still do not find the record.');
+    await testInfo.attach('answer-told', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+    await page.getByTestId('domains-server-found').click();
+    await expect(page.getByTestId('domain-verify-txt')).toHaveCount(0);
+    await expect(page.getByTestId('domain-verify-found')).toHaveCount(0);
+    await testInfo.attach('answer-ended', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+    expect(await rightEdge(page)).toBeLessThanOrEqual(width);
+  });
+
   test(`opens a place, comes back and reads a notice at ${String(width)} px`, async ({ page }, testInfo) => {
     await open(page, width, '&screen=network');
     await expect(page.getByTestId('tenant-overview-table')).toBeVisible();
