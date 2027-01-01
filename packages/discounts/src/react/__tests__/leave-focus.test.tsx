@@ -2,7 +2,7 @@
 import "@12-apps/ui/feedback/StackedModal";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useContext, useState, type JSX } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DirtyReportContext, DiscountDialog } from "../discount-dialog";
 import { PT_BR_DISCOUNTS_WEB_COPY } from "../pt-BR";
@@ -194,5 +194,25 @@ describe("the Enter that discarded, still held", () => {
     fireEvent.click(discardButton());
     await gone("discount-dialog");
     expect(repeats("Enter")).toBe(true);
+  });
+
+  it("is not taken for held at the next question, once one was answered by it", async () => {
+    render(<Page />);
+    const opener = await discardHolding(discardButton);
+    fireEvent.keyUp(opener, { key: "Enter" });
+    await askToLeave();
+    fireEvent.click(discardButton());
+    await gone("discount-dialog");
+    expect(repeats("Enter")).toBe(true);
+  });
+
+  it("is listened for only while the question is up", async () => {
+    const listen = vi.spyOn(window, "addEventListener");
+    const heard = (): number => listen.mock.calls.filter(([type]) => type === "keyup").length;
+    render(<Page />);
+    expect(heard()).toBe(0);
+    await askToLeave();
+    expect(heard()).toBe(1);
+    listen.mockRestore();
   });
 });
