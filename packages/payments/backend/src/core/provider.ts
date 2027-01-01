@@ -232,7 +232,8 @@ export interface PaymentProviderAdapterBase {
    *
    *   resolves to a snapshot → that charge EXISTS. Adopt it; do not fail over.
    *   resolves to null       → proven: no charge from `attemptedFrom` to
-   *                            `attemptedUntil`, nor at a `required` `alsoAround`.
+   *                            `attemptedUntil`, nor at a `required` `alsoAround`,
+   *                            nor around now when `aroundNow` asks for it.
    *   THROWS                 → cannot say, and the gateway stops the walk. The
    *                            probe failed, or the adapter cannot look back
    *                            that far, or needs the time and was not given it

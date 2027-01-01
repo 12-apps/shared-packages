@@ -35,7 +35,13 @@ export function fakeStripe() {
   const intents: FakeIntent[] = [];
   const refunded: string[] = [];
   const windows: Array<{ gte: number; lte: number }> = [];
-  const state = { loseAnswers: true, listDown: true, answerTakesMinutes: 0 };
+  const state = {
+    loseAnswers: true, listDown: true, answerTakesMinutes: 0, pageTakesSeconds: 0,
+    /** How long after the request came Stripe stamps the charge. */
+    stampedMinutesLater: 0,
+    /** Lists only what was made by now, for a store that goes on selling while it is read. */
+    listsOnlyPast: false,
+  };
 
   function add(reference: string | null, created: number, key: string | null, amount = 9900): FakeIntent {
     const intent = {
@@ -50,7 +56,7 @@ export function fakeStripe() {
     const body = new URLSearchParams(String(init.body));
     const key = new Headers(init.headers).get('idempotency-key');
     const intent = intents.find((one) => one.key === key)
-      ?? add(body.get('metadata[reference]'), Math.floor(now() / 1000), key, Number(body.get('amount')));
+      ?? add(body.get('metadata[reference]'), Math.floor(now() / 1000) + state.stampedMinutesLater * 60, key, Number(body.get('amount')));
     if (!state.loseAnswers) return json(intent);
     vi.setSystemTime(now() + state.answerTakesMinutes * 60_000);
     throw lostAnswer();
@@ -58,11 +64,13 @@ export function fakeStripe() {
 
   function list(query: URLSearchParams): Response {
     if (state.listDown) throw lostAnswer();
+    vi.setSystemTime(now() + state.pageTakesSeconds * 1000);
     const gte = Number(query.get('created[gte]') ?? 0);
     const lte = Number(query.get('created[lte]') ?? Number.MAX_SAFE_INTEGER);
     windows.push({ gte, lte });
+    const newest = state.listsOnlyPast ? Math.min(lte, Math.floor(now() / 1000)) : lte;
     const inWindow = intents
-      .filter((one) => one.created >= gte && one.created <= lte)
+      .filter((one) => one.created >= gte && one.created <= newest)
       .sort((a, b) => b.created - a.created);
     const start = inWindow.findIndex((one) => one.id === query.get('starting_after')) + 1;
     const end = start + Number(query.get('limit') ?? 10);

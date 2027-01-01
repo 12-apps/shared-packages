@@ -105,6 +105,15 @@ export const around = (minutes: number) => ({
   lte: T0_SECONDS + minutes * 60 + 900,
 });
 
+/** The window around now, when now is this many minutes after T0: it has no upper limit. */
+export const aroundNow = (minutes: number) => ({ ...around(minutes), lte: Number.MAX_SAFE_INTEGER });
+
+/** The window around a moment, read only up to where the one around now begins. */
+export const aroundBeforeNow = (minutes: number, now: number) => ({
+  ...around(minutes),
+  lte: Math.min(around(minutes).lte, around(now).gte - 1),
+});
+
 type World = ReturnType<typeof world>;
 
 /** This many charges of other buyers, from this minute on. */

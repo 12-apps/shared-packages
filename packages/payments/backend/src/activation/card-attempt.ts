@@ -72,7 +72,8 @@ export async function probeLostCardAttempt(
     snapshot = await adapter.findChargeByReference(
       attempt.reference,
       credentials,
-      lookupAt({ attempted: attemptTimeOf([attempt.startedAt]) }),
+      // Around now too: a create that hung may have been charged at its very end.
+      lookupAt({ attempted: attemptTimeOf([attempt.startedAt]), aroundNow: 'ALSO' }),
     );
   } catch (error) {
     return { kind: 'UNANSWERED', error };

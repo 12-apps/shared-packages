@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AmbiguousChargeError } from '../core/errors';
-import { around, at, chargedAt, credentialsTake, lostWithNoCharge, othersFrom, tooManyAt } from './lost-charge-world';
+import { aroundNow, at, chargedAt, credentialsTake, lostWithNoCharge, othersFrom, tooManyAt } from './lost-charge-world';
 
 /**
  * A stop still OPEN, and a charge made again since (FUT-9790). When the
@@ -37,7 +37,7 @@ describe('an open stop, and a charge made again with no row', () => {
     chargedAt(w, 60);
     at(65);
     expect(await w.charge()).toMatchObject({ provider: 'stripe', providerChargeId: 'pi_1' });
-    expect(w.stripe.windows).toEqual([around(0), around(65)]);
+    expect(w.stripe.windows).toEqual([aroundNow(65)]);
     expect(w.atSecond).toEqual([]);
     expect(w.provenAbsent()).toEqual([]);
   });
@@ -47,7 +47,7 @@ describe('an open stop, and a charge made again with no row', () => {
     chargedAt(w, 60);
     at(65);
     expect(await w.ask()).toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'pi_1' } });
-    expect(w.stripe.windows).toEqual([around(0), around(65)]);
+    expect(w.stripe.windows).toEqual([aroundNow(65)]);
     expect(w.provenAbsent()).toEqual([]);
   });
 

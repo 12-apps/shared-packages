@@ -46,7 +46,7 @@ describe('a window around the now of the caller, and a clock that moved on', () 
   /** The lookup of a caller whose now was T0, this many seconds later. */
   const findAfter = (seconds: number) => {
     vi.setSystemTime(T0 + seconds * 1000);
-    return find({ ...tried, askedAt: new Date(T0) });
+    return find({ ...tried, askedAt: new Date(T0), aroundNow: 'ONLY' });
   };
 
   it.each([1, 20])('by %s s is still read for 5 pages', async (seconds) => {

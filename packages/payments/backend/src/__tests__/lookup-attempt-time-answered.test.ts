@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { around, at, chargedAt, credentialsTake, KEY, lostWithNoCharge, othersFrom, stoppedRow, tooManyAt, world } from './lost-charge-world';
+import { around, aroundNow, at, chargedAt, credentialsTake, KEY, lostWithNoCharge, othersFrom, stoppedRow, tooManyAt, world } from './lost-charge-world';
 
 /**
  * A key whose every stop was ANSWERED is charged again (FUT-9790). The walk
@@ -47,7 +47,7 @@ describe('two answered stops, days apart', () => {
     const before = w.provenAbsent().length;
     at(DAYS_3 + 60);
     expect(await w.charge()).toMatchObject({ provider: 'pagbank' });
-    expect(w.stripe.windows).toEqual([around(DAYS_3 + 60), around(DAYS_3)]);
+    expect(w.stripe.windows).toEqual([aroundNow(DAYS_3 + 60), around(DAYS_3)]);
     expect(w.provenAbsent()).toHaveLength(before + 1);
   });
 
@@ -67,7 +67,7 @@ describe('an answered stop, charged again soon', () => {
     const lost = await answeredStop();
     at(30 + minutes);
     expect(await lost.charge()).toMatchObject({ provider: 'pagbank' });
-    expect(lost.stripe.windows.slice(2)).toEqual([around(30 + minutes), around(0)]);
+    expect(lost.stripe.windows.slice(2)).toEqual([aroundNow(30 + minutes), around(0)]);
     expect(lost.provenAbsent()).toHaveLength(2);
   });
 
@@ -97,7 +97,7 @@ describe('an answered stop, and a charge Stripe has', () => {
     chargedAt(w, 60);
     at(65);
     expect(await w.charge()).toMatchObject({ provider: 'stripe', providerChargeId: 'pi_1' });
-    expect(w.stripe.windows.slice(2)).toEqual([around(65)]);
+    expect(w.stripe.windows.slice(2)).toEqual([aroundNow(65)]);
     expect(w.atSecond).toEqual([]);
   });
 
@@ -173,6 +173,6 @@ describe('a key with stops at two providers', () => {
     chargedAt(w, 180);
     at(300);
     expect(await w.charge()).toMatchObject({ provider: 'stripe', providerChargeId: 'pi_1' });
-    expect(w.stripe.windows).toEqual([around(180)]);
+    expect(w.stripe.windows).toEqual([aroundNow(300), around(180)]);
   });
 });

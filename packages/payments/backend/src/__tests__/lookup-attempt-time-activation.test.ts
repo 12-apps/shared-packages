@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { probeLostCardAttempt } from '../activation/card-attempt';
 import { reconcileActivationCharges, type ActivationReconcileContext } from '../activation/reconcile';
 import { verifyProviderCharge } from '../activation/verify-charge';
 import { pollRedirectVerification } from '../activation/verify-redirect';
@@ -51,6 +52,8 @@ function world() {
   return {
     stripe, rows, applied, pending,
     verify: () => verifyProviderCharge(ctx, ACME, 'stripe', CARD),
+    probe: () => probeLostCardAttempt(
+      stripeProvider(PT_BR_STRIPE_COPY), pending()!, { environment: 'PRODUCTION', fields: { secretKey: 'sk_live_x' } }),
     sweep: () => reconcileActivationCharges(sweepContext),
   };
 }
@@ -96,6 +99,42 @@ describe('a verification cent whose answer was lost', () => {
     w.stripe.state.listDown = false;
     w.stripe.state.answerTakesMinutes = 20;
     expect(await w.verify()).toEqual({ ok: true, refunded: true });
+    expect(w.stripe.refunded).toEqual(['pi_1']);
+  });
+});
+
+describe('a verification cent stamped 20 minutes after its row, when the create hung that long', () => {
+  /** The create hangs 20 minutes, and Stripe takes the cent only at the end of them. */
+  function hungCreate() {
+    const w = world();
+    Object.assign(w.stripe.state, { answerTakesMinutes: 20, stampedMinutesLater: 20 });
+    return w;
+  }
+
+  it('is given back at once by the lookup right after the failure', async () => {
+    const w = hungCreate();
+    w.stripe.state.listDown = false;
+    expect(await w.verify()).toEqual({ ok: true, refunded: true });
+    expect(w.stripe.refunded).toEqual(['pi_1']);
+    expect(w.pending()).toBeNull();
+  });
+
+  it('is found proven', async () => {
+    const w = await lostCent(hungCreate());
+    await expect(w.probe()).resolves.toEqual({ kind: 'PROVEN', providerChargeId: 'pi_1', alreadyRefunded: false });
+  });
+
+  it('is given back by the retry, which charges no second one', async () => {
+    const w = await lostCent(hungCreate());
+    expect(await w.verify()).toEqual({ ok: true, refunded: true });
+    expect(w.stripe.intents).toHaveLength(1);
+    expect(w.stripe.refunded).toEqual(['pi_1']);
+    expect(w.pending()).toBeNull();
+  });
+
+  it('is given back by the sweep', async () => {
+    const w = await lostCent(hungCreate());
+    expect(await w.sweep()).toEqual({ checked: 1, stamped: 1 });
     expect(w.stripe.refunded).toEqual(['pi_1']);
   });
 });

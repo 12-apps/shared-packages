@@ -10,7 +10,7 @@ import type { ChargeLookup } from './settlement-hints';
 export type AttemptTime = { attemptedFrom: Date; attemptedUntil: Date } | 'UNKNOWN';
 
 /** When to look for what earlier attempts left. */
-export interface LookupTimes extends Pick<ChargeLookup, 'alsoAround' | 'askedAt'> {
+export interface LookupTimes extends Pick<ChargeLookup, 'alsoAround' | 'askedAt' | 'aroundNow'> {
   attempted: AttemptTime;
 }
 
