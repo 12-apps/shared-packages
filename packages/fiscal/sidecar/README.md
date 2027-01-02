@@ -88,7 +88,8 @@ Deploy the service before the host that raises its `@12-apps/fiscal` pin to
 `issuer.ibsCbsRegime` by itself for a store of the `SIMPLES_IBS_CBS_REGULAR`
 regime, from the day that regime took effect, and 1.15.0 is the first service
 that accepts the field. An older one refuses it as an unknown field,
-`INVALID`, which is final: the note is rejected and not sent again.
+`INVALID`, which is never retried by itself: a note being sent is rejected, and
+an NFC-e being signed offline waits for a person (`attention`).
 
 **The line's total (`vItem`).** The service sends it on every line: the
 value less the discount. `vNFTot` is the sum of them, so it equals `vNF` and
