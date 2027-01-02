@@ -26,6 +26,11 @@ describe('a size in px(N)', () => {
     draw(<Text variant="caption" size="px(10.5)" testID="t">3 h</Text>);
     expect(type('t').fontSize).toBe('10.5px');
   });
+
+  it('is no size at all where it names no step: the Text keeps the one it stands at', () => {
+    draw(<><Text size={'huge' as never} testID="off">a</Text><Text testID="plain">b</Text></>);
+    expect(type('off').fontSize).toBe(type('plain').fontSize);
+  });
 });
 
 describe('the size a container says', () => {
@@ -76,6 +81,7 @@ describe('the size a container says', () => {
     expect(type('own').fontSize).toBe('1.125rem');
     expect(type('heading')).toEqual(type('plain-heading'));
     expect(type('fitted').fontSize).toContain('12px');
+    expect(spacing('fitted')).toBe(spacing('plain'));
     expect(type('inside')).toEqual(type('plain'));
   });
 });

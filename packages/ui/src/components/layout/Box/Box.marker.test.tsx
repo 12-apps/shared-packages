@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Box } from './Box';
 import type { BoxProps } from './Box.types';
-import { mix } from '../../../tokens/color';
+import { getContrastRatio, mix } from '../../../tokens/color';
 import { Icon } from '../../../icons/Icon';
 import { Text } from '../../typography/Text/Text';
 
@@ -101,6 +101,13 @@ describe.each(['light', 'dark'] as const)('a Box drawn as a marker (web, %s)', (
     const onWhite = asComputed(mode === 'dark' ? mix(deep, '#000', 0.35) : deep);
     expect([edge, getComputedStyle(screen.getByTestId('role')).color]).toEqual([onWhite, onWhite]);
     expect(getComputedStyle(screen.getByTestId('body')).color).toBe(asComputed('rgba(0, 0, 0, 0.87)'));
+  });
+
+  it('moves the solid fill of a signal until the ink typed for it reads', () => {
+    // White on this grey reads 4.48:1, just short.
+    const grey = createTheme({ palette: { mode, warning: { main: '#777', contrastText: '#fff' } } });
+    render(<ThemeProvider theme={grey}><Box bg="warning" bgStep="solid" dataTestId="box" /></ThemeProvider>);
+    expect(getContrastRatio('#fff', getComputedStyle(screen.getByTestId('box')).backgroundColor)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('draws the ink of a fill as the theme types it', () => {
