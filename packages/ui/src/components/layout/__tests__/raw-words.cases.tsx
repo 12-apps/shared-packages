@@ -51,8 +51,8 @@ const linesOf = (kit: Kit): object[] => [
 ];
 
 const partsOf = (kit: Kit): Readonly<Record<string, React.ReactElement>> => ({
-  'a Stepper': <kit.Stepper steps={STEPS} activeStep="now" completed={new Set(['done'])} />,
-  'a dense vertical Stepper': <kit.Stepper steps={STEPS} activeStep="next" completed={new Set(['done', 'now'])} orientation="vertical" size="sm" dense />,
+  'a Stepper': <kit.Stepper steps={STEPS} activeId="now" completed={new Set(['done'])} />,
+  'a dense vertical Stepper': <kit.Stepper steps={STEPS} activeId="next" completed={new Set(['done', 'now'])} orientation="vertical" size="sm" dense />,
   'a Ledger': <kit.Ledger lines={linesOf(kit)} total={{ label: 'Total', value: 'R$ 45,80' }} />,
   'an empty TagList': <kit.TagList items={[]} empty="No roles yet" />,
   'the title of a Dashboard': <kit.Dashboard><kit.DashboardHeader title="Devices" /></kit.Dashboard>,
