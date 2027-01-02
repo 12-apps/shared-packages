@@ -1,11 +1,11 @@
 import type { ChartProps } from './Chart.types';
 import { glassOf, paneOf } from '../../../tokens/glass';
-import type { InkLayer, InkTheme } from '../../../tokens/ink-for';
+import { groundsUnder, type InkLayer, type InkTheme } from '../../../tokens/ink-for';
 import { overlayAlpha, RAISED_PAPER_LIFT } from '../../../tokens/raised-paper.core';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { maybeOver, type PaintedRole, roleGradient, roleMark, roleTyped } from '../../../tokens/role-paint';
 import { BLACK, WHITE } from '../../../tokens/shadow';
-import { statedMark, statedWord } from '../../../tokens/words-on-fill';
+import { layersHere, statedMark, statedWord } from '../../../tokens/words-on-fill';
 
 /**
  * WHAT A CHART IS DRAWN IN, for both renderers (FUT-8239).
@@ -81,6 +81,9 @@ const layersOf = (theme: ChartTheme, look: ChartLook, paints: ChartPaints): InkL
       return [stops ?? theme.palette.background.paper, ...lift];
   }
 };
+
+/** Every colour the card shows under what stands on it: what {@link chartInk} holds each ink on. */
+export const cardGrounds = (theme: ChartTheme, look: ChartLook, paints: ChartPaints): string[] => groundsUnder(theme, [...layersHere(theme), ...layersOf(theme, look, paints)]);
 
 /** White over the card, as much as `share` says. */
 const white = (share: number): string => glassOf(paneOf(WHITE, share));

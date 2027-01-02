@@ -48,15 +48,12 @@ const kit = {
 
 /** A light, a shadow or a fade of the colour, calculated by `alpha`, which reads only what it can. */
 const ON_MAIN: Thrown = {
-  'AnimatedIcon glass': ['background.paper', 'divider'],
   'AnimatedIcon glow': ['primary.main'],
-  'Avatar bordered': ['divider'],
   'Avatar glow': [...EVERY_ROLE],
-  'Avatar loading': ['background.paper', 'primary.main'],
+  'Avatar loading': ['primary.main'],
   'Card glass': ['background.paper', 'primary.main'],
   'Card glow': ['primary.main'],
   'Card gradient': ['primary.main'],
-  'LazyImage spinner': ['background.paper'],
   'Progress timed': [...EVERY_ROLE],
   SequenceResolver: ['warning.main'],
   'SequenceResolver step': ['background.paper', 'divider', 'warning.main'],
