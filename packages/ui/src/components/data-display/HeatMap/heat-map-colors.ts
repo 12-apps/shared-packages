@@ -6,27 +6,19 @@
  * text, then black or white — so a host palette or night mode never leaves a figure unreadable. Both
  * renderers call it: it reads only what their two themes share.
  */
-import { inkOnData, readableInk, tintOver } from '../../../tokens/ink-among';
+import { figureInk, inkOnData, readableInk, tintOver } from '../../../tokens/ink-among';
 import type { InkTheme } from '../../../tokens/ink-for';
-import { contrastText, DARK_TEXT_PRIMARY } from '../../../tokens/ink-over';
 import { statedMark } from '../../../tokens/words-on-fill';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import type { HeatMapTone } from './HeatMap.base';
 
-export { readableInk, tintOver };
+export { figureInk, readableInk, tintOver };
 
 /** A role's ink candidate for the theme's mode: its dark shade on light, its light shade on dark. */
 export function roleInk(theme: RendererTheme, role: 'warning' | 'info'): string {
   const palette = theme.palette[role];
   return theme.palette.mode === 'dark' ? palette.light : palette.dark;
 }
-
-/**
- * The ink of a figure on `ground`, a fill of the data: the first of `inks` that reads there, then the theme's own
- * contrast text, then the product's soft black, then black or white.
- */
-export const figureInk = (theme: RendererTheme, ground: string, inks: readonly string[] = []): string =>
-  inkOnData(theme, ground, [...inks, theme.palette.getContrastText?.(ground) ?? contrastText(ground), DARK_TEXT_PRIMARY]);
 
 const TINTS: Record<Exclude<HeatMapTone, 'empty'>, { role: 'warning' | 'info'; amount: number }> = {
   'above-strong': { role: 'warning', amount: 0.45 },

@@ -9,7 +9,7 @@ import { ABSOLUTE_INK } from './absolute-ink.core';
 import { blend, decomposeColor, getContrastRatio } from './color';
 import { type ContrastLevel, resolveContrast, type UiContrastOptions } from './contrast.core';
 import { absoluteAway, absoluteOver, firstHeld, inkOn } from './hold-contrast';
-import { contrastText } from './ink-over';
+import { contrastText, DARK_TEXT_PRIMARY } from './ink-over';
 import type { RendererTheme } from './renderer-theme';
 
 /**
@@ -50,3 +50,10 @@ export function inkOnData(theme: DataTheme, ground: string, inks: readonly strin
   const best = absoluteOver([ground], ABSOLUTE_INK);
   return readableInk(theme, ground, [...inks, best, absoluteAway(best, ABSOLUTE_INK)], resolveContrast(theme.contrast)[as]);
 }
+
+/**
+ * The ink of a figure on `ground`, a fill of the data: the first of `inks` that reads there, then the theme's own
+ * contrast text, then the product's soft black, then black or white.
+ */
+export const figureInk = (theme: DataTheme, ground: string, inks: readonly string[] = []): string =>
+  inkOnData(theme, ground, [...inks, theme.palette.getContrastText?.(ground) ?? contrastText(ground), DARK_TEXT_PRIMARY]);
