@@ -266,7 +266,7 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
   /**
    * A ring that stays around the box for as long as it is given: something on
    * it waits for a person. Its value comes from `@12-apps/ui/box-extras`
-   * (`halo={breathingHalo('danger')}`), so an app that draws none ships none.
+   * (`halo={breathingHalo('danger')}`, or `growingHalo` for discs that grow out of the box), so an app that draws none ships none.
    * It takes no room and replaces a `doneRing`. With less motion it stands still.
    */
   halo?: BoxHalo;
