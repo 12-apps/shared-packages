@@ -17,6 +17,7 @@ describe('Box (native): shadow', () => {
   it.each<[BoxShadow, string]>([
     ['xs', '0 1px 2px rgba(0, 0, 0, 0.05)'],
     ['sm', '0 1px 4px rgba(0, 0, 0, 0.2)'],
+    ['md-tight', '0 2px 6px rgba(0, 0, 0, 0.18)'],
     ['md-faint', '0 2px 8px rgba(0, 0, 0, 0.08)'],
     ['md-soft', '0 2px 8px rgba(0, 0, 0, 0.2)'],
     ['md', '0 2px 8px rgba(0, 0, 0, 0.22)'],

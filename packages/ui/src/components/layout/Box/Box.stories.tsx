@@ -607,7 +607,7 @@ export const Hidden: Story = { render: () => <HiddenDemo /> };
 export const Shadows: Story = {
   render: () => (
     <Box direction="row" wrap gap={3} p={2}>
-      {([undefined, 'xs', 'sm', 'md-faint', 'md-soft', 'md', 'md-strong'] as const).map((shadow) => (
+      {([undefined, 'xs', 'sm', 'md-tight', 'md-faint', 'md-soft', 'md', 'md-strong'] as const).map((shadow) => (
         <Box key={shadow ?? 'none'} shadow={shadow} bg="paper" radius="md" p={2} width={120} dataTestId={`shadow-${shadow ?? 'none'}`}>
           <Text>{shadow ?? 'none'}</Text>
         </Box>

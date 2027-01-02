@@ -62,4 +62,13 @@ describe('Icon, a glyph with circles (native)', () => {
     expect(contrastText).not.toBe(main);
     expect(circles()[0]?.getAttribute('stroke')).toBe(contrastText);
   });
+
+  it.each(['light', 'dark'] as const)('on white, by %s, draws the body ink of the day', (mode) => {
+    render(
+      <UiProvider theme={createUiTheme({ mode })}>
+        <Icon glyph={ringOf(1)} ink="onWhite" testID="ring" />
+      </UiProvider>,
+    );
+    expect(circles()[0]?.getAttribute('stroke')).toBe('rgba(0, 0, 0, 0.87)');
+  });
 });

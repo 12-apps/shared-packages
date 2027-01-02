@@ -104,6 +104,19 @@ export const Rings: Story = {
   ),
 };
 
+/** `ink="onWhite"`: a glyph on a disc that stays white by night. */
+export const OnWhite: Story = {
+  render: () => (
+    <Box direction="row" gap={2}>
+      {([undefined, 'warning'] as const).map((color) => (
+        <Box key={color ?? 'body'} bg="white" radius="50%" p={1}>
+          <Icon name="Close" color={color} ink="onWhite" dataTestId={`on-white-${color ?? 'body'}`} />
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
 export const ImportableGallery: Story = {
   render: () => (
     <Box direction="row" gap={2} wrap>

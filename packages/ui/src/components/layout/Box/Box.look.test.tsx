@@ -24,6 +24,7 @@ describe('Box (web): shadow', () => {
   it.each<[BoxShadow, string, number]>([
     ['xs', '0 1px 2px', 0.05],
     ['sm', '0 1px 4px', 0.2],
+    ['md-tight', '0 2px 6px', 0.18],
     ['md-faint', '0 2px 8px', 0.08],
     ['md-soft', '0 2px 8px', 0.2],
     ['md', '0 2px 8px', 0.22],

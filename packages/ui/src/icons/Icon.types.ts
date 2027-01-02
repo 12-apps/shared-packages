@@ -60,7 +60,7 @@ export const ICON_TEXT_DROP = 0.15;
 export const ICON_INLINE_DROP = 0.15;
 
 /** The step of an `Icon`'s house colour that is drawn: see {@link IconSharedProps.ink}. */
-export type IconInk = 'main' | 'onWash' | 'onFill';
+export type IconInk = 'main' | 'onWash' | 'onFill' | 'onWhite';
 
 export interface IconSharedProps {
   /**
@@ -95,7 +95,9 @@ export interface IconSharedProps {
    * `Text ink="onWash"` and through the same grounds. `onFill` is the ink that
    * reads on that `main` (the role's `contrastText`): a mark drawn over a
    * control filled with the role, which a device cannot inherit. `neutral`,
-   * `inherit` and a CSS colour string are drawn as they are.
+   * `inherit` and a CSS colour string are drawn as they are. `onWhite` is for a
+   * glyph on `Box bg="white"`, white by night too: the role darkened at night,
+   * or the day's body ink with no role, as `Text ink="onWhite"`.
    */
   ink?: IconInk;
   /**

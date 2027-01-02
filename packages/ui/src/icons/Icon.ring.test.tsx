@@ -59,4 +59,19 @@ describe('Icon, a glyph with circles (web)', () => {
     );
     expect(getComputedStyle(ring()).color).toBe('rgb(250, 240, 230)');
   });
+
+  it.each([
+    ['light', undefined, 'rgba(0, 0, 0, 0.87)'],
+    ['dark', undefined, 'rgba(0, 0, 0, 0.87)'],
+    ['light', 'success', 'rgb(100, 200, 40)'],
+    ['dark', 'success', 'rgb(65, 130, 26)'],
+  ] as const)('on white, by %s, draws %s in an ink that reads there', (mode, color, ink) => {
+    const theme = createTheme({ palette: { mode, success: { main: 'rgb(100, 200, 40)' } } });
+    render(
+      <ThemeProvider theme={theme}>
+        <Icon name="Close" color={color} ink="onWhite" testID="ring" />
+      </ThemeProvider>,
+    );
+    expect(getComputedStyle(ring()).color).toBe(ink);
+  });
 });

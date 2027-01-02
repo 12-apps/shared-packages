@@ -9,7 +9,8 @@ import { drop, shadowListCss } from '../../../tokens/shadow';
 /**
  * The shadow under a box, straight down, in the theme's black: `xs` a card that
  * barely lifts, `sm` a control over a photo, and one larger lift at four
- * strengths, `md-faint`, `md-soft`, `md` and `md-strong`.
+ * strengths, `md-faint`, `md-soft`, `md` and `md-strong`, with `md-tight`, as high
+ * and closer to the edge, for a small disc or a pill.
  */
 export type BoxShadow = keyof typeof BOX_SHADOW;
 

@@ -29,6 +29,7 @@ export const BOX_LIFT = { rise: 3, elevation: 3 } as const;
 export const BOX_SHADOW = {
   xs: { y: 1, blur: 2, strength: 0.05 },
   sm: { y: 1, blur: 4, strength: 0.2 },
+  'md-tight': { y: 2, blur: 6, strength: 0.18 },
   'md-faint': { y: 2, blur: 8, strength: 0.08 },
   'md-soft': { y: 2, blur: 8, strength: 0.2 },
   md: { y: 2, blur: 8, strength: 0.22 },
