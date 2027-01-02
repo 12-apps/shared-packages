@@ -2,8 +2,9 @@ import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
 import type { ButtonVariant } from './Button.base';
 import { PRESS_RING_WIDTH, pressMark } from './Button.metrics';
+import { controlWord } from '../../../tokens/control-ink';
 import type { UiTheme } from '../../../tokens/theme';
-import { labelHere } from '../../../tokens/words-on-fill';
+import { type PaintedRole, roleWord } from '../../../tokens/role-paint';
 
 /** What a press reads of a button's paint. */
 interface PressablePaint {
@@ -15,7 +16,7 @@ interface PressablePaint {
 const INSET_SHADOW_API = 29;
 
 /** Whether this device paints the press mark. */
-const paintsMark = (): boolean => Platform.OS !== 'android' || Number(Platform.Version) >= INSET_SHADOW_API;
+export const paintsMark = (): boolean => Platform.OS !== 'android' || Number(Platform.Version) >= INSET_SHADOW_API;
 
 /**
  * A held `outline`, `ghost`, `text` or `glass` button on a ground it was not
@@ -34,9 +35,12 @@ export function pressedLook(paint: PressablePaint, own: PressablePaint, variant:
   return { ...pressed, boxShadow: pressMark(line, `${PRESS_RING_WIDTH}px`, String(own.label.color)) };
 }
 
-/** `paint` on a filled `Box` or a gradient Card: the label of a variant with no fill of its own reads there at rest, as on the web, and on the pressed wash too where the device paints that ({@link pressedLook}). */
-export function heldHere<P extends PressablePaint & { container: ViewStyle }>(theme: UiTheme, variant: ButtonVariant, paint: P): P {
+/**
+ * The label of a variant with no fill of its own, read on whatever lies under it at the theme's number: at rest, as on the web,
+ * and on the pressed wash too where the device paints that ({@link pressedLook}). It keeps the ink `paintFor` chose where that reads.
+ */
+export function heldHere<P extends PressablePaint & { container: ViewStyle }>(theme: UiTheme, variant: ButtonVariant, palette: PaintedRole, paint: P): P {
   if (variant === 'solid' || variant === 'gradient') return paint;
   const [ink, rest, lit] = [paint.label.color, paint.container.backgroundColor, paint.pressed.backgroundColor] as [string, string, string];
-  return { ...paint, label: { color: labelHere(theme, ink, paintsMark() ? rest : [rest, lit]) } };
+  return { ...paint, label: { color: controlWord(theme, [ink, roleWord(palette)], paintsMark() ? rest : [rest, lit]) } };
 }

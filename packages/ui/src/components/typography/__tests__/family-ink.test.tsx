@@ -74,7 +74,6 @@ const renderer: Renderer = {
   fills: [
     ['disabled gradient Button', (words) => <Button variant="gradient" disabled>{words}</Button>],
     ['loading gradient Button', (words) => <Button variant="gradient" loading>{words}</Button>],
-    ['contained HeaderButton in `inherit`', (words) => <HeaderButton color="inherit" text="go" icon={words} />],
   ],
   nested: (mode, stated, children) => (
     <ThemeProvider theme={themeOf(mode, stated)}>

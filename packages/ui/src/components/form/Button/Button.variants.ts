@@ -1,31 +1,27 @@
-import { alpha, darken, lighten } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
-import { blend } from '../../../tokens/color';
-import {
-  edgeOnSurfaces,
-  fillUnderInk,
-  gradientHoverBrightness,
-  holdContrast,
-  inkOverWash,
-  LABEL_MIN_CONTRAST,
-  solidAtRest,
-  stopsUnderInk,
-} from './Button.hover';
+import { BUTTON_WASH_ALPHA, GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESSED, GLASS_BORDER_ALPHA } from './Button.metrics';
+import { blurredWord, controlEdge, controlWord, layerOf, movedFillLine, pageWord, quietShade } from '../../../tokens/control-ink';
+import { resolveContrast } from '../../../tokens/contrast.core';
 import { disabledInk } from '../../../tokens/disabled-ink';
-import { controlPaint, type FillRole, type SolidPaint } from '../../../tokens/brand-fill';
-import { fieldBorder } from '../../../tokens/field-height';
+import { controlPaint, type FillRole, inkOnStops, isBrand, type SolidPaint } from '../../../tokens/brand-fill';
+import { fieldEdge } from '../../../tokens/field-edge';
+import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
+import { fillUnderInk, gradientHoverBrightness, gradientLabel, solidAtRest, stopsUnderInk } from '../../../tokens/held-pair';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
-import { pageGrounds } from '../../../tokens/page-grounds';
 import { rem } from '../../../tokens/relative';
-import { inkOver } from '../../../tokens/theme';
-import { labelHere } from '../../../tokens/words-on-fill';
+import { type PaintedRole, roleGradient, roleLine, roleWord } from '../../../tokens/role-paint';
 import { RAISED_EDGE_VAR } from '../../../utils/raised-paper';
 
-export interface ColorPalette extends FillRole {
+export interface ColorPalette extends FillRole, Omit<PaintedRole, keyof FillRole> {
   dark: string;
   light: string;
 }
+
+/** The number for a word where a theme declares none. */
+const DEFAULT_WORD = resolveContrast().text;
+/** The number the theme declares for a word. */
+const wordNumber = (theme: Theme): number => resolveContrast(theme.contrast).text;
 
 // Gradients run between two related hues: the two brand colours into each other,
 // a signal from its light to its dark, anything else from its own main to its own dark.
@@ -49,21 +45,26 @@ const gradientStops = ({ palette: { primary, secondary } }: Theme, color: string
  * light-to-dark, and an ink chosen against `main` says nothing about the end
  * the gradient actually reaches. Both stops go in, and the ink has to survive
  * the worse of them.
+ *
+ * A brand's stops move no further than the default number asks ({@link gradientGround}), so above it the ink alone answers.
  */
-const gradientInk = (theme: Theme, color: string, palette: ColorPalette): string =>
-  inkOver(gradientStops(theme, color, palette), palette.contrastText, inkPair(theme));
+const gradientInk = (theme: Theme, color: string, palette: ColorPalette, min = wordNumber(theme)): string => {
+  const ink = gradientLabel(gradientStops(theme, color, palette), palette.contrastText, inkPair(theme));
+  return isBrand(color) ? inkOnStops(gradientGround(theme, color, palette), ink, min) : ink;
+};
 
 /**
- * The stops a gradient paints, each held at AA under its label (FUT-4894):
- * the better ink of two stops could still miss 4.5:1 on one of them (white on
- * the default primary-to-secondary pair read 4.47 and 4.23:1).
+ * The stops a gradient paints, each held under its label (FUT-4894), since the better ink of two stops could still miss
+ * on one of them: a brand's at the default number whatever the theme declares, any other's at the theme's.
  */
-const heldStops = (theme: Theme, color: string, palette: ColorPalette): string[] =>
-  stopsUnderInk(gradientStops(theme, color, palette), gradientInk(theme, color, palette), absoluteInk(theme));
+const gradientGround = (theme: Theme, color: string, palette: ColorPalette, min = wordNumber(theme)): string[] => {
+  const stops = gradientStops(theme, color, palette);
+  return stopsUnderInk(stops, gradientLabel(stops, palette.contrastText, inkPair(theme)), absoluteInk(theme), isBrand(color) ? DEFAULT_WORD : min);
+};
 
-const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string => {
-  const [from, to] = heldStops(theme, color, palette);
-  return `linear-gradient(135deg, ${from} 0%, ${to} 100%)`;
+const gradientFor = (...of: Parameters<typeof gradientGround>): string => {
+  const [from, to] = gradientGround(...of);
+  return roleGradient(135, `${from} 0%`, `${to} 100%`);
 };
 
 /**
@@ -79,50 +80,63 @@ const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string
  * most likely to be sitting on something other than plain paper.
  *
  * One step darker (lighter, on a dark theme) keeps the hue the caller asked for
- * and buys the contrast back. `main` still drives the hover wash and every
- * bordered variant, so nothing that was already legible moves.
+ * and buys the contrast back ({@link quietShade}); where that step does not read
+ * on every surface the button may stand on, `controlWord` takes the role's own
+ * word, or the nearest shade that does. `main` still drives the hover wash.
  */
-const quietInk = (theme: Theme, palette: ColorPalette): string =>
-  theme.palette.mode === 'dark' ? lighten(palette.main, 0.35) : darken(palette.main, 0.3);
+const quietWord = (theme: Theme, palette: ColorPalette, wash?: string): string =>
+  controlWord(theme, [quietShade(palette, theme.palette.mode), roleWord(palette)], wash);
 
-/** The wash a hovered outline, ghost or text button lays over its surface. */
-const WASH = 0.1;
 const paper = (theme: Theme): string => theme.palette.background.paper;
 
-/**
- * A COLOURED OUTLINE'S LABEL IS HELD AT AA ON ITS GROUND.
- *
- * It wrote in `palette.main` outright, the fill a solid button lays white ink
- * on, not a colour chosen to be read as text. In a dark host theme an orange
- * `main` (rgb 237,123,31) on a card read 4.07:1 (FUT-6887: "Abrir no app",
- * and every outline "Baixar" beside it). The label keeps `main` wherever that
- * already makes 4.5:1 on every ground, so a theme that passed moves nothing;
- * otherwise it takes the first step toward the separating absolute that
- * passes, keeping the hue. The border stays `main`: a boundary needs 3:1, not
- * a label's 4.5.
- */
-const outlineInk = (theme: Theme, palette: ColorPalette): string =>
-  holdContrast(palette.main, pageGrounds(theme), LABEL_MIN_CONTRAST, absoluteInk(theme));
+/** The wash a hovered outline, ghost or text button lays over its surface. */
+const washOf = (color: string): string => layerOf(color, BUTTON_WASH_ALPHA);
 
-/** A ghost or text label over its own hover wash, held at AA (FUT-6356). */
-const quietWashInk = (theme: Theme, palette: ColorPalette, wash: string): string => {
-  const ink = quietInk(theme, palette);
-  return labelHere(theme, ink, wash, inkOverWash(ink, palette.main, paper(theme), WASH, absoluteInk(theme)));
-};
+/**
+ * The word of an outline or a glass button: its colour's `main` wherever that
+ * reads on every ground at the theme's number, so a theme that passed moves
+ * nothing; else the role's own word or the nearest shade that does, the hue
+ * kept (FUT-6887: an orange `main` on a dark card read 4.07:1).
+ */
+const colorWords = (palette: ColorPalette): [string, string] => [palette.main, roleWord(palette)];
+
+/** The line round an outline: the colour asked for, held at the theme's number for a boundary. */
+const colorLine = (theme: Theme, palette: ColorPalette): string => controlEdge(theme, [palette.main, roleLine(theme, palette)]);
+
+/** The faint divider round a glass button: as it is round one that is off. */
+const faintLine = (theme: Theme): string => layerOf(theme.palette.divider, GLASS_BORDER_ALPHA);
+
+/** The line round a glass button over its `fill`, which says where it ends: the divider, as thick as its number asks. */
+export const glassLine = (theme: Theme, fill: string): string => controlEdge(theme, [faintLine(theme)], fill);
+
+const bordered = (line: string): string => `${FIELD_BORDER_WIDTH}px solid ${line}`;
 
 /** What `ghost` and `text` share: a label on the bare ground, and a wash of the button's colour under the pointer. */
-const quiet = (theme: Theme, palette: ColorPalette, wash = alpha(palette.main, WASH)): CSSObject => ({
+const quiet = (theme: Theme, palette: ColorPalette, wash = washOf(palette.main)): CSSObject => ({
   backgroundColor: 'transparent',
-  color: labelHere(theme, quietInk(theme, palette)),
-  '&:hover': { backgroundColor: wash, color: quietWashInk(theme, palette, wash) },
+  color: quietWord(theme, palette),
+  '&:hover': { backgroundColor: wash, color: quietWord(theme, palette, wash) },
 });
+
+/** A signal's solid: its fill moves until its label makes the theme's number. */
+const signalPaint = (theme: Theme, { main, contrastText, dark }: ColorPalette): SolidPaint => {
+  const min = wordNumber(theme);
+  const { ink, fill } = solidAtRest(main, contrastText, absoluteInk(theme), inkPair(theme), min);
+  return { ink, fill, hover: fillUnderInk(dark, ink, absoluteInk(theme), min) };
+};
+
+/** `theme` with the numbers of one that declares none. */
+const atDefault = (theme: Theme): Theme => (theme.contrast ? { ...theme, contrast: undefined } : theme);
+
+/** The line round a `fill` that a stricter number moved out of sight from where it `stood`: laid inside its edge, so it takes no room. */
+export const movedLine = (theme: Theme, stood: string, fill: string): CSSObject => {
+  const line = movedFillLine(theme, stood, fill);
+  return line ? { outline: bordered(line), outlineOffset: `-${FIELD_BORDER_WIDTH}px` } : {};
+};
 
 /** A brand's solid is its colour as typed ({@link controlPaint}); a signal's fill moves until its label reads. */
 const solidPaint = (theme: Theme, palette: ColorPalette, color: string): SolidPaint =>
-  controlPaint(theme, color, palette, () => {
-    const { ink, fill } = solidAtRest(palette.main, palette.contrastText, absoluteInk(theme), inkPair(theme));
-    return { ink, fill, hover: fillUnderInk(palette.dark, ink, absoluteInk(theme)) };
-  });
+  controlPaint(theme, color, palette, () => signalPaint(theme, palette));
 
 const VARIANT_STYLES: Record<
   string,
@@ -130,11 +144,14 @@ const VARIANT_STYLES: Record<
 > = {
   solid: (theme, palette, color) => {
     const { ink, fill, hover } = solidPaint(theme, palette, color);
+    const stood = solidPaint(atDefault(theme), palette, color);
     return {
       backgroundColor: fill,
       color: ink,
+      ...movedLine(theme, stood.fill, fill),
       '&:hover': {
         backgroundColor: hover,
+        ...movedLine(theme, stood.hover, hover),
         transform: `translateY(${rem(theme, -2)})`,
         boxShadow: theme.shadows[8],
       },
@@ -145,24 +162,21 @@ const VARIANT_STYLES: Record<
   // a ROLE, which turns with the mode. It used to write in grey 700, a step on
   // a ramp MUI keeps the same in dark: dark on dark, 2.18:1 on a dark bar, so a
   // live "Descartar" read as disabled. A coloured outline keeps its colour,
-  // which is the point of asking for one, held at AA on its ground (outlineInk).
+  // which is the point of asking for one, held on its ground ({@link colorWords}).
   // Its hover draws from the same role, so it does not dim to grey 800 on a dark ground.
   outline: (theme, palette, color) => {
-    const ink = color === 'neutral' ? theme.palette.text.primary : outlineInk(theme, palette);
-    const wash = alpha(ink, WASH);
+    const neutral = color === 'neutral';
+    const words: [string, ...string[]] = neutral ? [theme.palette.text.primary] : colorWords(palette);
+    const wash = washOf(pageWord(theme, words[0]));
     return {
       backgroundColor: 'transparent',
-      color: labelHere(theme, ink),
-      border: color === 'neutral' ? fieldBorder(theme) : `1px solid ${palette.main}`,
+      color: controlWord(theme, words),
+      border: bordered(neutral ? controlEdge(theme, [fieldEdge(theme)]) : colorLine(theme, palette)),
       '&:hover': {
         backgroundColor: wash,
-        // Label and border are held at AA / 3:1 over the wash (FUT-6356).
-        color: labelHere(theme, ink, wash, inkOverWash(ink, ink, paper(theme), WASH, absoluteInk(theme))),
-        borderColor: edgeOnSurfaces(
-          color === 'neutral' ? theme.palette.text.secondary : palette.dark,
-          [paper(theme), blend(paper(theme), ink, WASH)],
-          absoluteInk(theme),
-        ),
+        // Label and border are held over the wash too (FUT-6356).
+        color: controlWord(theme, words, wash),
+        borderColor: controlEdge(theme, [neutral ? theme.palette.text.secondary : palette.dark], wash),
       },
     };
   },
@@ -173,26 +187,28 @@ const VARIANT_STYLES: Record<
     ...(theme.palette.mode === 'dark' ? { outline: `1px solid var(${RAISED_EDGE_VAR}, transparent)` } : {}),
   }),
   text: (theme, palette) => {
-    const wash = alpha(palette.main, WASH);
+    const wash = washOf(palette.main);
     return {
       ...quiet(theme, palette, wash),
       border: 0,
-      '&.active': { backgroundColor: wash, color: labelHere(theme, quietInk(theme, palette), wash) },
+      '&.active': { backgroundColor: wash, color: quietWord(theme, palette, wash) },
     };
   },
   // The label is read through a thin paper on the ground, so it is held as a
-  // coloured outline's is (FUT-4894: `main` read 3.11:1 on light paper).
+  // coloured outline's is, under that paper (FUT-4894: `main` read 3.11:1 on light paper).
   glass: (theme, palette) => {
-    const [rest, lit] = [alpha(paper(theme), 0.1), alpha(paper(theme), 0.2)];
-    const ink = outlineInk(theme, palette);
+    const [rest, lit] = [GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESSED].map((share) => layerOf(paper(theme), share)) as [string, string];
+    // It starts from the word an outline writes here: two buttons side by side read alike.
+    const words = [controlWord(theme, colorWords(palette)), palette.main];
     return {
       backgroundColor: rest,
       backdropFilter: `blur(${rem(theme, 20)})`,
-      border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-      color: labelHere(theme, ink, rest),
+      border: bordered(glassLine(theme, rest)),
+      color: blurredWord(theme, words, rest),
       '&:hover': {
         backgroundColor: lit,
-        color: labelHere(theme, ink, lit, inkOverWash(ink, paper(theme), paper(theme), 0.2, absoluteInk(theme))),
+        color: blurredWord(theme, words, lit),
+        borderColor: glassLine(theme, lit),
         transform: `translateY(${rem(theme, -2)})`,
       },
     };
@@ -201,7 +217,7 @@ const VARIANT_STYLES: Record<
     background: gradientFor(theme, color, palette),
     color: gradientInk(theme, color, palette),
     '&:hover': {
-      filter: `brightness(${gradientHoverBrightness(gradientInk(theme, color, palette), heldStops(theme, color, palette))})`,
+      filter: `brightness(${gradientHoverBrightness(gradientInk(theme, color, palette), gradientGround(theme, color, palette), wordNumber(theme))})`,
       transform: `translateY(${rem(theme, -2)})`,
       boxShadow: theme.shadows[12],
     },
@@ -215,14 +231,24 @@ const VARIANT_STYLES: Record<
  */
 const disabledLabel = (theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground?: string): string =>
   disabledInk(theme, variant === 'gradient'
-    ? { on: heldStops(theme, color, palette), from: gradientInk(theme, color, palette) }
+    ? { on: gradientGround(theme, color, palette, DEFAULT_WORD), from: gradientInk(theme, color, palette, DEFAULT_WORD) }
     : { filled: variant !== 'outline' && variant !== 'text', on: ground === undefined ? undefined : [ground] });
 
+const OFF_VARIANT: Record<string, (theme: Theme, palette: ColorPalette, color: string) => CSSObject> = {
+  solid: () => ({ outline: 'none' }),
+  gradient: (theme, palette, color) => ({ backgroundImage: gradientFor(theme, color, palette, DEFAULT_WORD) }),
+  glass: (theme) => ({ backdropFilter: 'none', borderColor: faintLine(theme) }),
+};
+
 /**
- * What a button that is off writes over its variant: its label, and no blur behind a glass one. A blur inside a glass
- * Card lays the Card's own paper under the label a second time, a ground the label was not calculated on.
+ * What a button that is off writes over its variant: its label; no line round a solid one; the stops of a gradient one as
+ * the default number holds them; and, round a glass one, the faint divider with no blur behind it. A blur inside a glass Card lays the Card's own paper under the label a second time, a ground the label was
+ * not calculated on.
  */
-export const offStyles = (...of: Parameters<typeof disabledLabel>): CSSObject => ({ color: disabledLabel(...of), ...(of[1] === 'glass' ? { backdropFilter: 'none' } : {}) });
+export const offStyles = (...of: Parameters<typeof disabledLabel>): CSSObject => ({
+  color: disabledLabel(...of),
+  ...OFF_VARIANT[of[1] ?? '']?.(of[0], of[2], of[3]),
+});
 
 /** The styles a variant paints with: none for a name it does not know. */
 export const variantStyles = (
@@ -246,7 +272,7 @@ export const buttonLabelFills = (
   palette: ColorPalette,
   color: string,
 ): string[] => {
-  if (variant === 'gradient') return heldStops(theme, color, palette);
+  if (variant === 'gradient') return gradientGround(theme, color, palette);
   const fill = variantStyles(theme, variant, palette, color).backgroundColor;
   return typeof fill === 'string' && fill !== 'transparent' ? [fill] : [];
 };

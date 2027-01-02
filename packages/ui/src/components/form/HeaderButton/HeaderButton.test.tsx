@@ -6,9 +6,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { HeaderButton } from './HeaderButton';
 import { HEADER_CONTROL, HEADER_CONTROL_XXS_MAX_WIDTH } from './HeaderButton.metrics';
 import { BUTTON_LINE_HEIGHT } from '../Button/Button.metrics';
+import { Box } from '../../layout/Box/Box';
 import { Text } from '../../typography/Text/Text';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
+import { inheritFill } from '../../../tokens/inherit-fill';
 import { createUiTheme } from '../../../tokens/theme';
 
 const icon = <span data-testid="glyph">g</span>;
@@ -103,12 +105,41 @@ describe('HeaderButton: a word for a glyph', () => {
     });
   });
 
-  it('keeps the typed ink on the grey MUI paints for `inherit`, at rest and under a pointer, and reads on the page once disabled', () => {
-    expect(inkIn({ color: 'inherit' })).toBe('rgb(255, 255, 255)');
-    expect(inkIn({ color: 'inherit', disabled: true })).not.toBe('rgb(255, 255, 255)');
-    render(<ThemeProvider theme={theme}><HeaderButton text="Nova mesa" icon={plus} color="inherit" /></ThemeProvider>);
-    fireEvent.mouseEnter(screen.getByRole('button'));
-    expect(getComputedStyle(screen.getByTestId('plus')).color).toBe('rgb(255, 255, 255)');
+  it.each(['light', 'dark'] as const)('calculates the glyph on the grey MUI paints for `inherit`, at rest and under a pointer, %s', (mode) => {
+    for (const text of [4.5, 7]) {
+      const page = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text } })));
+      const view = render(<ThemeProvider theme={page}><HeaderButton text="Nova mesa" icon={plus} color="inherit" /></ThemeProvider>);
+      expect(screen.getByRole('button')).toHaveStyle({ backgroundColor: inheritFill(page, false) });
+      for (const hovered of [false, true]) expect(exactSeen(page.palette.text.primary, inheritFill(page, hovered)), `label, at ${text}`).toBeGreaterThanOrEqual(text);
+      const reads = (hovered: boolean): number => exactSeen(getComputedStyle(screen.getByTestId('plus')).color, inheritFill(page, hovered));
+      expect(reads(false), `rest, at ${text}`).toBeGreaterThanOrEqual(text);
+      fireEvent.mouseEnter(screen.getByRole('button'));
+      expect(reads(true), `hover, at ${text}`).toBeGreaterThanOrEqual(text);
+      view.unmount();
+    }
+    expect([inheritFill(theme, false), inheritFill(theme, true)]).toEqual([theme.palette.grey[300], theme.palette.grey.A100]);
+  });
+
+  it('takes the stock steps of that grey where a hand-made theme leaves its own out', () => {
+    const fills = (['light', 'dark'] as const).map((mode) => {
+      const { palette, ...rest } = createTheme({ palette: { mode } });
+      const bare = { ...rest, palette: { ...palette, grey: {} } } as unknown as Theme;
+      return [inheritFill(bare, false), inheritFill(bare, true)];
+    });
+    expect(fills).toEqual([['#e0e0e0', '#f5f5f5'], ['#424242', '#616161']]);
+  });
+
+  it.each((['light', 'dark'] as const).flatMap((mode) => [[mode, undefined], [mode, 'inverse']] as const))('calculates every ink on that grey, and hands the page back to a paper laid on it, %s, in a Box %s', (mode, bg) => {
+    const page = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text: 7 } })));
+    const inks = (['primary', 'danger', 'neutral'] as const).flatMap((color) => (['onFill', 'onSolid'] as const).map((ink) => [color, ink] as const));
+    const words = (at: string) => inks.map(([color, ink]) => <Text key={color + ink} color={color} ink={ink}>{`${color} ${ink} ${at}`}</Text>);
+    const button = <HeaderButton text="Nova mesa" color="inherit" icon={<>{words('own')}<Box bg="paper">{words('paper')}</Box></>} />;
+    render(<ThemeProvider theme={page}>{words('outside')}{bg ? <Box bg={bg}>{button}</Box> : button}</ThemeProvider>);
+    const inkOf = (word: string): string => getComputedStyle(screen.getByText(word)).color;
+    for (const [color, ink] of inks) {
+      expect(exactSeen(inkOf(`${color} ${ink} own`), inheritFill(page, false)), `${color} ${ink}`).toBeGreaterThanOrEqual(7);
+      expect(inkOf(`${color} ${ink} paper`), `${color} ${ink}`).toBe(inkOf(`${color} ${ink} outside`));
+    }
   });
 
   it('keeps the ink of the fill at rest where the device hovers nothing, and after it was disabled under the pointer', () => {

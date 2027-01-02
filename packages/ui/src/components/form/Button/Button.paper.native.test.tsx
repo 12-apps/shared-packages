@@ -32,6 +32,13 @@ describe.each(['light', 'dark'] as const)('Button on its own paper (native), %s'
     for (const fill of [paper, washed]) expect(getContrastRatio(String(held.label.color), fill)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(COLORS)('%s: one label that makes the 7 a theme declares, on both', (color) => {
+    const strict = createUiTheme({ mode, contrast: { text: 7 } });
+    const palette = buttonPalette(strict, color);
+    const { label, container, pressed } = paperGround()(strict, 'outline', color === 'neutral', palette, paintFor(theme, 'outline', color, buttonPalette(theme, color), false)).paint;
+    for (const fill of [container.backgroundColor, pressed.backgroundColor]) expect(getContrastRatio(String(label.color), String(fill))).toBeGreaterThanOrEqual(7);
+  });
+
   it('presses with the wash it is told, never more than the label is held under', () => {
     const main = buttonPalette(theme, 'primary').main;
     expect(paints('outline', 'primary', 0.08).held.pressed.backgroundColor).toBe(blend(paper, main, 0.08));

@@ -5,6 +5,7 @@ import type { GroundablePaint } from './Button.types.native';
 import { background } from '../../layout/Box/box-colors';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
+import { resolveContrast } from '../../../tokens/contrast.core';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
@@ -19,15 +20,16 @@ function groundedParts(theme: UiTheme, variant: ButtonVariant, neutral: boolean,
   const ink = text(paint.label.color);
   if (ink === undefined) return null;
   const ground = background(theme, named);
+  const edges = { edge: text(paint.container.borderColor), litEdge: text(paint.pressed.borderColor) };
   if (variant === 'glass') {
-    return { ground, ink, tint: theme.palette.background.paper, restAlpha: GLASS_BACKGROUND_ALPHA, litAlpha: GLASS_BACKGROUND_ALPHA_PRESSED };
+    return { ground, ink, ...edges, tint: theme.palette.background.paper, restAlpha: GLASS_BACKGROUND_ALPHA, litAlpha: GLASS_BACKGROUND_ALPHA_PRESSED };
   }
   const washed: Grounded = { ground, ink, tint: neutral && variant === 'outline' ? theme.palette.text.primary : palette.main, litAlpha: BUTTON_WASH_ALPHA };
   if (variant !== 'outline') return washed;
   return {
     ...washed,
-    edge: neutral && isGround(ground) ? resolveFieldEdge(theme.palette.divider, ground) : text(paint.container.borderColor),
-    litEdge: text(paint.pressed.borderColor),
+    ...edges,
+    ...(neutral && isGround(ground) ? { edge: resolveFieldEdge(theme.palette.divider, ground) } : null),
   };
 }
 
@@ -40,8 +42,8 @@ export function unmeasuredOnSoftGround(theme: UiTheme, variant: ButtonVariant, n
 /**
  * A native button's paint on a soft ground (FUT-7256), as the web's
  * `buttonGroundStyles`. There is no hover, and the label cannot change while
- * a finger is down, so it takes the one ink that holds 4.5:1 on the ground
- * AND on the pressed wash; an outline's edge holds 3:1 at rest and pressed.
+ * a finger is down, so it takes the one ink that reads on the ground
+ * AND on the pressed wash; an outline's edge is held at rest and pressed.
  * The ground is `Box`'s native one (no host override reaches native). A
  * `solid` or `gradient` button, and a ground that cannot be measured, return
  * the paint as it was.
@@ -56,7 +58,7 @@ export function paintOnSoftGround<P extends GroundablePaint>(
 ): P {
   const parts = groundedParts(theme, variant, neutral, palette, paint, ground);
   if (parts === null || unmeasuredColor(parts) !== undefined) return paint;
-  const held = paintOnGround(parts, ABSOLUTE_INK);
+  const held = paintOnGround(parts, ABSOLUTE_INK, resolveContrast(theme.contrast));
   return {
     ...paint,
     container: { ...paint.container, ...(held.edge === undefined ? null : { borderColor: held.edge }) },

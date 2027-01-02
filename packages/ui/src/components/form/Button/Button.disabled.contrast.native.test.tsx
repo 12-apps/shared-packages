@@ -15,7 +15,7 @@ import { Banner } from '../../data-display/Banner/index.native';
 import { Box } from '../../layout/Box/index.native';
 import { background } from '../../layout/Box/box-colors';
 import { Card } from '../../layout/Card/index.native';
-import { BRANDS, brandsOfPart, COLORS, FAINT_ENABLED, isFaintOn, FILLED_PARTS, groundsOfPart, isOverAllowed, type Look, louderOff, MODES, NEAR_STOPS, NOT_GRADIENT, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
+import { BRANDS, brandsOfPart, COLORS, FILLED_PARTS, groundsOfPart, isOverAllowed, type Look, louderOff, MODES, NEAR_STOPS, NOT_GRADIENT, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
 import { Button } from './Button.native';
 import type { ButtonProps } from './Button.types.native';
 
@@ -69,7 +69,7 @@ describe.each(RANGES)('the label of a native Button that is off, $name', ({ cont
 });
 
 describe('a native Button that is off', () => {
-  it.each(MODES.flatMap((mode) => VARIANTS.map((variant) => ({ mode, variant }))))('is quieter than the same button on, wherever that one reads itself: $variant, $mode', ({ mode, variant }) => {
+  it.each(MODES.flatMap((mode) => VARIANTS.map((variant) => ({ mode, variant }))))('is quieter than the same button on: $variant, $mode', ({ mode, variant }) => {
     const louder = BRANDS.flatMap((brand) => {
       const theme = solvedThemeFor(mode, brand);
       return COLORS.flatMap((color) => {
@@ -78,7 +78,7 @@ describe('a native Button that is off', () => {
         return isLouder ? [`${variant} ${color} of ${brand.primary}`] : [];
       });
     });
-    expect(louder.sort()).toEqual(FAINT_ENABLED[mode].filter((name) => name.startsWith(variant)));
+    expect(louder).toEqual([]);
   });
 
   it.each(MODES)('is calculated on the soft ground it is told, %s', (mode) => {
@@ -142,7 +142,7 @@ describe('a native Button on a ground that is not the page', () => {
       const grounds = groundsOfPart(part, mode, ui, [ui.palette.primary.main]);
       return NOT_GRADIENT.flatMap((variant) => {
         const off = lookOf(theme, { variant, disabled: true }, PARTS[part]);
-        return COLORS.filter((color) => !isFaintOn(part, mode, `${variant} ${color} of ${brand.primary}`)).flatMap((color) => louderOff(lookOf(theme, { variant, color }, PARTS[part]), off, grounds).map((said) => `${variant} ${color} of ${brand.primary}: ${said}`));
+        return COLORS.flatMap((color) => louderOff(lookOf(theme, { variant, color }, PARTS[part]), off, grounds).map((said) => `${variant} ${color} of ${brand.primary}: ${said}`));
       });
     });
     expect(louder).toEqual([]);

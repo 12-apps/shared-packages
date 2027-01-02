@@ -190,6 +190,12 @@ describe('the finding: an ungrounded button on a soft fill', () => {
     expect(buttonGroundStyles(theme, 'outline', palette, 'primary', 'soft-success')).toHaveProperty('color');
   });
 
+  it('a glow that would lose only the line of a hovered button is refused', () => {
+    const { ink, litInk, litEdge, holdsUnder } = paintOnGround({ ground: '#ffffff', ink: '#000000', litAlpha: 0.1, litEdge: '#8a8a8a' }, { white: '#fff', black: '#000' });
+    expect([ink, litInk, litEdge !== undefined]).toEqual(['#000000', '#000000', true]);
+    expect([holdsUnder(1), holdsUnder(1.4)]).toEqual([true, false]);
+  });
+
   it('does not swallow an error the maths throws', () => {
     const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode: 'light' })));
     const broken = { ...theme, palette: { ...theme.palette, common: { ...theme.palette.common, black: 'var(--ink)' } } } as typeof theme;

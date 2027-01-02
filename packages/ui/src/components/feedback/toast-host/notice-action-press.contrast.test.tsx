@@ -13,16 +13,13 @@ import { SonnerToast } from '../Sonner/SonnerToast';
 import { Toast } from '../Toast/Toast';
 import { createTheme, ThemeProvider } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
-import { inkOn, laidOver, worstRatio } from '../../../tokens/hold-contrast';
 import { bannerNotice, sonnerNotice } from '../../../tokens/notice';
 import { createUiTheme } from '../../../tokens/theme';
 import { Alert } from '../../data-display/Alert/Alert';
 import { Banner } from '../../data-display/Banner/Banner';
+import { CLICKED, type Held, heldReads, paintedIn, REST, TOUCHED } from '../../form/Button/__tests__/press-css';
 import { FreshStyles, clearStyles } from '../../layout/Box/__tests__/FreshStyles';
 
-/** `rippleVisible`'s opacity in MUI's TouchRipple. */
-const RIPPLE_OPACITY = 0.3;
-const PRESS = '.MuiTouchRipple-ripple:not(.MuiTouchRipple-ripplePulsate)';
 const ROLE = { info: 'info', success: 'success', warning: 'warning', critical: 'error' } as const;
 const VARIANTS = Object.keys(ROLE) as (keyof typeof ROLE)[];
 /** The theme's own, and brands at both ends and saturated. */
@@ -43,73 +40,20 @@ const wipe = (): void => {
 
 afterEach(wipe);
 
-/** What the browser matches while the button is held, with each suffix's weight over the button's own class. */
-const TOUCHED: Record<string, number> = { '': 0, [`:has(${PRESS})`]: 2 };
-const CLICKED: Record<string, number> = { ...TOUCHED, ':hover': 1, [`:where(:has(${PRESS})):hover`]: 1 };
-
-/** A rule, or the rules of an `@supports` the browsers of today all answer. */
-const supported = (rule: CSSRule): CSSRule[] => (rule.cssText.startsWith('@supports') ? Array.from((rule as CSSGroupingRule).cssRules) : [rule]);
-
-/** The value of `property` that wins among the rules `cls` emits at these suffixes: the heaviest, then the last. */
-const winner = (cls: string, suffixes: Record<string, number>, property: string): string | undefined =>
-  Array.from(document.styleSheets)
-    .flatMap((sheet) => Array.from(sheet.cssRules).flatMap(supported))
-    .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.style.getPropertyValue(property) !== '')
-    .map((rule) => ({ weight: suffixes[rule.selectorText.replace(`.${cls}`, '')], value: rule.style.getPropertyValue(property) }))
-    .filter((rule): rule is { weight: number; value: string } => rule.weight !== undefined)
-    .sort((one, other) => one.weight - other.weight)
-    .pop()?.value;
-
-const inside = (from: Record<string, number>, suffix: string): Record<string, number> =>
-  Object.fromEntries(Object.entries(from).map(([own, weight]) => [`${own}${suffix}`, weight]));
-
-interface Held {
-  ink: string;
-  fill: string;
-  ripple: string;
-  /** Whether the ripple is laid under the word and not over it. */
-  under: boolean;
-}
-
 /** The action named `label`, or the icon button. */
 const control = (label: string): HTMLElement => screen.queryByText(label) ?? screen.getByLabelText(label);
 
-/** What the control named `label` paints in each of these states. */
-const painted = (label: string, states: Record<string, number>[]): Held[] => {
-  const cls = String(control(label).className.split(/\s+/u).find((name) => name.startsWith('css-')));
-  return states.map((state) => {
-    const ink = String(winner(cls, state, 'color'));
-    // MUI's own variable for the fill, which it sets under a mouse alone.
-    const fill = winner(cls, state, 'background-color') ?? 'transparent';
-    return {
-      ink,
-      fill: fill.startsWith('var(') ? 'transparent' : fill,
-      ripple: winner(cls, { ...inside(state, ` ${PRESS}`), ...inside(state, ' .MuiTouchRipple-ripple') }, 'color') ?? ink,
-      under: winner(cls, inside(state, ' .MuiTouchRipple-root'), 'z-index') === '-1' && winner(cls, state, 'isolation') === 'isolate',
-    };
-  });
-};
-
-/** While a finger, and then a mouse, holds it. */
-const held = (label: string): Held[] => painted(label, [TOUCHED, CLICKED]);
-
-/** The word of a held action over each colour the notice stands on. */
-const reads = ({ ink, fill, ripple, under }: Held, grounds: readonly string[]): number =>
-  Math.min(...grounds.map((ground) => {
-    const filled = fill === 'transparent' ? ground : inkOn(fill, ground);
-    if (ripple === 'transparent') return worstRatio(ink, [filled], 1);
-    const washed = laidOver(filled, inkOn(ripple, filled), RIPPLE_OPACITY);
-    return worstRatio(under ? ink : laidOver(inkOn(ink, filled), inkOn(ripple, filled), RIPPLE_OPACITY), [washed], 1);
-  }));
+/** What the control named `label` paints while a finger, and then a mouse, holds it. */
+const held = (label: string): Held[] => [TOUCHED, CLICKED].map((state) => paintedIn(control(label), state));
 
 /**
  * The held words that read under the theme's number. A brand's fill is never repainted, and one in the
  * middle has no ink that reaches 7: there, the held word keeps at least its reading at rest.
  */
 const low = (label: string, grounds: readonly string[], text: number, main: string | undefined) => {
-  const [rest] = painted(label, [{ '': 0 }]);
-  const floor = Math.min(text, rest ? reads({ ...rest, ripple: 'transparent' }, grounds) : text);
-  return held(label).map((state) => ({ label, main, floor, reads: reads(state, grounds) })).filter((one) => one.reads < one.floor);
+  const rest = paintedIn(control(label), REST);
+  const floor = Math.min(text, heldReads({ ...rest, ripple: 'transparent' }, grounds));
+  return held(label).map((state) => ({ label, main, floor, reads: heldReads(state, grounds) })).filter((one) => one.reads < one.floor);
 };
 
 const themeOf = (mode: 'light' | 'dark', text: number, main: string | undefined) =>

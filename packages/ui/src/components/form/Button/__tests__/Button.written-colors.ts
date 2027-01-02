@@ -1,0 +1,83 @@
+/** The colours a button calculates, written down at each number (FUT-8231). */
+
+export const WEB_COLOURS = {
+  'dark at 4.5': {
+    dialog: 'rgba(255, 255, 255, 0.7) | rgb(200, 200, 200)',
+    ghost: 'rgb(173, 180, 250) | rgb(173, 180, 250) | rgba(129, 140, 248, 0.1)',
+    glass: 'rgb(149, 158, 249) | 1px solid rgba(255, 255, 255, 0.38) | rgb(149, 158, 249) | rgba(18, 18, 18, 0.2) | rgba(255, 255, 255, 0.38)',
+    held: 'rgb(46, 46, 46) | rgb(151, 151, 151)',
+    inherit: '#424242 | #616161',
+    outline: 'rgb(149, 158, 249) | 1px solid #818CF8 | rgb(164, 172, 249) | rgba(129, 140, 248, 0.1) | rgb(136, 141, 195)',
+    'outline neutral': '#fff | 1px solid rgb(135, 135, 135) | #fff | rgba(255, 255, 255, 0.1) | rgba(255, 255, 255, 0.7)',
+    progress: '#818CF8 | rgb(166, 174, 250)',
+    'text neutral': 'rgb(164, 164, 164) | rgb(172, 172, 172) | rgba(97, 97, 97, 0.1)',
+  },
+  'dark at 7': {
+    dialog: 'rgb(203, 203, 203) | rgb(200, 200, 200)',
+    ghost: 'rgb(195, 201, 251) | rgb(212, 216, 252) | rgba(129, 140, 248, 0.1)',
+    glass: 'rgb(199, 204, 251) | 1px solid rgba(255, 255, 255, 0.38) | rgb(199, 204, 251) | rgba(18, 18, 18, 0.2) | rgba(255, 255, 255, 0.38)',
+    held: 'rgb(46, 46, 46) | rgb(151, 151, 151)',
+    inherit: '#424242 | rgb(85, 85, 85)',
+    outline: 'rgb(199, 204, 251) | 1px solid #818CF8 | rgb(214, 218, 252) | rgba(129, 140, 248, 0.1) | rgb(136, 141, 195)',
+    'outline neutral': '#fff | 1px solid rgb(135, 135, 135) | #fff | rgba(255, 255, 255, 0.1) | rgba(255, 255, 255, 0.7)',
+    progress: '#818CF8 | rgb(166, 174, 250)',
+    'text neutral': 'rgb(205, 205, 205) | rgb(209, 209, 209) | rgba(97, 97, 97, 0.1)',
+  },
+  'light at 4.5': {
+    dialog: 'rgba(0, 0, 0, 0.6) | rgb(113, 113, 113)',
+    ghost: 'rgb(69, 71, 168) | rgb(69, 71, 168) | rgba(99, 102, 241, 0.1)',
+    glass: 'rgb(95, 97, 231) | 1px solid rgba(0, 0, 0, 0.43) | rgb(95, 97, 231) | rgba(255, 255, 255, 0.2) | rgba(0, 0, 0, 0.43)',
+    held: 'rgb(224, 224, 224) | rgb(90, 90, 90)',
+    inherit: '#e0e0e0 | #f5f5f5',
+    outline: 'rgb(95, 97, 231) | 1px solid #6366F1 | rgb(87, 89, 212) | rgba(95, 97, 231, 0.1) | rgb(69, 71, 168)',
+    'outline neutral': 'rgba(0, 0, 0, 0.87) | 1px solid rgb(145, 145, 145) | rgba(0, 0, 0, 0.87) | rgba(0, 0, 0, 0.1) | rgba(0, 0, 0, 0.6)',
+    progress: '#6366F1 | rgb(145, 147, 245)',
+    'text neutral': 'rgb(67, 67, 67) | rgb(67, 67, 67) | rgba(97, 97, 97, 0.1)',
+  },
+  'light at 7': {
+    dialog: 'rgb(89, 89, 89) | rgb(113, 113, 113)',
+    ghost: 'rgb(69, 71, 168) | rgb(66, 68, 161) | rgba(99, 102, 241, 0.1)',
+    glass: 'rgb(71, 73, 173) | 1px solid rgba(0, 0, 0, 0.43) | rgb(71, 73, 173) | rgba(255, 255, 255, 0.2) | rgba(0, 0, 0, 0.43)',
+    held: 'rgb(224, 224, 224) | rgb(90, 90, 90)',
+    inherit: '#e0e0e0 | #f5f5f5',
+    outline: 'rgb(71, 73, 173) | 1px solid #6366F1 | rgb(63, 65, 154) | rgba(95, 97, 231, 0.1) | rgb(69, 71, 168)',
+    'outline neutral': 'rgba(0, 0, 0, 0.87) | 1px solid rgb(145, 145, 145) | rgba(0, 0, 0, 0.87) | rgba(0, 0, 0, 0.1) | rgba(0, 0, 0, 0.6)',
+    progress: '#6366F1 | rgb(145, 147, 245)',
+    'text neutral': 'rgb(67, 67, 67) | rgb(67, 67, 67) | rgba(97, 97, 97, 0.1)',
+  },
+};
+
+export const NATIVE_COLOURS = {
+  'dark at 4.5': {
+    'ghost primary': 'rgb(173, 180, 250) | undefined | transparent | undefined | rgba(129, 140, 248, 0.1)',
+    'glass primary': 'rgb(149, 158, 249) | rgba(255, 255, 255, 0.38) | rgba(18, 18, 18, 0.1) | rgba(255, 255, 255, 0.38) | rgba(18, 18, 18, 0.2)',
+    'outline neutral': '#fff | rgb(135, 135, 135) | transparent | rgba(255, 255, 255, 0.7) | rgba(255, 255, 255, 0.1)',
+    'outline primary': 'rgb(149, 158, 249) | #818CF8 | transparent | rgb(136, 141, 195) | rgba(129, 140, 248, 0.1)',
+    'solid success': 'rgba(0, 0, 0, 0.87) | undefined | #66bb6a | undefined | #388e3c',
+    'text neutral': 'rgb(164, 164, 164) | undefined | transparent | undefined | rgba(97, 97, 97, 0.1)',
+  },
+  'dark at 7': {
+    'ghost primary': 'rgb(195, 201, 251) | undefined | transparent | undefined | rgba(129, 140, 248, 0.1)',
+    'glass primary': 'rgb(199, 204, 251) | rgba(255, 255, 255, 0.38) | rgba(18, 18, 18, 0.1) | rgba(255, 255, 255, 0.38) | rgba(18, 18, 18, 0.2)',
+    'outline neutral': '#fff | rgb(135, 135, 135) | transparent | rgba(255, 255, 255, 0.7) | rgba(255, 255, 255, 0.1)',
+    'outline primary': 'rgb(199, 204, 251) | #818CF8 | transparent | rgb(136, 141, 195) | rgba(129, 140, 248, 0.1)',
+    'solid success': 'rgba(0, 0, 0, 0.87) | undefined | #66bb6a | undefined | rgb(119, 178, 122)',
+    'text neutral': 'rgb(205, 205, 205) | undefined | transparent | undefined | rgba(97, 97, 97, 0.1)',
+  },
+  'light at 4.5': {
+    'ghost primary': 'rgb(69, 71, 168) | undefined | transparent | undefined | rgba(99, 102, 241, 0.1)',
+    'glass primary': 'rgb(95, 97, 231) | rgba(0, 0, 0, 0.43) | rgba(255, 255, 255, 0.1) | rgba(0, 0, 0, 0.43) | rgba(255, 255, 255, 0.2)',
+    'outline neutral': 'rgba(0, 0, 0, 0.87) | rgb(145, 145, 145) | transparent | rgba(0, 0, 0, 0.6) | rgba(0, 0, 0, 0.1)',
+    'outline primary': 'rgb(95, 97, 231) | #6366F1 | transparent | rgb(69, 71, 168) | rgba(99, 102, 241, 0.1)',
+    'solid success': '#fff | undefined | #2e7d32 | undefined | #1b5e20',
+    'text neutral': 'rgb(67, 67, 67) | undefined | transparent | undefined | rgba(97, 97, 97, 0.1)',
+  },
+  'light at 7': {
+    'ghost primary': 'rgb(69, 71, 168) | undefined | transparent | undefined | rgba(99, 102, 241, 0.1)',
+    'glass primary': 'rgb(71, 73, 173) | rgba(0, 0, 0, 0.43) | rgba(255, 255, 255, 0.1) | rgba(0, 0, 0, 0.43) | rgba(255, 255, 255, 0.2)',
+    'outline neutral': 'rgba(0, 0, 0, 0.87) | rgb(145, 145, 145) | transparent | rgba(0, 0, 0, 0.6) | rgba(0, 0, 0, 0.1)',
+    'outline primary': 'rgb(71, 73, 173) | #6366F1 | transparent | rgb(69, 71, 168) | rgba(99, 102, 241, 0.1)',
+    'solid success': '#fff | undefined | rgb(36, 100, 40) | undefined | #1b5e20',
+    'text neutral': 'rgb(67, 67, 67) | undefined | transparent | undefined | rgba(97, 97, 97, 0.1)',
+  },
+};

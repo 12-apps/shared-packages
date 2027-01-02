@@ -21,6 +21,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { Button } from '../../form/Button';
 import { DropdownMenu } from './DropdownMenu';
+import { Box as UiBox } from '../../layout/Box/Box';
 import { SIZE_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof DropdownMenu> = {
@@ -416,36 +417,9 @@ export const DarkModeGlass: Story = {
   },
   decorators: [
     (Story) => (
-      <Box
-        sx={{
-          background: 'linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 50%, #16213e 100%)',
-          minHeight: '400px',
-          padding: 4,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: 2,
-          position: 'relative',
-          '&::before': {
-            content: '""',
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundImage: `
-              radial-gradient(circle at 20% 50%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
-              radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.3) 0%, transparent 50%),
-              radial-gradient(circle at 40% 80%, rgba(120, 219, 226, 0.3) 0%, transparent 50%)
-            `,
-            borderRadius: 'inherit',
-          },
-        }}
-      >
-        <Box sx={{ position: 'relative', zIndex: 1 }}>
-          <Story />
-        </Box>
-      </Box>
+      <UiBox bg="inverse" radius="md" p={4} minHeight={400} align="center" justify="center">
+        <Story />
+      </UiBox>
     ),
   ],
   parameters: {
@@ -453,7 +427,7 @@ export const DarkModeGlass: Story = {
     docs: {
       description: {
         story:
-          'Glass effect optimized for dark themes with enhanced contrast and subtle lighting effects.',
+          'The glass trigger and menu over a `Box` with `bg="inverse"`, a dark band in a light theme: the button reads on it because the library paints it.',
       },
     },
   },

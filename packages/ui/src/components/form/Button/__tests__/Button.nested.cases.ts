@@ -1,4 +1,4 @@
-import { FAINT_ENABLED, FAR_PAIRS, type Look, MODES, NEAR_STOPS, ONE_STEP, solvedThemeFor, surfacesOf, UNFILLED } from './Button.disabled.cases';
+import { FAR_PAIRS, type Look, MODES, NEAR_STOPS, ONE_STEP, solvedThemeFor, surfacesOf, UNFILLED } from './Button.disabled.cases';
 import { NOTICE } from '../../../../tokens/notice';
 import type { UiTheme } from '../../../../tokens/theme';
 import { ACCORDION_ACTIONS, ACCORDION_GLASS } from '../../../layout/Accordion/Accordion.metrics';
@@ -206,7 +206,7 @@ export interface Found {
 
 /**
  * What reads wrong at the bottom of `nesting`: a label off under 2.8 or under the best there is in every state, one on under 4.5 or, where no ink makes it, under the best there is, and one off as loud as the same one
- * on, on any one ground. On the page, and on what is see-through over it, one on has the ink it has on the bare page, which may be too faint to have a quieter one ({@link FAINT_ENABLED}).
+ * on, on any one ground. On the page, and on what is see-through over it, one on has the ink it has on the bare page, or one that reads there.
  */
 export const foundIn = (nesting: readonly WebLayer[], paints: Paints, looks: Record<string, Look>, onPage: Record<string, Look>): Found => {
   const grounds = groundsUnder(nesting, paints);
@@ -216,15 +216,14 @@ export const foundIn = (nesting: readonly WebLayer[], paints: Paints, looks: Rec
   for (const [id, look] of Object.entries(looks)) {
     const isOn = id.startsWith('on ');
     const low = reading(look, grounds);
-    const isRead = isOn && isPage ? look.ink === onPage[id]?.ink : low >= (isOn ? 4.5 : Math.min(2.8, bestOn(look, lit)));
+    const isRead = (isOn && isPage && look.ink === onPage[id]?.ink) || low >= (isOn ? 4.5 : Math.min(2.8, bestOn(look, lit)));
     if (isOn && !isPage && !isRead && bestOn(look, grounds) < 4.5) {
       found.noInk.push(`${id} ${low.toFixed(2)}`);
       const [held, best] = [reading(look, lit), bestOn(look, lit)];
       if (held < best - ONE_STEP) found.wrong.push(`${id} ${held.toFixed(2)}, where one ink reads ${best.toFixed(2)}`);
       continue;
     }
-    const isFaint = isPage && FAINT_ENABLED[paints.mode].includes(`${id.slice('on '.length)} of ${paints.theme.palette.primary.main.toLowerCase()}`);
-    const twin = isOn && !isFaint ? looks[id.replace('on ', 'off ')] : undefined;
+    const twin = isOn ? looks[id.replace('on ', 'off ')] : undefined;
     if (!isRead) found.wrong.push(`${id} ${low.toFixed(2)}`);
     if (twin && grounds.some((ground) => reading(twin, [ground]) >= reading(look, [ground]))) found.wrong.push(`${id} is no louder than off`);
   }

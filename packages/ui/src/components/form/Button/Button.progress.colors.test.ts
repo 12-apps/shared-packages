@@ -1,6 +1,7 @@
 import { createTheme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import {
@@ -8,6 +9,9 @@ import {
   BUTTON_PROGRESS_MIN_SEPARATION,
   buttonProgressColors,
   drawnInk,
+  labelContrast,
+  progressPaint,
+  withContrast,
 } from './Button.progress.colors';
 
 /** The label sits on the track AND on the fill: both must read at AA. */
@@ -49,6 +53,40 @@ describe('Button progress colours keep the label readable (4.5:1)', () => {
     const { track, fill } = buttonProgressColors(main, contrastText);
     expect(fill).not.toBe(track);
     expect(getContrastRatio(track, fill)).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_SEPARATION);
+  });
+});
+
+describe('Button progress colours at a stricter number', () => {
+  const ROLES = ['primary', 'secondary', 'success', 'warning', 'info', 'error'] as const;
+  const painted = (['light', 'dark'] as const).flatMap((mode) => ROLES.map((role) => ({ mode, role, ...createTheme(muiThemeOptionsFrom(createUiTheme({ mode }))).palette[role] })));
+
+  // The label moved both shades to 7, and the bar was lost: the info one's fill read 1.11 on its track by night, 1.73 before.
+  it.each(painted)('keep the label at 7 and the bar as plain as before, $role $mode', ({ main, contrastText }) => {
+    const [plain, strict] = [buttonProgressColors(main, contrastText), buttonProgressColors(main, contrastText, 7)];
+    expect(labelContrast(contrastText, strict.track)).toBeGreaterThanOrEqual(7);
+    expect(labelContrast(contrastText, strict.fill)).toBeGreaterThanOrEqual(7);
+    expect(getContrastRatio(strict.track, strict.fill)).toBeGreaterThanOrEqual(getContrastRatio(plain.track, plain.fill) - 0.01);
+  });
+});
+
+describe('the bar of a brand', () => {
+  /** A mid blue, a pale yellow, black, white and a deep blue, whose shade away from the ink is too near to show. */
+  const TYPED = ['#6366F1', '#ffe45c', '#000000', '#ffffff', '#00003a'];
+  const cases = (['light', 'dark'] as const).flatMap((mode) => [4.5, 7].flatMap((text) => TYPED.map((primary) => ({ mode, text, primary }))));
+
+  it.each(cases)('$primary stays as typed, and its done part shows and reads, $mode at $text', ({ mode, text, primary }) => {
+    const theme = createTheme(muiThemeOptionsFrom({ ...createUiTheme({ mode, palette: { primary } }), contrast: { text } }));
+    const { track, fill, ink, stood } = progressPaint(theme, 'primary', theme.palette.primary);
+    expect([track, stood]).toEqual([primary, primary]);
+    expect(getContrastRatio(track, fill)).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_SEPARATION);
+    expect(labelContrast(ink, fill)).toBeGreaterThanOrEqual(Math.min(text, labelContrast(ink, track)));
+  });
+});
+
+describe('a label no shade of the button can carry', () => {
+  it.each([['#808080', '#ffffff'], ['#bdbdbd', '#000000']])('under %s goes to the far end, the best there is', (ink, end) => {
+    const shade = withContrast('#1976d2', ink, 21);
+    expect(getContrastRatio(shade, end)).toBe(1);
   });
 });
 

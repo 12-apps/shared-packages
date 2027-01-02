@@ -1,11 +1,14 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { heldColors } from './Button.held.colors';
-import { buttonProgressColors } from './Button.progress.colors';
+import { progressPaint } from './Button.progress.colors';
 import type { ButtonProps } from './Button.types.native';
 import { nodeHolds } from '../../../platform/node-holds.native';
 import { plainText } from '../../../platform/text-children';
+import { movedFillLine } from '../../../tokens/control-ink';
+import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
+import type { ColorValue } from '../../../tokens/vocabulary';
 import { useFormBusy } from '../FormHold/FormHold';
 
 /** What the button is doing. Anything but `idle` takes no press. */
@@ -48,14 +51,15 @@ interface WaitingPaint {
  * The web's held look and progress track, laid over the variant's own paint. A
  * border turns transparent and keeps its width, so the button does not move.
  */
-export function waitingPaint(theme: UiTheme, activity: ButtonActivity, palette: UiPaletteColor): WaitingPaint | null {
+export function waitingPaint(theme: UiTheme, activity: ButtonActivity, palette: UiPaletteColor, color: ColorValue): WaitingPaint | null {
   if (activity === 'held') {
     const { backgroundColor, color } = heldColors(theme);
     return { container: { backgroundColor, borderColor: 'transparent' }, label: { color } };
   }
   if (activity === 'progress') {
-    const { track } = buttonProgressColors(palette.main, palette.contrastText);
-    return { container: { backgroundColor: track, borderColor: 'transparent' }, label: { color: palette.contrastText } };
+    const { track, ink, stood } = progressPaint(theme, color, palette);
+    const line = movedFillLine(theme, stood, track);
+    return { container: { backgroundColor: track, ...(line ? { borderWidth: FIELD_BORDER_WIDTH, borderColor: line } : { borderColor: 'transparent' }) }, label: { color: ink } };
   }
   return null;
 }

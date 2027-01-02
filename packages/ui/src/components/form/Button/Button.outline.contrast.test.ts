@@ -14,11 +14,13 @@ import { describe, expect, it } from 'vitest';
 import { createTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { blend, getContrastRatio } from '../../../tokens/color';
+import { dialogPaper } from '../../../tokens/dialog-paper';
 import { createUiTheme } from '../../../tokens/theme';
 import type { UiThemeOptions } from '../../../tokens/theme';
 import { buttonVariantStyles, getColorFromTheme } from './Button.styles';
 
 const LABEL = 4.5;
+const EDGE = 3;
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger'] as const;
 /** The host the finding came from: an orange brand on a dark green-grey paper. */
 const ORANGE = { main: '#ed7b1f', dark: '#b85a0c', light: '#f39a52', contrastText: '#ffffff' };
@@ -37,22 +39,25 @@ describe.each(THEMES)('outline Button at rest, %s theme', (_name, options) => {
   const theme = createTheme(muiThemeOptionsFrom(createUiTheme(options)));
   const { paper, default: page } = theme.palette.background;
   const flat = [page, paper];
-  const grounds = theme.palette.mode === 'dark' ? [...flat, ...flat.map((ground) => blend(ground, '#ffffff', getOverlayAlpha(1)))] : flat;
+  // By night a card and a dialog are both lighter than the paper they are drawn in.
+  const grounds = theme.palette.mode === 'dark' ? [...flat, ...flat.map((ground) => blend(ground, '#ffffff', getOverlayAlpha(1))), dialogPaper(theme)] : flat;
 
-  it.each(COLORS)('%s: the label makes 4.5:1 on the page, the paper and a card', (color) => {
+  it.each(COLORS)('%s: the label makes 4.5:1 on the page, the paper, a card and a dialog', (color) => {
     const palette = getColorFromTheme(theme, color);
     const ink = String((buttonVariantStyles(theme, 'outline', palette, color) as Rule).color);
 
     for (const ground of grounds) expect(getContrastRatio(ink, ground), `${ink} on ${ground}`).toBeGreaterThanOrEqual(LABEL);
   });
 
-  it.each(COLORS)('%s: keeps main wherever main already passes, and the border is main', (color) => {
+  it.each(COLORS)('%s: keeps main as the label and as the border wherever main already passes', (color) => {
     const palette = getColorFromTheme(theme, color);
     const rule = buttonVariantStyles(theme, 'outline', palette, color) as Rule;
     const passes = grounds.every((ground) => getContrastRatio(palette.main, ground) >= LABEL);
 
     if (passes) expect(rule.color).toBe(palette.main);
-    expect(rule.border).toBe(`1px solid ${palette.main}`);
+    const border = String(rule.border).replace('1px solid ', '');
+    if (grounds.every((ground) => getContrastRatio(palette.main, ground) >= EDGE)) expect(border).toBe(palette.main);
+    for (const ground of grounds) expect(getContrastRatio(border, ground), `${border} on ${ground}`).toBeGreaterThanOrEqual(EDGE);
   });
 });
 

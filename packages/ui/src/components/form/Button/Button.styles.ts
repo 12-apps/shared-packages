@@ -1,17 +1,20 @@
-import { alpha, keyframes } from '@mui/material/styles/index.js';
+import { keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { focusRingStyles } from './Button.focus';
 import { BUTTON_SIZES, DENSE_STEP, INLINE_TAP_HEIGHT, type ButtonSizeMetrics } from './Button.metrics';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
+import { resolveContrast } from '../../../tokens/contrast.core';
+import { outlinedAction } from '../../../tokens/control-ink';
+import { glowBrightness } from '../../../tokens/held-pair';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem, rems } from '../../../tokens/relative';
+import { type PaintedRole, roleTyped } from '../../../tokens/role-paint';
 import { parsePx, type BoxPx } from '../../layout/Box/box-px';
 import { lengthCss } from '../../layout/Box/box-px-css';
 import type { TextSize } from '../../typography/Text/Text.base';
 import { textStepOf } from '../../typography/Text/Text.metrics';
-import { glowBrightness } from './Button.hover';
 import { pressRippleStyles, quietPressStyles } from './Button.ripple';
 import { buttonInk, buttonLabelFills, variantStyles } from './Button.variants';
 import type { ColorPalette } from './Button.variants';
@@ -99,8 +102,8 @@ export const buttonSize =
  *
  * MUI appends `.MuiTouchRipple-root` as the last child, absolutely positioned
  * at `z-index: 0`, so it painted OVER the label: a contained button held down
- * dropped its label to 2.9 to 3.5:1, and the focus pulsate (drawn by `glass`
- * alone now, see `focusRippleFor`) read 2.95 to 4.17:1 over it.
+ * dropped its label to 2.9 to 3.5:1, and the focus pulsate, which no variant
+ * draws any more (`focusRippleFor`), read 2.95 to 4.17:1 over it.
  *
  * `isolation: isolate` makes the button its own stacking context, so a
  * `z-index: -1` ripple stays ABOVE the button's own surface (fill, gradient,
@@ -155,8 +158,8 @@ export const buttonVariantStyles = (
 export const GLOW_BRIGHTNESS = { rest: 1.05, hover: 1.1 };
 
 /**
- * The glow's brightness for this variant's label and fills, held at AA
- * (FUT-7096): the look where the brightened pair still makes 4.5:1, stepped
+ * The glow's brightness for this variant's label and fills, held at the
+ * theme's number (FUT-7096): the look where the brightened pair still makes it, stepped
  * down toward 1 where it would not. With no variant to read, the look. On a
  * soft ground (FUT-7256) `groundedStyles` measures the paint held there instead.
  */
@@ -164,7 +167,7 @@ const glowFactor = (theme: Theme, look: number, variant: string | undefined, pal
   const ink = buttonInk(theme, variant, palette, color);
   if (ink === undefined) return look;
   const grounds = [theme.palette.background.default, theme.palette.background.paper];
-  return glowBrightness(look, ink, buttonLabelFills(theme, variant, palette, color), grounds);
+  return glowBrightness(look, ink, buttonLabelFills(theme, variant, palette, color), grounds, resolveContrast(theme.contrast).text);
 };
 
 // Glow effect - applied with !important to override variant shadows. Its
@@ -173,10 +176,10 @@ const glowFactor = (theme: Theme, look: number, variant: string | undefined, pal
 const glowStyles = (theme: Theme, palette: ColorPalette, variant: string | undefined, color: string): CSSObject => {
   const ownHover = variantStyles(theme, variant, palette, color)['&:hover'] as CSSObject | undefined;
   return {
-    boxShadow: `${rems(theme, 0, 0, 20, 5)} ${alpha(palette.main, 0.6)}, ${rems(theme, 0, 0, 40, 10)} ${alpha(palette.main, 0.3)} !important`,
+    boxShadow: `${rems(theme, 0, 0, 20, 5)} ${roleTyped(palette, 0.6)}, ${rems(theme, 0, 0, 40, 10)} ${roleTyped(palette, 0.3)} !important`,
     filter: `brightness(${glowFactor(theme, GLOW_BRIGHTNESS.rest, variant, palette, color)})`,
     '&:hover': {
-      boxShadow: `${rems(theme, 0, 0, 25, 8)} ${alpha(palette.main, 0.7)}, ${rems(theme, 0, 0, 50, 15)} ${alpha(palette.main, 0.4)} !important`,
+      boxShadow: `${rems(theme, 0, 0, 25, 8)} ${roleTyped(palette, 0.7)}, ${rems(theme, 0, 0, 50, 15)} ${roleTyped(palette, 0.4)} !important`,
       filter: ownHover?.filter ?? `brightness(${glowFactor(theme, GLOW_BRIGHTNESS.hover, variant, palette, color)})`,
       transform: `translateY(${rem(theme, -2)}) scale(1.02)`,
     },
@@ -343,7 +346,7 @@ export const buttonShape =
  */
 const plainButtonPress = (theme: Theme, variant: 'solid' | 'outline', { backgroundColor, color }: { backgroundColor: string; color: string }): CSSObject =>
   variant === 'solid'
-    ? { ...rippleUnderLabelStyles(), ...pressRippleStyles(theme, variant, color, backgroundColor) }
+    ? { ...rippleUnderLabelStyles(), ...pressRippleStyles(theme, variant, color) }
     : quietPressStyles(theme, variant, { backgroundColor, color });
 
 /**
@@ -354,6 +357,15 @@ export const plainButtonStates = (theme: Theme, variant: 'solid' | 'outline', pa
   ...plainButtonPress(theme, variant, paint),
   ...focusRingStyles(theme, variant),
 });
+
+/**
+ * A MUI `outlined` button that is the action of a state, such as the retry of an ErrorState: its inks
+ * ({@link outlinedAction}), its press and its keyboard ring. It goes with `disableFocusRipple` too.
+ */
+export const outlinedActionStyles = (theme: Theme, role: PaintedRole): CSSObject => {
+  const inks = outlinedAction(theme, role, theme.palette.action.hoverOpacity);
+  return { ...inks, ...plainButtonStates(theme, 'outline', { backgroundColor: 'transparent', color: inks.color }) };
+};
 
 /** The press of an icon button that has a ring and inks of its own: nothing under the icon, a ring inside its edge. */
 export const plainIconPress = (theme: Theme): CSSObject => plainButtonPress(theme, 'outline', { backgroundColor: 'transparent', color: 'inherit' });

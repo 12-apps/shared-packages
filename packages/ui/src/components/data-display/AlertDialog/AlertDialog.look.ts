@@ -3,10 +3,11 @@ import { alpha, type Theme } from '@mui/material/styles/index.js';
 import type { AlertDialogProps } from './AlertDialog.types';
 import { ALERT_DIALOG_CLOSE, ALERT_DIALOG_FOOT, ALERT_DIALOG_PAPER } from './AlertDialog.metrics';
 import { blend, rgbValues } from '../../../tokens/color';
+import { resolveContrast } from '../../../tokens/contrast.core';
 import { disabledInk } from '../../../tokens/disabled-ink';
 import { absoluteInk, neutralTones } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
-import { BOUNDARY_MIN_CONTRAST, exactRatio, heldText, inkOn, stepUntilHeld } from '../../form/Button/Button.hover';
+import { exactRatio, heldText, inkOn, stepUntilHeld } from '../../form/Button/Button.hover';
 import { dialogPaper } from '../../../tokens/dialog-paper';
 
 type Variant = AlertDialogProps['variant'];
@@ -23,9 +24,9 @@ function paperGrounds(theme: Theme, variant: Variant): string[] {
   return [mode === 'dark' ? dialogPaper(theme) : background.paper];
 }
 
-/** `text.secondary` on the dialog's own paper, held at 4.5:1 there (FUT-7781). */
+/** `text.secondary` on the dialog's own paper, held there at the theme's number (FUT-7781). */
 export const dialogWordsInk = (theme: Theme, variant: Variant): string =>
-  heldText(theme.palette.text.secondary, () => paperGrounds(theme, variant), absoluteInk(theme));
+  heldText(theme.palette.text.secondary, () => paperGrounds(theme, variant), absoluteInk(theme), resolveContrast(theme.contrast).text);
 
 /**
  * The two action buttons while they are off, in the range the theme declares for a disabled label: on MUI's disabled fill
@@ -49,11 +50,11 @@ const worstClose = (theme: Theme, grounds: readonly string[]) => (ink: string): 
   return Math.min(...painted.map((ground) => exactRatio(rgbValues(ink), rgbValues(ground))));
 };
 
-/** The X's muted grey, held at 3:1 at rest, hovered and focused (FUT-7781). */
+/** The X's muted grey, held at the theme's number for a mark at rest, hovered and focused (FUT-7781). */
 export function dialogCloseInk(theme: Theme, variant: Variant): string {
   const { muted } = neutralTones(theme);
   try {
-    return stepUntilHeld(muted, worstClose(theme, paperGrounds(theme, variant)), BOUNDARY_MIN_CONTRAST, absoluteInk(theme));
+    return stepUntilHeld(muted, worstClose(theme, paperGrounds(theme, variant)), resolveContrast(theme.contrast).nonText, absoluteInk(theme));
   } catch {
     return muted;
   }

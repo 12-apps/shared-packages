@@ -13,9 +13,6 @@ import {
 import type { FillsRow } from '../../layout/Box/row-fill.native';
 import { buttonPaper, resolveButtonProps } from './Button.helpers';
 import {
-  BUTTON_FONT_WEIGHT,
-  BUTTON_LINE_HEIGHT,
-  BUTTON_SIZES,
   BUTTON_WASH_ALPHA,
   GLASS_BACKGROUND_ALPHA,
   GLASS_BACKGROUND_ALPHA_PRESSED,
@@ -27,14 +24,14 @@ import {
   BUTTON_PILL_RADIUS,
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
-import { BOUNDARY_MIN_CONTRAST, EDGE_FLOOR, edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { useButtonBelow } from './Button.native.below';
+import { labelStyle } from './Button.native.label';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { disabledPaint } from './Button.native.off';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { glowStyle, Pulse } from './Button.native.pulse';
 import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
-import { heldHere, pressedLook } from './Button.native.press';
+import { heldHere, paintsMark, pressedLook } from './Button.native.press';
 import { shapeStyles, sizeStyle, tapFloors } from './Button.native.tap';
 import { useWaits } from './Button.native.waits';
 import { useSubmitterScope } from '../../../platform/form-scope.native';
@@ -43,12 +40,16 @@ import { OnPage } from '../../../platform/on-page.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
+import { resolveContrast } from '../../../tokens/contrast.core';
+import { controlEdge, controlWord, layerOf, movedFillLine } from '../../../tokens/control-ink';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
-import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
-import { alpha, blend } from '../../../tokens/color';
-import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
-import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
+import { controlPaint, inkOnStops, isBrand, type SolidPaint } from '../../../tokens/brand-fill';
+import { fillUnderInk, gradientLabel, solidAtRest, stopsUnderInk } from '../../../tokens/held-pair';
+import { type PaintedRole, roleLine, roleWord } from '../../../tokens/role-paint';
+import type { ColorValue } from '../../../tokens/vocabulary';
+import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
 interface Paint {
   container: ViewStyle;
@@ -65,44 +66,54 @@ interface Paint {
  * it paints the gradient's first stop. A host wanting the real thing adds a
  * gradient library; the parity ledger records this.
  */
-/** What a pressed fill is stepped toward when the label would lose AA: the two absolutes. */
-const ABSOLUTES = { white: '#fff', black: '#000' };
+/** The default number for a word: a brand's stops move for it and for no stricter one. */
+const DEFAULT_WORD = resolveContrast().text;
+/** The number the theme declares for a word. */
+const wordNumber = (theme: UiTheme): number => resolveContrast(theme.contrast).text;
 
-/** A coloured label held at AA on the page and the paper (outline and glass, as on the web). */
-const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
-  theme.palette.labelInk ?? holdContrast(palette.main, [theme.palette.background.default, theme.palette.background.paper], LABEL_MIN_CONTRAST, ABSOLUTES);
+/** As the web's `gradientInk` + `gradientGround` (FUT-7096): one ink over both stops, each held under it, a brand's at the default number only. */
+function gradientPaint(theme: UiTheme, color: ColorValue, palette: UiPaletteColor): Paint {
+  const stops = gradientStops(theme, color, palette);
+  const min = wordNumber(theme);
+  const own = gradientLabel(stops, palette.contrastText || ABSOLUTE_INK.white);
+  const held = stopsUnderInk(stops, own, ABSOLUTE_INK, isBrand(color) ? DEFAULT_WORD : min);
+  const [from, to] = held;
+  return { container: { backgroundColor: from }, pressed: { backgroundColor: to }, label: { color: isBrand(color) ? inkOnStops(held, own, min) : own } };
+}
 
-/** As the web's `gradientInk` + `heldStops` (FUT-7096): ink by inkOver over both stops, each stop held under it. */
-function gradientPaint([from, to]: readonly [string, string], palette: UiPaletteColor): Paint {
-  const ink = inkOver([from, to], palette.contrastText || ABSOLUTES.white);
+const signalPaint = (theme: UiTheme, { main, contrastText, dark }: UiPaletteColor): SolidPaint => {
+  const min = wordNumber(theme);
+  const { ink, fill } = solidAtRest(main, contrastText || ABSOLUTE_INK.white, ABSOLUTE_INK, undefined, min);
+  return { fill, ink, hover: fillUnderInk(dark, ink, ABSOLUTE_INK, min) };
+};
+
+const solidOf = (theme: UiTheme, color: ColorValue, palette: UiPaletteColor): SolidPaint =>
+  controlPaint(theme, color, palette, () => signalPaint(theme, palette));
+
+/**
+ * A solid: a brand's colour as typed, or a signal's fill, whose rest pair is held too (FUT-4894), in a line where a stricter
+ * number moved the fill of that state out of sight. One that draws its line only while pressed keeps the room of it at rest.
+ */
+function solidPaint(theme: UiTheme, color: ColorValue, palette: UiPaletteColor): Paint {
+  const { fill, ink, hover } = solidOf(theme, color, palette);
+  const stood = solidOf(theme.contrast ? { ...theme, contrast: undefined } : theme, color, palette);
+  const [line, pressedLine] = [movedFillLine(theme, stood.fill, fill), movedFillLine(theme, stood.hover, hover)];
   return {
-    container: { backgroundColor: fillUnderInk(from, ink, ABSOLUTES) },
-    pressed: { backgroundColor: fillUnderInk(to, ink, ABSOLUTES) },
+    container: { backgroundColor: fill, ...(line || pressedLine ? { borderWidth: FIELD_BORDER_WIDTH, borderColor: line ?? fill } : null) },
+    pressed: { backgroundColor: hover, ...(pressedLine ? { borderColor: pressedLine } : null) },
     label: { color: ink },
   };
 }
 
-const signalPaint = ({ main, dark, contrastText }: UiPaletteColor): SolidPaint => {
-  const { ink, fill } = solidAtRest(main, contrastText || '#fff', ABSOLUTES);
-  return { fill, ink, hover: fillUnderInk(dark, ink, ABSOLUTES) };
-};
+/** The ink of an outline or a glass label: a card's one ink (`labelInk`), else the button's colour, held on the bare ground. {@link heldHere} holds it on the button's own wash. */
+const colorInk = (theme: UiTheme, palette: UiPaletteColor & PaintedRole): string => theme.palette.labelInk ?? controlWord(theme, [palette.main, roleWord(palette)]);
 
-/** A solid: a brand's colour as typed, or a signal's fill, whose rest pair is held at AA too (FUT-4894). */
-function solidPaint(theme: UiTheme, color: ColorValue, palette: UiPaletteColor): Paint {
-  const { fill, ink, hover } = controlPaint(theme, color, palette, () => signalPaint(palette));
-  return { container: { backgroundColor: fill }, pressed: { backgroundColor: hover }, label: { color: ink } };
-}
-
-/** A coloured outline, its label held at AA, washed when pressed. Its edge is the colour itself, held at 3:1 where the surface has a `labelInk`. */
-function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint {
-  const paper = theme.palette.background.paper;
-  // On a card with one ink (`labelInk`) the wash is of that ink, and no edge fades into it.
-  const [lit, floor] = theme.palette.labelInk === undefined ? [palette.main, BOUNDARY_MIN_CONTRAST] : [theme.palette.labelInk, EDGE_FLOOR];
-  const edge = theme.palette.labelInk === undefined ? palette.main : edgeOnSurfaces(palette.main, [paper], ABSOLUTES);
+/** A coloured outline, washed when pressed. Its edge is the colour itself, held at rest and on the wash at the theme's number for a boundary. */
+function outlineOf(palette: UiPaletteColor & PaintedRole, wash: string, theme: UiTheme): Paint {
   return {
-    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: edge },
-    pressed: { backgroundColor: wash, borderColor: holdContrast(palette.dark, [paper, blend(paper, lit, BUTTON_WASH_ALPHA)], floor, ABSOLUTES) },
-    label: { color: groundInk(palette, theme) },
+    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: controlEdge(theme, [palette.main, roleLine(theme, palette)]) },
+    pressed: { backgroundColor: wash, borderColor: controlEdge(theme, [palette.dark], wash) },
+    label: { color: colorInk(theme, palette) },
   };
 }
 
@@ -113,13 +124,14 @@ function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint
  */
 function neutralOutline(theme: UiTheme): Paint {
   const ink = theme.palette.text.primary;
+  const wash = layerOf(ink, BUTTON_WASH_ALPHA);
   return {
     container: {
       backgroundColor: 'transparent',
       borderWidth: FIELD_BORDER_WIDTH,
-      borderColor: resolveFieldEdge(theme.palette.divider, theme.palette.background.paper),
+      borderColor: controlEdge(theme, [resolveFieldEdge(theme.palette.divider, theme.palette.background.paper)]),
     },
-    pressed: { backgroundColor: alpha(ink, BUTTON_WASH_ALPHA), borderColor: theme.palette.text.secondary },
+    pressed: { backgroundColor: wash, borderColor: controlEdge(theme, [theme.palette.text.secondary], wash) },
     label: { color: ink },
   };
 }
@@ -131,7 +143,7 @@ export function paintFor(
   palette: UiPaletteColor,
   active: boolean,
 ): Paint {
-  const wash = alpha(theme.palette.labelInk ?? palette.main, BUTTON_WASH_ALPHA);
+  const wash = layerOf(theme.palette.labelInk ?? palette.main, BUTTON_WASH_ALPHA);
   switch (variant) {
     case 'outline':
       return color === 'neutral' ? neutralOutline(theme) : outlineOf(palette, wash, theme);
@@ -147,19 +159,17 @@ export function paintFor(
         pressed: { backgroundColor: wash },
         label: { color: quietInk(theme, palette) },
       };
-    case 'glass':
+    case 'glass': {
+      const [rest, lit] = [GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESSED].map((share) => layerOf(theme.palette.background.paper, share)) as [string, string];
+      const line = layerOf(theme.palette.divider, GLASS_BORDER_ALPHA);
       return {
-        container: {
-          backgroundColor: alpha(theme.palette.background.paper, GLASS_BACKGROUND_ALPHA),
-          borderWidth: 1,
-          borderColor: alpha(theme.palette.divider, GLASS_BORDER_ALPHA),
-        },
-        pressed: { backgroundColor: alpha(theme.palette.background.paper, GLASS_BACKGROUND_ALPHA_PRESSED) },
-        // Held at AA as an outline's label is (FUT-4894).
-        label: { color: groundInk(palette, theme) },
+        container: { backgroundColor: rest, borderWidth: FIELD_BORDER_WIDTH, borderColor: controlEdge(theme, [line], rest) },
+        pressed: { backgroundColor: lit, borderColor: controlEdge(theme, [line], paintsMark() ? rest : lit) },
+        label: { color: colorInk(theme, palette) },
       };
+    }
     case 'gradient':
-      return gradientPaint(gradientStops(theme, color, palette), palette);
+      return gradientPaint(theme, color, palette);
     default:
       return solidPaint(theme, color, palette);
   }
@@ -205,37 +215,6 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
   return visible || os === 'android' ? 'visible' : 'hidden';
 }
 
-/**
- * A button label's type, with no ink: the one source for the Button's own label
- * and for a library piece that sets a label in another ink inside a Button (the
- * native `SocialLoginButton`'s brand ink), so the two cannot drift apart.
- */
-export function buttonLabelType(
-  theme: UiTheme,
-  size: SizeValue,
-  { weight, labelAlign, fontSize = BUTTON_SIZES[size].fontSize }: { weight?: ResolvedProps['weight']; labelAlign?: ResolvedProps['labelAlign']; fontSize?: number } = {},
-): TextStyle {
-  return {
-    fontFamily: theme.typography.fontFamily,
-    fontSize,
-    lineHeight: fontSize * BUTTON_LINE_HEIGHT,
-    fontWeight: String(weight === 'bold' ? theme.typography.weights.bold : BUTTON_FONT_WEIGHT) as TextStyle['fontWeight'],
-    textAlign: labelAlign === 'start' ? 'left' : 'center',
-  };
-}
-
-/** The label's type and ink: the variant's paint over it, and the waiting paint over both. */
-function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, waiting: TextStyle | undefined, fontSize: number | undefined): TextStyle {
-  const { size, weight, labelAlign, underline } = props;
-  return {
-    ...buttonLabelType(theme, size, { weight, labelAlign, fontSize }),
-    // `underline` (FUT-6094): the label's own line, in its own (or disabled) ink.
-    ...(underline ? { textDecorationLine: 'underline' as const } : null),
-    ...paint,
-    ...waiting,
-  };
-}
-
 /** The room the button takes: `fullWidth` across its column, `flex` its share of a row. */
 const roomStyle = ({ fullWidth, flex }: ResolvedProps): ViewStyle | null => {
   if (flex === undefined) return fullWidth ? styles.fullWidth : null;
@@ -255,10 +234,10 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const inactive = activity !== 'idle';
   const greyed = activity === 'disabled' || activity === 'loading';
   // `ground` (FUT-7256): the live paint held on the soft ground it is told, and the greyed label calculated on it.
-  const own = heldHere(theme, variant, paintFor(theme, variant, color, palette, active));
+  const own = heldHere(theme, variant, palette, paintFor(theme, variant, color, palette, active));
   const live = ground?.(theme, variant, color === 'neutral', palette, own) ?? { paint: own, notice: undefined, on: undefined };
   const paint = greyed ? disabledPaint(theme, variant, live.on) : live.paint;
-  const waiting = waitingPaint(theme, activity, palette);
+  const waiting = waitingPaint(theme, activity, palette, color);
   // The theme's one field radius, so a button and the input beside it agree; `pill` rounds the ends whole.
   const { radius, line, rest } = edgesOf(theme, props, greyed);
   const overflow = overflowOf(Boolean(pulse || glow));
@@ -339,7 +318,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   };
 
   const content = progress ? (
-    <ProgressContent progress={progress} palette={look.palette} radius={look.radius} label={look.label} idFor={idFor} />
+    <ProgressContent progress={progress} color={resolved.color} palette={look.palette} radius={look.radius} label={look.label} idFor={idFor} />
   ) : (
     <ButtonContent icon={icon} iconPosition={iconPosition} loading={loading} label={look.label} testID={testId} wrap={wrapLabel && !noWrap}>
       {children}
@@ -359,7 +338,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
       {...pressable}
       {...waits.over}
     >
-      {pulse && !look.inactive ? <Pulse color={look.palette.main} radius={look.radius} testID={idFor('pulse')} /> : null}
+      {pulse && !look.inactive ? <Pulse fill={look.palette.main} radius={look.radius} testID={idFor('pulse')} /> : null}
       <OnPage {...look.paper}>{content}</OnPage>
       {look.notice}
       {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel ?? loadingName(loading, children)} /> : null}

@@ -26,6 +26,7 @@ import {
 } from './ErrorState.metrics';
 import type { ErrorStateIconFrame, ErrorStateProps, ErrorStateSeverity } from './ErrorState.types';
 import { resolveTestId } from '../../../platform/test-id';
+import { outlinedActionStyles } from '../../form/Button/Button.styles';
 import { rem, sxRem } from '../../../tokens/relative';
 import { EN_US_ERROR_STATE_LABELS } from '../../../copy/en-US.error-state';
 import { mutedHere, wordHere } from '../../../tokens/words-on-fill';
@@ -166,12 +167,14 @@ export const ErrorState: React.FC<ErrorStateProps> = React.memo((props) => {
         <Button
           variant="outlined"
           color={severity}
+          disableFocusRipple
           onClick={onRetry}
           loading={retrying}
           loadingPosition="start"
           startIcon={<RefreshIcon />}
           data-testid={testId('retry-button')}
           sx={{
+            ...outlinedActionStyles(theme, paletteFor(theme, severity)),
             mt: theme.spacing(RETRY_MARGIN_TOP_UNITS),
             minWidth: rem(theme, RETRY_MIN_WIDTH),
             minHeight: rem(theme, RETRY_MIN_HEIGHT),

@@ -7,7 +7,7 @@ import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { softGround } from '../../../button-extras';
-import { createTheme, ThemeProvider, type Theme } from '../../../mui/styles';
+import { alpha, createTheme, ThemeProvider, type Theme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { disabledInk } from '../../../tokens/disabled-ink';
 import { rgbaValues } from '../../../tokens/hold-contrast';
@@ -16,9 +16,10 @@ import { Box } from '../../layout/Box';
 import { Card } from '../../layout/Card';
 import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
 import { Button } from './Button';
-import { bestWorst, BRANDS, brandsOfPart, COLORS, FAINT_ENABLED, faintOn, FAR_PAIRS, isFaintOn, FILLED_PARTS, groundsOfPart, isOverAllowed, type Look, louderOff, MODES, NEAR_STOPS, NOT_GRADIENT, ONE_STEP, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
+import { bestWorst, BRANDS, brandsOfPart, COLORS, faintOn, FAR_PAIRS, FILLED_PARTS, groundsOfPart, isOverAllowed, type Look, louderOff, MODES, NEAR_STOPS, NOT_GRADIENT, ONE_STEP, type Part, RANGES, readingsAcross, readingsOn, solvedThemeFor, surfacesOf, themeFor, UNFILLED, VARIANTS, WASHED_PARTS } from './__tests__/Button.disabled.cases';
 import { ForgetsItsRules, isBare, isHovered, isOff, paintedLook, written } from './__tests__/button-css';
 import { groundColor } from './Button.ground.styles';
+import { GLASS_BORDER_ALPHA } from './Button.metrics';
 import type { ButtonProps } from './Button.types';
 
 afterEach(cleanup);
@@ -82,7 +83,7 @@ describe.each(RANGES)('the label of a web Button that is off, $name', ({ contras
 });
 
 describe('a web Button that is off', () => {
-  it.each(MODES.flatMap((mode) => VARIANTS.map((variant) => ({ mode, variant }))))('is quieter than the same button on, wherever that one reads itself: $variant, $mode', ({ mode, variant }) => {
+  it.each(MODES.flatMap((mode) => VARIANTS.map((variant) => ({ mode, variant }))))('is quieter than the same button on: $variant, $mode', ({ mode, variant }) => {
     const louder = BRANDS.flatMap((brand) => {
       const theme = createTheme(muiThemeOptionsFrom(solvedThemeFor(mode, brand)));
       return COLORS.flatMap((color) => {
@@ -91,7 +92,7 @@ describe('a web Button that is off', () => {
         return isLouder ? [`${variant} ${color} of ${brand.primary}`] : [];
       });
     });
-    expect(louder.sort()).toEqual(FAINT_ENABLED[mode].filter((name) => name.startsWith(variant)));
+    expect(louder).toEqual([]);
   });
 
   it.each(MODES)('is calculated on the soft ground it is told, %s', (mode) => {
@@ -122,6 +123,22 @@ describe('a web Button that is off', () => {
       render(<ThemeProvider theme={createTheme()}><Button variant="glass" disabled ground={ground} dataTestId="b">Salvar</Button></ThemeProvider>);
       expect(written(emittedCss(screen.getByTestId('b')), 'backdrop-filter', isOff)).toBe('none');
       cleanup();
+    }
+  });
+
+  it.each(MODES)('keeps the faint divider round a glass one, which only a button that is on has held, %s', (mode) => {
+    const theme = createTheme(muiThemeOptionsFrom(themeFor(mode, BRANDS[0]!)));
+    const faint = rgbaValues(alpha(theme.palette.divider, GLASS_BORDER_ALPHA));
+    const edgeOf = (props: Partial<ButtonProps>) => {
+      render(<ThemeProvider theme={theme}><ForgetsItsRules /><Button variant="glass" {...props} dataTestId="b">Salvar</Button></ThemeProvider>);
+      const edge = rgbaValues(getComputedStyle(screen.getByTestId('b')).borderTopColor);
+      cleanup();
+      return edge;
+    };
+    for (const ground of [undefined, softGround('soft-success')]) {
+      expect(edgeOf({ ground, disabled: true })).toEqual(faint);
+      expect(edgeOf({ ground, loading: true })).toEqual(faint);
+      expect(edgeOf({ ground })).not.toEqual(faint);
     }
   });
 
@@ -171,7 +188,7 @@ describe('a web Button on a ground that is not the page', () => {
       const grounds = groundsOfPart(part, mode, ui, [ui.palette.primary.main, ui.palette.secondary.main]);
       return NOT_GRADIENT.flatMap((variant) => {
         const off = lookOf(theme, { variant, disabled: true }, PARTS[part]);
-        return COLORS.filter((color) => !isFaintOn(part, mode, `${variant} ${color} of ${brand.primary}`)).flatMap((color) => louderOff(lookOf(theme, { variant, color }, PARTS[part]), off, grounds, faintOn(part)).map((said) => `${variant} ${color} of ${brand.primary}: ${said}`));
+        return COLORS.flatMap((color) => louderOff(lookOf(theme, { variant, color }, PARTS[part]), off, grounds, faintOn(part)).map((said) => `${variant} ${color} of ${brand.primary}: ${said}`));
       });
     });
     expect(louder).toEqual([]);
