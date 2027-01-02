@@ -5,7 +5,7 @@ import React from 'react';
 import { TILE } from './RadioGroup.metrics';
 import { DefaultRadios, type VariantProps } from './RadioGroup.variants';
 import { rem } from '../../../tokens/relative';
-import { noteHere, wordHere } from '../../../tokens/words-on-fill';
+import { mutedHere, wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * The `tiles` look over the default radios' own DOM, as `rows` does: each
@@ -24,7 +24,7 @@ const tilesSx = (color: VariantProps['color']): SxProps<Theme> => (theme: Theme)
     alignItems: 'center',
   },
   '& .MuiFormControlLabel-label .MuiTypography-root': { display: 'block', lineHeight: TILE.lineHeight, fontSize: rem(theme, TILE.label) },
-  '& .MuiFormControlLabel-label .MuiTypography-caption': { fontSize: rem(theme, TILE.note), color: noteHere(theme) },
+  '& .MuiFormControlLabel-label .MuiTypography-caption': { fontSize: rem(theme, TILE.note), color: mutedHere(theme) },
   '& .MuiRadio-root': { p: 0.5, mr: 0.5 },
   '& .MuiRadio-root .MuiSvgIcon-root': { fontSize: rem(theme, TILE.icon) },
   ...(color === 'neutral' ? { '& .MuiRadio-root.Mui-checked': { color: wordHere(theme, 'primary') } } : {}),
