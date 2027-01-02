@@ -10,6 +10,7 @@ import { placedPaperSx, type PopoverPaperArgs } from './Popover.paper';
 import type { PopoverProps } from './Popover.types';
 import { anchoredPoint, type AnchoredPoint } from '../../../platform/anchored-point';
 import { remPx } from '../../../tokens/relative';
+import { PLAIN_PAPER } from '../../../utils/raised-paper';
 
 /** The caller's own place, `edgeGap` as `edge`, still in design px. */
 export interface PopoverPlace extends Omit<PopoverPlaceProps, 'edgeGap'> {
@@ -86,7 +87,7 @@ export const PlacedPopover = React.forwardRef<HTMLDivElement, PlacedPopoverProps
   const [paper, setPaper] = React.useState<HTMLElement | null>(null);
   const placed = usePlaced({ anchorEl: rest.anchorEl, anchorReference, anchorPosition, anchorOrigin, transformOrigin }, props);
   useFollowed(rest.open, paper, rest.anchorEl);
-  const paperProps = paperWith(placedPaperSx({ ...look, edge: place.edge, room: placed?.maxHeight }));
+  const paperProps = paperWith([PLAIN_PAPER, ...placedPaperSx({ ...look, edge: place.edge, room: placed?.maxHeight })]);
   const paperRef = useForkRef(setPaper, (paperProps as React.RefAttributes<HTMLElement>).ref);
   return (
     <MuiPopover
