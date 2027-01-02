@@ -21,6 +21,9 @@ interface Rule {
   style: CSSStyleDeclaration;
 }
 
+/** A layer the element draws before or after what is in it. */
+export type Pseudo = 'before' | 'after';
+
 const PARTS = /::|:(before|after|placeholder|first-line|first-letter)\b/u;
 
 /** Ids, then classes, attributes and pseudo-classes, then elements, as one number. */
@@ -39,12 +42,16 @@ const rulesIn = (list: CSSRuleList): CSSStyleRule[] =>
 /** The first class of a selector's last part, outside any `:not()` or `:is()`. */
 const classOf = (selector: string): string | undefined => /\.(?!Mui-focusVisible)([\w-]+)/u.exec((selector.replace(/\([^)]*\)/gu, '').split(/[\s>+~]+/u).pop() ?? ''))?.[1];
 
-/** Every rule of the page as it stands now, one per selector, the lightest first. */
-const rulesNow = (): Rule[] =>
+/** Every rule of the page as it stands now, one per selector, the lightest first: the elements' own, or the ones of their `pseudo`. */
+const rulesNow = (pseudo?: Pseudo): Rule[] =>
   [...document.styleSheets]
     .flatMap((sheet) => rulesIn(sheet.cssRules))
     .flatMap(({ selectorText, style }) => selectorText.split(/,(?![^(]*\))/u).map((selector) => ({ selector: selector.trim(), style })))
-    .filter(({ selector }) => !PARTS.test(selector))
+    .flatMap(({ selector, style }) => {
+      if (!pseudo) return PARTS.test(selector) ? [] : [{ selector, style }];
+      const own = new RegExp(`::?${pseudo}$`, 'u');
+      return own.test(selector) ? [{ selector: selector.replace(own, '') || '*', style }] : [];
+    })
     .map(({ selector, style }, order) => ({ selector, style, order, named: classOf(selector), weight: weightOf(selector) }))
     .sort((a, b) => a.weight - b.weight || a.order - b.order);
 
@@ -66,15 +73,15 @@ class Painted {
   private readonly rules: Rule[];
   private readonly known = new Map<Element, CSSStyleDeclaration[]>();
 
-  constructor(states: readonly State[]) {
+  constructor(states: readonly State[], private readonly pseudo?: Pseudo) {
     // A keyboard focus is also a class: MUI writes `.Mui-focusVisible` on the part it is on.
     const classes = states.includes('focus-visible') ? '|\\.Mui-focusVisible(?![\\w-])' : '';
     const held = new RegExp(`:(${states.join('|')})(?![\\w-])${classes}`, 'gu');
-    this.rules = rulesNow().map((rule) => (states.length ? { ...rule, selector: rule.selector.replace(held, '') || '*' } : rule));
+    this.rules = rulesNow(pseudo).map((rule) => (states.length ? { ...rule, selector: rule.selector.replace(held, '') || '*' } : rule));
   }
 
   private stylesOf(element: Element): CSSStyleDeclaration[] {
-    const known = this.known.get(element) ?? [...this.rules.filter((rule) => matches(element, rule)).map(({ style }) => style), (element as HTMLElement).style];
+    const known = this.known.get(element) ?? [...this.rules.filter((rule) => matches(element, rule)).map(({ style }) => style), ...(this.pseudo ? [] : [(element as HTMLElement).style])];
     this.known.set(element, known);
     return known;
   }
@@ -158,7 +165,10 @@ const glyphInk = (painted: Painted, glyph: Element): string | undefined => {
 };
 
 /** The page's rules as they stand now, to read many parts by. */
-export const pageIn = (states: readonly State[] = []): Painted => new Painted(states);
+export const pageIn = (states: readonly State[] = [], pseudo?: Pseudo): Painted => new Painted(states, pseudo);
+
+/** Every colour a written value names, in order. */
+export const coloursOf = (value: string | undefined): string[] => [...(value?.match(COLOUR) ?? [])];
 
 /** The page a part lies on: its ground, and the ink its words take when nothing nearer states one. */
 interface Page {

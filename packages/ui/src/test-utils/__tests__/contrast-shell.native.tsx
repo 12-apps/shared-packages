@@ -1,7 +1,8 @@
 /** The native surfaces, for the cases both renderers run ({@link Shell}). */
-import { fireEvent } from '@testing-library/react';
+import { act, fireEvent } from '@testing-library/react';
 
 import type { Shell } from './contrast-grid';
+import type { State } from './painted-words';
 import { Box } from '../../components/layout/Box/Box.native';
 import { Card } from '../../components/layout/Card/Card.native';
 import { Drawer } from '../../components/layout/Drawer/Drawer.native';
@@ -16,6 +17,27 @@ const NOWHERE: NavigationBinding = {
   useLocation: () => ({ pathname: '/', search: '', hash: '' }),
   useParams: () => ({}),
   useHref: (to) => (typeof to === 'string' ? to : '/'),
+};
+
+/** The keyboard's focus on one part. jsdom matches no `:focus-visible` on a focus it did not give, which is what the renderer asks. */
+const focusByKeyboard = (part: Element): void => {
+  const own = part.matches.bind(part);
+  part.matches = (selector) => selector === ':focus-visible' || own(selector);
+  // eslint-disable-next-line test-flakiness/no-focus-check -- the event that draws the focused look, not where the focus is.
+  fireEvent.focus(part);
+  Reflect.deleteProperty(part, 'matches');
+};
+
+const enterPart = (state: State, part: Element): void => {
+  if (state === 'hover') {
+    fireEvent.pointerEnter(part);
+    fireEvent.mouseEnter(part);
+  } else if (state === 'focus-visible') focusByKeyboard(part);
+  else {
+    fireEvent.blur(part);
+    // The key a screen reader or a keyboard presses with: a finger presses one part at a time, and only after a while.
+    fireEvent.keyDown(part, { key: 'Enter' });
+  }
 };
 
 export const nativeShell: Shell = {
@@ -34,16 +56,9 @@ export const nativeShell: Shell = {
     'danger Box': (children) => <Box bg="danger">{children}</Box>,
     'danger tint Box': (children) => <Box tint={{ color: 'danger', alpha: 0.12 }}>{children}</Box>,
   },
-  enter: (state, root) => {
-    for (const part of root.querySelectorAll('[role], [tabindex]')) {
-      if (state === 'hover') {
-        fireEvent.pointerEnter(part);
-        fireEvent.mouseEnter(part);
-      }
-      // eslint-disable-next-line test-flakiness/no-focus-check -- the event that draws the focused look, not where the focus is.
-      else if (state === 'focus-visible') fireEvent.focus(part);
-      // The key a screen reader or a keyboard presses with: a finger presses one part at a time, and only after a while.
-      else fireEvent.keyDown(part, { key: 'Enter' });
-    }
-  },
+  // One act for the whole page: each event alone would draw it again.
+  enter: (state, root) =>
+    act(() => {
+      for (const part of root.querySelectorAll('[role], [tabindex]')) enterPart(state, part);
+    }),
 };
