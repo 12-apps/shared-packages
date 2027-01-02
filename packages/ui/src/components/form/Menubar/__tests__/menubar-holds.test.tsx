@@ -9,7 +9,8 @@ readsEverywhere(
   webShell,
   barDraws(
     Menubar,
-    HOLDING,
+    // The paper bar keeps its paper on a fill: what it holds reads there as on the page.
+    { ...HOLDING, 'default neutral': {} },
     <>
       <Button variant="gradient" color="neutral">Gradient</Button>
       <MenubarGroup label="Group" items={[]} />
