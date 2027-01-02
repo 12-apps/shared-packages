@@ -132,6 +132,12 @@ describe('the open button in a browser', () => {
     expect(css(at(button, 0, 1, 0)).animation).toBe('');
   });
 
+  it('a calm one past 40% of its time pulses slowly, with one halo', () => {
+    const halos = at(press('calm', 0.5), 0);
+    expect(haloOf(halos, '::before')).toEqual(['#2e7d32', 'center', '3000ms ease-out 0ms']);
+    expect(ruleOf(halos, '::after')).toBe('');
+  });
+
   it('a late one pulses from its centre, one halo half a beat after the other', () => {
     const halos = at(press('late', 1.3), 0);
     same(halos, { ...OVER, borderRadius: '50%' });

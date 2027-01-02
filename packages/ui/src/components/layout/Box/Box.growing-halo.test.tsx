@@ -35,6 +35,11 @@ describe('growingHalo (web)', () => {
     }
   });
 
+  it('draws each disc: a pseudo-element with no content is not on the page', () => {
+    const { first, second } = draw({ pace: 'strong' });
+    expect([moving(first), moving(second)]).toEqual([expect.stringContaining('content:"";'), expect.stringContaining('content:"";')]);
+  });
+
   it('says the role it is drawn in, as every halo does', () => {
     expect(growingHalo('warning', { step: 'deep' }).color).toBe('warning');
   });
