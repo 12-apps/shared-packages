@@ -647,3 +647,13 @@ export const BelowContainer: Story = {
     </LayoutBox>
   ),
 };
+
+/** `size="px(12)"`: that very px at any type scale, for the words of a mark drawn in px; the box may say it for them. */
+export const PxSize: Story = {
+  render: () => (
+    <LayoutBox direction="row" gap={2} align="center" text={{ size: 'px(12)' }} dataTestId="story-px-size">
+      <Text weight="bold">+3</Text>
+      <Text size="px(20)" weight="bold">3 h</Text>
+    </LayoutBox>
+  ),
+};

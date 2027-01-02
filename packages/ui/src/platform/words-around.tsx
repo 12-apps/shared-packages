@@ -1,17 +1,21 @@
 import * as React from 'react';
 
-import type { TextBaseProps } from '../components/typography/Text/Text.base';
+import type { TextBaseProps, TextOwnSize } from '../components/typography/Text/Text.base';
+import type { SizeValue } from '../tokens/vocabulary';
 
 /** What a container says about the words inside it, in `Text`'s own names and values. */
-export type WordsAround = Pick<TextBaseProps, 'align' | 'color' | 'ink' | 'noWrap' | 'wrapAnywhere'>;
+export type WordsAround = Pick<TextBaseProps, 'align' | 'color' | 'ink' | 'noWrap' | 'wrapAnywhere'> & {
+  /** `Text`'s `size` in design px or as `px(N)`, never a step: a `Heading` keeps its own. */
+  size?: Exclude<TextOwnSize, SizeValue>;
+};
 
 /** A container that says what the words inside it look like. */
 export interface WordsAroundProps {
   /**
    * What the `Text` and `Heading` inside look like, in `Text`'s own names and values. What one states
    * for itself wins, then the nearest box, key by key. It reaches the caller's own words, never the
-   * inside of a library part, and not a bare string; but on the web `wrapAnywhere` is written on the
-   * container too, and CSS hands it to everything inside. Where it comes and goes, keep it written
+   * inside of a library part, and not a bare string; but on the web `wrapAnywhere` and `size` are written
+   * on the container too, and CSS hands them to everything inside. Where it comes and goes, keep it written
    * (`text={on ? words : undefined}`): a box given one it never had mounts its children again.
    */
   text?: WordsAround;
@@ -35,7 +39,7 @@ export const useWordsAround = (): Around => React.useContext(AroundContext);
 export const keepsWhole = (own: WordsAround['wrapAnywhere'], { breaks }: Around): boolean => own === false && breaks === true;
 
 /** What a `Text` draws: what it states, and for the rest what is around it. Its own lines are what it says about where they break. */
-export const saidBy = (own: WordsAround & Pick<TextBaseProps, 'lines' | 'preserveLines'>, around: Around): WordsAround => {
+export const saidBy = (own: Omit<WordsAround, 'size'> & Pick<TextBaseProps, 'lines' | 'preserveLines'>, around: Around): Omit<WordsAround, 'size'> => {
   const { align = around.align, color = around.color, ink = around.ink, wrapAnywhere = around.wrapAnywhere, preserveLines, lines } = own;
   const { noWrap = preserveLines || lines !== undefined ? undefined : around.noWrap } = own;
   return { align, color, ink, noWrap, wrapAnywhere };

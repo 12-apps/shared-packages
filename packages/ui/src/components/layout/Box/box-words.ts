@@ -1,5 +1,6 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 
+import { lengthCss } from './box-px-css';
 import { isAsTyped, unwashed } from '../../../tokens/page-around';
 import { wordHere } from '../../../tokens/words-on-fill';
 import type { WordsAround } from '../../../platform/words-around';
@@ -25,3 +26,7 @@ export const wordBreakSx = (text: WordsAround | undefined): SxProps<Theme>[] => 
   if (breaks === undefined) return [];
   return [{ overflowWrap: breaks === true ? 'anywhere' : breaks || 'normal' }];
 };
+
+/** `text.size` on the web box itself: the `Text` inside inherits it, and so does a bare string or a page's own size set on the box. */
+export const wordSizeSx = (theme: Theme, text: WordsAround | undefined): SxProps<Theme>[] =>
+  text?.size === undefined ? [] : [{ fontSize: lengthCss(theme, text.size) }];

@@ -1,6 +1,7 @@
 import type React from 'react';
 
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { BoxPx } from '../../layout/Box/box-px';
 
 /** The contract both renderers honour; see `Button.base.ts` for why it is its own file. */
 /**
@@ -26,6 +27,13 @@ export type TextWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold' | '
  * unless `lineHeight` says otherwise.
  */
 export type TextSize = SizeValue | number;
+
+/**
+ * A `Text`'s own size: a {@link TextSize}, or `'px(12)'`, which is that very px
+ * on the web at any type scale, as a `Box`'s own lengths spell it: for words
+ * inside a mark that is itself drawn in px. Native draws the plain number.
+ */
+export type TextOwnSize = TextSize | BoxPx;
 
 /**
  * A smaller (or larger) size while the text's CONTAINER is narrower than
@@ -101,7 +109,7 @@ export const TEXT_ALIGN_VALUES = ['start', 'center', 'end'] as const satisfies r
 export interface TextBaseProps {
   variant?: TextVariant;
   color?: ColorValue;
-  size?: TextSize;
+  size?: TextOwnSize;
   /**
    * Another `size` while a container is narrower than a width (see
    * {@link TextBelow}): a line that shrinks with the narrow card it sits in.

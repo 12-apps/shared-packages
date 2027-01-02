@@ -3,6 +3,7 @@ import type { GestureResponderEvent, PressableProps, StyleProp, ViewStyle } from
 import type { BoxBaseProps } from '../Box/Box.base';
 import type { WithCorner } from '../Box/Box.types.native';
 import type { BoxOnlyProps } from '../fixed-element.native';
+import type { WordsAroundProps } from '../../../platform/words-around';
 
 /**
  * The native `BoxButton`: the neutral `Box` props and a `Pressable`'s own.
@@ -12,6 +13,7 @@ import type { BoxOnlyProps } from '../fixed-element.native';
  */
 export interface BoxButtonProps
   extends Omit<WithCorner<BoxBaseProps>, BoxOnlyProps>,
+    WordsAroundProps,
     Omit<PressableProps, keyof BoxBaseProps | 'children' | 'style' | 'disabled' | 'onPress'> {
   /** As on the web: anything but `button` runs the `onSubmit` of the `BoxForm` it is in. A device has no form reset. */
   type?: 'button' | 'submit';

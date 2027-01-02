@@ -18,7 +18,7 @@ import { emptyMark, groupSx } from './box-group';
 import { useHover } from './box-hover';
 import { liftSx, ringOverLift } from './box-lift';
 import { lengthCss } from './box-px-css';
-import { inheritedInkSx, wordBreakSx } from './box-words';
+import { inheritedInkSx, wordBreakSx, wordSizeSx } from './box-words';
 import { parsePx } from './box-px';
 import { writePx } from './box-px-write';
 import { isBoxGrid, resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
@@ -324,6 +324,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       resolved,
       ...inkSx(props.color, muiTheme, contents),
       ...wordBreakSx(layout.text),
+      ...wordSizeSx(muiTheme, layout.text),
       cornerSx(layout.radius, muiTheme),
       // Again over a spelled corner, whose `borderRadius` resets all four.
       parseCorner(layout.radius) !== null && layoutToSx(cornersLayout(layout.corners, theme), muiTheme),

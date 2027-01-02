@@ -1,5 +1,7 @@
-import type { TextAlign, TextSize, TextWeight } from './Text.base';
+import type { SizeValue } from '../../../tokens/vocabulary';
+import type { TextAlign, TextOwnSize, TextWeight } from './Text.base';
 import { FONT_WEIGHTS, TYPE_SIZES, type UiTypeStep } from '../../../tokens/type-tables';
+import { parsePx } from '../../layout/Box/box-px';
 
 /**
  * THE NUMBERS BOTH `Text` RENDERERS DRAW WITH.
@@ -27,8 +29,10 @@ export const TEXT_WEIGHTS = { ...FONT_WEIGHTS, extrabold: 800, black: 900 } as c
 export const TEXT_NUMERIC_LINE_HEIGHT = 1.2;
 
 /** The size and line height a `size` draws at: its scale step, or a px size at the display ratio. */
-export const textStepOf = (size: TextSize): UiTypeStep =>
-  typeof size === 'number' ? { fontSize: size, lineHeight: TEXT_NUMERIC_LINE_HEIGHT } : TEXT_SIZES[size];
+export const textStepOf = (size: TextOwnSize): UiTypeStep => {
+  const px = typeof size === 'number' ? size : parsePx(size);
+  return px === null ? TEXT_SIZES[size as SizeValue] : { fontSize: px, lineHeight: TEXT_NUMERIC_LINE_HEIGHT };
+};
 
 /** The `heading` variant: heavier by default, tighter tracking. */
 export const HEADING_DEFAULT_WEIGHT = 600;

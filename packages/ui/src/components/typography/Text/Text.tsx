@@ -25,12 +25,13 @@ import {
   textStepOf,
 } from './Text.metrics';
 import { inkOf } from './Text.ink';
-import type { TextBelow, TextFamily, TextProps, TextSize } from './Text.types';
+import type { TextBelow, TextFamily, TextProps, TextOwnSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { inLine, keepsWhole, saidBy, useWordsAround } from '../../../platform/words-around';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
+import { parsePx } from '../../layout/Box/box-px';
 import { belowQuery } from '../../layout/Box/box-query';
 import { FIT, FIT_WIDTH, useFitLine } from './useFitLine';
 
@@ -66,12 +67,14 @@ const codeGround = (theme: Theme): string => alpha(theme.palette.primary.main, C
 // its own step. The table keeps the design px; the size is converted where it
 // is read.
 // A size off the scale from an untyped caller draws nothing of its own, as it always has.
-const stepFor = (size: TextSize | undefined): UiTypeStep | undefined =>
+const stepFor = (size: TextOwnSize | undefined): UiTypeStep | undefined =>
   (textStepOf(size ?? 'md') as UiTypeStep | undefined);
 
-const fontSizeFor = (theme: Theme, size: TextSize | undefined): string | undefined => {
+const fontSizeFor = (theme: Theme, size: TextOwnSize | undefined): string | undefined => {
   const drawnAt = stepFor(size)?.fontSize;
-  return drawnAt === undefined ? undefined : rem(theme, drawnAt);
+  if (drawnAt === undefined) return undefined;
+  // `px(N)` stays that very px: the type scale does not move it.
+  return parsePx(size) === null ? rem(theme, drawnAt) : `${drawnAt}px`;
 };
 
 const WEIGHT_MAP: Record<string, number> = TEXT_WEIGHTS;
@@ -87,7 +90,7 @@ const DRAWN = [
  * as `textStep`: a type step, or a design px, which the styles turn into rem,
  * never a length they write as it came.
  */
-type TextLook = { textStep?: TextSize; wholeWords?: boolean } & Pick<TextProps, (typeof DRAWN)[number]>;
+type TextLook = { textStep?: TextOwnSize; sizeAround?: boolean; wholeWords?: boolean } & Pick<TextProps, (typeof DRAWN)[number]>;
 
 // underline and strikethrough combine into one declaration rather than one
 // winning over the other.
@@ -98,7 +101,7 @@ const decorationFor = (underline?: boolean, strikethrough?: boolean): string =>
 const whiteSpaceOf = ({ noWrap, preserveLines }: TextLook): CSSObject | false | undefined =>
   noWrap ? { whiteSpace: 'nowrap' } : preserveLines && { whiteSpace: 'pre-wrap' };
 
-/** A variant's styles: the font size is always the rem string, never a number. */
+/** A variant's styles: the font size is always a CSS length, never a number. */
 type VariantStyles = CSSObject & { fontSize?: string };
 
 const baseTextStyles = (theme: Theme, a: TextLook): VariantStyles => ({
@@ -118,7 +121,7 @@ const baseTextStyles = (theme: Theme, a: TextLook): VariantStyles => ({
 // size — an explicit size wins.
 const sizeOverride = (
   theme: Theme,
-  size: TextSize | undefined,
+  size: TextOwnSize | undefined,
   atDefault: number,
 ): string | undefined =>
   (size ?? 'md') === 'md' ? rem(theme, atDefault) : fontSizeFor(theme, size);
@@ -255,6 +258,8 @@ const StyledText = styled(Typography, { shouldForwardProp: (prop) => ![...DRAWN,
   const variant = textVariantStyles(theme, look, baseTextStyles(theme, look));
   return {
     ...variant,
+    // The box around wrote the size on itself, so a page that sets another one there reaches these words.
+    ...(look.sizeAround && { fontSize: 'inherit' }),
     ...familyStyles(look.family),
     ...aligned,
     ...balanceStyles(look),
@@ -278,19 +283,21 @@ const ONE_FITTED_LINE = { truncate: false, lines: undefined, balance: false } as
 export const Text = React.forwardRef<HTMLElement, TextProps>(
   (given, ref) => {
     const around = useWordsAround();
-    const { as = 'span', size = 'md', children, ...others } = given;
+    const { as = 'span', size, children, ...others } = given;
     // `testID` and `dataTestId` are the shared contract's spellings; the DOM
     // wants `data-testid`, and must not see the other two as attributes.
     const testId = resolveTestId(others);
     // The drawing props go no further than `StyledText`, whose filter drops them.
     const props: Omit<typeof others, (typeof DRAWN)[number]> = withoutTestIdProps(others);
     const wholeWords = keepsWhole(others.wrapAnywhere, around);
+    // A fitted line is measured against a size of its own.
+    const sizeAround = size === undefined && around.size !== undefined && !others.fitLine;
     const Drawn = others.fitLine ? FittedText : StyledText;
     return (
       <Drawn
         ref={ref}
         data-testid={testId}
-        look={{ ...others, ...saidBy(others, around), textStep: size, wholeWords, ...(others.fitLine && ONE_FITTED_LINE) }}
+        look={{ ...others, ...saidBy(others, around), textStep: size ?? around.size ?? 'md', sizeAround, wholeWords, ...(others.fitLine && ONE_FITTED_LINE) }}
         {...(as && { as })}
         {...props}
       >

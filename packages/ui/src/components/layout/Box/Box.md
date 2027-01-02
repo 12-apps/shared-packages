@@ -34,7 +34,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `divided` | `boolean` | on a flex box: the theme's divider [between the children](#the-children-as-a-group) |
 | `share` | `equal` `natural` | on a flex box: how [the children share its room](#the-children-as-a-group) |
 | `hideWhenEmpty` | `boolean` | with nothing drawn inside, the box [takes no room](#the-children-as-a-group) and no gap of its parent |
-| `text` | `{ align, color, ink, noWrap, wrapAnywhere }` | what the words inside look like, in `Text`'s own names and values: [the words inside](#the-words-inside) |
+| `text` | `{ align, color, ink, noWrap, size, wrapAnywhere }` | what the words inside look like, in `Text`'s own names and values: [the words inside](#the-words-inside) |
 | `alignSelf` | `start` `center` `end` `stretch` `baseline` | where this box sits across its parent's line, over the parent's `align` (`alignSelf`) |
 | `flex` | `number` | |
 | `grow` `shrink` | `number` | `flexGrow` / `flexShrink`. Setting any of `grow`/`shrink`/`basis` writes all three, the unset ones at CSS's initial values (`0`, `1`, `auto`), and `flex` is then ignored: Yoga's own default `flexShrink` is `0`, so writing only one would shrink on the web and not on native |
@@ -400,8 +400,8 @@ A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
 ```
 
 `text` says once what each `Text` inside would say for itself: `align`, `color`,
-`ink`, `noWrap` and `wrapAnywhere`, with `Text`'s own values. It is on `Box` and
-`Stack`.
+`ink`, `noWrap`, `size` and `wrapAnywhere`, with `Text`'s own values (`size` in px
+or `px(N)`, not a step). It is on `Box` and `Stack`.
 
 - **The nearest one wins, key by key.** What a `Text` states for itself wins over
   the box, and a box inside another wins over the one outside. A key nobody nearer
@@ -414,6 +414,9 @@ A `tint`, `bg="selected"` or `bg="hover"` inside it lies over the fill, and
 - A `Text` that states `lines` or `preserveLines` ignores the box's `noWrap`.
 - A bare string is not a `Text`: `text` does not reach it. Write the words in a
   `Text`.
+- **`size` is written on the web box too**, and the `Text` inside inherits it, so a
+  page that sets another `font-size` on the box reaches the words. A `Heading` and a
+  `Text` inside a `Text` keep their own size.
 - **`wrapAnywhere` is the exception.** The web box also writes it as its own
   `overflow-wrap`, which CSS hands down to everything inside: a bare string, a widget
   the screen is given, a part of this package. A `Text`, a `Paragraph` or a box inside
