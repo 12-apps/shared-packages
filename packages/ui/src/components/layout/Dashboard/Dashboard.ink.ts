@@ -4,22 +4,18 @@ import { statedMark } from '../../../tokens/words-on-fill';
 type InkTheme = Parameters<typeof statedMark>[0];
 type Layers = NonNullable<Parameters<typeof statedMark>[2]>;
 
-/**
- * The ink of a button that is only its icon, given by `mark` for the layers over what the dashboard stands on: one that
- * shows on the button's `rest` ground and on the `pointed` one that takes its place, or, where no shade does, at rest.
- */
-export const triggerMark = (theme: InkTheme, mark: (over: Layers) => string, pointed: string, rest?: string): string => {
-  const still = rest === undefined ? [] : [rest];
-  const both = mark([rest === undefined ? maybeOver(pointed) : [rest, pointed]]);
-  return statedMark(theme, both, still) === both ? both : mark(still);
-};
+/** Gives the ink of an icon for the layers over what the dashboard stands on. */
+export type MarkOver = (over: Layers) => string;
 
 /**
- * The ink of the same button under the pointer: {@link triggerMark} where it shows there too, else one of its own, held on
- * the `pointed` ground and, for a touch screen that paints none, without it.
+ * The one ink of a button that is only its icon: one that shows both on what lies around and on the `pressed` ground it
+ * paints there, or, where no shade does, the ink at rest.
  */
-export const pointedMark = (theme: InkTheme, mark: (over: Layers) => string, pointed: string, rest?: string): string => {
-  const ink = triggerMark(theme, mark, pointed, rest);
-  const there = [maybeOver(pointed)];
-  return statedMark(theme, ink, there) === ink ? ink : mark(there);
+export const triggerMark = (theme: InkTheme, mark: MarkOver, pressed: string): string => {
+  const both = mark([maybeOver(pressed)]);
+  return statedMark(theme, both) === both ? both : mark([]);
 };
+
+/** The `ink` of such a button once its ground gives way to the layers `there`: itself where it shows on them, else the one `mark` gives for them. */
+export const markThere = (theme: InkTheme, mark: MarkOver, ink: string, there: Layers): string =>
+  statedMark(theme, ink, there) === ink ? ink : mark(there);

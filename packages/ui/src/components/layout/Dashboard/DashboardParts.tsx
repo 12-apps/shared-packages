@@ -17,12 +17,12 @@ import MenuItem from '@mui/material/MenuItem/index.js';
 import Popover from '@mui/material/Popover/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import type { Theme } from '@mui/material/styles/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React, { useState } from 'react';
 
 import { HeaderActions } from '../../form/HeaderActions';
 import { HeaderButton } from '../../form/HeaderButton';
-import { pointedMark, triggerMark } from './Dashboard.ink';
+import { type MarkOver, markThere } from './Dashboard.ink';
 import { useDashboardContext } from './DashboardContext';
 import type {
   DashboardActionProps,
@@ -42,18 +42,25 @@ import { DIALOG_ELEVATION, RAISED_POPUP, raisedPaper } from '../../../utils/rais
 /** The wash MUI lays on an icon button under the pointer, in place of the button's own ground. */
 const pointed = ({ palette: { action } }: Theme): string => glassLayer({ color: action.active, share: action.hoverOpacity });
 
-/** The ink of a button that is only its icon, at rest and under the pointer, pressed included. */
-const inksOf = (theme: Theme, mark: Parameters<typeof triggerMark>[1], rest?: string): { color: string; '&:hover': { color: string } } => ({
-  color: triggerMark(theme, mark, pointed(theme), rest),
-  '&:hover': { color: pointedMark(theme, mark, pointed(theme), rest) },
-});
+/**
+ * The ink of a button that is only its icon: the one of its `rest` ground, and while `:hover` holds one for what takes that
+ * ground's place. That is the wash under a pointer, and nothing on a touch screen, where `:hover` stays after a tap.
+ */
+const inksOf = (theme: Theme, mark: MarkOver, rest: string[] = []): CSSObject => {
+  const color = mark(rest);
+  return {
+    color,
+    '@media (hover: hover)': { '&:hover': { color: markThere(theme, mark, color, [pointed(theme)]) } },
+    '@media (hover: none)': { '&:hover': { color: mark([]) } },
+  };
+};
 
 /** The muted ink, held as a mark on what the dashboard stands on. */
 const triggerInk = (theme: Theme): ReturnType<typeof inksOf> => inksOf(theme, (over) => statedMark(theme, theme.palette.text.secondary, over));
 
 /** The primary of a button whose panel is shown, held as a mark on its selected ground. */
 const shownInk = (theme: Theme): ReturnType<typeof inksOf> =>
-  inksOf(theme, (over) => markHere(theme, theme.palette.primary, over), theme.palette.action.selected);
+  inksOf(theme, (over) => markHere(theme, theme.palette.primary, over), [theme.palette.action.selected]);
 
 /** Flexible spacer — everything composed after it is pushed to the right. */
 export const DashboardSpacer = (): React.JSX.Element => <Box sx={{ flex: 1 }} aria-hidden />;
