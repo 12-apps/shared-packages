@@ -173,7 +173,7 @@ const StepConnector = styled(Box, {
   variant: WorkflowStepProps['variant'];
   animated: boolean;
 }>(({ theme, orientation, isCompleted, color, variant, animated }) => {
-  const connectorColor = isCompleted ? stepMark(theme, stepPalette(theme, color)) : pendingLine(theme);
+  const connectorColor = (isCompleted ? stepMark : pendingLine)(theme, stepPalette(theme, color));
 
   return {
     flex: 1,

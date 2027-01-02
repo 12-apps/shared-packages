@@ -6,7 +6,7 @@ import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleLine, roleWordOver } from '../../../tokens/role-paint';
 import { stepDigit, stepFills } from '../../../tokens/step-tones';
 import { markHere, statedWord, wordHere } from '../../../tokens/words-on-fill';
-import { idleLine } from '../../navigation/quiet-and-lit';
+import { aheadLine } from '../../navigation/quiet-and-lit';
 
 /**
  * THE INDICATOR'S COLOURS, FOR BOTH RENDERERS. They read only the palette the
@@ -47,8 +47,8 @@ export function pendingFill(theme: RendererTheme): string {
   return theme.palette.mode === 'dark' ? stepFills(theme).idle : neutralTones(theme).track;
 }
 
-/** The line before a step still ahead. */
-export const pendingLine = (theme: RendererTheme): string => idleLine(theme, pendingFill(theme));
+/** The line before a step still ahead, in a bar of this step colour. */
+export const pendingLine = (theme: RendererTheme, palette: StepPalette): string => aheadLine(theme, pendingFill(theme), palette);
 
 /**
  * A pending step: the quiet track by day. At night that light grey sat under

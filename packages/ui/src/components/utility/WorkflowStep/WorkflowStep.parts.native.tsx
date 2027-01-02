@@ -114,7 +114,7 @@ export function connectorStyle(
   theme: UiTheme,
   { isCompleted, orientation, variant, color }: Pick<StepConnectorProps, 'isCompleted' | 'orientation' | 'variant' | 'color'>,
 ): ViewStyle {
-  const backgroundColor = isCompleted ? stepMark(theme, stepPaletteOf(theme, color)) : pendingLine(theme);
+  const backgroundColor = (isCompleted ? stepMark : pendingLine)(theme, stepPaletteOf(theme, color));
   const quiet: ViewStyle = variant === 'minimal' ? { opacity: MINIMAL_CONNECTOR_OPACITY } : {};
   if (orientation === 'horizontal') {
     return { flex: 1, height: LINE_WIDTH, marginHorizontal: theme.spacing(1), minWidth: theme.spacing(2), backgroundColor, ...quiet };

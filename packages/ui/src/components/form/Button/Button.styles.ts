@@ -341,7 +341,7 @@ export const buttonShape =
  * library Button's own (FUT-8233). A filled one takes its ripple under the label, moving the fill away
  * from it; any other keeps its rest colours under a ring.
  */
-const plainButtonPress = (theme: Theme, variant: 'solid' | 'outline', { backgroundColor, color }: { backgroundColor: string; color: string }): CSSObject =>
+export const plainButtonPress = (theme: Theme, variant: 'solid' | 'outline', { backgroundColor, color }: { backgroundColor: string; color: string }): CSSObject =>
   variant === 'solid'
     ? { ...rippleUnderLabelStyles(), ...pressRippleStyles(theme, variant, color, backgroundColor) }
     : quietPressStyles(theme, variant, { backgroundColor, color });

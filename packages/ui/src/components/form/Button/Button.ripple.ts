@@ -1,6 +1,6 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
-import { getLuminance } from '../../../tokens/color';
+import { getLuminance, isReadable } from '../../../tokens/color';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { PRESS_RING_WIDTH, pressMark } from './Button.metrics';
@@ -27,6 +27,8 @@ import { PRESS_RING_WIDTH, pressMark } from './Button.metrics';
 const FILLED_VARIANTS: ReadonlySet<string> = new Set(['solid', 'gradient']);
 
 export const oppositeAbsolute = (theme: Theme, ink: string, fill: string): string => {
+  // No light is read from a `var()` or a `color()`: MUI's own ripple then, as an unfilled button has.
+  if (!isReadable(ink) || !isReadable(fill)) return 'currentColor';
   const { black, white } = absoluteInk(theme);
   return getLuminance(fill) >= getLuminance(ink) ? white : black;
 };
