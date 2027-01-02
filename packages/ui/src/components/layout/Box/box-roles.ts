@@ -1,12 +1,14 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 
 import type { BoxBaseProps } from './Box.base';
+import { layersOf } from './box-colors';
 import { BOX_TRANSITION } from './Box.metrics';
 import { BOX_BG_FADE, shadowOf } from './box-look';
 import { glassOf, paneOf } from '../../../tokens/glass';
 import { shadowInk } from '../../../tokens/ink';
 import { roleGradient } from '../../../tokens/role-paint';
 import { softSignal, surfaces, type SoftSignal } from '../../../tokens/surfaces';
+import type { UiTheme } from '../../../tokens/theme';
 
 /**
  * WHAT ONLY THE HOST'S MUI THEME CAN ANSWER, for the web `Box`: the soft
@@ -62,6 +64,12 @@ function fadeSx(props: BoxBaseProps, theme: Theme) {
   // From the border's outer edge: sized to the padding box, the image would repeat
   // under the border, its solid end along the top edge and its clear end along the bottom one.
   return { backgroundColor: 'transparent', backgroundImage: roleGradient(180, ...stops), backgroundOrigin: 'border-box' };
+}
+
+/** A fill over its `ground`, as two layers: a fill in a colour only the browser reads is laid over it too. */
+export function groundSx(props: BoxBaseProps, theme: UiTheme) {
+  const layers = layersOf(theme, props);
+  return layers !== undefined && { backgroundColor: layers.ground, backgroundImage: roleGradient(180, layers.fill, layers.fill) };
 }
 
 export const roleSx = (props: BoxBaseProps, theme: Theme) =>

@@ -12,7 +12,7 @@ import {
   type BoxPadding,
 } from './Box.base';
 import { flexAlign } from './box-align';
-import { background, borderColorOf, groundInside, tintOf } from './box-colors';
+import { borderColorOf, groundInside, paintedOn } from './box-colors';
 import { isLengthExpression, type BoxLengthExpression } from './box-expression';
 import { withoutExpressions } from './box-expression.native-size';
 import { BOX_FADED_OPACITY, BOX_GREYS, shadowOf, type BoxFilter } from './box-look';
@@ -217,15 +217,16 @@ function borderLayout(props: BoxBaseProps, theme: UiTheme, around: InkTheme): Bo
   // `borderStyle` spelled out: CSS defaults it to `none`, under which a
   // border-width computes to 0 and nothing paints. React Native's default is
   // `solid`, which is how a box can pass natively and vanish on the web.
-  // One edge zeroes the other three first: a solid style with no width
+  // A named edge zeroes the others first: a solid style with no width
   // draws CSS's `medium` (3px) on every side.
   const width = props.borderWidth ?? 1;
+  const sides = typeof props.bordered === 'object' ? props.bordered : [props.bordered].filter((side) => side !== true);
   const layout: BoxLayout = {
     borderWidth: props.bordered === true ? width : 0,
     borderStyle: props.borderStyle ?? 'solid',
     borderColor: borderColorOf(theme, props.borderColor ?? 'divider', { step: props.borderStep, alpha: props.borderAlpha, inside: groundInside(theme, props), around }),
   };
-  return props.bordered === true ? layout : { ...layout, [`border${capital(props.bordered)}Width`]: width };
+  return Object.assign(layout, ...sides.map((side) => ({ [`border${capital(side)}Width`]: width })));
 }
 
 /** A ring outside the box ({@link BoxRing}): `primary` unless it names a colour, touching the border unless offset. */
@@ -268,8 +269,8 @@ function lookLayout({ opacity, grayscale, shadow, scale }: BoxBaseProps): BoxLay
 
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme, around: InkTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
-  if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg, props.bgStep);
-  if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
+  const painted = paintedOn(theme, props);
+  if (painted !== undefined) layout.backgroundColor = painted;
   const radius = radiusPx(props.radius, theme);
   if (radius !== undefined) layout.borderRadius = radius;
   Object.assign(layout, cornersLayout(props.corners, theme));
@@ -300,7 +301,7 @@ export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 
   top?: number | `${number}%`;
   maxHeight?: number | `${number}%`;
   position?: 'relative' | 'absolute';
-  transform?: ({ scale: number } | { translateY: number })[];
+  transform?: ({ scale: number } | { translateY: number } | { translateX: `${number}%` })[];
 }
 
 const NATIVE_POSITION = { relative: 'relative', absolute: 'absolute', fixed: 'absolute' } as const;

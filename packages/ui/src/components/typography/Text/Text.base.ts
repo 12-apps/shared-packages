@@ -64,6 +64,12 @@ export interface TextBelow {
  * - `darkAsTyped`: `dark` exactly as the theme types it. It SKIPS the contrast
  *   rule above: use it only for a colour already on a screen that must not
  *   change, never in a new one. The text inks draw as `main`, held.
+ * - `onFillAsTyped`: `onFill`, the role's `contrastText`, as the theme types it:
+ *   the ink an `Icon` with `ink="onFill"` draws beside it. It skips the rule as
+ *   `darkAsTyped` does, and with the same warning.
+ * - `onWhite`: on a ground that is white by night too (a `Box` with
+ *   `bg="white"`): the role's `main` by day and that colour toward black by
+ *   night, and for the text inks the day's body ink. Drawn as typed.
  * - `inverse` / `inverseDefault`: the page's own colours whatever `color` says,
  *   for text on an ink ground (a `Box` with `bg="inverse"`): `inverse` the
  *   surface (`background.paper`), `inverseDefault` the page ground
@@ -89,7 +95,7 @@ export interface TextBelow {
  *
  *   The text inks (`neutral`, `secondary`) draw as `main` for both.
  */
-export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'darkAsTyped' | 'inverse' | 'inverseDefault' | 'onFill' | 'onPage' | 'onWash' | 'onSolid';
+export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'darkAsTyped' | 'onFillAsTyped' | 'onWhite' | 'inverse' | 'inverseDefault' | 'onFill' | 'onPage' | 'onWash' | 'onSolid';
 
 /**
  * Where a line of text sits across its box. The same words `Box` uses for

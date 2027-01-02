@@ -12,6 +12,7 @@ import { inkOver } from '../../../tokens/ink-over';
 import { backOnPage, fillAround, isOnOwnFill } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { onWhiteGround } from '../../../tokens/white-ground';
 import { heldOnFill } from '../../../tokens/words-on-fill';
 
 /**
@@ -201,9 +202,18 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
   return neutralPlan(color, ink, source);
 }
 
-/** The ink for `color` at the step `ink` names, held at the theme's contrast; only a role's `darkAsTyped` is not. */
+/** The inks no contrast rule moves: a role's `darkAsTyped` and `onFillAsTyped`, and `onWhite`. Undefined for any other. */
+function asTyped(color: ColorValue, ink: TextInk, { mode, ...source }: InkSource): string | undefined {
+  const role = color === 'neutral' || color === 'secondary' ? undefined : source.role;
+  if (ink === 'onWhite') return onWhiteGround(mode, role?.main);
+  if (ink === 'darkAsTyped') return role?.dark;
+  return ink === 'onFillAsTyped' ? role?.contrastText : undefined;
+}
+
+/** The ink for `color` at the step `ink` names, held at the theme's contrast, but for the ones drawn {@link asTyped}. */
 export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
-  if (ink === 'darkAsTyped' && source.role && color !== 'neutral' && color !== 'secondary') return source.role.dark;
+  const typed = asTyped(color, ink, source);
+  if (typed !== undefined) return typed;
   const { ink: start, known, ofRole, on = [] } = planOf(color, ink, source);
   if (ink === 'onPage' || ink === 'onWash') return heldForPage(start, source, { onWash: ink === 'onWash', isRole: start === source.role?.main, known });
   return inkFor(themeOf(source), { ink: start, known, ofRole, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });

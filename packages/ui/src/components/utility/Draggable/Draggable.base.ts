@@ -39,7 +39,7 @@ export interface DraggableState {
 
 /** What of a `Box` is the place's own, and never its look. */
 type PlaceKey =
-  | ('children' | 'position' | 'inset' | 'top' | 'right' | 'bottom' | 'left' | 'zIndex')
+  | ('children' | 'position' | 'hang' | 'inset' | 'top' | 'right' | 'bottom' | 'left' | 'zIndex')
   | ('direction' | 'align' | 'justify' | 'gap' | 'hover' | 'testID' | 'dataTestId');
 
 /** How a box that is itself a control is drawn: a `Box`'s own look and size, and the `data-*` that go with them. */
