@@ -8,7 +8,6 @@ import {
   POPOVER_MAX_WIDTH,
   POPOVER_RAISED_RADIUS,
   POPOVER_RAISED_SHADOW,
-  tallestGap,
 } from './Popover.metrics';
 import type { BoxSize } from '../../../platform/anchor-placement';
 import { widthCap } from '../../../platform/width-cap';
@@ -50,13 +49,13 @@ function lengthOf(value: PopoverPaperLength, whole: number, window: BoxSize): nu
 }
 
 /** Every cap that was asked for, and the window's own: the narrowest wins. */
-function caps({ paperStyle: paper, maxWidth, window, covered = 0, edgeGap = POPOVER_EDGE_GAP, room: side = Infinity }: PopoverLookArgs): ViewStyle {
-  const room = { width: window.width - 2 * edgeGap, height: window.height - covered - 2 * tallestGap(edgeGap) };
+function caps({ paperStyle: paper, maxWidth, window, edgeGap = POPOVER_EDGE_GAP, room: tallest }: PopoverLookArgs): ViewStyle {
+  const room = { width: window.width - 2 * edgeGap, height: tallest };
   const width = paper.maxWidth === undefined ? room.width : lengthOf(paper.maxWidth, window.width, window);
   const height = paper.maxHeight === undefined ? room.height : lengthOf(paper.maxHeight, window.height, window);
   return {
     maxWidth: Math.min(room.width, widthCap(maxWidth ?? POPOVER_MAX_WIDTH, window.width), width),
-    maxHeight: Math.min(room.height, height, side),
+    maxHeight: Math.min(room.height, height),
   };
 }
 
@@ -66,12 +65,10 @@ export interface PopoverLookArgs {
   variant: PopoverVariant;
   maxWidth: number | undefined;
   paperStyle: PopoverPaperStyle;
-  /** How much of the window's foot the soft keyboard covers: the paper is no taller than the room above it. */
-  covered?: number | undefined;
   /** The least distance to the window's edges. */
   edgeGap?: number | undefined;
-  /** How tall the paper may be on its side of the anchor. */
-  room?: number | undefined;
+  /** How tall the paper may be where it stands: the `maxHeight` of `useAnchoredPanel`. */
+  room: number;
 }
 
 /** Whether a child may draw outside the paper. */

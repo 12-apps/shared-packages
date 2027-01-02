@@ -3,7 +3,7 @@ import { StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-nat
 
 import type { PopoverCorner, PopoverPlaceProps } from './Popover.base';
 import { borderOf, popoverPaper, spillsOver } from './Popover.look.native';
-import { POPOVER_EDGE_GAP, POPOVER_TEST_ID } from './Popover.metrics';
+import { POPOVER_EDGE_GAP, POPOVER_TEST_ID, tallestGap } from './Popover.metrics';
 import type { PopoverProps } from './Popover.types.native';
 import { Backdrop, KEEPS_ITS_CLICK } from '../../../platform/backdrop.native';
 import { isInView, partInView } from '../../../platform/box-in-view.native';
@@ -38,6 +38,7 @@ function usePlace(props: PopoverProps): AnchoredPanel {
     anchorOrigin: props.anchorOrigin ?? TOP_LEFT,
     transformOrigin: props.transformOrigin ?? TOP_LEFT,
     edgeGap,
+    capGap: tallestGap(edgeGap),
     bySide: { flip, fit, border: borderOf(props.variant ?? 'default') },
     anchorX,
     offsetY: props.paperStyle?.marginTop,
@@ -52,7 +53,7 @@ function Paper({ panel, ...props }: PartProps & { panel: AnchoredPanel }): React
   const theme = useUiTheme();
   const window = useWindowDimensions();
   const { edgeGap } = placeOf(props);
-  const look = { theme, window, variant, maxWidth, paperStyle, covered: panel.covered, edgeGap, room: panel.maxHeight };
+  const look = { theme, window, variant, maxWidth, paperStyle, edgeGap, room: panel.maxHeight };
   const content = <OnPage>{renderTextChildren(props.children, { color: theme.palette.text.primary })}</OnPage>;
   return (
     <View

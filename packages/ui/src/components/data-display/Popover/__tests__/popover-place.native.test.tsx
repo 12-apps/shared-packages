@@ -127,4 +127,45 @@ describe('Popover fit under the keyboard (native)', () => {
       phoneLayout.undo();
     }
   });
+
+  // The keyboard leaves 504: the paper is laid out at its cap there, closed, and opened again with no keyboard.
+  it.each([
+    { name: 'no edgeGap', given: {}, capped: 472, grown: 700, top: 844 - 16 - 700 },
+    { name: 'an edgeGap under 16', given: { edgeGap: 8 }, capped: 472, grown: 700, top: 844 - 8 - 700 },
+    { name: 'an edgeGap over 16', given: { edgeGap: 24 }, capped: 456, grown: 700, top: 844 - 24 - 700 },
+    { name: 'fit', given: { edgeGap: 8, fit: true }, capped: 178, grown: 500, top: 320 },
+  ])('last open at its cap under the keyboard, waits for a new size on the next open: $name', async ({ given, capped, grown, top }) => {
+    const phoneLayout = layOut(PHONE, { width: 200, height: capped }, { quiet: true });
+    const device = phone();
+    const drawn = (open: boolean): React.JSX.Element => (
+      <Popover
+        open={open}
+        anchorEl={anchorAt(50, 300)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        {...given}
+      >
+        content
+      </Popover>
+    );
+    try {
+      device.keyboardAlreadyUp();
+      const { rerender } = render(drawn(true));
+      await waitFor(() => expect(maxHeight()).toBe(`${capped}px`));
+      await phoneLayout.settle();
+      expect(drawnAt(paper()).top).toBeGreaterThanOrEqual(0);
+      rerender(drawn(false));
+      await waitFor(() => expect(screen.queryByTestId('popover-content-paper')).toBeNull());
+      device.keyboardAlreadyDown();
+      rerender(drawn(true));
+      await waitFor(() => expect(Number.parseFloat(maxHeight())).toBeGreaterThan(capped));
+      expect(drawnAt(paper()).top).toBeLessThan(-1000);
+      phoneLayout.grow({ width: 200, height: grown });
+      await phoneLayout.settle();
+      await landsAt(50, top);
+    } finally {
+      device.undo();
+      phoneLayout.undo();
+    }
+  });
 });

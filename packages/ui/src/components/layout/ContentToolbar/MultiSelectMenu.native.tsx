@@ -279,6 +279,7 @@ function useMenuPlace(props: PlaceProps) {
     variant: 'default',
     // As wide as the window allows, as the web menu: the popover's own narrower cap is not this menu's.
     maxWidth: window.width,
+    room: panel.maxHeight,
     paperStyle: { maxHeight: Math.min(MULTI_SELECT.menuMaxHeight, bottom - POPOVER_EDGE_GAP) },
   });
   const width: ViewStyle = { minWidth: MULTI_SELECT.menuMinWidth, width: anchor?.width };
