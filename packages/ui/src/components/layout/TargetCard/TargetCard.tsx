@@ -3,7 +3,7 @@ import MuiBox from '@mui/material/Box/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { targetCardLayout } from './TargetCard.base';
+import { pointedEdge, targetCardLayout } from './TargetCard.base';
 import { TARGET_CARD_METRICS } from './TargetCard.metrics';
 import type { TargetCardProps } from './TargetCard.types';
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
@@ -78,9 +78,9 @@ export const TargetCard = React.forwardRef<HTMLButtonElement, TargetCardProps>((
   const resolved = resolveBoxLayout(own, uiTheme, muiTheme);
   // Already CSS (the corner in px), so the button's cover can take the card's own.
   const cardSx = layoutToSx(resolved, muiTheme);
-  const pointed = borderColorOf(uiTheme, 'primary', { inside: groundInside(uiTheme, own), around: muiTheme });
   // The words stand on the card's own ground, as in a `Box` of the same `bg`.
   const contents = contentTheme(muiTheme, own, resolved.backgroundColor);
+  const pointed = pointedEdge(borderColorOf(uiTheme, 'primary', { inside: groundInside(uiTheme, own), around: muiTheme }), contents);
   const inside = useInside(contents, muiTheme);
   return ownWords(
     <MuiBox

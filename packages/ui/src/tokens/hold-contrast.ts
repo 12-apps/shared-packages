@@ -197,6 +197,10 @@ export const absoluteAway = (ink: string, { white, black }: Absolutes): string =
 export const absoluteOver = (grounds: readonly string[], { white, black }: Absolutes): string =>
   worstRatio(white, grounds, 1) > worstRatio(black, grounds, 1) ? white : black;
 
+/** `color` where it reads at `min` on every one of `grounds`, else the absolute that reads better there. */
+export const heldOrAbsolute = (color: string, grounds: readonly string[], min: number, absolutes: Absolutes): string =>
+  worstRatio(color, grounds, min) < min ? absoluteOver(grounds, absolutes) : color;
+
 /** Grounds a filled surface moved, and the same ones as typed, one for one. */
 export interface MovedGrounds {
   grounds: readonly string[];
