@@ -152,7 +152,7 @@ describe('the quick settings in a browser', () => {
   ] as const)('with the sound %s draws the bell %s, two strokes of 2 in the body ink', (sound, glyph) => {
     const drawing = first(opened(sound));
     expect(drawing.getAttribute('data-icon')).toBe(glyph);
-    expect([...drawing.children].map((path) => path.getAttribute('stroke-width'))).toEqual(['2', '2']);
+    expect([...drawing.children].map((stroke) => stroke.getAttribute('stroke-width'))).toEqual(['2', '2']);
     expect(css(drawing).color).toBe(INK);
   });
 

@@ -10,12 +10,6 @@ import { Popover, type PopoverProps } from '../index.native';
 const PAPER = { width: 200, height: 100 };
 const WINDOW = { width: 400, height: 600 };
 
-let layout: LaidOut;
-beforeEach(() => {
-  layout = layOut(WINDOW, PAPER);
-});
-afterEach(() => layout.undo());
-
 const paper = (): HTMLElement => screen.getByTestId('popover-content-paper');
 const landsAt = (left: number, top: number): Promise<void> =>
   waitFor(() => expect(drawnAt(paper())).toMatchObject({ left, top }));
@@ -34,6 +28,12 @@ const draw = (given: Partial<PopoverProps>): void => {
 };
 
 describe('Popover placing (native)', () => {
+  let layout: LaidOut;
+  beforeEach(() => {
+    layout = layOut(WINDOW, PAPER);
+  });
+  afterEach(() => layout.undo());
+
   it('stands as its corners say with none of the four, 16 from the edges', async () => {
     draw({ anchorEl: anchorAt(50, 560) });
     await landsAt(50, 600 - 16 - PAPER.height);
@@ -94,8 +94,7 @@ describe('Popover placing (native)', () => {
 describe('Popover fit under the keyboard (native)', () => {
   it('reopened under the keyboard, waits for a new size where its side is too short for the old one', async () => {
     // 420 fits the window over the keyboard (504 - 16), not what is left under the anchor there (504 - 8 - 130).
-    layout.undo();
-    layout = layOut(PHONE, { width: 200, height: 420 }, { quiet: true });
+    const phoneLayout = layOut(PHONE, { width: 200, height: 420 }, { quiet: true });
     const device = phone();
     const drawn = (open: boolean): React.JSX.Element => (
       <Popover
@@ -112,7 +111,7 @@ describe('Popover fit under the keyboard (native)', () => {
     );
     try {
       const { rerender } = render(drawn(true));
-      await layout.settle();
+      await phoneLayout.settle();
       await landsAt(50, 130);
       rerender(drawn(false));
       await waitFor(() => expect(screen.queryByTestId('popover-content-paper')).toBeNull());
@@ -120,11 +119,12 @@ describe('Popover fit under the keyboard (native)', () => {
       rerender(drawn(true));
       await waitFor(() => expect(maxHeight()).toBe('368px'));
       expect(drawnAt(paper()).top).toBeLessThan(-1000);
-      layout.grow({ width: 200, height: 366 });
-      await layout.settle();
+      phoneLayout.grow({ width: 200, height: 366 });
+      await phoneLayout.settle();
       await landsAt(50, 130);
     } finally {
       device.undo();
+      phoneLayout.undo();
     }
   });
 });

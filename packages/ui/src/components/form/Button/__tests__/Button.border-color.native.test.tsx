@@ -19,6 +19,7 @@ vi.mock('react-native', async (importOriginal) => {
 beforeEach(() => {
   pressables.length = 0;
 });
+const handed = (): string[][] => pressables.map((props) => Object.keys(props));
 
 /** `borderColor="divider"` on the native button (FUT-9324). */
 describe.each(['light', 'dark'] as const)('Button borderColor (native), %s', (mode) => {
@@ -54,7 +55,7 @@ describe.each(['light', 'dark'] as const)('Button borderColor (native), %s', (mo
 
   it('hands the press no prop of its look', () => {
     edgeOf({ borderColor: 'divider' });
-    expect(pressables.length).toBeGreaterThan(0);
-    expect(pressables.filter((props) => 'borderColor' in props)).toEqual([]);
+    expect(handed().length).toBeGreaterThan(0);
+    expect(handed().flat()).not.toContain('borderColor');
   });
 });
