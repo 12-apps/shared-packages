@@ -19,6 +19,7 @@ import {
   STEP_CARD_LIST_TEST_ID,
   STEP_CARD_RADIUS,
 } from './StepCardList.metrics';
+import { onStepCard } from './StepCardList.ink';
 import type { StepCardItem, StepCardListProps, StepCardState } from './StepCardList.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
@@ -27,11 +28,13 @@ import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { mix } from '../../../tokens/color';
+import { controlPaint } from '../../../tokens/brand-fill';
 import { MUI_TYPE, muiTypeStyle } from '../../../tokens/mui-type';
+import { roleLine, roleMark, roleSelectedWord, roleWord } from '../../../tokens/role-paint';
+import { withStepInk } from '../../../tokens/role-step';
 import type { UiTheme } from '../../../tokens/theme';
 import { Card } from '../../layout/Card/Card.native';
-import { CARD_PAPER_SHADOW } from '../../layout/Card/Card.metrics';
+import { CARD_BORDER_WIDTH, CARD_PAPER_SHADOW } from '../../layout/Card/Card.metrics';
 import { Text } from '../../typography/Text/Text.native';
 import { ownWords } from '../../../platform/words-around';
 
@@ -41,10 +44,13 @@ type MarkerKind = 'done' | 'current' | 'todo' | 'invalid';
 /** The marker's look: filled when done, outlined otherwise (red when the answer is invalid). */
 export function markerLook(theme: UiTheme, kind: MarkerKind): { circle: ViewStyle; ink: string } {
   const { palette } = theme;
-  if (kind === 'done') return { circle: { backgroundColor: palette.primary.main }, ink: palette.primary.contrastText };
+  if (kind === 'done') {
+    const { fill, ink } = controlPaint(theme, 'primary', palette.primary);
+    return { circle: { backgroundColor: fill }, ink };
+  }
   // MUI's `error` is the theme's `danger`. The todo digit takes the page's ink: `text.secondary` on the card's `action.hover` fill read too faint (FUT-6400).
-  const edge = { invalid: palette.danger.main, current: palette.primary.main, todo: palette.divider }[kind];
-  const ink = { invalid: palette.danger.main, current: palette.primary.main, todo: palette.text.primary }[kind];
+  const edge = { invalid: onStepCard(theme, roleLine(theme, palette.danger), 'nonText'), current: onStepCard(theme, roleMark(theme, palette.primary), 'nonText'), todo: palette.divider }[kind];
+  const ink = { invalid: onStepCard(theme, roleWord(palette.danger)), current: onStepCard(theme, roleWord(palette.primary)), todo: palette.text.primary }[kind];
   return { circle: { borderWidth: MARKER_BORDER_WIDTH, borderStyle: 'solid', borderColor: edge }, ink };
 }
 
@@ -57,21 +63,29 @@ export function cardLook(theme: UiTheme, look: StepCardState): ViewStyle {
   if (look === 'current') return { ...base, padding: OPEN_PADDING, boxShadow: [...CARD_PAPER_SHADOW], overflow: 'visible' };
   return {
     ...base,
-    paddingHorizontal: CLOSED_PADDING_X,
-    paddingVertical: CLOSED_PADDING_Y,
+    padding: 0,
+    overflow: 'visible',
     borderStyle: 'dashed',
     borderColor: theme.palette.divider,
-    backgroundColor: theme.palette.action.hover,
   };
 }
 
-/** The "change" word: the dark primary on a light page, the light one drawn halfway to the ink on a dark one (FUT-6400). */
+/** The face of a step still to come: it pads and tints the whole card, out to the far edge of its border, over the card's own paper. */
+export const todoRowLook = (theme: UiTheme): ViewStyle => ({
+  ...row,
+  margin: -CARD_BORDER_WIDTH,
+  paddingHorizontal: CLOSED_PADDING_X + CARD_BORDER_WIDTH,
+  paddingVertical: CLOSED_PADDING_Y + CARD_BORDER_WIDTH,
+  borderRadius: STEP_CARD_RADIUS,
+  backgroundColor: theme.palette.action.hover,
+});
+
+/** The "change" word: the primary as a word on the hovered card (FUT-6400). */
 export function changeWordStyle(theme: UiTheme, narrow: boolean): TextStyle {
-  const { palette } = theme;
   return {
     ...muiTypeStyle(theme, 'body2'),
     fontWeight: CHANGE_WORD_WEIGHT,
-    color: palette.mode === 'dark' ? mix(palette.primary.light, palette.text.primary, 0.5) : palette.primary.dark,
+    color: onStepCard(theme, roleSelectedWord(withStepInk(theme, theme.palette.primary))),
     paddingVertical: CHANGE_WORD_PADDING,
     paddingHorizontal: narrow ? CHANGE_WORD_PADDING_NARROW_X : CHANGE_WORD_PADDING,
     flexShrink: 0,
@@ -150,7 +164,7 @@ function DoneText({ item, number, testId, errorId, described }: RowProps & { des
 /** The keyboard's ring on the done card's button: the web's 2px primary outline, drawn inside the card's clipped edge. */
 export function focusRingLook(theme: UiTheme, focused: boolean): ViewStyle {
   if (!focused) return { outlineWidth: 0 };
-  return { outlineStyle: 'solid', outlineWidth: FOCUS_RING_WIDTH, outlineOffset: -FOCUS_RING_WIDTH, outlineColor: theme.palette.primary.main };
+  return { outlineStyle: 'solid', outlineWidth: FOCUS_RING_WIDTH, outlineOffset: -FOCUS_RING_WIDTH, outlineColor: onStepCard(theme, roleMark(theme, theme.palette.primary), 'nonText') };
 }
 
 /** The done card: what was answered, and the way back to it. */
@@ -242,9 +256,10 @@ function CurrentBody({ item, number, arrived, quiet, headingLevel }: CurrentProp
 /** A closed card's face: the answer of a done step, or the name of one still to come. */
 function ClosedFace(props: RowProps): React.JSX.Element {
   const { item, number } = props;
+  const theme = useUiTheme();
   if (item.state !== 'todo') return <DoneRow {...props} />;
   return (
-    <View style={row}>
+    <View style={todoRowLook(theme)}>
       <Marker kind="todo" number={number} />
       {/* The page's own ink: `text.secondary` on the card's `action.hover` fill read 4.35:1 (FUT-6383). */}
       <Text size="md">{item.title}</Text>

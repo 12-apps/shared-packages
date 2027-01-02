@@ -1,10 +1,11 @@
-import { alpha } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 
 import type { BoxBaseProps } from './Box.base';
 import { BOX_TRANSITION } from './Box.metrics';
 import { BOX_BG_FADE, shadowOf } from './box-look';
+import { glassOf, paneOf } from '../../../tokens/glass';
 import { shadowInk } from '../../../tokens/ink';
+import { roleGradient } from '../../../tokens/role-paint';
 import { softSignal, surfaces, type SoftSignal } from '../../../tokens/surfaces';
 
 /**
@@ -57,10 +58,10 @@ function fadeSx(props: BoxBaseProps, theme: Theme) {
   const ground = props.bgFade && fadingGround(props, theme);
   if (!ground) return undefined;
   const { from, middle, middleAt, solidAt } = BOX_BG_FADE;
-  const stops = [alpha(ground, from), `${alpha(ground, middle)} ${middleAt}`, `${ground} ${solidAt}`];
+  const stops = [glassOf(paneOf(ground, from)), `${glassOf(paneOf(ground, middle))} ${middleAt}`, `${ground} ${solidAt}`];
   // From the border's outer edge: sized to the padding box, the image would repeat
   // under the border, its solid end along the top edge and its clear end along the bottom one.
-  return { backgroundColor: 'transparent', backgroundImage: `linear-gradient(180deg, ${stops.join(', ')})`, backgroundOrigin: 'border-box' };
+  return { backgroundColor: 'transparent', backgroundImage: roleGradient(180, ...stops), backgroundOrigin: 'border-box' };
 }
 
 export const roleSx = (props: BoxBaseProps, theme: Theme) =>

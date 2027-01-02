@@ -64,6 +64,19 @@ function ownerOf(
 /** Schemes that ask the BROWSER for an instrument. The others need none. */
 const NEEDS_INSTRUMENT: ReadonlySet<ClientTokenization> = new Set(['PUBLIC_KEY', 'SDK']);
 
+/**
+ * Whether a charge with a card `owner` saved may reach `provider`: the owner,
+ * and whoever needs no instrument, which {@link chargeInputFor} attempts with
+ * the card dropped.
+ */
+export function mayChargeCardOf(
+  owner: ProviderName,
+  provider: ProviderName,
+  { tokenization }: Pick<ProviderCapabilities, 'tokenization'>,
+): boolean {
+  return provider === owner || !NEEDS_INSTRUMENT.has(tokenization);
+}
+
 /** What the resolved adapter declares — the slice the ownership rules read. */
 type DeclaredCapabilities = Pick<ProviderCapabilities, 'tokenization' | 'wallets' | 'debit'>;
 

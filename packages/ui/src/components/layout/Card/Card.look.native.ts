@@ -4,18 +4,22 @@ import type { CardBaseProps, CardBorderRadius, CardVariant } from './Card.base';
 import {
   CARD_BORDER_WIDTH,
   CARD_GLASS,
+  CARD_GLASS_SHADOW_INK,
   CARD_GLOW,
   CARD_GRADIENT,
   CARD_LOADING,
   CARD_NEUMORPHIC,
+  CARD_NEUMORPHIC_INK,
   CARD_PAPER_SHADOW,
   CARD_RADIUS_FULL,
   CARD_RADIUS_UNITS,
   CARD_SECTION_BACKGROUND,
   neumorphicShadows,
 } from './Card.metrics';
-import { alpha } from '../../../tokens/color';
-import { BLACK, WHITE, drop, halo, type UiShadow } from '../../../tokens/shadow';
+import { glassOf } from '../../../tokens/glass';
+import { neutralTones } from '../../../tokens/neutral-tones';
+import { roleBannerLine, roleHalo, roleMark } from '../../../tokens/role-paint';
+import { drop, halo, type UiShadow } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import { wordHere } from '../../../tokens/words-on-fill';
 
@@ -45,40 +49,42 @@ interface Surface {
 function glassSurface(theme: UiTheme, lifted: boolean): Surface {
   return {
     surface: {
-      backgroundColor: alpha(theme.palette.background.paper, CARD_GLASS.backgroundAlpha.rest),
+      backgroundColor: glassOf({ color: theme.palette.background.paper, share: CARD_GLASS.backgroundAlpha.rest }),
       borderWidth: CARD_BORDER_WIDTH,
       borderStyle: 'solid',
-      borderColor: alpha(theme.palette.primary.main, CARD_GLASS.borderAlpha.rest),
+      borderColor: roleBannerLine(theme.palette.primary, CARD_GLASS.borderAlpha.rest),
       boxShadow: drop(
         CARD_GLASS.shadow.offsetY,
         CARD_GLASS.shadow.blurRadius,
-        alpha(BLACK, CARD_GLASS.shadow.alpha),
+        CARD_GLASS_SHADOW_INK,
       ),
     },
     hover: {
-      backgroundColor: alpha(
-        theme.palette.background.paper,
-        lifted ? CARD_GLASS.backgroundAlpha.lifted : CARD_GLASS.backgroundAlpha.rest,
-      ),
-      borderColor: alpha(theme.palette.primary.main, CARD_GLASS.borderAlpha.lifted),
+      backgroundColor: glassOf({
+        color: theme.palette.background.paper,
+        share: lifted ? CARD_GLASS.backgroundAlpha.lifted : CARD_GLASS.backgroundAlpha.rest,
+      }),
+      borderColor: roleBannerLine(theme.palette.primary, CARD_GLASS.borderAlpha.lifted),
     },
   };
 }
 
 function neumorphicSurface(theme: UiTheme, lifted: boolean): Surface {
-  const { dark, light } = CARD_NEUMORPHIC.alpha;
+  const { near } = CARD_NEUMORPHIC.alpha.light;
+  const { dark, light } = CARD_NEUMORPHIC_INK;
+  const { raised: night, subtle, surface: day } = neutralTones(theme);
   const pair = (raised: boolean): UiShadow[] =>
     theme.mode === 'dark'
-      ? neumorphicShadows(raised, alpha(BLACK, dark.near), alpha(WHITE, dark.far))
+      ? neumorphicShadows(raised, dark.near, dark.far)
       : neumorphicShadows(
           raised,
-          alpha(theme.palette.grey[400], raised ? light.near.lifted : light.near.rest),
-          alpha(WHITE, raised ? light.far.lifted : light.far.rest),
+          glassOf({ color: subtle, share: raised ? near.lifted : near.rest }),
+          raised ? light.lifted : light.rest,
         );
 
   return {
     surface: {
-      backgroundColor: theme.mode === 'dark' ? theme.palette.grey[800] : theme.palette.grey[100],
+      backgroundColor: theme.mode === 'dark' ? night : day,
       boxShadow: pair(false),
       borderWidth: 0,
     },
@@ -86,11 +92,11 @@ function neumorphicSurface(theme: UiTheme, lifted: boolean): Surface {
   };
 }
 
-function sectionSurface(theme: UiTheme, lifted: boolean): Surface {
-  const wash = CARD_SECTION_BACKGROUND[theme.mode === 'dark' ? 'dark' : 'light'];
+function sectionSurface(theme: UiTheme, lifted: boolean, washes?: readonly string[]): Surface {
+  const [rest, raised] = washes ?? Object.values(CARD_SECTION_BACKGROUND[theme.mode]);
   return {
-    surface: { backgroundColor: wash.rest, borderWidth: 0, boxShadow: undefined },
-    hover: { backgroundColor: lifted ? wash.lifted : wash.rest },
+    surface: { backgroundColor: rest, borderWidth: 0, boxShadow: undefined },
+    hover: { backgroundColor: lifted ? raised : rest },
   };
 }
 
@@ -101,7 +107,7 @@ function sectionSurface(theme: UiTheme, lifted: boolean): Surface {
  * `gradient` is the one honest gap: React Native core has no gradient fill, so
  * it paints the gradient's FIRST stop. The parity ledger records it.
  */
-export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolean): Surface {
+export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolean, section?: readonly string[]): Surface {
   switch (variant) {
     case 'outlined':
       return {
@@ -111,7 +117,7 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
           borderColor: theme.palette.divider,
           boxShadow: undefined,
         },
-        hover: { borderColor: lifted ? theme.palette.primary.main : theme.palette.divider },
+        hover: { borderColor: lifted ? roleMark(theme, theme.palette.primary) : theme.palette.divider },
       };
     case 'glass':
       return glassSurface(theme, lifted);
@@ -122,7 +128,7 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
           boxShadow: drop(
             CARD_GRADIENT.shadow.offsetY,
             CARD_GRADIENT.shadow.blurRadius,
-            alpha(theme.palette.primary.main, CARD_GRADIENT.shadow.alpha),
+            roleHalo(theme.palette.primary, CARD_GRADIENT.shadow.alpha),
           ),
         },
         hover: {
@@ -132,7 +138,7 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
     case 'neumorphic':
       return neumorphicSurface(theme, lifted);
     case 'section':
-      return sectionSurface(theme, lifted);
+      return sectionSurface(theme, lifted, section);
     default:
       // `elevated` declares only MUI's inert `elevation`, so the paper shadow
       // the base laid down (or a `glow` over it) is what shows.
@@ -152,6 +158,10 @@ export interface CardLookArgs {
   loading: boolean;
   borderRadius: CardBorderRadius;
   halo?: CardBaseProps['halo'];
+  /** A section's wash, at rest and lifted; its own by default. */
+  section?: readonly string[];
+  /** How opaque the card is, where it is not the loading one's own. */
+  faded?: number;
 }
 
 export interface CardLook {
@@ -173,14 +183,14 @@ export interface CardLook {
  */
 export function cardLook(theme: UiTheme, a: CardLookArgs): CardLook {
   const radius = cardRadius(theme, a.borderRadius);
-  const chosen = cardSurface(theme, a.variant, a.interactive);
+  const chosen = cardSurface(theme, a.variant, a.interactive, a.section);
 
   const base: ViewStyle = {
     position: 'relative',
     borderRadius: radius,
     backgroundColor: theme.palette.background.paper,
     overflow: a.pulse || a.glow || a.halo ? 'visible' : 'hidden',
-    opacity: a.loading ? CARD_LOADING.opacity : 1,
+    opacity: a.faded ?? (a.loading ? CARD_LOADING.opacity : 1),
     pointerEvents: a.loading ? 'none' : 'auto',
   };
 
@@ -192,13 +202,13 @@ export function cardLook(theme: UiTheme, a: CardLookArgs): CardLook {
       boxShadow: CARD_PAPER_SHADOW,
       ...(a.interactive ? { cursor: 'pointer' } : null),
       ...(a.glow
-        ? { boxShadow: halo(CARD_GLOW.rest.blurRadius, alpha(theme.palette.primary.main, CARD_GLOW.rest.alpha)) }
+        ? { boxShadow: halo(CARD_GLOW.rest.blurRadius, roleHalo(theme.palette.primary, CARD_GLOW.rest.alpha)) }
         : null),
       ...chosen.surface,
     },
     pressed: {
       ...(a.glow
-        ? { boxShadow: halo(CARD_GLOW.lifted.blurRadius, alpha(theme.palette.primary.main, CARD_GLOW.lifted.alpha)) }
+        ? { boxShadow: halo(CARD_GLOW.lifted.blurRadius, roleHalo(theme.palette.primary, CARD_GLOW.lifted.alpha)) }
         : null),
       ...chosen.hover,
     },

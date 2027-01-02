@@ -99,13 +99,20 @@ export function inkBandCases({ parts, themed }: Renderer): void {
       },
     );
 
-    it('leaves what a Box inside paints as it is on the page', () => {
-      const { wrap } = themed('light', {}, PALE);
+    it('leaves the ground a Box inside paints as it is on the page, and reads its line on the band round it', () => {
+      const { theme, wrap } = themed('light', {}, PALE);
       const fills = ['primary', 'secondary', 'paper', 'soft-success', 'success'];
       const boxes = (at: string) => fills.map((bg) => <Box key={bg} bg={bg} borderColor="primary" bordered dataTestId={`${at}-${bg}`} />);
-      render(wrap(<>{boxes('page')}<Box bg="inverse">{boxes('band')}</Box></>));
-      const painted = (at: string) => fills.map((bg) => [style(`${at}-${bg}`).backgroundColor, style(`${at}-${bg}`).borderTopColor]);
-      expect(painted('band')).toEqual(painted('page'));
+      render(wrap(<>{boxes('page')}<Box bg="inverse" dataTestId="round">{boxes('band')}</Box></>));
+      const grounds = (at: string) => fills.map((bg) => style(`${at}-${bg}`).backgroundColor);
+      expect(grounds('band')).toEqual(grounds('page'));
+      const { paper, default: page } = theme.palette.background;
+      const round = paintedOver([style('round').backgroundColor], [paper, page]);
+      for (const bg of fills) {
+        // A role's fill is its own edge; a paper or a wash is read beside the line too.
+        const beside = ['paper', 'soft-success'].includes(bg) ? [style(`band-${bg}`).backgroundColor] : [];
+        expect(lowest(style(`band-${bg}`).borderTopColor, [...round, ...beside]), bg).toBeGreaterThanOrEqual(resolveContrast().nonText);
+      }
     });
 
     it('keeps the content mounted when the ground turns', () => {

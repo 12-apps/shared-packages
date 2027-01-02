@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Pressable, View, type ViewStyle } from 'react-native';
 
-import { targetCardLayout } from './TargetCard.base';
+import { pointedEdge, targetCardLayout } from './TargetCard.base';
 import { TARGET_CARD_METRICS } from './TargetCard.metrics';
 import type { TargetCardProps } from './TargetCard.types.native';
 import { resolveTestId } from '../../../platform/test-id';
@@ -9,7 +9,8 @@ import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Text } from '../../typography/Text/Text.native';
-import { contentTheme } from '../Box/box-colors';
+import type { BoxBaseProps } from '../Box/Box.base';
+import { borderColorOf, contentTheme, groundInside } from '../Box/box-colors';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import type { InlineLevel } from '../../../platform/inline-level';
 import type { TooltipHold } from '../../../platform/tooltip-press';
@@ -17,8 +18,8 @@ import { renderTextChildren, renderTextRuns } from '../../../platform/text-child
 import { ownWords } from '../../../platform/words-around';
 
 /** The border while a finger is down: the web's hover border. */
-export function targetCardPressed(theme: UiTheme, down: boolean): ViewStyle | null {
-  return down ? { borderColor: theme.palette.primary.main } : null;
+export function targetCardPressed(theme: UiTheme, own: BoxBaseProps, inside: UiTheme, down: boolean): ViewStyle | null {
+  return down ? { borderColor: pointedEdge(borderColorOf(theme, 'primary', { inside: groundInside(theme, own) }), inside) } : null;
 }
 
 /**
@@ -46,7 +47,7 @@ export const TargetCard = React.forwardRef<View, TargetCardProps>((props, ref) =
       onPressIn={onPressIn}
       onLongPress={onLongPress}
       testID={resolveTestId(layout)}
-      style={({ pressed }) => [corner, resolved as ViewStyle, targetCardPressed(theme, pressed)]}
+      style={({ pressed }) => [corner, resolved as ViewStyle, targetCardPressed(theme, own, inside, pressed)]}
     >
       <UiThemeContext.Provider value={inside}>
         {icon ? (

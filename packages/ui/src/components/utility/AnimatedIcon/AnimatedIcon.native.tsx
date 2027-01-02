@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Animated, Pressable, StyleSheet, type TextStyle, View, type ViewStyle } from 'react-native';
 import Svg from 'react-native-svg';
 
-import { ANIMATED_ICON_DEFAULTS, defaultGlyphColor, metallicGreys, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
+import { ANIMATED_ICON_DEFAULTS, glyphColor, metallicGreys, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
 import { Glow, PaperDisc, Ripple, Surface } from './AnimatedIcon.layers.native';
 import {
   ANIMATED_ICON_KEYFRAMES,
@@ -30,8 +30,9 @@ import { tapReach } from '../../../platform/tap-reach';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
+import { glassOf } from '../../../tokens/glass';
 import type { UiTheme } from '../../../tokens/theme';
+import { markHere, statedMark } from '../../../tokens/words-on-fill';
 import { tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 type Flags = Required<Pick<AnimatedIconBaseProps, keyof typeof ANIMATED_ICON_DEFAULTS>>;
@@ -72,9 +73,9 @@ const gradientStops = ({ palette }: UiTheme): string[] => GRADIENT_STOPS.map((ro
 /** Where those stops sit, as the web lays them. */
 const HOLOGRAPHIC_OFFSETS = spreadEvenly(HOLOGRAPHIC_STOPS).map(([, offset]) => offset);
 
-/** The glyph's default ink. The holographic face sits behind the glyph here, not clipped to it as on the web. */
-const glyphInk = (flags: Flags, theme: UiTheme): string =>
-  defaultGlyphColor(flags, theme, flags.holographic ? { stops: holographicStops(theme), opacity: HOLOGRAPHIC.opacity } : undefined);
+/** The glyph's ink, the caller's `own` or the default. The holographic face sits behind the glyph here, not clipped to it as on the web. */
+const glyphInk = (flags: Flags, theme: UiTheme, own: string | undefined): string =>
+  glyphColor(flags, theme, own, flags.holographic ? { stops: holographicStops(theme), opacity: HOLOGRAPHIC.opacity } : undefined);
 
 /**
  * The holographic wash's ground, when no opaque face (gradient, metallic) lies
@@ -85,7 +86,7 @@ const paperUnderWash = (flags: Pick<Flags, 'holographic' | 'gradient' | 'metalli
 
 /** The glyph, drawn once, in the colour it is given or its default ink. */
 const inkedGlyph = (children: React.ReactNode, edge: number, theme: UiTheme, flags: Flags, ownColor: string | undefined): React.ReactNode =>
-  glyph(children, edge, ownColor ?? glyphInk(flags, theme));
+  glyph(children, edge, glyphInk(flags, theme, ownColor));
 
 /** The surface treatments, in the order the web paints them: glass, metallic, gradient, holographic; the paper disc first of all, under the glass too. */
 function surfaces(theme: UiTheme, flags: Flags, ring: number): React.ReactNode[] {
@@ -93,7 +94,7 @@ function surfaces(theme: UiTheme, flags: Flags, ring: number): React.ReactNode[]
   return [
     paperUnderWash(flags) && <PaperDisc key="paper" color={palette.background.paper} ring={ring} />,
     flags.glass && (
-      <Surface key="glass" testID="animated-icon-glass" colors={[alpha(palette.background.paper, GLASS.washFrom), alpha(palette.background.paper, GLASS.washTo)]} offsets={[0, 1]} angle={GLASS.angle} span={GLASS.span} />
+      <Surface key="glass" testID="animated-icon-glass" colors={[glassOf({ color: palette.background.paper, share: GLASS.washFrom }), glassOf({ color: palette.background.paper, share: GLASS.washTo })]} offsets={[0, 1]} angle={GLASS.angle} span={GLASS.span} />
     ),
     flags.metallic && (
       <Surface key="metallic" testID="animated-icon-metallic" colors={metallicGreys(theme)} offsets={FIFTHS} angle={METALLIC.angle} span={METALLIC.span} />
@@ -129,7 +130,7 @@ function ringStyle(theme: UiTheme, flags: Flags, ring: number): ViewStyle {
     justifyContent: 'center',
     borderRadius: ring / 2,
     ...(shadow && { boxShadow: [...shadow] }),
-    ...(flags.glass && { borderWidth: GLASS.borderWidth, borderColor: alpha(theme.palette.divider, GLASS.borderOpacity) }),
+    ...(flags.glass && { borderWidth: GLASS.borderWidth, borderColor: glassOf({ color: theme.palette.divider, share: GLASS.borderOpacity }) }),
   };
 }
 
@@ -213,7 +214,7 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
   const theme = useUiTheme();
   const moving = !useReducedMotion();
   const { ring, glyph: edge } = ANIMATED_ICON_SIZES[flags.size] ?? ANIMATED_ICON_SIZES.md;
-  const color = ownColor || theme.palette.primary.main;
+  const color = ownColor ? statedMark(theme, ownColor) : markHere(theme, theme.palette.primary);
   const motions = useMotions(flags, moving);
   const durationMs = flags.duration * MS_PER_SECOND;
   const control = pressProps(props, ring);

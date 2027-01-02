@@ -8,7 +8,8 @@ import type { ResolvedNativeProps } from './LazyImage.state.native';
 import { EN_US_LAZY_IMAGE_LABELS } from '../../../copy/en-US.lazy-image';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
+import { glassOf } from '../../../tokens/glass';
+import { statedMark } from '../../../tokens/words-on-fill';
 import { Skeleton } from '../../layout/Skeleton/Skeleton.native';
 
 interface LoadingProps {
@@ -22,6 +23,7 @@ interface LoadingProps {
 function Spinner({ props }: { props: ResolvedNativeProps }): React.JSX.Element {
   const theme = useUiTheme();
   const { size = LAZY_IMAGE_SPINNER.size, color = theme.palette.primary.main } = props.spinnerProps;
+  const ground = glassOf({ color: theme.palette.background.paper, share: LAZY_IMAGE_SPINNER.ground });
   return (
     <View style={[StyleSheet.absoluteFill, styles.center]}>
       {/* Its own ground: the spinner may stand over a photo or a dark page. */}
@@ -29,12 +31,12 @@ function Spinner({ props }: { props: ResolvedNativeProps }): React.JSX.Element {
         style={{
           padding: theme.spacing(LAZY_IMAGE_SPINNER.padding),
           borderRadius: theme.radius.full,
-          backgroundColor: alpha(theme.palette.background.paper, LAZY_IMAGE_SPINNER.ground),
+          backgroundColor: ground,
         }}
       >
         <ActivityIndicator
           size={typeof size === 'number' ? size : LAZY_IMAGE_SPINNER.size}
-          color={color}
+          color={statedMark(theme, color, [ground])}
           testID={`${props['data-testid']}-spinner`}
         />
       </View>

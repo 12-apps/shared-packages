@@ -4,6 +4,7 @@ import type { BoxHalo } from './box-halo';
 import { BOX_HALO } from './box-halo.metrics';
 import { ringShadow } from '../../../tokens/ring';
 import type { UiPaletteKey } from '../../../tokens/theme';
+import { markHere } from '../../../tokens/words-on-fill';
 
 /**
  * A halo that breathes for as long as the box has it: something on the box
@@ -15,10 +16,10 @@ export function breathingHalo(color: UiPaletteKey): BoxHalo {
   return {
     color,
     sx: (theme, rem, shadow) => {
-      const { main } = theme.palette[color];
+      const ring = markHere(theme, theme.palette[color]);
       const under = shadow === undefined ? '' : `, ${shadow}`;
       const drawn = ({ spread, alpha: strength }: { spread: number; alpha: number }) =>
-        `${ringShadow(main, rem(spread), strength)}${under}`;
+        `${ringShadow(ring, rem(spread), strength)}${under}`;
       const breath = keyframes`
         0%, 100% { box-shadow: ${drawn(BOX_HALO.rest)}; }
         50% { box-shadow: ${drawn(BOX_HALO.peak)}; }

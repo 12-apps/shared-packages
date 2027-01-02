@@ -101,7 +101,7 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
       imgSrc: imageError ? undefined : src,
       alt,
       ariaLabel: alt || EN_US_AVATAR_LABELS.name,
-      content: contentNode({ pick, children, fallback, icon, ink: avatarInk(theme, color, imageError ? undefined : fill) }),
+      content: contentNode({ pick, children, fallback, icon, ink: avatarInk(theme, color, fill, imageError) }),
       contentType: contentTypeOf(pick),
       testID: avatarId,
       idFor,
@@ -141,7 +141,7 @@ export const Avatar = React.forwardRef<View, AvatarProps>((raw, ref) => {
   const surface = (
     <Animated.View style={[styles.relative, { opacity }]}>
       {pulse ? (
-        <PulseRing size={size} variant={variant} color={avatarAccent(theme, color).main} />
+        <PulseRing size={size} variant={variant} fill={avatarAccent(theme, color).main} />
       ) : null}
       <AvatarSurface {...args} forwardedRef={ref} />
     </Animated.View>

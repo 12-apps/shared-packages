@@ -3,7 +3,7 @@ import MuiBox from '@mui/material/Box/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { targetCardLayout } from './TargetCard.base';
+import { pointedEdge, targetCardLayout } from './TargetCard.base';
 import { TARGET_CARD_METRICS } from './TargetCard.metrics';
 import type { TargetCardProps } from './TargetCard.types';
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
@@ -13,10 +13,11 @@ import { useUiTheme } from '../../../provider/use-ui-theme';
 import { sxRem } from '../../../tokens/relative';
 import { Text } from '../../typography/Text';
 import { layoutToSx, surfaceSx } from '../Box/Box';
-import { contentTheme } from '../Box/box-colors';
+import { borderColorOf, contentTheme, groundInside } from '../Box/box-colors';
 import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { inheritedInkSx } from '../Box/box-words';
 import { ownWords } from '../../../platform/words-around';
+import { markHere } from '../../../tokens/words-on-fill';
 
 /** The button's own target, design px a side: the shared tap floor. */
 const TARGET = TAP_FLOOR_PX;
@@ -29,9 +30,8 @@ const STATES: SxProps<Theme> = {
   position: 'relative',
   isolation: 'isolate',
   cursor: 'pointer',
-  '&:hover': { borderColor: 'primary.main' },
   '&:has(:focus-visible)': {
-    outline: (theme: Theme) => `${sxRem(2)(theme)} solid ${theme.palette.primary.main}`,
+    outline: (theme: Theme) => `${sxRem(2)(theme)} solid ${markHere(theme, theme.palette.primary)}`,
     outlineOffset: sxRem(2),
   },
 };
@@ -75,17 +75,18 @@ export const TargetCard = React.forwardRef<HTMLButtonElement, TargetCardProps>((
   const muiTheme = useTheme();
   const { layout } = splitBoxProps(boxProps);
   const own = targetCardLayout(layout);
-  const resolved = resolveBoxLayout(own, uiTheme);
+  const resolved = resolveBoxLayout(own, uiTheme, muiTheme);
   // Already CSS (the corner in px), so the button's cover can take the card's own.
   const cardSx = layoutToSx(resolved, muiTheme);
   // The words stand on the card's own ground, as in a `Box` of the same `bg`.
   const contents = contentTheme(muiTheme, own, resolved.backgroundColor);
+  const pointed = pointedEdge(borderColorOf(uiTheme, 'primary', { inside: groundInside(uiTheme, own), around: muiTheme }), contents);
   const inside = useInside(contents, muiTheme);
   return ownWords(
     <MuiBox
       component={as}
       data-testid={resolveTestId(layout)}
-      sx={[CORNER_SX, cardSx, ...inheritedInkSx(muiTheme, contents), ...surfaceSx(own, muiTheme), STATES] as SxProps<Theme>}
+      sx={[CORNER_SX, cardSx, ...inheritedInkSx(muiTheme, contents), ...surfaceSx(own, muiTheme), STATES, { '&:hover': { borderColor: pointed } }] as SxProps<Theme>}
     >
       <ThemeContext.Provider value={inside}>
         {icon ? (

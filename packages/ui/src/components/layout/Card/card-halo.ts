@@ -2,6 +2,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 
 import { rem } from '../../../tokens/relative';
 import type { UiTheme } from '../../../tokens/theme';
+import { markHere } from '../../../tokens/words-on-fill';
 import type { BoxHalo } from '../Box/box-halo';
 
 type CardLook = Record<string, unknown>;
@@ -17,8 +18,8 @@ const ownShadow = ({ boxShadow = 'var(--Paper-shadow)' }: CardLook): string | un
  * the ring says something waits, with the pointer over the card too.
  */
 export function withHalo(look: CardLook, { color, sx }: BoxHalo, theme: Theme, uiTheme: UiTheme): CardLook {
-  const { main } = uiTheme.palette[color];
-  const drawn = { ...sx?.(uiTheme, (px) => rem(theme, px), ownShadow(look)), borderColor: main };
+  const edge = markHere(theme, uiTheme.palette[color]);
+  const drawn = { ...sx?.(uiTheme, (px) => rem(theme, px), ownShadow(look)), borderColor: edge };
   // Written apart from `borderColor`: an accent writes its edge after it.
-  return { ...look, ...drawn, borderLeftColor: main, '&:hover': { ...(look['&:hover'] as CardLook), ...drawn } };
+  return { ...look, ...drawn, borderLeftColor: edge, '&:hover': { ...(look['&:hover'] as CardLook), ...drawn } };
 }

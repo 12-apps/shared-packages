@@ -10,6 +10,7 @@ import React from 'react';
 import { expect, fn,userEvent, waitFor, within } from 'storybook/test';
 
 import { AnimatedIcon } from './AnimatedIcon';
+import { Box as Ground } from '../../layout/Box/Box';
 
 const meta: Meta<typeof AnimatedIcon> = {
   title: 'Media/AnimatedIcon/Tests',
@@ -349,16 +350,16 @@ export const ThemeVariations: Story = {
             <Settings />
           </AnimatedIcon>
         </Box>
-        <Box sx={{ p: 2, bgcolor: 'primary.main', borderRadius: 1 }}>
+        <Ground bg="primary" p={2} radius="md">
           <AnimatedIcon variant="pulse" size="lg" color="#ffffff">
             <Favorite />
           </AnimatedIcon>
-        </Box>
-        <Box sx={{ p: 2, bgcolor: 'secondary.main', borderRadius: 1 }}>
+        </Ground>
+        <Ground bg="secondary" p={2} radius="md">
           <AnimatedIcon variant="translate" size="lg" color="#ffffff">
             <Star />
           </AnimatedIcon>
-        </Box>
+        </Ground>
       </Stack>
     </Stack>
   ),

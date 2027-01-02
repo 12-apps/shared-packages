@@ -1,7 +1,10 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 
 import { rem, sxRem } from '../../../tokens/relative';
+import { roleBannerWash, roleWashWord } from '../../../tokens/role-paint';
+import { withStepInk } from '../../../tokens/role-step';
 import { softSignal } from '../../../tokens/surfaces';
+import { markHere, mutedHere, statedWord } from '../../../tokens/words-on-fill';
 import { SEQUENCE_METRICS } from './SequenceResolver.metrics';
 
 /**
@@ -110,13 +113,13 @@ export const headerStartSx: SxProps<Theme> = {
 export const stepLabelSx: SxProps<Theme> = {
   fontSize: sxRem(SEQUENCE_METRICS.stepLabel),
   fontWeight: 500,
-  color: 'text.secondary',
+  color: mutedHere,
   minWidth: 0,
 };
 
 export function closeButtonSx(touch: boolean): SxProps<Theme> {
   const size = touch ? SEQUENCE_METRICS.closeSize.touch : SEQUENCE_METRICS.closeSize.pointer;
-  return { width: sxRem(size), height: sxRem(size), color: 'text.secondary', flex: 'none' };
+  return { width: sxRem(size), height: sxRem(size), color: mutedHere, flex: 'none' };
 }
 
 export function backButtonSx(touch: boolean): SxProps<Theme> {
@@ -160,7 +163,9 @@ export function categoryRowSx(last: boolean): SxProps<Theme> {
   };
 }
 
-export const countBadgeSx: SxProps<Theme> = (theme: Theme) => ({
+const badgeGround = (theme: Theme): string => roleBannerWash(theme.palette.error, 1, softSignal(theme, 'error'));
+
+export const countBadgeSx = (theme: Theme) => ({
   flex: 'none',
   display: 'inline-flex',
   alignItems: 'center',
@@ -170,9 +175,9 @@ export const countBadgeSx: SxProps<Theme> = (theme: Theme) => ({
   height: rem(theme, SEQUENCE_METRICS.countBadge),
   px: 0.75,
   borderRadius: rem(theme, SEQUENCE_METRICS.countBadge / 2),
-  bgcolor: softSignal(theme, 'error'),
+  bgcolor: badgeGround(theme),
   // The signal's deep step on its soft ground; the light step on a dark one.
-  color: theme.palette.mode === 'dark' ? 'error.light' : 'error.dark',
+  color: statedWord(theme, roleWashWord(withStepInk(theme, theme.palette.error)), [badgeGround(theme)]),
   fontWeight: 500,
 });
 
@@ -186,7 +191,7 @@ export const categoryTextSx: SxProps<Theme> = {
 
 export const categoryDescriptionSx: SxProps<Theme> = {
   fontSize: sxRem(SEQUENCE_METRICS.categoryDescription),
-  color: 'text.secondary',
+  color: mutedHere,
 };
 
 /**
@@ -228,7 +233,7 @@ export const doneSx: SxProps<Theme> = {
 
 export const doneIconSx: SxProps<Theme> = {
   fontSize: sxRem(SEQUENCE_METRICS.doneIcon),
-  color: 'success.main',
+  color: (theme: Theme) => markHere(theme, theme.palette.success),
 };
 
 export const doneTitleSx: SxProps<Theme> = {

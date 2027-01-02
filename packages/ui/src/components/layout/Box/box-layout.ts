@@ -12,7 +12,7 @@ import {
   type BoxPadding,
 } from './Box.base';
 import { flexAlign } from './box-align';
-import { background, borderColorOf, tintOf } from './box-colors';
+import { background, borderColorOf, groundInside, tintOf } from './box-colors';
 import { isLengthExpression, type BoxLengthExpression } from './box-expression';
 import { withoutExpressions } from './box-expression.native-size';
 import { BOX_FADED_OPACITY, BOX_GREYS, shadowOf, type BoxFilter } from './box-look';
@@ -20,9 +20,9 @@ import { parseRem } from './box-corner';
 import { cornersLayout, radiusPx, type BoxCornersLayout } from './box-corners';
 import type { WithoutPx } from './box-px';
 import { writePx } from './box-px-write';
-import { alpha } from '../../../tokens/color';
+import type { InkTheme } from '../../../tokens/ink-for';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
-import { BLACK } from '../../../tokens/shadow';
+import { shadowAt } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 
 /**
@@ -212,7 +212,7 @@ const SAME_NAME_KEYS = [
   'position', 'aspectRatio', 'overflow', 'overflowX', 'overflowY', 'cursor', 'transformOrigin',
 ] as const;
 
-function borderLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
+function borderLayout(props: BoxBaseProps, theme: UiTheme, around: InkTheme): BoxLayout {
   if (!props.bordered) return {};
   // `borderStyle` spelled out: CSS defaults it to `none`, under which a
   // border-width computes to 0 and nothing paints. React Native's default is
@@ -223,17 +223,17 @@ function borderLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {
     borderWidth: props.bordered === true ? width : 0,
     borderStyle: props.borderStyle ?? 'solid',
-    borderColor: borderColorOf(theme, props.borderColor ?? 'divider', props.borderStep, props.borderAlpha),
+    borderColor: borderColorOf(theme, props.borderColor ?? 'divider', { step: props.borderStep, alpha: props.borderAlpha, inside: groundInside(theme, props), around }),
   };
   return props.bordered === true ? layout : { ...layout, [`border${capital(props.bordered)}Width`]: width };
 }
 
 /** A ring outside the box ({@link BoxRing}): `primary` unless it names a colour, touching the border unless offset. */
-export function ringLayout(ring: BoxRing, theme: UiTheme): BoxLayout {
+export function ringLayout(ring: BoxRing, theme: UiTheme, around: InkTheme = theme): BoxLayout {
   return {
     outlineWidth: ring.width,
     outlineStyle: 'solid',
-    outlineColor: borderColorOf(theme, ring.color ?? 'primary'),
+    outlineColor: borderColorOf(theme, ring.color ?? 'primary', { around }),
     outlineOffset: ring.offset ?? 0,
   };
 }
@@ -244,7 +244,7 @@ function layerOf(theme: UiTheme, layer: BoxLayer): number {
 }
 
 /** Where the box sits and how it looks there: offsets (a side over `inset`), layer, the ring outside it. */
-function placementLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
+function placementLayout(props: BoxBaseProps, theme: UiTheme, around: InkTheme): BoxLayout {
   const layout: BoxLayout = {};
   for (const side of SIDE_NAMES) {
     const own = props[side];
@@ -252,7 +252,7 @@ function placementLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
     if (offset !== undefined) Object.assign(layout, { [side]: offset });
   }
   if (props.zIndex !== undefined) layout.zIndex = layerOf(theme, props.zIndex);
-  if (props.outline !== undefined) Object.assign(layout, ringLayout(props.outline, theme));
+  if (props.outline !== undefined) Object.assign(layout, ringLayout(props.outline, theme, around));
   return { ...layout, ...lookLayout(props) };
 }
 
@@ -261,30 +261,30 @@ function lookLayout({ opacity, grayscale, shadow, scale }: BoxBaseProps): BoxLay
   return {
     ...(opacity === undefined || Number.isNaN(opacity) ? {} : { opacity: Math.min(1, Math.max(0, opacity)) }),
     ...(grayscale ? { filter: BOX_GREYS[grayscale === 'faded' ? 'faded' : 'greys'] } : {}),
-    ...(shadow === undefined ? {} : { boxShadow: shadowOf(shadow, (strength) => alpha(BLACK, strength)) }),
+    ...(shadow === undefined ? {} : { boxShadow: shadowOf(shadow, shadowAt) }),
     ...(scale === undefined || !Number.isFinite(scale) || scale <= 0 ? {} : { scale }),
   };
 }
 
-function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
+function surfaceLayout(props: BoxBaseProps, theme: UiTheme, around: InkTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
   if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg, props.bgStep);
   if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
   const radius = radiusPx(props.radius, theme);
   if (radius !== undefined) layout.borderRadius = radius;
   Object.assign(layout, cornersLayout(props.corners, theme));
-  Object.assign(layout, borderLayout(props, theme));
+  Object.assign(layout, borderLayout(props, theme, around));
   for (const key of SAME_NAME_KEYS) {
     const given = props[key];
     if (given !== undefined) Object.assign(layout, { [key]: given });
   }
   if (props.area !== undefined) layout.gridArea = props.area;
-  return { ...layout, ...placementLayout(props, theme) };
+  return { ...layout, ...placementLayout(props, theme, around) };
 }
 
-/** The style for a box's neutral props. Unset props produce no key at all. */
-export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
-  return { ...spacingLayout(props, theme), ...flexLayout(props, theme), ...surfaceLayout(props, theme) };
+/** The style for a box's neutral props. Unset props produce no key at all. `around` is the theme that carries what is painted around the box: on the web MUI's. */
+export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme, around: InkTheme = theme): BoxLayout {
+  return { ...spacingLayout(props, theme), ...flexLayout(props, theme), ...surfaceLayout(props, theme, around) };
 }
 
 type NativePaddingKey = 'paddingTop' | 'paddingRight' | 'paddingBottom' | 'paddingLeft';

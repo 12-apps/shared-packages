@@ -142,7 +142,8 @@ describe("the build emits one module per component", () => {
     // 203 → 204 adds `typography/KeepTogether`, a few words held on one line (FUT-7309).
     // 204 → 205 adds `tokens/brand-palette`, the solver of a brand's colours, web and native.
     // 205 → 206 adds `dialog-placement`, `Dialog`'s opt-in placement by window width, web and native (FUT-9457).
-    expect(Object.keys(entries).length - internal.length).toBe(206);
+    // 206 → 207 adds `utility/Draggable`, a box held over the page that a person can drag, web and native (FUT-9324).
+    expect(Object.keys(entries).length - internal.length).toBe(207);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

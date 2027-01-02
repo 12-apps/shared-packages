@@ -1,3 +1,6 @@
+import { markFadedWith, paneOf } from '../../../tokens/glass';
+import type { InkTheme } from '../../../tokens/ink-for';
+import { type PaintedRole, roleBannerWash, roleMark } from '../../../tokens/role-paint';
 import type { ErrorStateSeverity } from './ErrorState.base';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
@@ -46,4 +49,14 @@ export const RETRY_BUTTON = {
 /** `error` is MUI's name for the `danger` slot; `warning` is its own. */
 export function errorStatePalette(theme: UiTheme, severity: ErrorStateSeverity): UiPaletteColor {
   return severity === 'error' ? theme.palette.danger : theme.palette.warning;
+}
+
+/**
+ * The disc in the severity's solved ground, or its `light` shade where none is solved, and the inks read on it: the glyph's,
+ * and `inherited`, the one a host's own icon takes from the state's text. The disc and the ink are drawn at one opacity.
+ */
+export function errorDisc(theme: InkTheme, role: PaintedRole & { light: string }, text: string): { ground: string; glyph: string; inherited: string } {
+  const ground = roleBannerWash(role, 1, role.light);
+  const held = (ink: string): string => markFadedWith(theme, ink, paneOf(ground, ERROR_ICON_BOX_OPACITY));
+  return { ground, glyph: held(roleMark(theme, role)), inherited: held(text) };
 }

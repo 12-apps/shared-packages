@@ -5,7 +5,7 @@ export * from './BoxImage/BoxImage';
 export * from './BoxInput/BoxInput';
 export * from './BoxLink/BoxLink';
 export * from './Card';
-export * from './Collapsible/Collapsible';
+export { Collapsible, CollapsibleContent, CollapsibleTrigger } from './Collapsible/Collapsible';
 export * from './Container';
 export * from './ContentToolbar';
 export * from './Dashboard';
