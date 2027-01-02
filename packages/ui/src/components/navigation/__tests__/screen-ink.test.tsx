@@ -151,6 +151,34 @@ describe.each([['a pointer', ['hover']], ['a press', ['hover', 'active', 'held']
   });
 });
 
+describe('the icon of a header under the focus and a pointer at once', () => {
+  const both: State[] = ['focus-visible', 'hover'];
+
+  it('is held on the ground of the focus, which is the one painted then', () => {
+    const inkIn = (open: boolean, states: State[]): string | undefined => {
+      cleanup();
+      const panel = (
+        <Accordion defaultExpanded={open}>
+          <AccordionSummary>Header</AccordionSummary>
+        </Accordion>
+      );
+      render(webShell.wrap(createUiTheme(), <FilledBox tint={{ color: 'primary', alpha: 0.12 }}>{panel}</FilledBox>));
+      return pageIn(states).stated(document.querySelector(ICON) as Element, 'color');
+    };
+    const held = inkIn(true, ['focus-visible']);
+    expect([inkIn(false, both), inkIn(false, ['hover']) === held]).toEqual([held, false]);
+  });
+
+  it('is in the colour the screen writes for a header under a pointer', () => {
+    const panel = (
+      <Accordion>
+        <AccordionSummary>Header</AccordionSummary>
+      </Accordion>
+    );
+    expect(painted(panel, `${HEADER}:hover ${ICON}`, ICON, both)).toBe(WRITTEN);
+  });
+});
+
 describe('a link of a trail', () => {
   const trail = <Breadcrumbs copy={{ showMore: 'More', moreItems: 'More items' }} items={[{ label: 'Home', href: '#home' }, { label: 'Here', active: true }]} />;
 

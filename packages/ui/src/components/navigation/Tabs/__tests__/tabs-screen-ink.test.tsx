@@ -6,13 +6,16 @@
  */
 import Box from '@mui/material/Box/index.js';
 import { cleanup, render, screen } from '@testing-library/react';
+import type * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { SETTINGS } from '../../../../test-utils/__tests__/contrast-grid';
 import { webShell } from '../../../../test-utils/__tests__/contrast-shell';
 import { pageIn, readingsUnder, type State } from '../../../../test-utils/__tests__/painted-words';
 import { isTranslucent } from '../../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../../tokens/theme';
 import { Box as FilledBox } from '../../../layout/Box/Box';
+import { Card } from '../../../layout/Card/Card';
 import { Tabs } from '../Tabs';
 import type { TabItem, TabsVariant } from '../Tabs.base';
 
@@ -157,4 +160,91 @@ it.each(VARIANTS)('a count that warns paints one solid colour, so no ground of a
   render(webShell.wrap(createUiTheme(), <Tabs closeTabLabel="Close" items={[{ id: 'a', label: 'A', content: '' }, { id: 'b', label: 'B', content: '', count: { value: 2, tone: 'warning' } }]} value="a" variant={variant} onChange={() => undefined} />));
   const count = screen.getByRole('tab', { selected: false }).querySelector('[data-tone]') as Element;
   expect(isTranslucent(pageIn().stated(count, 'background-color') ?? 'transparent')).toBe(false);
+});
+
+/** The ink the page writes for `part` while a pointer is on its tab and not on it: a pointer a test names is on both. */
+const inkUnderTab = (part: Element): string | undefined => {
+  const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).filter((rule): rule is CSSStyleRule => 'selectorText' in rule);
+  return rules.find(({ selectorText }) => /MuiTab-root:hover/u.test(selectorText) && part.matches(selectorText.replaceAll(':hover', '')))?.style.color;
+};
+
+describe('with no colour of a screen, a tab', () => {
+  interface Case {
+    setting?: string;
+    around?: React.ComponentProps<typeof FilledBox>;
+    variant: TabsVariant;
+    color?: 'primary' | 'secondary';
+    selected?: boolean;
+  }
+
+  /** The neutral count and the close glyph of one tab, at the `setting` of the theme and in the `Box` named. */
+  const parts = ({ setting = 'light at 4.5, own brand', around, variant, color, selected = false }: Case) => {
+    const theme = SETTINGS.find(({ name }) => name === setting)?.theme ?? createUiTheme();
+    const items: TabItem[] = ['a', 'b'].map((id) => ({ id, label: id, content: '', closable: true, count: { value: 2 } }));
+    const strip = <Tabs closeTabLabel="Close" items={items} value="a" variant={variant} color={color} onChange={() => undefined} onTabClose={() => undefined} />;
+    render(webShell.wrap(theme, around ? <FilledBox {...around}>{strip}</FilledBox> : strip));
+    const tab = screen.getByRole('tab', { selected });
+    const count = tab.querySelector('[data-tone]') as Element;
+    const close = tab.querySelector('[role="button"]') as Element;
+    const ink = (part: Element, states: State[] = []): string | undefined => pageIn(states).stated(part, 'color');
+    return {
+      theme,
+      count: { part: count, ground: pageIn().stated(count, 'background-color') as string, ink: ink(count), hot: ink(count, ['hover']) },
+      close: { ink: ink(close), underTab: inkUnderTab(close) },
+    };
+  };
+  const TINT = { tint: { color: 'danger', alpha: 0.3 } } as const;
+
+  it('has its neutral count on the wash and in the grey of the theme, on the page', () => {
+    const { theme, count } = parts({ variant: 'default', selected: true });
+    expect(count).toMatchObject({ ground: theme.palette.action.selected, ink: theme.palette.text.secondary, hot: theme.palette.text.secondary });
+    expect(count.part.hasAttribute('picked')).toBe(false);
+  });
+
+  it('has its neutral count in its word, on a fill where that reads on the wash, and the grey does not', () => {
+    const { theme, count } = parts({ variant: 'enclosed', around: { bg: 'primary' } });
+    expect(count).toMatchObject({ ground: theme.palette.action.selected, ink: 'currentColor', hot: 'currentColor' });
+  });
+
+  it('has the word of its own colour asked for that, and not of the first', () => {
+    const { count } = parts({ setting: 'dark at 7, pale brand solved', variant: 'default', color: 'secondary', selected: true, around: { bg: 'neutral' } });
+    expect(count).toMatchObject({ ink: 'currentColor', hot: 'currentColor' });
+  });
+
+  it('has its close glyph in its word, on a fill where the grey is lost', () => {
+    expect(parts({ variant: 'default', around: { bg: 'primary' } }).close).toMatchObject({ ink: 'currentColor', underTab: 'currentColor' });
+  });
+
+  it('has its close glyph in a shade of the grey off a fill', () => {
+    const { theme, close } = parts({ setting: 'light at 4.5, pale brand solved', variant: 'enclosed', around: TINT });
+    expect(close.underTab).toMatch(/^rgb/u);
+    expect(close.underTab).not.toBe(theme.palette.action.active);
+  });
+
+  it('has its close glyph in the grey, on its own paper on a fill', () => {
+    const { theme, close } = parts({ variant: 'enclosed', selected: true, around: { bg: 'primary' } });
+    expect(close).toMatchObject({ ink: theme.palette.action.active, underTab: theme.palette.action.active });
+  });
+
+  it('has a count of one solid colour where its word reads at rest and not under a pointer', () => {
+    const { count } = parts({ setting: 'light at 7, own brand', variant: 'pills', around: { bg: 'info' } });
+    expect([isTranslucent(count.ground), count.ink === 'currentColor']).toEqual([false, false]);
+  });
+
+  it('has the grey on the count of a selected pill, whose ground is solid', () => {
+    const { count } = parts({ setting: 'light at 7, own brand', variant: 'pills', selected: true, around: { bg: 'primary' } });
+    expect([isTranslucent(count.ground), count.ink === 'currentColor']).toEqual([false, false]);
+  });
+
+  it('has one ink on the count of a plain one, which a pointer lays nothing under', () => {
+    const { count } = parts({ variant: 'default', around: TINT });
+    expect(count.hot).toBe(count.ink);
+  });
+
+  it('has its count on one colour over the two of a glass card on a fill', () => {
+    const strip = <Tabs closeTabLabel="Close" items={[{ id: 'a', label: 'A', content: '' }, { id: 'b', label: 'B', content: '', count: { value: 2, tone: 'warning' } }]} value="a" onChange={() => undefined} />;
+    render(webShell.wrap(createUiTheme(), <FilledBox bg="danger"><Card variant="glass">{strip}</Card></FilledBox>));
+    const count = screen.getByRole('tab', { selected: false }).querySelector('[data-tone]') as Element;
+    expect(pageIn().stated(count, 'background-color')).toMatch(/^rgba?\([^()]*\)$/u);
+  });
 });

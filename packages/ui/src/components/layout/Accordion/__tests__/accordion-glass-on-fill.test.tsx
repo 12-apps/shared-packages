@@ -7,6 +7,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { SETTINGS } from '../../../../test-utils/__tests__/contrast-grid';
 import { webShell } from '../../../../test-utils/__tests__/contrast-shell';
 import { pageIn, type State } from '../../../../test-utils/__tests__/painted-words';
 import { seenOver, worstRatio } from '../../../../tokens/hold-contrast';
@@ -43,6 +44,58 @@ describe.each([
       const between = theme.palette.mode === 'light' && bg === 'secondary' && !open && states.join() === 'focus-visible';
       expect(reads).toBeGreaterThanOrEqual(between ? 4.4 : 4.5);
     }
+  });
+});
+
+const themed = (name: string): ReturnType<typeof createUiTheme> => SETTINGS.find((setting) => setting.name === name)?.theme ?? createUiTheme();
+
+/** How a word of `panel` reads on its glass, a pointer on it or not, and on the `wash` of its header over that. */
+const wordReads = (fill: string, panel: Element, wash: string): number => {
+  const glass = [[], ['hover']].flatMap((states) => seenOver([pageIn(states as State[]).stated(panel, 'background', 'background-color') as string], [fill]));
+  return worstRatio(pageIn().stated(panel, 'color') as string, [...glass, ...seenOver([wash], glass)], 4.5);
+};
+
+it.each([
+  ['light at 4.5, own brand', 'neutral', false],
+  ['light at 4.5, own brand', 'danger', true],
+  ['dark at 4.5, pale brand solved', 'secondary', false],
+] as const)('the word of a glass panel reads under a pointer, on the glass and on the wash of its header (%s, %s, open: %s)', (name, bg, open) => {
+  const { panel, header } = glassOn(themed(name), bg, open);
+  const fill = pageIn().stated(screen.getByTestId('fill'), 'background', 'background-color') as string;
+  const wash = pageIn(['hover']).stated(header, 'background', 'background-color') as string;
+  expect(wordReads(fill, panel, wash)).toBeGreaterThanOrEqual(4.5);
+});
+
+it('the word of an open glass panel is the one the theme holds for it, where that reads on the open glass', () => {
+  const theme = themed('light at 4.5, own brand');
+  const { panel } = glassOn(theme, 'success', true);
+  expect(pageIn().stated(panel, 'color')).toBe(theme.palette.text.primary);
+});
+
+describe('the icon of a header', () => {
+  const ink = (states: State[] = []): string | undefined => pageIn(states).stated(screen.getByTestId('accordion-summary').querySelector('.MuiAccordionSummary-expandIconWrapper') as Element, 'color');
+  const inks = (): (string | undefined)[] => [[], ['hover'], ['focus-visible']].map((states) => ink(states as State[]));
+
+  it('takes its word on a fill where the colour of the theme does not read', () => {
+    glassOn(themed('light at 4.5, pale brand solved'), 'secondary', false);
+    expect(inks()).toEqual(['currentColor', 'currentColor', 'currentColor']);
+    cleanup();
+    glassOn(themed('light at 4.5, own brand'), 'primary', true);
+    expect(inks()).toEqual(['currentColor', 'currentColor', 'currentColor']);
+  });
+
+  it('keeps the colour of the theme on a fill where that reads', () => {
+    const theme = themed('light at 4.5, own brand');
+    glassOn(theme, 'primary', false);
+    expect(ink()).toBe(theme.palette.text.secondary);
+  });
+
+  it('keeps a colour held for it off a fill, a mark and not the word', () => {
+    const { palette } = themed('light at 4.5, pale brand solved');
+    render(webShell.wrap(themed('light at 4.5, pale brand solved'), <Box tint={{ color: 'danger', alpha: 0.3 }}><Accordion><AccordionSummary>Header</AccordionSummary></Accordion></Box>));
+    const [, pointed, focused] = inks();
+    expect([pointed, focused].map((held) => /^(?:rgb|#)/u.test(held ?? ''))).toEqual([true, true]);
+    expect([pointed === palette.primary.main, focused === palette.text.secondary]).toEqual([false, false]);
   });
 });
 

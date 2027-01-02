@@ -60,7 +60,7 @@ export const panelInk = (theme: RendererTheme, variant: AccordionVariant, disabl
 
 /** `ink` on a `ground` a header lays on a fill. The glass under it is cut to whole levels too: the faintest layer there is, under the ground, takes that level off. */
 const onCut = (theme: RendererTheme, ink: string, ground: string): string =>
-  fillOf(theme) ? inkOnPaint(theme, { ink, paints: [glassOf({ color: ground, share: FAINTEST }), ground], as: 'text' }) : ink;
+  inkOnPaint(theme, { ink, paints: [glassOf({ color: ground, share: FAINTEST }), ground], as: 'text' });
 
 /** What a header is painted in. `theme` is the one inside the panel. */
 export const headerPaint = (theme: RendererTheme) => {
