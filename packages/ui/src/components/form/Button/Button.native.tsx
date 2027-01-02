@@ -13,9 +13,6 @@ import {
 import type { FillsRow } from '../../layout/Box/row-fill.native';
 import { buttonPaper, resolveButtonProps } from './Button.helpers';
 import {
-  BUTTON_FONT_WEIGHT,
-  BUTTON_LINE_HEIGHT,
-  BUTTON_SIZES,
   BUTTON_WASH_ALPHA,
   GLASS_BACKGROUND_ALPHA,
   GLASS_BACKGROUND_ALPHA_PRESSED,
@@ -28,6 +25,7 @@ import {
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { useButtonBelow } from './Button.native.below';
+import { labelStyle } from './Button.native.label';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { disabledPaint } from './Button.native.off';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
@@ -50,7 +48,7 @@ import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { controlPaint, inkOnStops, isBrand, type SolidPaint } from '../../../tokens/brand-fill';
 import { fillUnderInk, gradientLabel, solidAtRest, stopsUnderInk } from '../../../tokens/held-pair';
 import { type PaintedRole, roleLine, roleWord } from '../../../tokens/role-paint';
-import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { ColorValue } from '../../../tokens/vocabulary';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
 interface Paint {
@@ -215,37 +213,6 @@ interface ButtonLook {
  */
 export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.OS): ViewStyle['overflow'] {
   return visible || os === 'android' ? 'visible' : 'hidden';
-}
-
-/**
- * A button label's type, with no ink: the one source for the Button's own label
- * and for a library piece that sets a label in another ink inside a Button (the
- * native `SocialLoginButton`'s brand ink), so the two cannot drift apart.
- */
-export function buttonLabelType(
-  theme: UiTheme,
-  size: SizeValue,
-  { weight, labelAlign, fontSize = BUTTON_SIZES[size].fontSize }: { weight?: ResolvedProps['weight']; labelAlign?: ResolvedProps['labelAlign']; fontSize?: number } = {},
-): TextStyle {
-  return {
-    fontFamily: theme.typography.fontFamily,
-    fontSize,
-    lineHeight: fontSize * BUTTON_LINE_HEIGHT,
-    fontWeight: String(weight === 'bold' ? theme.typography.weights.bold : BUTTON_FONT_WEIGHT) as TextStyle['fontWeight'],
-    textAlign: labelAlign === 'start' ? 'left' : 'center',
-  };
-}
-
-/** The label's type and ink: the variant's paint over it, and the waiting paint over both. */
-function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, waiting: TextStyle | undefined, fontSize: number | undefined): TextStyle {
-  const { size, weight, labelAlign, underline } = props;
-  return {
-    ...buttonLabelType(theme, size, { weight, labelAlign, fontSize }),
-    // `underline` (FUT-6094): the label's own line, in its own (or disabled) ink.
-    ...(underline ? { textDecorationLine: 'underline' as const } : null),
-    ...paint,
-    ...waiting,
-  };
 }
 
 /** The room the button takes: `fullWidth` across its column, `flex` its share of a row. */

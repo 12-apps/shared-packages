@@ -78,9 +78,10 @@ describe.each(DECLARED)('a native Button where the theme declares $declared', ({
   });
 });
 
-describe('a native solid signal whose fill a stricter number moves', () => {
-  const at = DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme, declared })));
+/** Every theme of every declared number, with that number. */
+const declaredThemes = () => DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme, declared })));
 
+describe('a native solid signal whose fill a stricter number moves', () => {
   /** What shows its end at rest and under a finger; a line in the colour of the fill it is laid on is none, the room of one only. */
   const endsOf = ({ container, pressed }: { container: ViewStyle; pressed: ViewStyle }): { at: string; marks: Ends }[] =>
     [['rest', container], ['pressed', { ...container, ...pressed }]].map(([state, look]) => {
@@ -88,7 +89,7 @@ describe('a native solid signal whose fill a stricter number moves', () => {
       return { at: state as string, marks: [String(backgroundColor), borderColor === undefined || borderColor === backgroundColor ? undefined : String(borderColor)] };
     });
 
-  it.each(at.flatMap((each) => PLACES.map((place) => ({ ...each, place }))))('still shows where it ends in $name at $declared, $place', ({ theme, declared, place }) => {
+  it.each(declaredThemes().flatMap((each) => PLACES.map((place) => ({ ...each, place }))))('still shows where it ends in $name at $declared, $place', ({ theme, declared, place }) => {
     const grounds = endsOn(place, theme, [theme.palette.primary.main]);
     const lost = COLORS.flatMap((color) => {
       const [now, before] = [theme, { ...theme, contrast: {} }].map((each) => {
@@ -103,7 +104,7 @@ describe('a native solid signal whose fill a stricter number moves', () => {
 
   // A line that took room only while a finger is down would move the label, and what stands beside the button.
   it('takes the same room pressed as at rest', () => {
-    const widths = at.flatMap(({ theme }) => PLACES.flatMap((place) => {
+    const widths = declaredThemes().flatMap(({ theme }) => PLACES.flatMap((place) => {
       const here = themeIn(place, theme);
       return COLORS.map((color) => {
         const { container, pressed } = paintFor(here, 'solid', color, buttonPalette(here, color), false);
@@ -121,9 +122,7 @@ describe('the colours a store types as its brand', () => {
     expect(readingsAcross(String(label.color), [], stops).low).toBeGreaterThanOrEqual(reads);
   });
 
-  const at = DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme, declared })));
-
-  it.each(at)('are the track of a bar, under the label of the solid, in $name at $declared', ({ theme }) => {
+  it.each(declaredThemes())('are the track of a bar, under the label of the solid, in $name at $declared', ({ theme }) => {
     for (const color of ['primary', 'secondary'] as const) {
       const palette = buttonPalette(theme, color);
       const { label } = paintFor(theme, 'solid', color, palette, false);
@@ -137,9 +136,7 @@ describe('a native button drawn as a bar', () => {
     const { backgroundColor, borderColor } = waitingPaint(here, 'progress', buttonPalette(here, color), color)!.container;
     return [String(backgroundColor), borderColor === 'transparent' ? undefined : String(borderColor)];
   };
-  const at = DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme, declared })));
-
-  it.each(at.flatMap((each) => PLACES.map((place) => ({ ...each, place }))))('still shows where it ends in $name at $declared, $place', ({ theme, declared, place }) => {
+  it.each(declaredThemes().flatMap((each) => PLACES.map((place) => ({ ...each, place }))))('still shows where it ends in $name at $declared, $place', ({ theme, declared, place }) => {
     const grounds = groundsIn(place, theme, [theme.palette.primary.main]);
     const seen = ([fill, line]: [string, string | undefined]): number => Math.max(...[fill, line].map((ink) => (ink ? readingsAcross(ink, [], grounds).low : 0)));
     const lost = COLORS.flatMap((color) => {

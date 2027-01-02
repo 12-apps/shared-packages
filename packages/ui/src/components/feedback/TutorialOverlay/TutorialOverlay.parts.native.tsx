@@ -12,7 +12,8 @@ import { CloseButton } from '../../../platform/close-button.native';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { CELEBRATION_GRADIENTS } from '../../../tokens/ink.core';
-import { Button, buttonLabelType } from '../../form/Button/Button.native';
+import { Button } from '../../form/Button/Button.native';
+import { buttonLabelType } from '../../form/Button/Button.native.label';
 
 export interface TutorialStepBodyProps {
   copy: TutorialCopy;

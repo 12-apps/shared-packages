@@ -30,7 +30,8 @@ import type {
   SocialLogoProps,
 } from './social-login-button.types.native';
 import { AppleIcon, FacebookIcon, GoogleIcon } from './social-login-logos.native';
-import { Button, buttonLabelType } from '../components/form/Button/Button.native';
+import { Button } from '../components/form/Button/Button.native';
+import { buttonLabelType } from '../components/form/Button/Button.native.label';
 import { BUTTON_LABEL_WRAP } from '../components/form/Button/Button.native.loading';
 import { Card } from '../components/layout/Card/Card.native';
 import { CardContent } from '../components/layout/Card/CardParts.native';
