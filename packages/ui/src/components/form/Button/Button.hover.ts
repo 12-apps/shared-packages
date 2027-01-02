@@ -96,13 +96,13 @@ export interface Look {
 }
 
 /**
- * Text on a palette colour's own fill, at 4.5:1 or at the `min` its caller's theme declares: the look a native solid
+ * Text on a palette colour's own fill, at 4.5:1: the look a native solid
  * `Button` has at rest ({@link solidAtRest} with {@link INK_ENDS}). ONE
  * implementation for every renderer: native tabs, `Box`'s `bgStep="solid"`
  * and `Text`'s `ink="onSolid"` all read it.
  */
-export function solidLook({ main, contrastText }: { main: string; contrastText: string }, min?: number): Look {
-  const { ink, fill } = solidAtRest(main, contrastText, INK_ENDS, undefined, min);
+export function solidLook({ main, contrastText }: { main: string; contrastText: string }): Look {
+  const { ink, fill } = solidAtRest(main, contrastText, INK_ENDS);
   return { ground: fill, ink };
 }
 

@@ -4,7 +4,6 @@ import { tintOf as typedMain } from '../../../tokens/declared-role';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { flatTint } from '../../../tokens/flat-tint';
 import { glassOf, paneOf } from '../../../tokens/glass';
-import { resolveContrast } from '../../../tokens/contrast.core';
 import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
 import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
@@ -100,8 +99,7 @@ export function contentTheme<T extends InkTheme>(theme: T, { bg, tint, ...look }
 }
 
 /** What `bgStep="solid"` paints: a brand's colour as typed, a signal's moved until its ink reads. `Text`'s `ink="onSolid"` is calculated on it. */
-export const solidFill = ({ palette, contrast }: UiTheme, bg: keyof typeof palette & ColorValue): string =>
-  isBrand(bg) ? typedMain(palette[bg]) : solidLook(palette[bg], resolveContrast(contrast).text).ground;
+export const solidFill = ({ palette }: UiTheme, bg: keyof typeof palette & ColorValue): string => (isBrand(bg) ? typedMain(palette[bg]) : solidLook(palette[bg]).ground);
 
 const isOwnGround = (bg: string): bg is 'selected' | 'hover' | 'divider' => bg === 'selected' || bg === 'hover' || bg === 'divider';
 
