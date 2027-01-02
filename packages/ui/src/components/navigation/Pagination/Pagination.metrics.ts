@@ -36,8 +36,6 @@ export const MUI_PAGINATION_ITEM = {
   /** The outlined item's line, over black or white by mode. */
   borderAlpha: 0.23,
   selectedBorderAlpha: 0.5,
-  /** The wash of the current page under the keyboard's focus, by mode. */
-  focusAlpha: { light: 0.24, dark: 0.36 },
   disabledOpacity: 0.38,
 } as const;
 

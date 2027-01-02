@@ -52,10 +52,11 @@ const idlePaint = (theme: RendererTheme, variant: PaginationVariant, color: Pagi
   };
 };
 
-/** The current page under the keyboard's focus: MUI's wash of the role, and the page's own ink as it reads there. */
-const focusPaint = (theme: RendererTheme, role: PaintedRole, ink: string): { ground: string; ink: string } => {
-  const ground = washHere(theme, role, MUI_PAGINATION_ITEM.focusAlpha[theme.palette.mode]);
-  return { ground, ink: statedWord(theme, ink, [ground]) };
+/** The current page under the keyboard's focus: a filled one keeps its fill, as under the pointer, and the minimal one is washed. */
+const focusPaint = (theme: RendererTheme, variant: PaginationVariant, role: PaintedRole, { ink, hover }: SolidPaint): { ground: string; ink: string } => {
+  if (variant !== 'minimal') return { ground: hover, ink };
+  const ground = washHere(theme, role, POINTER_WASH.default);
+  return { ground, ink: statedWord(theme, roleWord(role), [ground]) };
 };
 
 /** The current page where it has no fill to write on: the minimal one's word and line, and the dot. */
@@ -72,13 +73,12 @@ export const paginationPaint = (theme: RendererTheme, variant: PaginationVariant
   const solid = currentFill(theme, color);
   const { dot, hover, line } = currentMark(theme, role, solid);
   const idle = idlePaint(theme, variant, color);
-  const word = statedWord(theme, roleWord(role));
   return {
     idle,
     current: variant === 'dots' ? { fill: dot, ink: solid.ink, hover } : solid,
     edge: currentEdge(theme, color, solid),
-    word,
-    focus: focusPaint(theme, role, variant === 'minimal' ? word : solid.ink),
+    word: statedWord(theme, roleWord(role)),
+    focus: focusPaint(theme, variant, role, solid),
     line,
     glow: (strength: number): string => roleHalo(role, strength),
   };

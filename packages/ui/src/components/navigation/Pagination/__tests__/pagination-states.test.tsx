@@ -40,5 +40,11 @@ describe.each(['light', 'dark'] as const)('the current page by %s', (mode) => {
       expect(groundOf(current, ['focus-visible'])).not.toBe(groundOf(current));
       for (const { ratio } of readingsUnder(current, page, pageIn(['focus-visible']))) expect(ratio).toBeGreaterThanOrEqual(4.5);
     });
+
+    it.each(['default', 'rounded', 'minimal'] as const)('reads under the focus on a raised sheet of MUI, which the theme is not told of (%s)', (variant) => {
+      const { page, current } = draw(mode, variant, list);
+      const raised = { ...page, ground: mode === 'dark' ? '#232323' : '#ffffff' };
+      for (const { ratio } of readingsUnder(current, raised, pageIn(['focus-visible']))) expect(ratio).toBeGreaterThanOrEqual(4.5);
+    });
   });
 });
