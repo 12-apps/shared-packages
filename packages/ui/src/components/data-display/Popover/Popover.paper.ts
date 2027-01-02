@@ -1,8 +1,9 @@
-import { type SxProps, type Theme } from '@mui/material/styles/index.js';
+import { alpha, type SxProps, type Theme } from '@mui/material/styles/index.js';
 
 import type { PopoverPaperLength, PopoverPaperStyle, PopoverVariant } from './Popover.base';
-import { POPOVER_EDGE_GAP, POPOVER_MAX_WIDTH } from './Popover.metrics';
-import { rem } from '../../../tokens/relative';
+import { POPOVER_EDGE_GAP, POPOVER_MAX_WIDTH, POPOVER_RAISED_SHADOW } from './Popover.metrics';
+import { rem, rems } from '../../../tokens/relative';
+import { surfaces } from '../../../tokens/surfaces';
 
 /**
  * The paper's cap: 400 design px unless the caller says otherwise. `sx` has
@@ -49,6 +50,19 @@ const BARE = {
   overflow: 'visible',
 } as const;
 
+/** `raised`: the host's raised surface, a whole divider edge and a long, soft shadow in the theme's ink. */
+const raised = (theme: Theme) => ({
+  backgroundColor: surfaces(theme).raised,
+  border: `1px solid ${theme.palette.divider}`,
+  boxShadow: `${rems(theme, 0, POPOVER_RAISED_SHADOW.y, POPOVER_RAISED_SHADOW.blur)} ${alpha(theme.palette.text.primary, POPOVER_RAISED_SHADOW.alpha)}`,
+});
+
+/** What a variant paints over the styled paper; the others are painted there. */
+const lookOf = (variant: PopoverVariant): SxProps<Theme>[] => {
+  if (variant === 'bare') return [BARE];
+  return variant === 'raised' ? [raised] : [];
+};
+
 export interface PopoverPaperArgs {
   variant: PopoverVariant;
   /** The `maxWidth` prop, in design px. */
@@ -58,7 +72,7 @@ export interface PopoverPaperArgs {
 
 /** What the neutral props say about MUI's paper, for the modal popover. */
 export function modalPaperSx({ variant, cap, paperStyle }: PopoverPaperArgs): SxProps<Theme>[] {
-  const look = variant === 'bare' ? [BARE] : [];
+  const look = lookOf(variant);
   if (paperStyle === undefined) return [...look, { maxWidth: (theme: Theme) => popoverCap(theme, cap) }];
   const { maxWidth: width, maxHeight: height, overflow, marginTop } = paperStyle;
   return [
@@ -82,7 +96,7 @@ const ofWindow = (length: string, unit: 'vw' | 'vh'): string => length.replace(/
 export function noticePaperSx({ variant, cap, paperStyle = {} }: PopoverPaperArgs): SxProps<Theme>[] {
   const { maxWidth: width, maxHeight: height, overflow } = paperStyle;
   return [
-    ...(variant === 'bare' ? [BARE] : []),
+    ...lookOf(variant),
     (theme: Theme) => ({
       ...corners(theme, paperStyle),
       maxWidth: narrowest(

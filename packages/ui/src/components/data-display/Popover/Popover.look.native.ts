@@ -6,6 +6,7 @@ import {
   POPOVER_EDGE_GAP,
   POPOVER_ELEVATION,
   POPOVER_MAX_WIDTH,
+  POPOVER_RAISED_SHADOW,
 } from './Popover.metrics';
 import type { BoxSize } from '../../../platform/anchor-placement';
 import { widthCap } from '../../../platform/width-cap';
@@ -13,10 +14,20 @@ import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import type { UiTheme } from '../../../tokens/theme';
 
-/** The paper's ground, edge and shadow. The three named looks paint alike, as they do on the web. */
+/** The paper's ground, edge and shadow. `default`, `glass` and `arrow` paint alike, as they do on the web. */
 function surface(theme: UiTheme, variant: PopoverVariant): ViewStyle {
   if (variant === 'bare') return {};
-  const { background, divider } = theme.palette;
+  const { background, divider, text } = theme.palette;
+  if (variant === 'raised') {
+    const { y, blur, alpha: share } = POPOVER_RAISED_SHADOW;
+    return {
+      backgroundColor: background.paper,
+      borderWidth: POPOVER_BORDER.width,
+      borderColor: divider,
+      borderRadius: theme.radius.md,
+      boxShadow: `0 ${y}px ${blur}px ${alpha(text.primary, share)}`,
+    };
+  }
   return {
     backgroundColor: background.paper,
     borderWidth: POPOVER_BORDER.width,

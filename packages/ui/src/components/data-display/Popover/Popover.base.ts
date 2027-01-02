@@ -33,9 +33,11 @@ export interface PopoverPaperStyle {
 
 /**
  * The paper's look. `bare` paints nothing, for a child that draws its own
- * ground, border and corners.
+ * ground, border and corners. `raised` is the theme's raised surface with a
+ * whole divider edge and a long, soft shadow in the theme's ink, for a panel
+ * that floats over a page of the same paper.
  */
-export type PopoverVariant = 'default' | 'glass' | 'arrow' | 'bare';
+export type PopoverVariant = 'default' | 'glass' | 'arrow' | 'bare' | 'raised';
 
 /** What `Popover` means on both renderers. */
 export interface PopoverBaseProps {

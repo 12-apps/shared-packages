@@ -296,6 +296,15 @@ export const Bare: Story = {
   ),
 };
 
+/** The raised surface: a whole divider edge and a long, soft shadow. */
+export const Raised: Story = {
+  render: () => (
+    <PopoverDemo variant="raised" maxWidth={260} paperStyle={{ marginTop: 8 }}>
+      <Box p={2}><Text>A panel that floats over a page of the same paper</Text></Box>
+    </PopoverDemo>
+  ),
+};
+
 /** A notice: no backdrop, the page under it still answers, and the same button closes it. */
 export const NonModal: Story = {
   render: () => (

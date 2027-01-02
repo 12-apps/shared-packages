@@ -14,4 +14,7 @@ export const POPOVER_DARK_LIFT = 0.118;
 
 export const POPOVER_BORDER = { width: 1, alpha: 0.2 } as const;
 
+/** The `raised` look's shadow: how far down, how soft, and how much of the theme's ink. */
+export const POPOVER_RAISED_SHADOW = { y: 10, blur: 28, alpha: 0.22 } as const;
+
 export const POPOVER_TEST_ID = 'popover-content';

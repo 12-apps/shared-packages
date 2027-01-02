@@ -6,13 +6,14 @@ A flexible popover component built on top of Material-UI's Popover, providing en
 
 ### `variant` (optional)
 
-- **Type:** `'default' | 'glass' | 'arrow' | 'bare'`
+- **Type:** `'default' | 'glass' | 'arrow' | 'bare' | 'raised'`
 - **Default:** `'default'`
 - **Description:** The visual variant of the popover
   - `default`: Standard popover with solid background and shadow
   - `glass`: Glassmorphism effect with backdrop blur and transparency
   - `arrow`: Enhanced popover with stronger shadows (intended for arrow variants)
   - `bare`: no ground, border, corners, shadow or clipping, for content that draws its own box
+  - `raised`: the theme's raised surface, a whole divider edge and a long, soft shadow in the theme's ink, for a panel that floats over a page of the same paper
 
 ### `glow` (optional)
 
