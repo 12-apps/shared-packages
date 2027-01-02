@@ -1397,7 +1397,7 @@ jobs:
           pnpm quality:eslint-config 2>&1 | tee eslint-config.log
 
   # The fiscal service (packages/fiscal/sidecar, FUT-4716): PHPUnit's unit
-  # suite (the mapping against the 010f XSD, the classification, the secrets
+  # suite (the mapping against the 010i XSD, the classification, the secrets
   # never logged, statelessness, the cURL transport against a local TLS
   # server) and the image the npm tarball ships, built from its Dockerfile so
   # the Composer stage and both pinned digests are proved on every change.

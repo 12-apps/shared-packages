@@ -116,7 +116,7 @@ final class DocumentMapperTest extends TestCase
         yield 'return' => ['nfe-return-of-nfce', Model::NFE];
     }
 
-    /** PL_010i has fields the package before it did not (`tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`): a note carries none. */
+    /** PL_010i has fields the package before it did not (`tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`): a note not given them carries none. */
     #[DataProvider('everyDocument')]
     public function testANoteUsesNoFieldThePackageBeforePl010iLacked(string $fixture, Model $model): void
     {
