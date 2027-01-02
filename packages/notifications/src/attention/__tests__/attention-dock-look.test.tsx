@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Icon } from '@12-apps/ui/icons';
+import { createTheme, ThemeProvider } from '@12-apps/ui/mui/styles';
 
 import type { AttentionSeverity } from '../core';
 import { AttentionButton, AttentionOthersButton } from '../react/attention-button';
@@ -48,6 +49,14 @@ function at(from: Element, ...steps: number[]): Element {
 function ruleOf(element: Element, state: string): string {
   const rules = Array.from(document.querySelectorAll('style'), (style) => style.textContent ?? '').join('');
   return [...element.classList].map((name) => rules.split(`.${name}${state}{`)[1]?.split('}')[0]).find(Boolean) ?? '';
+}
+
+/** What it draws from each screen width up, which jsdom does not compute either. */
+function byWidth(element: Element): string[] {
+  const rules = Array.from(document.querySelectorAll('style'), (style) => style.textContent ?? '').join('');
+  return [...rules.matchAll(/@media \(min-width:(\w+)\)\{\.([\w-]+)\{([^}]+)\}/gu)]
+    .filter(([, , name]) => name !== undefined && element.classList.contains(name))
+    .map(([, from, , drawn]) => `${from}: ${drawn}`);
 }
 
 /** The outline it draws under the keyboard: its width, its colour and how far off. */
@@ -182,6 +191,19 @@ describe('the "+N" in a browser', () => {
   });
 });
 
+describe('the shadow in a browser', () => {
+  it('is of the host theme\'s words, light where its words are', () => {
+    render(
+      <ThemeProvider theme={createTheme({ palette: { mode: 'dark', text: { primary: '#f0e0d0' } } })}>
+        <AttentionOthersButton count={3} severity="late" label="3 more" expanded={false} onClick={noop} />
+        <AttentionTab count={2} worst="late" pulse="still" label="2 waiting" zIndex={1150} onExpand={noop} />
+      </ThemeProvider>,
+    );
+    expect(css(screen.getByTestId('attention-others')).boxShadow).toBe('0 2px 6px rgba(240, 224, 208, 0.18)');
+    expect(css(screen.getByTestId('attention-tab')).boxShadow).toBe('-2px 0 6px rgba(240, 224, 208, 0.22)');
+  });
+});
+
 describe('the tab in a browser', () => {
   const tab = (props: Partial<AttentionTabProps>): HTMLElement => {
     render(<AttentionTab count={2} worst="late" pulse="still" label="2 waiting" zIndex={1150} onExpand={noop} {...props} />);
@@ -210,6 +232,12 @@ describe('the tab in a browser', () => {
     expect([half.getAttribute('data-ui-overlay'), half.getAttribute('data-free')]).toEqual(['', null]);
   });
 
+  it('keeps 16px over the foot of a low screen, or what its host gives', () => {
+    expect(ruleOf(tab({}), '')).toContain('calc(100vh - 16px - 80px)');
+    cleanup();
+    expect(ruleOf(tab({ bottom: '90px' }), '')).toContain('calc(100vh - 90px - 80px)');
+  });
+
   it('pulses out of the edge it is flush with, in its own shape', () => {
     const halos = at(tab({ pulse: 'strong' }), 0);
     same(halos, { ...OVER, borderTopLeftRadius: '40px', borderRadius: '0px' });
@@ -234,6 +262,7 @@ describe('the tab in a browser', () => {
   it('writes its count bold on one line, in the ink of the fill', () => {
     const count = at(tab({}), 0);
     expect(css(count).position).toBe('relative');
+    expect([count.tagName, at(count, 0).tagName]).toEqual(['SPAN', 'SPAN']);
     same(at(count, 0), { color: WHITE, fontSize: '13px', fontWeight: '700', lineHeight: '1', letterSpacing: '-0.04em', whiteSpace: 'nowrap' });
   });
 
@@ -284,6 +313,12 @@ describe('the dock in a browser', () => {
     const moved = dock(empty, { position: { side: 'left', y: 0.5 } });
     expect([moved.getAttribute('data-side'), css(moved).flexDirection]).toEqual(['left', 'row-reverse']);
     expect(ruleOf(moved, '')).toContain('top:max(8px, min(calc((100vh - 80px) * 0.5 + 8px), calc(100vh - 16px - 64px)));');
+  });
+
+  it('stands 12px off its side on a phone and 24px from `sm` up, at the layer its host gives', () => {
+    const resting = dock(empty, { zIndex: 950 });
+    expect(css(resting).zIndex).toBe('950');
+    expect(byWidth(resting)).toEqual(['0px: right:12px;', '600px: right:24px;']);
   });
 
   it('can rest at the centre of the foot', () => {
@@ -347,8 +382,11 @@ describe('the dock in a browser', () => {
 
   it('hands its mounted element to who asks, and null once it is gone', () => {
     const dockRef = vi.fn();
-    const mounted = dock(empty, { dockRef });
+    const drawn = render(<AttentionDock position={null} onMove={noop} dockRef={dockRef}>{empty}</AttentionDock>);
+    const mounted = screen.getByTestId('attention-dock');
     expect(dockRef).toHaveBeenLastCalledWith(mounted);
+    drawn.rerender(<AttentionDock position={{ side: 'left', y: 0.5 }} onMove={noop} dockRef={dockRef}>{empty}</AttentionDock>);
+    expect(dockRef).toHaveBeenCalledTimes(1);
     cleanup();
     expect(dockRef).toHaveBeenLastCalledWith(null);
   });

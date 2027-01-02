@@ -154,7 +154,6 @@ function TabCount({ count, worst }: { readonly count: number; readonly worst: At
   return (
     <Box component="span" position="relative">
       <Text
-        as="span"
         size={count > TAB_MAX ? 'px(10)' : 'px(13)'}
         weight="bold"
         lineHeight={1}
