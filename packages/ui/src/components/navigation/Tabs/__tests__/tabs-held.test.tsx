@@ -23,8 +23,8 @@ const strip = (variant: TabsVariant): React.ReactElement => (
 readsWhileHeld(Object.fromEntries(VARIANTS.map((variant) => [variant, strip(variant)])));
 
 /** Each mark of a held or focused tab as its sheet writes it: an `outline`, or a shadow inside the edge. */
-const marks = (variant: TabsVariant): string[] =>
-  JSON.stringify(tabStyles(createTheme(), { variant, selected: false })).match(/"(?:outline|boxShadow)":"[^"]*currentColor"/gu) ?? [];
+const marks = (variant: TabsVariant, selected = false): string[] =>
+  JSON.stringify(tabStyles(createTheme(), { variant, selected })).match(/"(?:outline|boxShadow)":"[^"]*currentColor"/gu) ?? [];
 
 it('draws no side of a ring on an underlined tab, whose word starts and ends at its edges', () => {
   expect(marks('underline').length).toBeGreaterThan(0);
@@ -33,6 +33,11 @@ it('draws no side of a ring on an underlined tab, whose word starts and ends at 
 
 it.each(['default', 'pills', 'enclosed'] as const)('rings a %s tab, whose word has room at its sides', (variant) => {
   expect(marks(variant).filter((mark) => /"outline"/u.test(mark))).toHaveLength(1);
+});
+
+it('draws no ring of its own in a chosen pill, whose press is the one of a fill', () => {
+  expect(marks('pills', true).filter((mark) => /"boxShadow"/u.test(mark))).toEqual([]);
+  expect(marks('pills').filter((mark) => /"boxShadow"/u.test(mark))).toHaveLength(1);
 });
 
 it.each(VARIANTS)('draws the focus of a %s tab two pixels wide', (variant) => {
@@ -55,4 +60,26 @@ it.each(PRESSED)('keeps under a press what the pointer shows ($variant, selected
   const at = variant === 'default' ? 'rest' : 'hot';
   expect(looks(['hover', 'active', 'held'])).toEqual(looks(['hover']));
   expect(inkOn(looks(['hover'])[0] ?? '', '#ffffff')).toBe(inkOn(tabInk(theme, { variant, selected })[at], '#ffffff'));
+});
+
+it.each(['default', 'enclosed'] as const)("leaves a chosen %s tab that is off in MUI's own ink", (variant) => {
+  const theme = createTheme();
+  render(
+    <ThemeProvider theme={theme}>
+      <Tabs items={[{ id: 'a', label: 'Picked', content: '', disabled: true }]} value="a" variant={variant} onChange={() => undefined} />
+    </ThemeProvider>,
+  );
+  expect(pageIn().stated(screen.getByRole('tab'), 'color')).toBe(theme.palette.text.disabled);
+});
+
+it.each(['default', 'enclosed'] as const)('writes the chosen label of a %s strip in the colour it was given', (variant) => {
+  const theme = createTheme();
+  render(
+    <ThemeProvider theme={theme}>
+      <Tabs items={[{ id: 'a', label: 'Picked', content: '' }]} value="a" variant={variant} color="secondary" onChange={() => undefined} />
+    </ThemeProvider>,
+  );
+  const inkOf = (color: 'primary' | 'secondary'): string => tabInk(theme, { variant, selected: true }, color).rest;
+  expect(inkOf('secondary')).not.toBe(inkOf('primary'));
+  expect(pageIn().stated(screen.getByRole('tab'), 'color')).toBe(inkOf('secondary'));
 });

@@ -27,7 +27,7 @@ const STATES: [string, State[]][] = [
   ['under the focus', ['focus-visible']],
 ];
 
-const RULE = { color: WRITTEN, backgroundColor: WRITTEN, outline: `3px solid ${WRITTEN}` };
+const RULE = { color: WRITTEN, backgroundColor: WRITTEN, outline: `3px solid ${WRITTEN}`, boxShadow: `0 0 9px ${WRITTEN}` };
 
 /** What `target` is painted in `states`, in a part that writes `selector` in the screen's colour. */
 const painted = (part: React.ReactElement, selector: string, target: string, states: State[], property = 'color'): string | undefined => {
@@ -53,8 +53,21 @@ describe.each(['default', 'rounded', 'minimal', 'dots'] as const)('a %s list of 
     expect(painted(list, current, `${ITEM}.Mui-selected`, states, 'background-color')).toBe(WRITTEN);
   });
 
+  it.each(['backgroundColor', 'boxShadow'])('has the current page in the %s the screen writes for its focus', (property) => {
+    const name = property === 'boxShadow' ? 'box-shadow' : 'background-color';
+    expect(painted(list, `${ITEM}.Mui-selected.Mui-focusVisible`, `${ITEM}.Mui-selected`, ['focus-visible'], name)).toBe(RULE[property as keyof typeof RULE]);
+  });
+
   it('wears the focus ring the screen writes', () => {
     expect(painted(list, `${ITEM}:focus-visible`, `${ITEM}:not(.Mui-selected)`, ['focus-visible'], 'outline')).toBe(RULE.outline);
+  });
+});
+
+describe('the current page of a minimal list', () => {
+  it('is in the colour the screen writes for its hover', () => {
+    const list = <Pagination pageSizeLabel="Per page" page={2} count={3} onChange={() => undefined} variant="minimal" />;
+    const current = '.MuiPaginationItem-root.Mui-selected';
+    expect(painted(list, `${current}:hover`, current, ['hover'])).toBe(WRITTEN);
   });
 });
 
@@ -73,6 +86,16 @@ describe('a header of an Accordion', () => {
     const icon = '.MuiAccordionSummary-expandIconWrapper';
     expect(painted(panel, icon.repeat(2), icon, ['focus-visible'])).toBe(WRITTEN);
   });
+
+  it('has the icon of an open one in the colour the screen writes, under the focus', () => {
+    const open = (
+      <Accordion defaultExpanded>
+        <AccordionSummary>Header</AccordionSummary>
+      </Accordion>
+    );
+    const icon = '.MuiAccordionSummary-expandIconWrapper';
+    expect(painted(open, `${icon.repeat(2)}.Mui-expanded`, `${icon}.Mui-expanded`, ['focus-visible'])).toBe(WRITTEN);
+  });
 });
 
 describe('a link of a trail', () => {
@@ -85,8 +108,13 @@ describe('a link of a trail', () => {
 });
 
 describe('a caption of a step', () => {
+  const steps = <Stepper steps={[{ id: 'a', label: 'Now', description: 'today' }]} activeId="a" completed={new Set()} onStepChange={() => undefined} />;
+
   it('is in the colour the screen writes', () => {
-    const steps = <Stepper steps={[{ id: 'a', label: 'Now', description: 'today' }]} activeId="a" completed={new Set()} onStepChange={() => undefined} />;
     expect(painted(steps, '.stepper-caption', '.stepper-caption', [])).toBe(WRITTEN);
+  });
+
+  it('is in the quiet ink of the theme where the screen writes none', () => {
+    expect(painted(steps, '.nothing', '.stepper-caption', [])).toBe(createUiTheme().palette.text.secondary);
   });
 });

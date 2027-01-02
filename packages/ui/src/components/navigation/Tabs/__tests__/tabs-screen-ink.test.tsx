@@ -51,9 +51,18 @@ describe.each(VARIANTS)('the labels of a %s strip', (variant) => {
     expect([painted.stated(idle, 'color'), painted.stated(picked, 'color')]).toEqual([IDLE, PICKED]);
   });
 
-  it('take a colour written for one class at rest', () => {
+  it('take a colour written with the least weight that beat MUI at rest', () => {
+    // The strip itself states the chosen label of these two, over MUI's own rule.
+    const chosen = variant === 'pills' || variant === 'underline' ? '.MuiTab-root.MuiTab-root.Mui-selected' : '.MuiTab-root.Mui-selected';
+    const { idle, picked } = drawn(variant, { '& .MuiTab-root': { color: IDLE }, [`& ${chosen}`]: { color: PICKED } });
+    expect([idle, picked].map((tab) => pageIn().stated(tab, 'color'))).toEqual([IDLE, PICKED]);
+  });
+
+  it.each(STATES)('take a colour written for one class, %s, but for the hover of an underlined one', (_, states) => {
     const { idle } = drawn(variant, { '& .MuiTab-root': { color: IDLE } });
-    expect(pageIn().stated(idle, 'color')).toBe(IDLE);
+    // That hover changed the colour before, so it still does over a rule for the tab at rest.
+    const kept = variant !== 'underline' || !states.includes('hover');
+    expect(pageIn(states).stated(idle, 'color') === IDLE).toBe(kept);
   });
 
   it('keep the ground the screen writes, under a press too', () => {
@@ -68,15 +77,16 @@ describe.each(VARIANTS)('the labels of a %s strip', (variant) => {
 
   it('keep the colours the screen writes for what is in them', () => {
     const { idle } = drawn(variant, {
-      '& [role="button"]': { color: IDLE },
+      '& [role="button"]': { color: IDLE, outlineColor: IDLE },
+      '& [role="button"]:hover': { color: PICKED, backgroundColor: PICKED },
       '& [data-tone]': { color: IDLE },
       '& .MuiBadge-badge': { backgroundColor: IDLE, color: PICKED },
     });
-    const painted = pageIn();
-    const hovered = pageIn(['hover']);
-    const part = (selector: string): Element => idle.querySelector(selector) as Element;
-    expect(painted.stated(part('[role="button"]'), 'color')).toBe(IDLE);
-    expect([painted, hovered].map((page) => page.stated(part('[data-tone]'), 'color'))).toEqual([IDLE, IDLE]);
-    expect([painted.stated(part('.MuiBadge-badge'), 'background-color'), painted.stated(part('.MuiBadge-badge'), 'color')]).toEqual([IDLE, PICKED]);
+    const look = (selector: string, property: string, states: State[] = []): string | undefined =>
+      pageIn(states).stated(idle.querySelector(selector) as Element, property);
+    expect([look('[role="button"]', 'color'), look('[role="button"]', 'outline-color', ['focus-visible'])]).toEqual([IDLE, IDLE]);
+    expect([look('[role="button"]', 'color', ['hover']), look('[role="button"]', 'background-color', ['hover'])]).toEqual([PICKED, PICKED]);
+    expect([look('[data-tone]', 'color'), look('[data-tone]', 'color', ['hover'])]).toEqual([IDLE, IDLE]);
+    expect([look('.MuiBadge-badge', 'background-color'), look('.MuiBadge-badge', 'color')]).toEqual([IDLE, PICKED]);
   });
 });

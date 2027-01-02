@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { webShell } from '../../../../test-utils/__tests__/contrast-shell';
 import { pageIn, readingsUnder, type State } from '../../../../test-utils/__tests__/painted-words';
 import { createUiTheme } from '../../../../tokens/theme';
+import { focusRingStyles } from '../../../form/Button/Button.focus';
 import { Pagination } from '../Pagination';
 import type { PaginationVariant } from '../Pagination.base';
 import { paginationPaint } from '../Pagination.paint';
@@ -68,6 +69,16 @@ describe.each(['light', 'dark'] as const)('the current page by %s', (mode) => {
 it('points at the current dot with the hover the theme states, where that one shows enough of a change', () => {
   const theme = createUiTheme({ mode: 'light' });
   expect(paginationPaint(theme, 'dots', 'primary').current.hover).toBe(paginationPaint(theme, 'rounded', 'primary').current.hover);
+});
+
+it.each(['default', 'rounded'] as const)('wears the halo of the focus over the shadow of a lifted page (%s)', (variant) => {
+  const { idle, current } = draw('light', variant, 'alone');
+  const ring = focusRingStyles(createTheme(), 'solid')['&&:focus-visible'] as Record<'boxShadow' | 'transition', string>;
+  const worn = (page: Element, states: State[], property: string): string | undefined => pageIn(states).stated(page, property);
+  expect(worn(current, ['focus-visible'], 'box-shadow')).toBe(ring.boxShadow);
+  expect(worn(idle, ['focus-visible', 'hover'], 'box-shadow')).toBe(ring.boxShadow);
+  expect(worn(current, ['focus-visible'], 'transition')).toBe(ring.transition);
+  expect(worn(current, [], 'box-shadow')).not.toBe(ring.boxShadow);
 });
 
 describe('the current page under a press', () => {
