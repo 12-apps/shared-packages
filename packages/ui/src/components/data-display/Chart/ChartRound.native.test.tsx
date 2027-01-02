@@ -944,6 +944,12 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       expect(plot().compareDocumentPosition(screen.getByTestId('c-band'))).toBe(Node.DOCUMENT_POSITION_PRECEDING);
     });
 
+    it('of a bar chart in dark is a band of white', async () => {
+      await draw({ type: 'bar' }, undefined, 'dark');
+      press(70, 100);
+      expect(marks('c-band', 'fill')).toEqual(['rgba(255, 255, 255, 0.2)']);
+    });
+
     it('of a radar is its spoke, with a dot of 4 px at each value', async () => {
       await draw({ type: 'radar' });
       press(MIDDLE, 150);
