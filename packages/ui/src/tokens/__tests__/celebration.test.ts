@@ -18,3 +18,8 @@ it('keeps white on the violet and moves its first end alone', () => {
   expect(fills[0]).not.toBe(CELEBRATION_GRADIENTS.violet[0]);
   expect(fills[1]).toBe(CELEBRATION_GRADIENTS.violet[1]);
 });
+
+it('leaves both ends as typed, under white, beside one no ratio can be read from', () => {
+  const stops = ['oklch(0.6 0.2 250)', CELEBRATION_GRADIENTS.violet[0]];
+  expect(celebrationPaint({}, stops)).toEqual({ ink: '#fff', fills: stops });
+});
