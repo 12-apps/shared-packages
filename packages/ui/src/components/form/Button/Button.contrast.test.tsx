@@ -6,7 +6,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 
 import { createTheme, ThemeProvider, useTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
-import type { UiTheme } from '../../../tokens/theme';
+import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box';
 import { Card } from '../../layout/Card';
 import { COLORS, DECLARED, type Drawn, groundsIn, lostIn, type Place, PLACES, VARIANTS, writePairs } from './__tests__/Button.contrast.cases';
@@ -14,6 +14,7 @@ import { readingsAcross } from './__tests__/Button.disabled.cases';
 import { focusRippleFor } from './Button.focus';
 import { buttonGroundStyles } from './Button.ground.styles';
 import { buttonVariantStyles, getColorFromTheme } from './Button.styles';
+import { offStyles } from './Button.variants';
 
 afterEach(cleanup);
 afterAll(writePairs);
@@ -90,6 +91,51 @@ describe('a glass button beside an outlined one', () => {
       return ratio(glass, paper) < ratio(outline, paper) - 0.01 ? [`${color} ${String(glass)} beside ${String(outline)}`] : [];
     });
     expect(paler).toEqual([]);
+  });
+});
+
+describe('a glass button on a fill', () => {
+  // What the browser painted under it by night, its blur carrying in the shadows of the buttons beside it: the word read 4.44, 4.23 and 4.17 there.
+  const PAINTED = { rest: '#757fe0', hovered: '#6770c2', pressed: '#717bd7' };
+  it.each(Object.entries(PAINTED))('reads as the browser paints it, %s', (state, ground) => {
+    const theme = createUiTheme({ mode: 'dark' });
+    const here = themeIn('primary Box', theme);
+    const low = COLORS.flatMap((color) => {
+      const styles = buttonVariantStyles(here, 'glass', getColorFromTheme(here, color), color);
+      const { color: ink } = state === 'hovered' ? (styles['&:hover'] as CSSObject) : styles;
+      const { low: ratio } = readingsAcross(String(ink), [], [ground]);
+      return ratio < 4.5 ? [`${color} ${ratio.toFixed(2)}`] : [];
+    });
+    expect(low).toEqual([]);
+  });
+});
+
+describe('a solid signal whose fill a stricter number moves', () => {
+  const at = DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme, declared })));
+  const outlined = (styles: CSSObject): string | undefined => coloursOf(styles.outline)[0];
+
+  it.each(at.flatMap((each) => PLACES.map((place) => ({ ...each, place }))))('still shows where it ends in $name at $declared, $place', ({ theme, declared, place }) => {
+    const here = themeIn(place, theme);
+    const plain = themeIn(place, { ...theme, contrast: {} });
+    const grounds = groundsIn(place, theme, [theme.palette.primary.main, theme.palette.secondary.main]);
+    const seen = (...inks: (string | undefined)[]): number => Math.max(...inks.map((ink) => (ink ? readingsAcross(ink, [], grounds).low : 0)));
+    const lost = COLORS.flatMap((color) => {
+      const [now, before] = [here, plain].map((mui) => buttonVariantStyles(mui, 'solid', getColorFromTheme(mui, color), color)) as [CSSObject, CSSObject];
+      if (declared === 4.5) return outlined(now) ? [`${color} drew a line`] : [];
+      const [is, was] = [seen(String(now.backgroundColor), outlined(now)), seen(String(before.backgroundColor))];
+      return is < 3 && is < was ? [`${color} ${was.toFixed(2)} > ${is.toFixed(2)}`] : [];
+    });
+    expect(lost).toEqual([]);
+  });
+
+  it('draws no line, and the stops the default number holds, while it is off', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const [strict, plain] = [{ text: 7 }, {}].map((contrast) => createTheme(muiThemeOptionsFrom({ ...createUiTheme({ mode }), contrast })));
+      for (const color of COLORS) {
+        expect(offStyles(strict!, 'solid', getColorFromTheme(strict!, color), color).outline).toBe('none');
+        expect(offStyles(strict!, 'gradient', getColorFromTheme(strict!, color), color).background).toBe(buttonVariantStyles(plain!, 'gradient', getColorFromTheme(plain!, color), color).background);
+      }
+    }
   });
 });
 

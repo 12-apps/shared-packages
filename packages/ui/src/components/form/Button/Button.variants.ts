@@ -1,10 +1,10 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { BUTTON_WASH_ALPHA, GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESSED, GLASS_BORDER_ALPHA } from './Button.metrics';
-import { controlEdge, controlWord, layerOf, pageWord, quietShade } from '../../../tokens/control-ink';
+import { blurredWord, controlEdge, controlWord, layerOf, movedFillLine, pageWord, quietShade } from '../../../tokens/control-ink';
 import { resolveContrast } from '../../../tokens/contrast.core';
 import { disabledInk } from '../../../tokens/disabled-ink';
-import { controlPaint, type FillRole, type SolidPaint } from '../../../tokens/brand-fill';
+import { controlPaint, isBrand, type FillRole, type SolidPaint } from '../../../tokens/brand-fill';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { fillUnderInk, gradientHoverBrightness, gradientLabel, solidAtRest, stopsUnderInk } from '../../../tokens/held-pair';
@@ -18,6 +18,8 @@ export interface ColorPalette extends FillRole, Omit<PaintedRole, keyof FillRole
   light: string;
 }
 
+/** The number for a word where a theme declares none. */
+const DEFAULT_WORD = resolveContrast().text;
 /** The number the theme declares for a word. */
 const wordNumber = (theme: Theme): number => resolveContrast(theme.contrast).text;
 
@@ -52,11 +54,11 @@ const gradientInk = (theme: Theme, color: string, palette: ColorPalette): string
  * the better ink of two stops could still miss 4.5:1 on one of them (white on
  * the default primary-to-secondary pair read 4.47 and 4.23:1).
  */
-const gradientGround = (theme: Theme, color: string, palette: ColorPalette): string[] =>
-  stopsUnderInk(gradientStops(theme, color, palette), gradientInk(theme, color, palette), absoluteInk(theme), wordNumber(theme));
+const gradientGround = (theme: Theme, color: string, palette: ColorPalette, min = wordNumber(theme)): string[] =>
+  stopsUnderInk(gradientStops(theme, color, palette), gradientInk(theme, color, palette), absoluteInk(theme), min);
 
-const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string => {
-  const [from, to] = gradientGround(theme, color, palette);
+const gradientFor = (...of: Parameters<typeof gradientGround>): string => {
+  const [from, to] = gradientGround(...of);
   return roleGradient(135, `${from} 0%`, `${to} 100%`);
 };
 
@@ -111,11 +113,21 @@ const quiet = (theme: Theme, palette: ColorPalette, wash = washOf(palette.main))
   '&:hover': { backgroundColor: wash, color: quietWord(theme, palette, wash) },
 });
 
+/** A signal's solid at `min`: its fill moves until its label makes it. */
+const signalAt = (theme: Theme, { main, contrastText }: ColorPalette, min: number): { ink: string; fill: string } =>
+  solidAtRest(main, contrastText, absoluteInk(theme), inkPair(theme), min);
+
+/** The line round a solid whose fill a stricter number moved out of sight: laid inside its edge, so it takes no room. */
+const movedLine = (theme: Theme, palette: ColorPalette, fill: string): CSSObject => {
+  const line = movedFillLine(theme, signalAt(theme, palette, DEFAULT_WORD).fill, fill);
+  return line ? { outline: bordered(line), outlineOffset: -FIELD_BORDER_WIDTH } : {};
+};
+
 /** A brand's solid is its colour as typed ({@link controlPaint}); a signal's fill moves until its label reads. */
 const solidPaint = (theme: Theme, palette: ColorPalette, color: string): SolidPaint =>
   controlPaint(theme, color, palette, () => {
     const min = wordNumber(theme);
-    const { ink, fill } = solidAtRest(palette.main, palette.contrastText, absoluteInk(theme), inkPair(theme), min);
+    const { ink, fill } = signalAt(theme, palette, min);
     return { ink, fill, hover: fillUnderInk(palette.dark, ink, absoluteInk(theme), min) };
   });
 
@@ -128,6 +140,7 @@ const VARIANT_STYLES: Record<
     return {
       backgroundColor: fill,
       color: ink,
+      ...(isBrand(color) ? {} : movedLine(theme, palette, fill)),
       '&:hover': {
         backgroundColor: hover,
         transform: `translateY(${rem(theme, -2)})`,
@@ -182,10 +195,10 @@ const VARIANT_STYLES: Record<
       backgroundColor: rest,
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: bordered(glassLine(theme, rest)),
-      color: controlWord(theme, words, rest),
+      color: blurredWord(theme, words, rest),
       '&:hover': {
         backgroundColor: lit,
-        color: controlWord(theme, words, lit),
+        color: blurredWord(theme, words, lit),
         borderColor: glassLine(theme, lit),
         transform: `translateY(${rem(theme, -2)})`,
       },
@@ -209,17 +222,23 @@ const VARIANT_STYLES: Record<
  */
 const disabledLabel = (theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground?: string): string =>
   disabledInk(theme, variant === 'gradient'
-    ? { on: gradientGround(theme, color, palette), from: gradientInk(theme, color, palette) }
+    ? { on: gradientGround(theme, color, palette, DEFAULT_WORD), from: gradientInk(theme, color, palette) }
     : { filled: variant !== 'outline' && variant !== 'text', on: ground === undefined ? undefined : [ground] });
 
+const OFF_VARIANT: Record<string, (theme: Theme, palette: ColorPalette, color: string) => CSSObject> = {
+  solid: () => ({ outline: 'none' }),
+  gradient: (theme, palette, color) => ({ background: gradientFor(theme, color, palette, DEFAULT_WORD) }),
+  glass: (theme) => ({ backdropFilter: 'none', borderColor: faintLine(theme) }),
+};
+
 /**
- * What a button that is off writes over its variant: its label and, round a glass one, the faint divider with no blur
- * behind it. A blur inside a glass Card lays the Card's own paper under the label a second time, a ground the label was
+ * What a button that is off writes over its variant: its label; no line round a solid one; the stops of a gradient one as
+ * the default number holds them; and, round a glass one, the faint divider with no blur behind it. A blur inside a glass Card lays the Card's own paper under the label a second time, a ground the label was
  * not calculated on.
  */
 export const offStyles = (...of: Parameters<typeof disabledLabel>): CSSObject => ({
   color: disabledLabel(...of),
-  ...(of[1] === 'glass' ? { backdropFilter: 'none', borderColor: faintLine(of[0]) } : {}),
+  ...OFF_VARIANT[of[1] ?? '']?.(of[0], of[2], of[3]),
 });
 
 /** The styles a variant paints with: none for a name it does not know. */

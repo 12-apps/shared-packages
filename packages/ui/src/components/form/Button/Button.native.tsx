@@ -44,10 +44,10 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { resolveContrast } from '../../../tokens/contrast.core';
-import { controlEdge, controlWord, layerOf } from '../../../tokens/control-ink';
+import { controlEdge, controlWord, layerOf, movedFillLine } from '../../../tokens/control-ink';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
-import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
+import { controlPaint, isBrand, type SolidPaint } from '../../../tokens/brand-fill';
 import { fillUnderInk, gradientLabel, solidAtRest } from '../../../tokens/held-pair';
 import { type PaintedRole, roleLine, roleWord } from '../../../tokens/role-paint';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
@@ -82,16 +82,20 @@ function gradientPaint(theme: UiTheme, [from, to]: readonly [string, string], pa
   };
 }
 
-const signalPaint = (theme: UiTheme, { main, dark, contrastText }: UiPaletteColor): SolidPaint => {
+const signalAt = ({ main, contrastText }: UiPaletteColor, min?: number): { ink: string; fill: string } =>
+  solidAtRest(main, contrastText || ABSOLUTE_INK.white, ABSOLUTE_INK, undefined, min);
+
+const signalPaint = (theme: UiTheme, palette: UiPaletteColor): SolidPaint => {
   const min = wordNumber(theme);
-  const { ink, fill } = solidAtRest(main, contrastText || ABSOLUTE_INK.white, ABSOLUTE_INK, undefined, min);
-  return { fill, ink, hover: fillUnderInk(dark, ink, ABSOLUTE_INK, min) };
+  const { ink, fill } = signalAt(palette, min);
+  return { fill, ink, hover: fillUnderInk(palette.dark, ink, ABSOLUTE_INK, min) };
 };
 
-/** A solid: a brand's colour as typed, or a signal's fill, whose rest pair is held too (FUT-4894). */
+/** A solid: a brand's colour as typed, or a signal's fill, whose rest pair is held too (FUT-4894), in a line where a stricter number moved that fill out of sight. */
 function solidPaint(theme: UiTheme, color: ColorValue, palette: UiPaletteColor): Paint {
   const { fill, ink, hover } = controlPaint(theme, color, palette, () => signalPaint(theme, palette));
-  return { container: { backgroundColor: fill }, pressed: { backgroundColor: hover }, label: { color: ink } };
+  const line = isBrand(color) ? undefined : movedFillLine(theme, signalAt(palette).fill, fill);
+  return { container: { backgroundColor: fill, ...(line ? { borderWidth: FIELD_BORDER_WIDTH, borderColor: line } : null) }, pressed: { backgroundColor: hover }, label: { color: ink } };
 }
 
 /** The ink of an outline or a glass label: a card's one ink (`labelInk`), else the button's colour, held on the bare ground. {@link heldHere} holds it on the button's own wash. */

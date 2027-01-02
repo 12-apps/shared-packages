@@ -3,7 +3,7 @@ import { alpha, darken, isReadable, lighten } from './color';
 import { type ContrastLevel, resolveContrast } from './contrast.core';
 import { dialogPaper } from './dialog-paper';
 import { absoluteOver, holdContrast, paintedOver, worstRatio } from './hold-contrast';
-import { holdContrast as steppedToHold } from './held-pair';
+import { CONTRAST_MARGIN, holdContrast as steppedToHold } from './held-pair';
 import { type InkLayer, type InkTheme, nearestHeld } from './ink-for';
 import { controlFill, isAsTyped, wordGrounds } from './page-around';
 import { flatGrounds } from './page-grounds.core';
@@ -32,11 +32,16 @@ const pageSurfaces = (theme: ControlTheme): string[] => {
 const dialogSurface = (theme: ControlTheme, page: readonly string[]): string[] =>
   absoluteOver(page, ABSOLUTE_INK) === ABSOLUTE_INK.white ? [dialogPaper(theme)].filter(isReadable) : [];
 
-/** What lies under a control before it paints anything: the fill around it, the grounds its surface states, or the surfaces of the page. */
-const groundsAround = (theme: ControlTheme): readonly string[] => {
+/** The one ground known to lie under a control: the fill around it, or the grounds its surface states. None on the page. */
+const knownGrounds = (theme: ControlTheme): readonly string[] => {
   const fill = isAsTyped(theme) ? controlFill(theme) : (wordGrounds(theme) ?? theme.heldOn ?? (theme.pageTheme ? undefined : theme.grounds));
-  const own = fill?.filter(isReadable);
-  if (own?.length) return own;
+  return fill?.filter(isReadable) ?? [];
+};
+
+/** What lies under a control before it paints anything: the ground that is known, or every surface of the page. */
+const groundsAround = (theme: ControlTheme): readonly string[] => {
+  const known = knownGrounds(theme);
+  if (known.length > 0) return known;
   const page = pageSurfaces(theme);
   return [...page, ...dialogSurface(theme, page)];
 };
@@ -58,10 +63,13 @@ const bothWays = (ink: string, grounds: readonly string[], min: number): string 
 export const pageWord = (theme: ControlTheme, ink: string): string =>
   isReadable(ink) ? steppedToHold(ink, pageSurfaces(theme), resolveContrast().text, ABSOLUTE_INK) : ink;
 
-/** `ink`, or its nearest shade that makes `min` on every one of `stacks`; where none does, on the first alone; and the best there is on that, from any of `starts`, where none does either. */
-const heldOver = (ink: string, stacks: ReadonlyArray<readonly string[]>, min: number, starts: readonly string[]): string => {
+/**
+ * `ink`, or its nearest shade that makes each of `asked`, the one wished for first, on every one of `stacks`; where none does, on
+ * the first alone; and the best there is on that, from any of `starts`, where none does either.
+ */
+const heldOver = (ink: string, stacks: ReadonlyArray<readonly string[]>, asked: readonly number[], starts: readonly string[]): string => {
   const [bare = []] = stacks;
-  for (const grounds of [stacks.flat(), bare]) {
+  for (const [grounds, min] of [stacks.flat(), bare].flatMap((on) => asked.map((number) => [on, number] as const))) {
     // The labels' own walk goes one way, to white or to black; between a pale and a deep stop the shade that holds may lie the other way.
     const near = [nearestHeld, bothWays].map((walk) => walk(ink, grounds, min)).find((shade) => worstRatio(shade, grounds, min) >= min);
     if (near) return near;
@@ -73,6 +81,9 @@ const heldOver = (ink: string, stacks: ReadonlyArray<readonly string[]>, min: nu
 
 const answers = remember<string>(300);
 
+/** A see-through layer of `color`, at `share` of it. One no opacity can be written on is laid whole. */
+export const layerOf = (color: string, share: number): string => (isReadable(color) ? alpha(color, share) : color);
+
 /** The first of `inks` that makes the theme's number for `as` over each of `stacks`, else the nearest shade of the first that does. */
 const heldHere = (theme: ControlTheme, inks: readonly string[], stacks: ReadonlyArray<readonly InkLayer[]>, as: ContrastLevel): string => {
   const [first = ''] = inks;
@@ -82,7 +93,9 @@ const heldHere = (theme: ControlTheme, inks: readonly string[], stacks: Readonly
     const laid = stacks.map((layers) => under(around, layers));
     const grounds = laid.flat();
     const min = resolveContrast(theme.contrast)[as];
-    return inks.find((ink) => isReadable(ink) && worstRatio(ink, grounds, min) >= min) ?? heldOver(first, laid, min, inks.filter(isReadable).flatMap((ink) => [ink, pageWord(theme, ink)]));
+    // On a fill there is one ground, and nothing to spare on it: the nearest shade is asked for what the browser's rounding takes too.
+    const asked = knownGrounds(theme).length > 0 ? [min + CONTRAST_MARGIN, min] : [min];
+    return inks.find((ink) => isReadable(ink) && worstRatio(ink, grounds, min) >= min) ?? heldOver(first, laid, asked, inks.filter(isReadable).flatMap((ink) => [ink, pageWord(theme, ink)]));
   }, theme);
 };
 
@@ -94,11 +107,25 @@ const layersOf = (wash: InkLayer | undefined): readonly InkLayer[] => (wash === 
  */
 export const controlWord = (theme: ControlTheme, inks: readonly string[], wash?: InkLayer): string => heldHere(theme, inks, [layersOf(wash)], 'text');
 
+/** How dark the blur behind a glass control makes the fill under it: it carries in the shadows of what stands beside it, and a press lies over it. */
+const BLUR_SHADE = layerOf(ABSOLUTE_INK.black, 0.04);
+
+/** {@link controlWord} over a `wash` that blurs what lies under it. On the page the surfaces it is held on leave room for that; a fill does not. */
+export const blurredWord = (theme: ControlTheme, inks: readonly string[], wash: InkLayer): string =>
+  heldHere(theme, inks, knownGrounds(theme).length > 0 ? [[wash], [BLUR_SHADE, wash]] : [[wash]], 'text');
+
 /**
  * The line round such a control, `lines` asked in order: seen against what lies around it, and against the `wash` it
  * encloses. Where no one colour is seen against both, it is what lies around that tells where the control ends.
  */
 export const controlEdge = (theme: ControlTheme, lines: readonly string[], wash?: InkLayer): string => heldHere(theme, lines, [[], layersOf(wash)], 'nonText');
+
+/**
+ * The line of a solid whose fill left the colour it `stood` in so that its word makes a stricter number: that colour, or its
+ * nearest shade seen there, where the `fill` is no longer seen against what lies around. Nothing where the fill still is.
+ */
+export const movedFillLine = (theme: ControlTheme, stood: string, fill: string): string | undefined =>
+  fill === stood || controlEdge(theme, [fill]) === fill ? undefined : controlEdge(theme, [stood]);
 
 /** How far the word of a quiet control starts from its role's `main`, which is chosen to lie under white. */
 const QUIET_STEP = { night: 0.35, day: 0.3 };
@@ -106,9 +133,6 @@ const QUIET_STEP = { night: 0.35, day: 0.3 };
 /** Where the word of a control with neither fill nor edge starts: a step off `main`, lighter by night and darker by day. {@link controlWord} holds it. */
 export const quietShade = ({ main }: { main: string }, mode: string | undefined): string =>
   !isReadable(main) ? main : mode === 'dark' ? lighten(main, QUIET_STEP.night) : darken(main, QUIET_STEP.day);
-
-/** A see-through layer of `color`, at `share` of it. One no opacity can be written on is laid whole. */
-export const layerOf = (color: string, share: number): string => (isReadable(color) ? alpha(color, share) : color);
 
 /** How much of its colour MUI's `outlined` button draws its line in at rest. */
 const OUTLINED_LINE_SHARE = 0.5;

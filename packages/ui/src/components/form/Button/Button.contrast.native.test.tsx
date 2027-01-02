@@ -10,6 +10,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box.native';
 import { Card } from '../../layout/Card/Card.native';
 import { COLORS, DECLARED, type Drawn, groundsIn, lostIn, type Place, PLACES, VARIANTS, writePairs } from './__tests__/Button.contrast.cases';
+import { readingsAcross } from './__tests__/Button.disabled.cases';
 import { buttonPalette } from './Button.metrics';
 import { paintFor } from './Button.native';
 import { paintOnSoftGround } from './Button.native.ground';
@@ -56,7 +57,8 @@ const drawnBy = (theme: UiTheme, place: Place, variant: Variant, color: Color): 
     const fills = backgroundColor && backgroundColor !== 'transparent' ? [String(backgroundColor)] : [];
     return [
       { state, part: 'word', ink: String(paint.label.color), fills },
-      ...(borderColor ? [[], ...(fills.length > 0 ? [fills] : [])].map((under): Drawn => ({ state, part: 'edge', ink: String(borderColor), fills: under })) : []),
+      // The line of a solid is compared with its fill of before, below.
+      ...(borderColor && variant !== 'solid' ? [[], ...(fills.length > 0 ? [fills] : [])].map((under): Drawn => ({ state, part: 'edge', ink: String(borderColor), fills: under })) : []),
     ];
   });
 };
@@ -68,5 +70,24 @@ describe.each(DECLARED)('a native Button where the theme declares $declared', ({
     const grounds = groundsIn(place, theme, [theme.palette.primary.main]);
     expect(VARIANTS.flatMap((variant) => COLORS.flatMap((color) =>
       lostIn(`native | ${name} | ${place} | ${variant} ${color}`, theme, drawnBy(here, place, variant, color), grounds)))).toEqual([]);
+  });
+});
+
+describe('a native solid signal whose fill a stricter number moves', () => {
+  const at = DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme, declared })));
+
+  it.each(at.flatMap((each) => PLACES.map((place) => ({ ...each, place }))))('still shows where it ends in $name at $declared, $place', ({ theme, declared, place }) => {
+    const grounds = groundsIn(place, theme, [theme.palette.primary.main]);
+    const seen = (...inks: unknown[]): number => Math.max(...inks.map((ink) => (ink ? readingsAcross(String(ink), [], grounds).low : 0)));
+    const lost = COLORS.flatMap((color) => {
+      const [now, before] = [theme, { ...theme, contrast: {} }].map((each) => {
+        const here = themeIn(place, each);
+        return paintFor(here, 'solid', color, buttonPalette(here, color), false).container;
+      }) as [ViewStyle, ViewStyle];
+      if (declared === 4.5) return now.borderColor ? [`${color} drew a line`] : [];
+      const [is, was] = [seen(now.backgroundColor, now.borderColor), seen(before.backgroundColor)];
+      return is < 3 && is < was ? [`${color} ${was.toFixed(2)} > ${is.toFixed(2)}`] : [];
+    });
+    expect(lost).toEqual([]);
   });
 });

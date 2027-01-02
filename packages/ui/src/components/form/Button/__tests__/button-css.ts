@@ -22,7 +22,7 @@ export const isHovered = (selector: string): boolean => /^\.css-[\w-]+:hover$/u.
 export const paintedLook = (button: Element, isLit = isBare): { ink: string; fills: string[] } => {
   const css = emittedCss(button);
   const read = (property: string): string | undefined => written(css, property, isLit) ?? written(css, property, isBare);
-  const image = written(css, 'background', isBare)?.match(COLOUR);
+  const image = read('background')?.match(COLOUR);
   const fill = read('background-color');
   return { ink: read('color') ?? '', fills: image ? [...image] : fill && fill !== 'transparent' ? [fill] : [] };
 };

@@ -33,6 +33,6 @@ export function heldFocusRing(theme: Theme, halo: string = theme.palette.backgro
 
 /** The held submit's styles: the held look, unchanged under the pointer, and the ring. */
 export function buttonHeldStyles(theme: Theme): CSSObject {
-  const look = { ...heldColors(theme), borderColor: 'transparent', boxShadow: 'none', cursor: 'default' };
+  const look = { ...heldColors(theme), borderColor: 'transparent', boxShadow: 'none', outline: 'none', cursor: 'default' };
   return { '&&': look, '&&:hover': look, ...heldFocusRing(theme) };
 }
