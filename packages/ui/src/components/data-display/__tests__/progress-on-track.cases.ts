@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { BoxBaseProps } from '../../layout/Box/Box.base';
 import { expectRead } from '../../layout/__tests__/pointed-parts-contrast.cases';
 import { solveBrandPalette } from '../../../tokens/brand-palette';
-import { alpha } from '../../../tokens/color';
+import { alpha, isReadable } from '../../../tokens/color';
 import { resolveContrast } from '../../../tokens/contrast.core';
 import { paintedOver, rgbaValues, worstRatio } from '../../../tokens/hold-contrast';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
@@ -90,6 +90,7 @@ export function progressOnTrackCases(renderer: string, roleOf: RoleOf, draw: Dra
           const under = paintedOver([drawn.around], [background.default, background.paper]);
           const on = [...under, ...(drawn.track ? paintedOver([drawn.track], under) : [])];
           expect(drawn.fills.length).toBeGreaterThan(0);
+          expect(drawn.fills.filter((fill) => !isReadable(fill))).toEqual([]);
           drawn.fills.forEach((fill, index) => expectShown(theme, fill, ownOf(theme, roleOf(theme, color), props, index), on));
         }
       }
