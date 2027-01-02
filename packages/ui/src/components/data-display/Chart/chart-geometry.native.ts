@@ -1,5 +1,5 @@
 import { barDesignPx, CARTESIAN, chartMargin } from './Chart.metrics';
-import type { ChartProps, ChartSeries } from './Chart.types.native';
+import type { ChartProps, ChartSeries } from './Chart.props.native';
 import { AXIS_STRIP } from './ChartAxes.native';
 import type { ChartPlotProps } from './ChartFrame.native';
 import { resolveCategoryLabels } from './chart-axis.base';

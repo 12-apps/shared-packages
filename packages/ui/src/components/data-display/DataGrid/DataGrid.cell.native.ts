@@ -25,7 +25,7 @@ import { cellTextStyle } from '../Table/TableParts.native';
 import { gridColumnPx, gridColumnWidth, widthNow } from './DataGrid.layout';
 import { GRID_CELL_PADDING } from './DataGrid.metrics';
 import { cellValue } from './DataGrid.rows';
-import type { GridColumn } from './DataGrid.types.native';
+import type { GridColumn } from './DataGrid.props.native';
 
 /** What a body cell shows: the column's `cell`, else its value as text. */
 export const gridCellContent = <T extends Record<string, unknown>>(

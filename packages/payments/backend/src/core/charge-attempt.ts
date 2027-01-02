@@ -1,3 +1,4 @@
+import { afterCreate, attemptTimeOf } from './attempt-time';
 import { chargeInputFor, hasInstrument } from './card-instrument';
 import {
   type AttemptContext,
@@ -36,7 +37,7 @@ import type {
 } from './types';
 
 export type { AttemptContext, ChargeWalkDeps, FailoverPolicy };
-export { persistCreated, probe };
+export { persistCreated };
 
 /**
  * ONE PROVIDER'S TURN in a failover walk: attempt the charge, classify what
@@ -50,7 +51,6 @@ export { persistCreated, probe };
  *     the idempotency key the next provider needs)
  *   - cascade a decline unless the merchant explicitly asked for it
  */
-
 
 /** One provider's turn, reduced to what the walk needs to decide next. */
 type StepResult =
@@ -198,7 +198,7 @@ async function afterAmbiguous(
   error: unknown,
   message: string,
 ): Promise<StepResult> {
-  const outcome = await probe(adapter, ctx.input.reference, creds);
+  const outcome = await probe(adapter, ctx.input.reference, creds, afterCreate(ctx.attempted));
 
   if (outcome.result === 'NOT_CHARGED') {
     await recordAttempt(deps, ctx, provider, {
@@ -235,8 +235,7 @@ async function afterAmbiguous(
   // chargeback.
   const probeResult = outcome.result === 'UNSUPPORTED' ? 'UNSUPPORTED' : 'PROBE_FAILED';
   // Load-bearing, not audit: without this row a retry cannot know to re-probe
-  // this provider. Carry whether it landed into the error so the host can
-  // tell "unresolved" from "unresolved and unrecorded" — the latter needs a
+  // this provider. The error carries whether it landed: "unrecorded" needs a
   // human before ANY retry, because nothing will stop the next one.
   const recorded = await recordAttempt(deps, ctx, provider, {
     outcome: 'STOPPED',
@@ -368,6 +367,7 @@ export async function step(
   );
   if ('kind' in forProvider) return { kind: 'ADVANCE', failure: forProvider };
 
+  ctx = { ...ctx, attempted: attemptTimeOf([new Date()]) };
   let snapshot: ChargeSnapshot;
   try {
     snapshot = await adapter.createCharge(forProvider, creds);

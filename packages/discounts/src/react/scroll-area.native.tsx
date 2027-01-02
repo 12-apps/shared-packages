@@ -4,7 +4,7 @@ import { Box } from "@12-apps/ui/layout/Box";
 import type { UseMeasure } from "@12-apps/ui/layout/WidthQuery";
 import { REVEAL_SETTLE_MS } from "@12-apps/ui/utils";
 
-import { UNMEASURED_AREA, type FormInsets, type FormReveal, type RevealBlockProps, type ScrollArea, type StickyProps } from "./scroll-area.types";
+import { UNMEASURED_AREA, type FormInsets, type FormReveal, type RevealBlockName, type RevealBlockProps, type ScrollArea, type StickyProps } from "./scroll-area.types";
 
 export type { ChipTarget, RevealBlockName, RevealBlockProps, ScrollArea } from "./scroll-area.types";
 
@@ -77,6 +77,9 @@ type StepListReveal = Record<never, never>;
 
 const NO_LIST_PROPS: StepListReveal = {};
 
+/** The key of the step itself, shown when a chip's block is not drawn. */
+const STEP = "step";
+
 /**
  * A device's reveals: each call gives its block a new `revealKey`, which the
  * library's `Box` answers by bringing it into view, and takes the key back once
@@ -105,17 +108,30 @@ export const useFormReveal: (frame: {
       forget();
     };
   }, []);
-  const barKey = keys.bar;
+  // The blocks THIS render draws, each named as it takes its props: a chip is
+  // followed once its step is drawn, so the set it reads is complete.
+  const drawn = new Set<RevealBlockName>();
+  const { bar: barKey, [STEP]: stepKey } = keys;
   return {
     focusField: () => undefined,
     bar: () => {
       show("bar");
     },
     followAppeared: () => undefined,
-    followChip: (target) => show(target.block),
+    followChip: (target) => {
+      const stopBlock = show(target.block);
+      if (drawn.has(target.block)) return stopBlock;
+      const stopStep = show(STEP);
+      return () => {
+        stopBlock();
+        stopStep();
+      };
+    },
     listProps: NO_LIST_PROPS,
     barProps: barKey === undefined ? {} : { revealKey: barKey },
+    stepProps: stepKey === undefined ? {} : { revealKey: stepKey },
     blockProps: (name): RevealBlockProps => {
+      drawn.add(name);
       const key = keys[name];
       return key === undefined ? {} : { revealKey: key };
     },

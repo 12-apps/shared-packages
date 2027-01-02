@@ -2,7 +2,7 @@ import * as React from 'react';
 import { StyleSheet, Text, useWindowDimensions, View, type TextStyle } from 'react-native';
 
 import { presetOf } from './Chart.metrics';
-import type { ChartProps } from './Chart.types.native';
+import type { ChartProps } from './Chart.props.native';
 import { inkOfChart, TICK_LINE, tickStyle } from './chart-look.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { estimateText } from '../HeatMap/heat-map-measure.base';

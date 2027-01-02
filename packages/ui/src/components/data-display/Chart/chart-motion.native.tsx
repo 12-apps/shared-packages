@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
 import { chartAnimationMs } from './Chart.metrics';
-import type { ChartProps } from './Chart.types.native';
+import type { ChartProps } from './Chart.props.native';
 import { useEntrance } from '../../../platform/entrance.native';
 
 /** 0 to 1 once, when the plot first shows, as the web draws its series in. At 1 from the start without a duration. */

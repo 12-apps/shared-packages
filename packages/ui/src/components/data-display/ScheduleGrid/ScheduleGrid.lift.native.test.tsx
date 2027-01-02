@@ -5,7 +5,7 @@ import { host, middleOf, SHIFT, standRows, targetIn } from './__tests__/native-d
 import { at, draw, LayoutObserver, windowOf } from './__tests__/native-grid.native';
 import { Hand } from '../../../__tests__/finger';
 import { LONG_PRESS_MS } from '../../../platform/long-press-drag.native';
-import type { ScheduleGridCell, ScheduleGridProps } from './ScheduleGrid.types.native';
+import type { ScheduleGridCell, ScheduleGridProps } from './ScheduleGrid.props.native';
 
 type Point = readonly [x: number, y: number];
 type Cells = Record<string, ScheduleGridCell>;

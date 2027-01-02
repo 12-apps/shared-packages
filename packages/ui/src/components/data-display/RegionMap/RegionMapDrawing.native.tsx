@@ -10,7 +10,7 @@ import { regionNear, type RegionModel } from './RegionMap.model';
 import type { Moving } from './RegionMap.pin';
 import { capOf, sameSize, sizeOf, type BoxSize } from './RegionMap.size.native';
 import { useMapTap } from './RegionMap.tap.native';
-import type { RegionMapProps } from './RegionMap.types.native';
+import type { RegionMapProps } from './RegionMap.props.native';
 import { RegionMapLabels } from './RegionMapLabels.native';
 import { PinMarker } from './RegionMapPin.native';
 import { PinShapes, ScaleBar } from './RegionMapShapes.native';

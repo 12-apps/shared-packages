@@ -2,7 +2,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import { chartCard, type ChartInk, chartInk, type ChartLook, type ChartPaints, glowOf } from './Chart.ink';
 import { TOOLTIP } from './Chart.metrics';
-import type { ChartProps } from './Chart.types.native';
+import type { ChartProps } from './Chart.props.native';
 import { glassOf, paneOf } from '../../../tokens/glass';
 import { DATA_VIZ_NEON, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';

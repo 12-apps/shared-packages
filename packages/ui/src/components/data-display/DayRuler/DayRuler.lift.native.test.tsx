@@ -3,7 +3,7 @@ import type * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DayRuler } from './DayRuler.native';
-import type { DayRulerBlock, DayRulerProps } from './DayRuler.types.native';
+import type { DayRulerBlock, DayRulerProps } from './DayRuler.props.native';
 import { DAY_RULER_LABELS } from './day-ruler-words.native';
 import { Hand } from '../../../__tests__/finger';
 import { LONG_PRESS_MS } from '../../../platform/long-press-drag.native';

@@ -169,6 +169,8 @@ jobs:
           - 'scripts/harness-install.mjs'
           - 'scripts/prepare-publish.mjs'
           - 'scripts/verify-package-consumers.mjs'
+          - 'scripts/lib/foreign-deep-import.mjs'
+          - 'scripts/foreign-deep-import-selftest.mjs'
           - 'pnpm-lock.yaml'
           - 'pnpm-workspace.yaml'
           # Which packages get packed and verified as a consumer sees them is
@@ -1025,11 +1027,13 @@ jobs:
         run: |
           set -o pipefail
           pnpm build 2>&1 | tee build.log
+      # The selftest of who the gate excuses, then the gate: one command, so the
+      # selftest cannot land as a file nothing runs.
       - name: Verify the published packages from a consumer's side
         shell: bash
         run: |
           set -o pipefail
-          node scripts/verify-package-consumers.mjs 2>&1 | tee consumers.log
+          pnpm quality:consumers 2>&1 | tee consumers.log
 
   # Layer 2 of the same idea: Consumer Verification proves the packages RESOLVE
   # from a tarball; this proves they still WORK once a browser runs them. It
@@ -1393,7 +1397,7 @@ jobs:
           pnpm quality:eslint-config 2>&1 | tee eslint-config.log
 
   # The fiscal service (packages/fiscal/sidecar, FUT-4716): PHPUnit's unit
-  # suite (the mapping against the 010f XSD, the classification, the secrets
+  # suite (the mapping against the 010i XSD, the classification, the secrets
   # never logged, statelessness, the cURL transport against a local TLS
   # server) and the image the npm tarball ships, built from its Dockerfile so
   # the Composer stage and both pinned digests are proved on every change.

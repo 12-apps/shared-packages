@@ -8,7 +8,7 @@
  */
 import { useState } from 'react';
 
-import type { FigureColumns } from './figure-columns';
+import type { FigureColumns } from './figure-columns.types';
 import { columnsLine, FIGURE_CELL } from './row-line';
 
 interface Laid {

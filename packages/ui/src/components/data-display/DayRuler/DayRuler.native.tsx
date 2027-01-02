@@ -6,7 +6,7 @@ import { GroupFooter } from './DayRuler.footer.native';
 import { DAY_RULER_METRICS as M } from './DayRuler.metrics';
 import { Axis, Coverage, RulerRow, type RulerContext } from './DayRuler.parts.native';
 import { actionTextStyle, groupTitleStyle, rowStyle, skeletonNameStyle, skeletonTrackStyle, type RulerLook } from './DayRuler.styles.native';
-import type { DayRulerProps } from './DayRuler.types.native';
+import type { DayRulerProps } from './DayRuler.props.native';
 import { abilitiesOf, grouped, reportersOf, scaleOf, standsOn } from './day-ruler-view';
 import { EN_US_RULER_WORDS } from './day-ruler-words.native';
 import { useRulerGestures } from './useRulerGestures.native';

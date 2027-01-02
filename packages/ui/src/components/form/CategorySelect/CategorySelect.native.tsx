@@ -9,7 +9,7 @@ import { CategoryPanelList } from './CategoryPanelList.native';
 import { CategoryPanelSurface } from './CategoryPanelSurface.native';
 import { METRICS } from './CategorySelect.metrics';
 import { appliedIds, draftChanged, resolveConfig, singleLabel } from './CategorySelect.model';
-import type { CategorySelectProps } from './CategorySelect.types.native';
+import type { CategorySelectProps } from './CategorySelect.props.native';
 import { CategoryTrigger, shownText } from './CategoryTrigger.native';
 import { useCategoryCommit, type CategoryActions } from './useCategoryCommit';
 import { useCategorySelect, type CategorySelectState } from './useCategorySelect';

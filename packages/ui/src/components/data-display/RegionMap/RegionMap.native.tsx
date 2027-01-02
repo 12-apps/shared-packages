@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { useRegionModel, type RegionModel } from './RegionMap.model';
 import { squareOf } from './RegionMap.size.native';
-import type { RegionMapProps } from './RegionMap.types.native';
+import type { RegionMapProps } from './RegionMap.props.native';
 import { RegionMapDrawing } from './RegionMapDrawing.native';
 import { RegionMapLegend } from './RegionMapLegend.native';
 import { RegionMapList } from './RegionMapList.native';

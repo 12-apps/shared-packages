@@ -5,7 +5,7 @@ import { getMonthName } from './Calendar.dates';
 import { keepDayKeys } from './Calendar.keyboard';
 import { captionOf } from './Calendar.look';
 import { MONTH_SIZE, TOUCH_TARGET, WEEKDAY_FONT_SIZE, WEEKDAY_ROW_HEIGHT, WEEK_COLUMNS } from './Calendar.metrics';
-import type { CalendarProps, DayCellContext, MonthMatrix } from './Calendar.types.native';
+import type { CalendarProps, DayCellContext, MonthMatrix } from './Calendar.props.native';
 import { CalendarDayCell } from './CalendarDay.native';
 import type { CalendarLabels } from '../../../copy/labels';
 import { Icon } from '../../../icons/Icon.native';

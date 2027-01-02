@@ -8,7 +8,7 @@ import { at, BASE, draw, LayoutObserver, WEEK, windowOf } from './__tests__/nati
 import { nativeBlockPaint } from './block-paint.native';
 import { EN_US_SCHEDULE_GRID_LABELS } from './ScheduleGrid.en-US';
 import { blockReach, nameButtonReach } from './ScheduleGrid.styles.native';
-import type { ScheduleGridBlock, ScheduleGridProps, ScheduleGridRow } from './ScheduleGrid.types.native';
+import type { ScheduleGridBlock, ScheduleGridProps, ScheduleGridRow } from './ScheduleGrid.props.native';
 import { createUiTheme } from '../../../tokens/theme';
 
 const pressables: ReactNative.PressableProps[] = [];

@@ -274,7 +274,7 @@ export function DiscountStepForm(props: StepFormProps): JSX.Element {
   const wide = width !== null && width >= asideMinPx(rowMin);
   const { currencyField, window: windowFlags } = props;
   const onKindChange = (): void => setFlow(flowKindChanged);
-  const faceWorld: FaceWorld = { copy, currencyField, groups, extra, window: windowFlags, onKindChange, onRowMin: setRowMin, revealBlock: reveal.blockProps };
+  const faceWorld: FaceWorld = { copy, currencyField, groups, extra, window: windowFlags, onKindChange, onRowMin: setRowMin, revealBlock: reveal.blockProps, revealStep: reveal.stepProps };
   const items = STEPS.map((step) => itemOf(step, { copy, flow, setFlow, merged, form, world, faceWorld }));
   const sentence = resumoSentence(form, world);
 

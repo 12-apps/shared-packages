@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { ChartInk } from './Chart.ink';
 import { TOOLTIP } from './Chart.metrics';
-import type { ChartProps } from './Chart.types.native';
+import type { ChartProps } from './Chart.props.native';
 import { ChartLegendRow, legendRowPx, type LegendEntry } from './ChartLegendRow.native';
 import { ChartTooltip } from './ChartTooltip.native';
 import { Still } from './chart-motion.native';

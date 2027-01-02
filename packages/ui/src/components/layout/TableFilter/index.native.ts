@@ -12,4 +12,4 @@ export type {
   TableFilterCheckboxFieldProps,
   TableFilterRange,
   TableFilterRangeFieldProps,
-} from './TableFilter.types.native';
+} from './TableFilter.props.native';

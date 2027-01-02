@@ -2,7 +2,7 @@
  * The overview table row's sizing: its cells' widths and the width under which
  * a row's line wraps so a long name keeps a readable cell (FUT-9280).
  */
-import type { FigureColumns } from './figure-columns';
+import type { FigureColumns } from './figure-columns.types';
 import { TEXT_OUTGROWS_PX } from './platform';
 
 /**

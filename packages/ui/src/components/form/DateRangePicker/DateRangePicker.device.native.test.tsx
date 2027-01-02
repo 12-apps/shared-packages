@@ -4,7 +4,7 @@ import type { LayoutChangeEvent, PressableProps, ScrollViewProps, TextInputProps
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DateRangePicker } from './DateRangePicker.native';
-import type { DateRangePickerProps } from './DateRangePicker.types.native';
+import type { DateRangePickerProps } from './DateRangePicker.props.native';
 
 /**
  * WHAT ONLY A DEVICE READS: props React Native Web drops, so no DOM can show

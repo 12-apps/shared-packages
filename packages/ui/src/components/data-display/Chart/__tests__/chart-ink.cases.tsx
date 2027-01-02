@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 
 import { readsOnGrounds, type Mark, type Renderer, type Word } from '../../../../tokens/__tests__/reads-on-grounds';
 import type { UiTheme } from '../../../../tokens/theme';
-import type { ChartProps } from '../Chart.types.native';
+import type { ChartProps } from '../Chart.props.native';
 
 const ROWS: ChartProps['data'] = [
   { name: 'Mon', a: 10, b: 8, c: 6, d: 5, e: 4, f: 3 },

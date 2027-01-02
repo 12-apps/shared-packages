@@ -21,12 +21,17 @@ interface AttemptRow {
   error: string | null;
 }
 
+/** What a read gives back: the database stamps `createdAt`, a write never does. */
+interface StoredAttemptRow extends AttemptRow {
+  createdAt?: Date;
+}
+
 export interface ChargeAttemptDelegate {
   create(args: { data: AttemptRow }): Promise<unknown>;
   findMany(args: {
     where: { merchantKind: string; merchantId: string; idempotencyKey: string };
     orderBy: { createdAt: 'asc' };
-  }): Promise<AttemptRow[]>;
+  }): Promise<StoredAttemptRow[]>;
 }
 
 /**
@@ -70,6 +75,7 @@ export function createPrismaAttemptLedger(delegate: ChargeAttemptDelegate): Atte
         probeResult: row.probeResult as ChargeAttemptRecord['probeResult'],
         providerChargeId: row.providerChargeId,
         error: row.error,
+        createdAt: row.createdAt ?? null,
       }));
     },
   };

@@ -18,11 +18,11 @@ import {
   oauthToken,
   tokensToFields,
 } from './stripe-http';
+import { findChargeByReference } from './stripe-lookup';
 import {
   cancelCharge,
   captureCharge,
   createCharge,
-  findChargeByReference,
   getCharge,
   methodOf,
   refund,
