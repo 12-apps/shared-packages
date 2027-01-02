@@ -1,7 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import * as React from 'react';
+import { expect, it } from 'vitest';
 
 import type { HeatMapBaseProps } from '../HeatMap.base';
+import { settingTheme } from '../../../../tokens/__tests__/contrast-settings';
 import { type Mark, readsOnGrounds, type Renderer, type Word } from '../../../../tokens/__tests__/reads-on-grounds';
 
 const ROWS = [{ key: 'mon', label: 'Mon' }, { key: 'tue', label: 'Tue' }];
@@ -41,23 +43,25 @@ const marks = (ringOf: RingOf) => (): Mark[] => {
 
 /** Every word, figure and ring of a heat map, its legend included (FUT-8239). */
 export function heatMapInkCases({ HeatMap, ringOf, ...renderer }: Renderer & { HeatMap: React.ComponentType<HeatMapBaseProps>; ringOf: RingOf }): void {
-  readsOnGrounds('HeatMap', renderer, {
-    'the grid and its legend': {
-      draw: () => (
-        <HeatMap
-          rows={ROWS}
-          columns={COLUMNS}
-          cells={CELLS}
-          scale={{ target: 0.3, strongAbove: 0.45, strongBelow: 0.18 }}
-          formatValue={(value) => `${Math.round(value * 100)}%`}
-          labels={LABELS}
-          transpose={false}
-          dataTestId="heat"
-        />
-      ),
-      words,
-      onData,
-      marks: marks(ringOf),
-    },
+  const grid = (): React.JSX.Element => (
+    <HeatMap
+      rows={ROWS}
+      columns={COLUMNS}
+      cells={CELLS}
+      scale={{ target: 0.3, strongAbove: 0.45, strongBelow: 0.18 }}
+      formatValue={(value) => `${Math.round(value * 100)}%`}
+      labels={LABELS}
+      transpose={false}
+      dataTestId="heat"
+    />
+  );
+
+  it.each(['light', 'dark'] as const)('a swatch of the legend is the ground of the cells it names, %s', (mode) => {
+    render(renderer.wrap(settingTheme(mode, 4.5, 3), grid()));
+    const painted = (element: Element): string => getComputedStyle(element).backgroundColor;
+    const swatchOf = (text: string): Element => within(screen.getByTestId('heat-legend')).getByText(text).parentElement!.firstElementChild!;
+    for (const [text, at] of [['under', CELLS[1]!], ['over', CELLS[2]!], ['— not measured', CELLS[5]!]] as const) expect(painted(swatchOf(text)), text).toBe(painted(cell(at)));
   });
+
+  readsOnGrounds('HeatMap', renderer, { 'the grid and its legend': { draw: grid, words, onData, marks: marks(ringOf) } });
 }

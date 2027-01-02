@@ -14,6 +14,7 @@ export const NATIVE_CHART: ChartRenderer = {
   inkOf: () => undefined,
   axisLine: (card) =>
     [...card.querySelectorAll('path[fill="none"]:not([stroke-opacity])')].find((line) => /^M[\d.]+,[\d.]+H/.test(line.getAttribute('d') ?? ''))!.getAttribute('stroke')!,
+  firstStop: (card) => getComputedStyle(card).backgroundColor,
   spinnerInk: (spinner) => [...spinner.querySelectorAll('circle, path')].map((part) => part.getAttribute('stroke')).find(Boolean)!,
   tooltip: () => (
     <ChartTooltip

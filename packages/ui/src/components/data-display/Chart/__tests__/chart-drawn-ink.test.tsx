@@ -1,15 +1,20 @@
 /** The marks and words recharts draws from the chart's own ink, one look each (FUT-8239). */
-import { useTheme } from '@mui/material/styles';
+import { createTheme, ThemeProvider, useTheme } from '@mui/material/styles';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import type * as Recharts from 'recharts';
 import { ResponsiveContainer } from 'recharts';
 import { expect, it, vi } from 'vitest';
 
-import { wrap } from './chart-ink.web.renderer';
+import { fillOf, wrap } from './chart-ink.web.renderer';
+import { Chart } from '../Chart';
+import { glowOf } from '../Chart.ink';
 import type { ChartProps } from '../Chart.types';
+import { inkOfChart } from '../chart-internals';
 import { renderChartByType } from '../chart-renderers';
 import { settingTheme } from '../../../../tokens/__tests__/contrast-settings';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
+import { spelled } from '../../../../tokens/__tests__/painted';
+import { DATA_VIZ_NEON } from '../../../../tokens/ink.core';
 
 vi.mock('recharts', async (importOriginal) => (await import('./sized-recharts')).sized(await importOriginal<typeof Recharts>()));
 
@@ -23,7 +28,7 @@ const drawn = (text: number, props: Partial<ChartProps>, mode: 'light' | 'dark' 
   const theme = settingTheme(mode, text, 3);
   const marks = <Marks data={ROWS} animate={false} series={[{ dataKey: 'a' }]} {...props} />;
   const { container } = render(wrap(theme, <ResponsiveContainer>{marks}</ResponsiveContainer>));
-  return { container, onCard: (ink: string): number => exactSeen(ink, theme.palette.background.paper) };
+  return { container, theme, onCard: (ink: string): number => exactSeen(ink, theme.palette.background.paper) };
 };
 const LOOKS = { default: 4.5, strict: 7 } as const;
 
@@ -61,15 +66,15 @@ const underPointer = (container: HTMLElement): Promise<Element> => {
   return nextMark(container, '.recharts-tooltip-cursor');
 };
 
-/** The band, the grey it makes on the card, and the least the default bars read on it: on recharts' own #ccc, 2.7 in light and 1.8 in dark. */
+/** The band, and the grey it makes on the card, where the default bars make 3. On recharts' own #ccc they made 2.78 in light and 1.86 in dark. */
 it.each([
-  ['light', 'rgba(0, 0, 0, 0.2)', 'rgb(204, 204, 204)', 2.7],
-  ['dark', 'rgba(255, 255, 255, 0.2)', 'rgb(75, 75, 75)', 2.9],
-] as const)('lays the band of the row under the pointer behind bars that show on it (%s)', async (mode, band, seen, least) => {
+  ['light', 'rgba(0, 0, 0, 0.16)', 'rgb(214, 214, 214)'],
+  ['dark', 'rgba(255, 255, 255, 0.18)', 'rgb(71, 71, 71)'],
+] as const)('lays the band of the row under the pointer behind bars that show on it (%s)', async (mode, band, seen) => {
   const { container } = drawn(4.5, { type: 'bar' }, mode);
   const bar = await nextMark(container, '.recharts-bar-rectangle path');
   expect((await underPointer(container)).getAttribute('fill')).toBe(band);
-  expect(exactSeen(bar.getAttribute('fill')!, seen)).toBeGreaterThanOrEqual(least);
+  expect(exactSeen(bar.getAttribute('fill')!, seen)).toBeGreaterThanOrEqual(3);
 });
 
 it.each([
@@ -80,4 +85,68 @@ it.each([
   const stroke = (await underPointer(container)).getAttribute('stroke')!;
   expect(stroke).toBe(ink);
   expect(onCard(stroke)).toBeGreaterThanOrEqual(3);
+});
+
+const CARD_RING: readonly (readonly [string, Partial<ChartProps>])[] = [
+  ['line', { type: 'line' }],
+  ['area', { type: 'area' }],
+  ['radar', { type: 'radar' }],
+  ['composed line', { type: 'composed', series: [{ dataKey: 'a', type: 'line' }] }],
+  ['composed area', { type: 'composed', series: [{ dataKey: 'a', type: 'area' }] }],
+];
+it.each(CARD_RING)('rings the dot under the pointer in the card, in a %s', async (_name, props) => {
+  const { container, theme } = drawn(4.5, props, 'dark');
+  await underPointer(container);
+  const dot = await nextMark(container, '.recharts-active-dot .recharts-dot');
+  expect(dot.getAttribute('stroke')).toBe(theme.palette.background.paper);
+});
+
+it.each(CARD_RING.filter(([name]) => name.endsWith('line')))('fills the dots with the card, in a %s', async (_name, props) => {
+  const { container, theme } = drawn(4.5, props, 'dark');
+  expect((await nextMark(container, '.recharts-line-dot')).getAttribute('fill')).toBe(theme.palette.background.paper);
+});
+
+/** A neon chart, whose every line has a colour no other line of the library has, in the neon a host's theme states. */
+const NEON = { ...DATA_VIZ_NEON, accent: '#00ff88', series: ['#ff8800', '#ffee00'] };
+const neonChart = (props: Partial<ChartProps>) => {
+  const theme = createTheme({ uiInk: { dataVizNeon: NEON } });
+  const look: ChartProps = { data: ROWS, animate: false, variant: 'neon', series: [{ dataKey: 'a' }], ...props };
+  const { container } = render(
+    <ThemeProvider theme={theme}>
+      <Chart {...look} data-testid="chart" />
+    </ThemeProvider>,
+  );
+  return { container, ink: inkOfChart(theme, look) };
+};
+const strokes = (container: HTMLElement, mark: string): Array<string | null> => {
+  const marks = [...container.querySelectorAll(mark)];
+  expect(marks).not.toHaveLength(0);
+  return [...new Set(marks.map((one) => one.getAttribute('stroke')))];
+};
+
+it.each([['line'], ['scatter']] as const)("draws a %s chart's axes, their marks, names and grid in the chart's inks", (type) => {
+  const { container, ink } = neonChart({ type, xAxisLabel: 'Day', yAxisLabel: 'Units' });
+  expect(strokes(container, '.recharts-cartesian-axis-line')).toEqual([ink.axis]);
+  expect(strokes(container, '.recharts-cartesian-axis-tick-line')).toEqual([ink.axis]);
+  expect(strokes(container, '.recharts-cartesian-grid line')).toEqual([ink.grid.stroke]);
+  expect(container.querySelector('.recharts-cartesian-grid line')!.getAttribute('stroke-opacity')).toBe(String(ink.grid.opacity));
+  const names = [...container.querySelectorAll('.recharts-label')];
+  expect(names.map((name) => name.getAttribute('fill'))).toEqual([ink.axisName, ink.axisName]);
+  const ticks = [...container.querySelectorAll('.recharts-cartesian-axis-tick-value')];
+  expect([...new Set(ticks.map((tick) => fillOf(tick.querySelector('tspan')!)))]).toEqual([ink.tick]);
+});
+
+it("draws a radar's grid and a series in the chart's inks", async () => {
+  const { container, ink } = neonChart({ type: 'radar' });
+  expect(strokes(container, '.recharts-polar-grid [stroke]')).toEqual([ink.grid.stroke]);
+  expect((await nextMark(container, '.recharts-radar-polygon path')).getAttribute('stroke')).toBe(NEON.series[0]);
+});
+
+it('fades a pulsing card from its role to nothing', () => {
+  const { theme } = drawn(4.5, { type: 'line' });
+  render(wrap(theme, <Chart data={ROWS} animate={false} pulse />));
+  const pulses = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).map((rule) => rule.cssText).filter((text) => text.startsWith('@keyframes') && text.includes('box-shadow'));
+  const { lit, out } = glowOf(theme.palette.primary);
+  const colours = (pulses.at(-1)!.match(/#[0-9a-f]+|rgba?\([^)]*\)/gi) ?? []).map(spelled);
+  expect(colours).toEqual([lit, out, out].map(spelled));
 });

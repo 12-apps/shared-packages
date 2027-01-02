@@ -3,9 +3,11 @@ import * as React from 'react';
 import * as ReactNative from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { inkOfChart } from './chart-look.native';
 import { Chart } from './Chart.native';
 import type { ChartProps } from './Chart.props.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { spelled } from '../../../tokens/__tests__/painted';
 import { createUiTheme } from '../../../tokens/theme';
 
 const layout: { notify?: ResizeObserverCallback } = {};
@@ -939,7 +941,7 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       await draw({ type: 'bar' });
       press(70, 100);
       // The black that makes recharts' own grey on white: in dark it is a white, so the bars still show on it.
-      expect(marks('c-band', 'fill')).toEqual(['rgba(0, 0, 0, 0.2)']);
+      expect(marks('c-band', 'fill')).toEqual(['rgba(0, 0, 0, 0.16)']);
       expect(marks('c-cursor', 'fill')).toEqual([]);
       expect(plot().compareDocumentPosition(screen.getByTestId('c-band'))).toBe(Node.DOCUMENT_POSITION_PRECEDING);
     });
@@ -947,7 +949,7 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
     it('of a bar chart in dark is a band of white', async () => {
       await draw({ type: 'bar' }, undefined, 'dark');
       press(70, 100);
-      expect(marks('c-band', 'fill')).toEqual(['rgba(255, 255, 255, 0.2)']);
+      expect(marks('c-band', 'fill')).toEqual(['rgba(255, 255, 255, 0.18)']);
     });
 
     it('of a radar is its spoke, with a dot of 4 px at each value', async () => {
@@ -1017,6 +1019,28 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       expect(shown()).toBe(false);
       await layOut(screen.getByTestId('c-legend').parentElement as Element, 300, 30);
       await waitFor(() => expect(shown()).toBe(true));
+    });
+  });
+
+  describe('inks', () => {
+    const theme = createUiTheme();
+
+    it.each([['line'], ['scatter']] as const)("names the axes of a neon %s in the chart's own ink for a name", async (type) => {
+      await draw({ type, variant: 'neon', xAxisLabel: 'Eixo', yAxisLabel: 'Reais' });
+      const { axisName } = inkOfChart(theme, { variant: 'neon' });
+      expect(['Eixo', 'Reais'].map((name) => spelled(label(name).style.color))).toEqual([spelled(axisName), spelled(axisName)]);
+    });
+
+    it.each([
+      ['line', 'stroke'],
+      ['bar', 'fill'],
+      ['pie', 'fill'],
+      ['radar', 'fill'],
+      ['scatter', 'fill'],
+    ] as const)('draws a %s given no colour in the first role of the theme', async (type, paint) => {
+      await draw({ type, colors: [], showLegend: false, showCartesianGrid: false });
+      const { unset } = inkOfChart(theme, {});
+      expect(attributes('', paint)).toContain(unset);
     });
   });
 });

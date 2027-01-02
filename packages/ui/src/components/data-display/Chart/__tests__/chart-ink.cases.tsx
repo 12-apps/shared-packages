@@ -1,9 +1,13 @@
-import { screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { expect } from 'vitest';
+import { expect, it } from 'vitest';
 
+import { settingTheme } from '../../../../tokens/__tests__/contrast-settings';
+import { colourIn, spelled } from '../../../../tokens/__tests__/painted';
 import { readsOnGrounds, type Mark, type Renderer, type Word } from '../../../../tokens/__tests__/reads-on-grounds';
 import type { UiTheme } from '../../../../tokens/theme';
+import { DATA_VIZ_NEON } from '../../../../tokens/ink.core';
+import { chartCard, glowOf } from '../Chart.ink';
 import type { ChartProps } from '../Chart.props.native';
 
 const ROWS: ChartProps['data'] = [
@@ -40,6 +44,8 @@ export interface ChartRenderer extends Renderer {
   spinnerInk: (spinner: HTMLElement) => string;
   /** The tooltip of a row, open. */
   tooltip: (theme: UiTheme) => React.ReactNode;
+  /** The first colour of a gradient card: native paints that one alone. */
+  firstStop: (card: HTMLElement) => string;
 }
 
 const isSeen = (element: Element, card: Element): boolean => {
@@ -54,7 +60,7 @@ const isSeen = (element: Element, card: Element): boolean => {
 type Part = 'lines' | 'the rest';
 
 /** A chart's words, lines and default colours on each of its cards (FUT-8239). */
-export function chartInkCases({ Chart, inkOf, axisLine, spinnerInk, tooltip, ...renderer }: ChartRenderer, parts: readonly Part[]): void {
+export function chartInkCases({ Chart, inkOf, axisLine, spinnerInk, tooltip, firstStop, ...renderer }: ChartRenderer, parts: readonly Part[]): void {
   const card = (): HTMLElement => screen.getByTestId('chart');
   /** Every word inside `root`, and that the `expected` ones are among them. */
   const wordsIn = (root: HTMLElement, expected: readonly string[]): Word[] => {
@@ -107,5 +113,31 @@ export function chartInkCases({ Chart, inkOf, axisLine, spinnerInk, tooltip, ...
       draw: (theme) => <div data-testid="tip">{tooltip(theme)}</div>,
       words: () => wordsIn(screen.getByTestId('tip'), ['Mon', 'Sales', '10']),
     },
+  });
+
+  const drawCard = (look: Partial<ChartProps>) => {
+    const theme = settingTheme('light', 4.5, 3);
+    const { primary } = theme.palette;
+    render(renderer.wrap(theme, chart(look)()));
+    return { style: getComputedStyle(card()), paints: chartCard(theme, look, { neon: DATA_VIZ_NEON, accent: primary, roles: [primary] }), glow: glowOf(primary) };
+  };
+  it.each([
+    ['glass', { variant: 'glass' }, 'glass', 'glassBorder'],
+    ['thin glass', { variant: 'glass', glass: true }, 'glass', 'glassBorder'],
+    ['neon', { variant: 'neon' }, 'neon', 'neonBorder'],
+  ] as const)('lays a %s card in its own colour and edge', (_name, look, ground, edge) => {
+    const { style, paints } = drawCard(look);
+    expect(spelled(style.backgroundColor)).toBe(spelled(paints[ground]));
+    expect(spelled(style.borderTopColor)).toBe(spelled(paints[edge]));
+  });
+
+  it('starts a gradient card in the tint of its role', () => {
+    const { paints } = drawCard({ variant: 'gradient', gradient: true });
+    expect(spelled(firstStop(card()))).toBe(spelled(paints.stops![0]!));
+  });
+
+  it('lights a glowing card in its role', () => {
+    const { style, glow } = drawCard({ glow: true });
+    expect(colourIn(style.boxShadow)).toBe(spelled(glow.lit));
   });
 }

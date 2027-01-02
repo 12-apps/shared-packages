@@ -43,7 +43,9 @@ const GLASS = { thin: 0.1, thick: 0.9, border: 0.1 } as const;
 const GRADIENT = { angle: 135, share: 0.05 } as const;
 const NEON = { quiet: 0.7, border: 0.3, grid: 0.1 } as const;
 /** Shares of white over a dark card, of black over a light one: the greys recharts draws its own lines in. */
-const GREY = { name: 0.5, axis: 0.4, cursor: 0.8, band: 0.2 } as const;
+const GREY = { name: 0.5, axis: 0.4, cursor: 0.8 } as const;
+/** The band under a pressed row: as strong as the default bar, which makes 3 on it, lets it be. */
+const BAND = { light: 0.16, dark: 0.18 } as const;
 const GLOW = 0.4;
 /** The elevation of a tooltip's paper. */
 const TOOLTIP_ELEVATION = 4;
@@ -89,7 +91,7 @@ const linesOf = ({ palette: { background, text, divider, mode } }: ChartTheme, {
   /** The line through a pressed row, and a radar's value axis. */
   cursor: mark(isNeon || mode === 'dark' ? white(GREY.cursor) : text.secondary),
   /** The band under a pressed row's bars, which are read on it. */
-  band: isNeon || mode === 'dark' ? white(GREY.band) : glassOf(paneOf(BLACK, GREY.band)),
+  band: isNeon || mode === 'dark' ? white(BAND.dark) : glassOf(paneOf(BLACK, BAND.light)),
   /** What parts one slice from the next, and the inside of a dot. */
   gap: isNeon ? neon.ground : background.paper,
   /** Half the card's border: lines no value is read from. The neon grid is faint enough already. */

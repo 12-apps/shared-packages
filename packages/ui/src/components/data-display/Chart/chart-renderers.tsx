@@ -255,14 +255,14 @@ function renderScatter(ctx: ChartRenderContext): React.ReactElement {
         dataKey={props.xAxisKey ?? 'name'}
         style={ctx.axisStyle}
         {...axisLines(ctx)}
-      label={axisName(ctx, props.xAxisLabel)}
+        label={axisName(ctx, props.xAxisLabel)}
         tickMargin={ctx.axisConfig.tickMargin}
       />
       <YAxis
         dataKey={ctx.chartSeries[0]?.dataKey}
         style={ctx.axisStyle}
         {...axisLines(ctx)}
-      label={axisName(ctx, props.yAxisLabel)}
+        label={axisName(ctx, props.yAxisLabel)}
         tickMargin={ctx.axisConfig.tickMargin}
       />
       {chartExtras(ctx)}

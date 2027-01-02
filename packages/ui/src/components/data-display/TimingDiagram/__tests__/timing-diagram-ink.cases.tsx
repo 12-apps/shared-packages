@@ -1,13 +1,16 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { PT_BR_TIMING_DIAGRAM_COPY as copy } from '../../../../pt-BR.data-display';
 import { pagesOf, settingTheme } from '../../../../tokens/__tests__/contrast-settings';
+import { colourIn, spelled } from '../../../../tokens/__tests__/painted';
 import { type Mark, readsOnGrounds, type Renderer, type Word } from '../../../../tokens/__tests__/reads-on-grounds';
 import { paintsOf, seenIn } from '../../../../tokens/__tests__/seen-in';
 import type { UiTheme } from '../../../../tokens/theme';
 import type { TimingDiagramBaseProps } from '../TimingDiagram.base';
+import { barGlow, frameLines } from '../TimingDiagram.ink';
+import { TIMING_DIAGRAM_METRICS as M } from '../TimingDiagram.metrics';
 
 const DATA = { dns: 100, connect: 110, ssl: 120, request: 130, response: 140, total: 600 };
 const PHASES = ['dns', 'connect', 'ssl', 'request', 'response'] as const;
@@ -23,10 +26,13 @@ const times = (): Word[] =>
     return [`${key} time`, label.firstElementChild ?? label] as const;
   });
 
+/** A bar of its own, or the one drawn inside its row. */
+const rowBar = (key: string): Element => screen.queryByTestId(`timing-bar-${key}`) ?? bar(key).querySelector('.bar') ?? bar(key);
+
 /** The bars as they begin, on what each lies in: in the rows a bar has a part of its own. */
 const bars = (): Mark[] =>
   PHASES.map((key) => {
-    const painted = screen.queryByTestId(`timing-bar-${key}`) ?? bar(key).querySelector('.bar') ?? bar(key);
+    const painted = rowBar(key);
     return [`${key} bar`, paintsOf(painted)[0]!, painted.parentElement!];
   });
 
@@ -57,6 +63,43 @@ export function timingDiagramInkCases({ TimingDiagram, ...renderer }: Renderer &
         if (PALE.includes(name.split(' ')[0]!)) expect(seenIn(time, pagesOf(theme)), name).toBeGreaterThanOrEqual(7);
       }
       for (const [name, fill, on] of bars()) expect(seenIn(on, pagesOf(theme), () => fill), name).toBeGreaterThan(AS_TYPED);
+    });
+  });
+
+  describe.each(['light', 'dark'] as const)('the lines of the diagram, %s', (mode) => {
+    const theme = settingTheme(mode, 4.5, 3);
+    const glowOf = (element: Element): string => colourIn(getComputedStyle(element).boxShadow);
+    const lineOver = (element: Element): string => getComputedStyle(element).borderTopColor;
+
+    it('draws its frame and the hairlines over the axis, the legend and the total', () => {
+      const { unmount } = render(renderer.wrap(theme, scene('waterfall')()));
+      expect(lineOver(screen.getByRole('region'))).toBe(spelled(frameLines(theme).border));
+      const ruled = (text: string): Element => {
+        let at: Element = screen.getAllByText(text).at(-1)!;
+        while (getComputedStyle(at).borderTopWidth !== '1px') at = at.parentElement!;
+        return at;
+      };
+      expect(lineOver(ruled('0ms'))).toBe(spelled(frameLines(theme).rule));
+      expect(lineOver(ruled(copy.dns))).toBe(spelled(frameLines(theme).rule));
+      unmount();
+      render(renderer.wrap(theme, scene('horizontal')()));
+      expect(lineOver(ruled(copy.totalTime('600ms')))).toBe(spelled(frameLines(theme).rule));
+    });
+
+    it('paints the legend in the colour of its bars, and glows under each bar in it', () => {
+      render(renderer.wrap(theme, scene('waterfall')()));
+      for (const key of PHASES) {
+        const [fill] = paintsOf(bar(key));
+        const swatch = screen.getAllByText(copy[key]).at(-1)!.parentElement!.firstElementChild!;
+        expect(spelled(paintsOf(swatch)[0]!), key).toBe(spelled(fill!));
+        expect(glowOf(bar(key)), key).toBe(spelled(barGlow(fill!, M.waterfall.shadow.alpha)));
+      }
+      cleanup();
+      render(renderer.wrap(theme, scene('horizontal')()));
+      for (const key of PHASES) {
+        const row = rowBar(key);
+        expect(glowOf(row), key).toBe(spelled(barGlow(paintsOf(row)[0]!, M.horizontal.shadow.alpha)));
+      }
     });
   });
 
