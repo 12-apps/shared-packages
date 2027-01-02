@@ -8,8 +8,9 @@ import { fillAround, type SurfaceKeys } from '../../../tokens/page-around';
 import { solidRole } from '../../../tokens/palette-role';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleHalo, roleWash, roleWord } from '../../../tokens/role-paint';
+import { slabUnder } from '../../../tokens/seam-and-slab';
 import { markHere, statedMark, statedWord } from '../../../tokens/words-on-fill';
-import { idleLine, markBeside, plainWash, slabUnder, washHere } from '../quiet-and-lit';
+import { idleLine, markBeside, plainWash, washHere } from '../quiet-and-lit';
 
 /**
  * The strip's colours, for both renderers: each is the theme's, held on what the tab paints over what lies around it.

@@ -6,8 +6,9 @@ import { hoverOver, paintedBy } from '../../../tokens/page-around';
 import { fillOf, inkOnPaint, type Paints, washOnPaint } from '../../../tokens/painted-ground';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { roleHalo, roleTyped } from '../../../tokens/role-paint';
+import { markBetween } from '../../../tokens/seam-and-slab';
 import { markHere, markOnPaper, statedMark, statedWord } from '../../../tokens/words-on-fill';
-import { markBeside, markBetween, markUnder, plainWash, wordUnder } from '../../navigation/quiet-and-lit';
+import { markBeside, markUnder, plainWash, wordUnder } from '../../navigation/quiet-and-lit';
 
 /** The accordion's colours, for both renderers: each is the theme's, held on what lies around the part. */
 
