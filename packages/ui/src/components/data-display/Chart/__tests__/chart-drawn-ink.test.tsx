@@ -5,7 +5,8 @@ import type * as Recharts from 'recharts';
 import { ResponsiveContainer } from 'recharts';
 import { expect, it, vi } from 'vitest';
 
-import { fillOf, wrap } from './chart-ink.web.renderer';
+import { fillOf, WEB_CHART, wrap } from './chart-ink.web.renderer';
+import { pressedRowCases } from './chart-pressed-row.cases';
 import { Chart } from '../Chart';
 import { chartCard, glowOf } from '../Chart.ink';
 import type { ChartProps } from '../Chart.types';
@@ -15,6 +16,7 @@ import { settingTheme } from '../../../../tokens/__tests__/contrast-settings';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { spelled } from '../../../../tokens/__tests__/painted';
 import { DATA_VIZ_NEON } from '../../../../tokens/ink.core';
+import { RAISED_PAPER_LIFT } from '../../../../tokens/raised-paper.core';
 
 vi.mock('recharts', async (importOriginal) => (await import('./sized-recharts')).sized(await importOriginal<typeof Recharts>()));
 
@@ -66,15 +68,14 @@ const underPointer = (container: HTMLElement): Promise<Element> => {
   return nextMark(container, '.recharts-tooltip-cursor');
 };
 
-/** The band, and the grey it makes on the card, where the default bars make 3. On recharts' own #ccc they made 2.78 in light and 1.86 in dark. */
-it.each([
-  ['light', 'rgba(0, 0, 0, 0.16)', 'rgb(214, 214, 214)'],
-  ['dark', 'rgba(255, 255, 255, 0.18)', 'rgb(71, 71, 71)'],
-] as const)('lays the band of the row under the pointer behind bars that show on it (%s)', async (mode, band, seen) => {
-  const { container } = drawn(4.5, { type: 'bar' }, mode);
-  const bar = await nextMark(container, '.recharts-bar-rectangle path');
-  expect((await underPointer(container)).getAttribute('fill')).toBe(band);
-  expect(exactSeen(bar.getAttribute('fill')!, seen)).toBeGreaterThanOrEqual(3);
+pressedRowCases({
+  ...WEB_CHART,
+  lifts: RAISED_PAPER_LIFT,
+  pressRow: async (card) => {
+    const bar = await nextMark(card, '.recharts-bar-rectangle path');
+    const row = await underPointer(card);
+    return { fill: row.getAttribute('fill')!, stroke: row.getAttribute('stroke')!, bar: bar.getAttribute('fill')! };
+  },
 });
 
 it.each([

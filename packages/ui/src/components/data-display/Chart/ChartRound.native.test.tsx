@@ -940,16 +940,16 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
     it('of a bar chart is a band under its bars', async () => {
       await draw({ type: 'bar' });
       press(70, 100);
-      // The black that makes recharts' own grey on white: in dark it is a white, so the bars still show on it.
       expect(marks('c-band', 'fill')).toEqual(['rgba(0, 0, 0, 0.16)']);
       expect(marks('c-cursor', 'fill')).toEqual([]);
       expect(plot().compareDocumentPosition(screen.getByTestId('c-band'))).toBe(Node.DOCUMENT_POSITION_PRECEDING);
     });
 
-    it('of a bar chart in dark is a band of white', async () => {
+    it('of a bar chart in dark is an outline, which fills nothing', async () => {
       await draw({ type: 'bar' }, undefined, 'dark');
       press(70, 100);
-      expect(marks('c-band', 'fill')).toEqual(['rgba(255, 255, 255, 0.18)']);
+      expect(marks('c-band', 'fill')).toEqual(['none']);
+      expect(marks('c-band', 'stroke')).toEqual(['rgba(255, 255, 255, 0.8)']);
     });
 
     it('of a radar is its spoke, with a dot of 4 px at each value', async () => {

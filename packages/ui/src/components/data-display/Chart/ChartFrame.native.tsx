@@ -120,14 +120,14 @@ function RowMarks({ target, row, ink, width, height, testID }: { target: ChartTa
   );
 }
 
-/** A pressed category's band, under its bars. */
+/** A pressed category's band, or its outline, under its bars. */
 function RowBand({ target, row, ink, width, height, testID }: React.ComponentProps<typeof RowMarks>): React.JSX.Element | null {
   const cursor = target.cursorOf(row);
   if (!cursor?.filled) return null;
   return (
     <Still>
       <Svg width={width} height={height} testID={testID}>
-        <Path d={cursor.d} fill={ink.band} />
+        <Path d={cursor.d} {...ink.band} />
       </Svg>
     </Still>
   );

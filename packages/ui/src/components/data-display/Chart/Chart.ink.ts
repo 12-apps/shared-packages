@@ -44,8 +44,8 @@ const GRADIENT = { angle: 135, share: 0.05 } as const;
 const NEON = { quiet: 0.7, border: 0.3, grid: 0.1 } as const;
 /** Shares of white over a dark card, of black over a light one: the greys recharts draws its own lines in. */
 const GREY = { name: 0.5, axis: 0.4, cursor: 0.8 } as const;
-/** The band under a pressed row: as strong as the default bar, which makes 3 on it, lets it be. */
-const BAND = { light: 0.16, dark: 0.18 } as const;
+/** The share of black laid under a pressed row of bars on a light card: as strong as the default bar, which makes 3 on it, lets it be. */
+const BAND = 0.16;
 const GLOW = 0.4;
 /** The elevation of a tooltip's paper. */
 const TOOLTIP_ELEVATION = 4;
@@ -86,17 +86,21 @@ const layersOf = (theme: ChartTheme, look: ChartLook, paints: ChartPaints): InkL
 const white = (share: number): string => glassOf(paneOf(WHITE, share));
 
 /** What a chart draws that is no word: its axes, the row under a press, its grid and what parts its marks. */
-const linesOf = ({ palette: { background, text, divider, mode } }: ChartTheme, { neon }: ChartPaints, isNeon: boolean, mark: (ink: string) => string) => ({
-  axis: mark(isNeon ? white(GREY.axis) : text.secondary),
+const linesOf = ({ palette: { background, text, divider, mode } }: ChartTheme, { neon }: ChartPaints, isNeon: boolean, mark: (ink: string) => string) => {
+  const isDark = isNeon || mode === 'dark';
   /** The line through a pressed row, and a radar's value axis. */
-  cursor: mark(isNeon || mode === 'dark' ? white(GREY.cursor) : text.secondary),
-  /** The band under a pressed row's bars, which are read on it. */
-  band: isNeon || mode === 'dark' ? white(BAND.dark) : glassOf(paneOf(BLACK, BAND.light)),
-  /** What parts one slice from the next, and the inside of a dot. */
-  gap: isNeon ? neon.ground : background.paper,
-  /** Half the card's border: lines no value is read from. The neon grid is faint enough already. */
-  grid: isNeon ? { stroke: glassOf(paneOf(neon.accent, NEON.grid)), opacity: 1 } : { stroke: divider, opacity: 0.5 },
-});
+  const cursor = mark(isDark ? white(GREY.cursor) : text.secondary);
+  return {
+    axis: mark(isNeon ? white(GREY.axis) : text.secondary),
+    cursor,
+    /** What marks a pressed row of bars. On a dark card an outline: a brand is made to read 3 there and no more, so any lighter band would hide its bars. */
+    band: isDark ? { fill: 'none', stroke: cursor } : { fill: glassOf(paneOf(BLACK, BAND)), stroke: 'none' },
+    /** What parts one slice from the next, and the inside of a dot. */
+    gap: isNeon ? neon.ground : background.paper,
+    /** Half the card's border: lines no value is read from. The neon grid is faint enough already. */
+    grid: isNeon ? { stroke: glassOf(paneOf(neon.accent, NEON.grid)), opacity: 1 } : { stroke: divider, opacity: 0.5 },
+  };
+};
 
 /** The inks of a chart's own parts: its words, its lines and the colours series take in turn. */
 export const chartInk = (theme: ChartTheme, look: ChartLook, paints: ChartPaints) => {

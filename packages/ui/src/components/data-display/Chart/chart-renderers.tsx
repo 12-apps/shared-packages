@@ -37,8 +37,8 @@ import { remPx } from '../../../tokens/relative';
  * {@link ChartRenderContext} so every function stays small.
  */
 
-/** What marks the row under the pointer: a band in a bar chart, which recharts fills, and a line in the others. */
-const cursorOf = ({ props, ink }: ChartRenderContext): React.SVGProps<SVGElement> => (props.type === 'bar' ? { fill: ink.band } : { stroke: ink.cursor });
+/** What marks the row under the pointer: a band or its outline in a bar chart, and a line in the others. */
+const cursorOf = ({ props, ink }: ChartRenderContext): React.SVGProps<SVGElement> => (props.type === 'bar' ? ink.band : { stroke: ink.cursor });
 
 /** An axis' name as recharts writes it, in the axis' own ink. */
 const axisName = ({ ink }: ChartRenderContext, value?: string) => (value ? { value, fill: ink.axisName } : undefined);
