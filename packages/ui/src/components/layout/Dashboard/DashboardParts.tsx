@@ -17,10 +17,12 @@ import MenuItem from '@mui/material/MenuItem/index.js';
 import Popover from '@mui/material/Popover/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
 import Typography from '@mui/material/Typography/index.js';
+import { alpha, type Theme } from '@mui/material/styles/index.js';
 import React, { useState } from 'react';
 
 import { HeaderActions } from '../../form/HeaderActions';
 import { HeaderButton } from '../../form/HeaderButton';
+import { triggerMark } from './Dashboard.ink';
 import { useDashboardContext } from './DashboardContext';
 import type {
   DashboardActionProps,
@@ -32,12 +34,20 @@ import type {
   DashboardSettingsProps,
 } from './Dashboard.types';
 import { sxRem } from '../../../tokens/relative';
-import { mutedHere, statedMark } from '../../../tokens/words-on-fill';
+import { markHere, mutedHere, statedMark } from '../../../tokens/words-on-fill';
 import { onPage } from '../../../platform/on-page';
 import { DIALOG_ELEVATION, RAISED_POPUP, raisedPaper } from '../../../utils/raised-paper';
 
-/** The muted ink of a button that is only its icon: a mark, held on what the dashboard stands on. */
-const triggerInk = (theme: Parameters<typeof mutedHere>[0]): string => statedMark(theme, theme.palette.text.secondary);
+/** The wash MUI lays on an icon button under the pointer, in place of the button's own ground. */
+const pointed = ({ palette: { action } }: Theme): string => alpha(action.active, action.hoverOpacity);
+
+/** The muted ink of a button that is only its icon: a mark, held on what the dashboard stands on, pointed at or not. */
+const triggerInk = (theme: Theme): string => 
+  triggerMark(theme, (over) => statedMark(theme, theme.palette.text.secondary, over), pointed(theme));
+
+/** The primary of a button whose panel is shown: a mark, held on its selected ground and on the pointer's. */
+const shownInk = (theme: Theme): string => 
+  triggerMark(theme, (over) => markHere(theme, theme.palette.primary, over), pointed(theme), theme.palette.action.selected);
 
 /** Flexible spacer — everything composed after it is pushed to the right. */
 export const DashboardSpacer = (): React.JSX.Element => <Box sx={{ flex: 1 }} aria-hidden />;
@@ -100,7 +110,7 @@ export const DashboardFilterToggle = ({
         onClick={toggleFilters}
         data-testid={`${testIdPrefix}-filter-toggle`}
         sx={{
-          color: filtersVisible ? 'primary.main' : triggerInk,
+          color: filtersVisible ? shownInk : triggerInk,
           bgcolor: filtersVisible ? 'action.selected' : 'transparent',
         }}
       >

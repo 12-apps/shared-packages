@@ -11,7 +11,7 @@ import {
   PROGRESS_SIZES,
   PULSE,
 } from './Progress.metrics';
-import type { ProgressSize, ProgressVariant } from './Progress.types';
+import type { ProgressSize, ProgressTrackColor, ProgressVariant } from './Progress.types';
 import { softNeutral } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
@@ -49,6 +49,10 @@ export const getColorFromTheme = (theme: Theme, color: string): PaletteColor => 
   return colorMap[color] || theme.palette.primary;
 };
 
+/** What a named track is painted in, as the caller's theme states it. */
+export const trackPaint = (theme: Theme, name: ProgressTrackColor): string =>
+  name === 'divider' ? theme.palette.divider : getColorFromTheme(theme, name).main;
+
 // Derived from the shared metrics, not restated: the native `Progress` reads
 // the same table, so the two renderers cannot disagree on a size.
 // The lengths stay design px (`…Px`) and go through `rem` where they are drawn.
@@ -71,17 +75,19 @@ export const barVariantStyles = (
   theme: Theme,
   variant: ProgressVariant | undefined,
   colorPalette: PaletteColor,
+  /** Moves each colour to where it shows; a bar that reports a value keeps its own. */
+  held: (color: string) => string = (color) => color,
 ): CSSObject => {
   switch (variant) {
     case 'linear':
-      return { backgroundColor: colorPalette.main };
+      return { backgroundColor: held(colorPalette.main) };
     case 'gradient':
       return {
-        background: `linear-gradient(90deg, ${colorPalette.main} 0%, ${colorPalette.dark || colorPalette.main} 100%)`,
+        background: `linear-gradient(90deg, ${held(colorPalette.main)} 0%, ${held(colorPalette.dark || colorPalette.main)} 100%)`,
       };
     case 'glass':
       return {
-        backgroundColor: alpha(colorPalette.main, GLASS_BAR_ALPHA),
+        backgroundColor: held(alpha(colorPalette.main, GLASS_BAR_ALPHA)),
         backdropFilter: `blur(${rem(theme, GLASS_BLUR_PX)})`,
         border: `1px solid ${alpha(colorPalette.main, GLASS_BAR_BORDER_ALPHA)}`,
       };

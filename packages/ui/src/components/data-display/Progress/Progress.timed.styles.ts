@@ -1,8 +1,11 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
-import { keyframes } from '@mui/material/styles/index.js';
+import { alpha, keyframes } from '@mui/material/styles/index.js';
 
-import { getColorFromTheme } from './Progress.styles';
+import { TRACK_ALPHA } from './Progress.metrics';
+import { heldOnTrack } from './Progress.paint';
+import { barVariantStyles, getColorFromTheme, trackPaint } from './Progress.styles';
 import { timedTrack, type TimedFill } from './Progress.timed';
+import type { ProgressVariant } from './Progress.types';
 
 const fill = keyframes`
   from { transform: scaleX(0); }
@@ -12,23 +15,25 @@ const fill = keyframes`
 /** The track and the bar of a linear progress that fills by itself over `fillMs`. */
 export const timedFillStyles = (
   theme: Theme,
-  { fillMs, paused, track, steps }: TimedFill & { steps?: number },
+  { fillMs, paused, track, steps, variant, color }: TimedFill & { steps?: number; variant?: ProgressVariant; color: string },
 ): CSSObject => {
   if (fillMs === undefined) return {};
   const name = timedTrack(track);
+  const palette = getColorFromTheme(theme, color);
+  const ground = name ? trackPaint(theme, name) : alpha(palette.main, TRACK_ALPHA);
+  const held = heldOnTrack(theme, ground);
 
   return {
-    ...(name && {
-      backgroundColor: name === 'divider' ? theme.palette.divider : getColorFromTheme(theme, name).main,
-    }),
+    backgroundColor: ground,
     '& .MuiLinearProgress-bar': {
+      ...barVariantStyles(theme, variant, palette, held),
       // The track clips the start; the moving edge is straight, so scaling does not bend it.
       borderRadius: 0,
       transition: 'none',
       animation: `${fill} ${fillMs}ms linear forwards`,
       ...(paused && {
         animationPlayState: 'paused',
-        background: theme.palette.text.secondary,
+        background: held(theme.palette.text.secondary),
       }),
       '@media (prefers-reduced-motion: reduce)': {
         animationTimingFunction: `steps(${steps})`,

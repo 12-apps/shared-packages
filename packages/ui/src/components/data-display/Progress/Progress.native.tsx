@@ -18,6 +18,7 @@ import {
   labelStyle,
   segmentStyle,
   timedBarStyle,
+  trackPaint,
   trackStyle,
 } from './Progress.look.native';
 import {
@@ -34,6 +35,7 @@ import {
   diameterSteps,
   progressPalette,
 } from './Progress.metrics';
+import { arcPaint } from './Progress.paint';
 import type { TimedFill } from './Progress.timed';
 import type {
   ProgressBaseProps,
@@ -154,7 +156,7 @@ function LinearView({
           style={[
             barStyle(theme, { variant, size, color, glow }),
             timed ?? sweep ?? { width: `${progressFraction(displayValue)}%` },
-            timed ? timedBarStyle(theme, paused) : null,
+            timed ? timedBarStyle(theme, { variant, color, fillMs, paused, track }) : null,
             pulseStyle,
           ]}
         />
@@ -237,7 +239,7 @@ function CircularView({
             <CircularDial
               diameter={diameter}
               thickness={thickness}
-              stroke={progressPalette(theme, color).main}
+              stroke={arcPaint(theme, progressPalette(theme, color), trackColor && trackPaint(theme, trackColor))}
               strokeLinecap={circularLineCap(roundCap, value)}
               strokeDasharray={circularCircumference(thickness)}
               strokeDashoffset={

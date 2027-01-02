@@ -1,7 +1,9 @@
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { maybeOver } from '../../../tokens/role-paint';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
+import { statedMark } from '../../../tokens/words-on-fill';
 
 /**
  * A COLOUR NO RATIO CAN BE READ FROM IS LEFT AS IT IS, NEVER THROWN ON (FUT-8236).
@@ -46,7 +48,7 @@ const noop = (): void => undefined;
 
 type Name =
   | 'AnimatedIcon' | 'Avatar' | 'Box' | 'Button' | 'Card' | 'Collapsible' | 'Dashboard' | 'DashboardInfo' | 'EmptyState' | 'ErrorState' | 'Fact'
-  | 'LazyImage' | 'Ledger' | 'LoadingState' | 'RowButton' | 'SectionOnboarding' | 'Separator' | 'SequenceResolver' | 'Skeleton' | 'StatCard'
+  | 'LazyImage' | 'Ledger' | 'LoadingState' | 'Progress' | 'RowButton' | 'SectionOnboarding' | 'Separator' | 'SequenceResolver' | 'Skeleton' | 'StatCard'
   | 'StatusMark' | 'StepCardList' | 'TagList' | 'TargetCard';
 
 const STEPS = [
@@ -76,6 +78,11 @@ type Parts = Record<string, React.ReactElement>;
 export const partsOf = (kit: Record<Name, React.ElementType>, role: Role): Parts => ({
   Avatar: <kit.Avatar fallback="a" color={role} />,
   ...Object.fromEntries(['glow', 'pulse', 'interactive', 'bordered'].map((look) => [`Avatar ${look}`, <kit.Avatar key="a" fallback="a" color={role} {...{ [look]: true }} />])),
+  Progress: <kit.Progress value={40} variant="circular" showLabel color={role} />,
+  'Progress track': <kit.Progress value={40} variant="circular" color={role} track />,
+  'Progress on a role': <kit.Progress value={40} variant="circular" color="info" track={role} />,
+  'Progress timed on a role': <kit.Progress fillMs={9} color="info" track={role} />,
+  'Progress held': <kit.Progress fillMs={9} color="info" track paused />,
   'Avatar loading': <kit.Avatar fallback="a" color={role} loading />,
   AnimatedIcon: <kit.AnimatedIcon>i</kit.AnimatedIcon>,
   'Card accent': <kit.Card accent={ACCENTS[role] ?? 'primary'}>c</kit.Card>,
@@ -131,6 +138,13 @@ type Thrown = Record<string, readonly string[]>;
 
 export function unreadableColourCases(renderer: string, onMain: Thrown, parts: (role: Role) => Parts, draw: Draw): void {
   describe(`a colour no ratio can be read from, ${renderer}`, () => {
+    it.each(UNREADABLE)('gives %s back as the layer it is, and calculates no ink on another in its place', (colour) => {
+      expect(maybeOver(colour)).toBe(colour);
+      const theme = createUiTheme({ mode: 'light' });
+      const { secondary } = theme.palette.text;
+      expect(statedMark(theme, secondary, [maybeOver(colour)])).toBe(statedMark(theme, secondary));
+    });
+
     it.each(Object.keys(TOKENS).flatMap((token) => UNREADABLE.map((colour) => [token, colour] as const)))('draws every part with %s as %s', (token, colour) => {
       const thrown = new Set<string>();
       const role = ROLES.find((name) => token === `${name}.main`) ?? 'primary';

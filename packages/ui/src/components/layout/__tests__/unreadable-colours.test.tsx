@@ -9,6 +9,7 @@ import { EmptyState } from '../../data-display/EmptyState/EmptyState';
 import { ErrorState } from '../../data-display/ErrorState/ErrorState';
 import { LazyImage } from '../../data-display/LazyImage/LazyImage';
 import { LoadingState } from '../../data-display/LoadingState/LoadingState';
+import { Progress } from '../../data-display/Progress';
 import { SectionOnboarding } from '../../data-display/SectionOnboarding/SectionOnboarding';
 import { StatCard } from '../../data-display/StatCard';
 import { StatusMark } from '../../data-display/StatusMark/StatusMark';
@@ -34,7 +35,7 @@ afterEach(() => vi.restoreAllMocks());
 const InstallPromptFrame = styled('div')(({ theme }) => installPromptStyles(theme));
 
 const kit = {
-  AnimatedIcon, Avatar, Box, Button, Card, Collapsible, Dashboard, DashboardInfo, EmptyState, ErrorState, Fact, LazyImage, Ledger, LoadingState, RowButton,
+  AnimatedIcon, Avatar, Box, Button, Card, Collapsible, Dashboard, DashboardInfo, EmptyState, ErrorState, Fact, LazyImage, Ledger, LoadingState, Progress, RowButton,
   SectionOnboarding, Separator, SequenceResolver, Skeleton, StatCard, StatusMark, StepCardList, TagList, TargetCard,
 };
 
@@ -45,6 +46,7 @@ const webOnly = {
       <DashboardSettings title="t" closeLabel="c" ariaLabel="settings">a</DashboardSettings>
     </Dashboard>
   ),
+  'Dashboard filters shown': <Dashboard><DashboardFilterToggle hideLabel="h" showLabel="s" /></Dashboard>,
   InstallPrompt: <InstallPromptFrame><i className="install-prompt-icon" /></InstallPromptFrame>,
 };
 
@@ -57,6 +59,9 @@ const ON_MAIN = {
   'Avatar interactive': [...EVERY_ROLE],
   'Avatar loading': [...EVERY_ROLE, 'background.paper'],
   'Box done': ['success.main'],
+  'Dashboard filters shown': [...EVERY_ROLE],
+  'Progress held': [...EVERY_ROLE],
+  'Progress timed on a role': [...EVERY_ROLE],
   'Button ghost': [...EVERY_ROLE, 'background.paper'],
   'Button outline': [...EVERY_ROLE, 'background.paper'],
   'Button solid': [...EVERY_ROLE],

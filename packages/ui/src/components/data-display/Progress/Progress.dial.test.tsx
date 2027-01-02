@@ -4,6 +4,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Progress } from './Progress';
+import { arcPaint } from './Progress.paint';
 
 const theme = createTheme();
 const themed = (ui: React.ReactElement, spacing = 8): React.ReactElement => (
@@ -17,15 +18,15 @@ describe('Progress as a dial (web)', () => {
     const { container, rerender } = render(themed(<Progress variant="circular" value={40} color="info" track />));
     expect(circles(container).map((one) => one.getAttribute('stroke'))).toEqual([
       theme.palette.divider,
-      theme.palette.info.main,
+      arcPaint(theme, theme.palette.info, theme.palette.divider),
     ]);
     rerender(themed(<Progress variant="circular" value={40} color="warning" track />));
-    expect(circles(container)[1]).toHaveAttribute('stroke', theme.palette.warning.main);
+    expect(circles(container)[1]).toHaveAttribute('stroke', arcPaint(theme, theme.palette.warning, theme.palette.divider));
   });
 
   it('writes it with no track too', () => {
     const { container } = render(themed(<Progress variant="circular" value={40} color="success" />));
-    expect(circles(container)[0]).toHaveAttribute('stroke', theme.palette.success.main);
+    expect(circles(container)[0]).toHaveAttribute('stroke', arcPaint(theme, theme.palette.success));
   });
 
   it.each([

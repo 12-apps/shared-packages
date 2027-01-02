@@ -12,6 +12,7 @@ import {
   TRACK_ALPHA,
   progressPalette,
 } from './Progress.metrics';
+import { heldOnTrack } from './Progress.paint';
 import { timedTrack, type TimedFill } from './Progress.timed';
 import { MUI_TYPE } from '../../../tokens/mui-type';
 import { alpha } from '../../../tokens/color';
@@ -25,25 +26,29 @@ const glowShadow = (
   { blur, spread, alpha: a }: { blur: number; spread: number; alpha: number },
 ): string => `0 0 ${blur}px ${spread}px ${alpha(main, a)}`;
 
-const trackPaint = (theme: UiTheme, name: ColorValue | 'divider'): string =>
+/** What a named track is painted in, as the caller's theme states it. */
+export const trackPaint = (theme: UiTheme, name: ColorValue | 'divider'): string =>
   name === 'divider' ? theme.palette.divider : progressPalette(theme, name).main;
+
+/** The ground a linear bar runs on: the named track's, or its own hue at a tenth. */
+const trackGround = (theme: UiTheme, color: ColorValue, { fillMs, track }: TimedFill): string => {
+  const name = fillMs === undefined ? undefined : timedTrack(track);
+  return name ? trackPaint(theme, name) : alpha(progressPalette(theme, color).main, TRACK_ALPHA);
+};
 
 /** The unfilled track a linear bar runs in. */
 export function trackStyle(
   theme: UiTheme,
   size: ProgressSize,
   color: ColorValue,
-  { fillMs, track }: TimedFill = {},
+  timed: TimedFill = {},
 ): ViewStyle {
   const { height } = PROGRESS_SIZES[size];
-  const name = fillMs === undefined ? undefined : timedTrack(track);
   return {
     width: '100%',
     height,
     borderRadius: height / 2,
-    backgroundColor: name
-      ? trackPaint(theme, name)
-      : alpha(progressPalette(theme, color).main, TRACK_ALPHA),
+    backgroundColor: trackGround(theme, color, timed),
     // The bar inherits the track's radius on the web; here it is clipped to it.
     overflow: 'hidden',
   };
@@ -53,18 +58,18 @@ export function trackStyle(
  * What the web's `barVariantStyles` paint. `gradient` is the one honest gap:
  * React Native core has no gradient fill, so it takes the first stop.
  */
-function barPaint(variant: ProgressVariant, palette: UiPaletteColor): ViewStyle {
+function barPaint(variant: ProgressVariant, palette: UiPaletteColor, held = (color: string): string => color): ViewStyle {
   switch (variant) {
     case 'gradient':
-      return { backgroundColor: palette.main };
+      return { backgroundColor: held(palette.main) };
     case 'glass':
       return {
-        backgroundColor: alpha(palette.main, GLASS_BAR_ALPHA),
+        backgroundColor: held(alpha(palette.main, GLASS_BAR_ALPHA)),
         borderWidth: 1,
         borderColor: alpha(palette.main, GLASS_BAR_BORDER_ALPHA),
       };
     default:
-      return { backgroundColor: palette.main };
+      return { backgroundColor: held(palette.main) };
   }
 }
 
@@ -83,11 +88,15 @@ export function barStyle(
   };
 }
 
-/** A bar that fills by itself: a straight moving edge, in the muted ink while it is held. */
-export const timedBarStyle = (theme: UiTheme, paused: boolean | undefined): ViewStyle => ({
-  borderRadius: 0,
-  ...(paused ? { backgroundColor: theme.palette.text.secondary } : {}),
-});
+/** A bar that fills by itself: a straight moving edge, in the muted ink while it is held, each colour where it shows on the track. */
+export const timedBarStyle = (theme: UiTheme, a: TimedFill & { variant: ProgressVariant; color: ColorValue }): ViewStyle => {
+  const held = heldOnTrack(theme, trackGround(theme, a.color, a));
+  return {
+    borderRadius: 0,
+    ...barPaint(a.variant, progressPalette(theme, a.color), held),
+    ...(a.paused ? { backgroundColor: held(theme.palette.text.secondary) } : {}),
+  };
+};
 
 /** One segment of the segmented variant: filled with the hue, or a tenth of it. */
 export function segmentStyle(

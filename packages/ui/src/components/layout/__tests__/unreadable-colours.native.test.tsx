@@ -9,6 +9,7 @@ import { EmptyState } from '../../data-display/EmptyState/EmptyState.native';
 import { ErrorState } from '../../data-display/ErrorState/ErrorState.native';
 import { LazyImage } from '../../data-display/LazyImage/LazyImage.native';
 import { LoadingState } from '../../data-display/LoadingState/LoadingState.native';
+import { Progress } from '../../data-display/Progress/index.native';
 import { SectionOnboarding } from '../../data-display/SectionOnboarding/SectionOnboarding.native';
 import { StatCard } from '../../data-display/StatCard/StatCard.native';
 import { StatusMark } from '../../data-display/StatusMark/StatusMark.native';
@@ -41,7 +42,7 @@ afterEach(() => {
 });
 
 const kit = {
-  AnimatedIcon, Avatar, Box, Button, Card, Collapsible, Dashboard, DashboardInfo, EmptyState, ErrorState, Fact, LazyImage, Ledger, LoadingState, RowButton,
+  AnimatedIcon, Avatar, Box, Button, Card, Collapsible, Dashboard, DashboardInfo, EmptyState, ErrorState, Fact, LazyImage, Ledger, LoadingState, Progress, RowButton,
   SectionOnboarding, Separator, SequenceResolver, Skeleton, StatCard, StatusMark, StepCardList, TagList, TargetCard,
 };
 

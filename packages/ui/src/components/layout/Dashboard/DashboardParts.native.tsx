@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
+import { triggerMark } from './Dashboard.ink';
 import { useDashboardContext } from './DashboardContext';
 import { DASHBOARD_INFO } from './Dashboard.metrics';
 import type { SlottedComponent } from './Dashboard.slots';
@@ -92,7 +93,7 @@ export const DashboardInfo = ({ title, children, ariaLabel }: DashboardInfoProps
           outlineColor: markHere(theme, theme.palette.primary),
         })}
       >
-        <Icon name="InfoOutlined" size={icon} color={statedMark(theme, theme.palette.text.secondary)} />
+        <Icon name="InfoOutlined" size={icon} color={triggerMark(theme, (over) => statedMark(theme, theme.palette.text.secondary, over), theme.palette.action.hover)} />
       </Pressable>
       <Popover
         open={open}
