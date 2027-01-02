@@ -166,7 +166,6 @@ function pillSx(theme: Theme, notLive: boolean): SxProps<Theme> {
 
 /** A slot's look: icon over label, a pill behind the lit icon, dimmed when disabled. */
 function slotSx(theme: Theme, lit: boolean, compact: boolean, dimmed: boolean): SxProps<Theme> {
-  const pill = litPill(theme);
   return {
     ...CONTROL_RESET,
     ...focusRing(theme),
@@ -178,10 +177,9 @@ function slotSx(theme: Theme, lit: boolean, compact: boolean, dimmed: boolean): 
     justifyContent: 'center',
     gap: compact ? 0 : LABEL_GAP_UNITS,
     position: 'relative',
-    color: lit ? pill.ink : navMuted(theme),
-    // The current slot is marked by more than its colour: a tinted pill behind
-    // its icon and a bolder label, so the state survives a colour-blind reading.
-    '&[data-lit="true"] [data-slot-pill]': { bgcolor: pill.ground },
+    color: lit ? litPill(theme).ink : navMuted(theme),
+    // Marked by more than its colour: a tinted pill and a bolder label survive a colour-blind reading.
+    '&[data-lit="true"] [data-slot-pill]': { bgcolor: litPill(theme).ground },
     '& svg': { fontSize: rem(theme, SLOT_ICON_SIZE) },
     [NOT_LIVE]: { color: dimmed ? dimmedInk(theme) : 'text.disabled' },
   } as SxProps<Theme>;

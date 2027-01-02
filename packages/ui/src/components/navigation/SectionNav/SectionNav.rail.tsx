@@ -139,12 +139,10 @@ function RailRow({
 
 /** A heading between the rail's sections, in the sidebar's small-caps voice. */
 function RailHeading({ children, compact = false }: { children: ReactNode; compact?: boolean }): React.JSX.Element {
-  const theme = useTheme();
   return (
     <Typography
       variant="overline"
-      color={navMuted(theme)}
-      sx={compact ? VISUALLY_HIDDEN : { px: 1.25, pt: 1.5, lineHeight: 1.6 }}
+      sx={compact ? VISUALLY_HIDDEN : { color: navMuted, px: 1.25, pt: 1.5, lineHeight: 1.6 }}
     >
       {children}
     </Typography>
@@ -170,14 +168,13 @@ function RailMenu({
   testId: string;
   compact: boolean;
 }): React.JSX.Element {
-  const theme = useTheme();
   return (
     <Box component="section" data-testid={testId} sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
       <RailHeading compact={compact}>{menu.title}</RailHeading>
       {menu.groups.map((group) => (
         <Box key={group.id} sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
           {group.title ? (
-            <Typography variant="caption" color={navMuted(theme)} sx={compact ? VISUALLY_HIDDEN : { px: 1.25, pt: 0.5 }}>
+            <Typography variant="caption" sx={compact ? VISUALLY_HIDDEN : { color: navMuted, px: 1.25, pt: 0.5 }}>
               {group.title}
             </Typography>
           ) : null}

@@ -11,6 +11,7 @@ import type { SectionNavCopy } from '../../../copy';
 import { rem } from '../../../tokens/scales';
 import { onPage } from '../../../platform/on-page';
 import { RAISED_POPUP } from '../../../utils/raised-paper';
+import { pressMarkStyles } from '../../form/Button/Button.ripple';
 import { plainButtonPress } from '../../form/Button/Button.styles';
 
 import { quietNamer } from './SectionNav.helpers';
@@ -28,8 +29,20 @@ const entrySx = (theme: Theme, active: boolean): CSSObject => {
   return {
     color: word,
     '&.Mui-selected': { backgroundColor: washes.selected, '&:hover, &.Mui-focusVisible': { backgroundColor: washes.selectedHover } },
-    ...plainButtonPress(theme, 'outline', { backgroundColor: active ? washes.selectedHover : theme.palette.action.hover, color: word }),
+    ...pressMarkStyles(theme),
     '&.Mui-focusVisible': { outline: `${rem(theme, FOCUS_RING_WIDTH)} solid ${ring}`, outlineOffset: rem(theme, -FOCUS_RING_WIDTH) },
+  };
+};
+
+/** The create button's fill, word, press and keyboard ring, which stands outside the filled button, where it can be seen. */
+const createButtonPaint = (theme: Theme): CSSObject => {
+  const { fill, hover, ink } = raisedPaint(theme);
+  return {
+    backgroundColor: fill,
+    color: ink,
+    '&:hover': { backgroundColor: hover },
+    ...plainButtonPress(theme, 'solid', { backgroundColor: fill, color: ink }),
+    '&.Mui-focusVisible': { outline: `${rem(theme, 2)} solid ${navRing(theme)}`, outlineOffset: rem(theme, 2) },
   };
 };
 
@@ -130,7 +143,6 @@ export function RailCreateMenu({
   compact?: boolean;
 }): React.JSX.Element {
   const theme = useTheme();
-  const { fill, hover, ink } = raisedPaint(theme);
   const menuId = useId();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const open = anchor !== null;
@@ -166,12 +178,7 @@ export function RailCreateMenu({
           fontWeight: 600,
           // A place in the rail reads in sentence case, like the rows under it.
           textTransform: 'none',
-          backgroundColor: fill,
-          color: ink,
-          '&:hover': { backgroundColor: hover },
-          ...plainButtonPress(theme, 'solid', { backgroundColor: fill, color: ink }),
-          // The ring outside the filled button, where it can be seen.
-          '&.Mui-focusVisible': { outline: `${rem(theme, 2)} solid ${navRing(theme)}`, outlineOffset: rem(theme, 2) },
+          ...createButtonPaint(theme),
         }}
       >
         {compact ? menu.icon : menu.label}
