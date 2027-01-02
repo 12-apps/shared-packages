@@ -295,7 +295,8 @@ export const DialogHeader: React.FC<DialogHeaderProps> = ({
           <Typography
             variant="body2"
             color="text.secondary"
-            sx={{ mt: DIALOG_TITLE.subtitleGapUnits }}
+            // A name that is one long word breaks here instead of leaving the dialog.
+            sx={{ mt: DIALOG_TITLE.subtitleGapUnits, overflowWrap: 'anywhere' }}
           >
             {subtitle}
           </Typography>

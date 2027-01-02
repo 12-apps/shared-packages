@@ -6,13 +6,14 @@ A flexible popover component built on top of Material-UI's Popover, providing en
 
 ### `variant` (optional)
 
-- **Type:** `'default' | 'glass' | 'arrow' | 'bare'`
+- **Type:** `'default' | 'glass' | 'arrow' | 'bare' | 'raised'`
 - **Default:** `'default'`
 - **Description:** The visual variant of the popover
   - `default`: Standard popover with solid background and shadow
   - `glass`: Glassmorphism effect with backdrop blur and transparency
   - `arrow`: Enhanced popover with stronger shadows (intended for arrow variants)
   - `bare`: no ground, border, corners, shadow or clipping, for content that draws its own box
+  - `raised`: the theme's raised surface, a whole divider edge, a 12px corner and a long, soft shadow in the theme's ink, for a panel that floats over a page of the same paper
 
 ### `glow` (optional)
 
@@ -46,6 +47,40 @@ A flexible popover component built on top of Material-UI's Popover, providing en
   - `maxWidth`, `maxHeight`: a number, or a `%`, `vw` or `vh` string; they only narrow the caps the popover already has
   - `overflow`: `visible` lets a child draw outside the paper
   - `marginTop`: a gap to the anchor, or an overlap when negative
+
+### `edgeGap`, `flip`, `fit`, `anchorX` (optional)
+
+Where the paper stands beside its anchor, with the same meaning on the web and on a device. With none of them the paper
+stands as `anchorOrigin` and `transformOrigin` say. Under `nonModal` they do nothing.
+
+- `edgeGap`: `number`, default `16`. The least distance kept from every edge of the window. Under 16 the paper
+  may be wider and stand nearer to an edge, and is no taller for it: its height keeps the window's less 32.
+- `flip`: `boolean`. Write the corners and the gap (`paperStyle.marginTop`) for an anchor in the upper half of the
+  window; an anchor whose top is in the lower half gets their mirror. The side never depends on what the paper holds, so
+  the paper does not change sides while it grows.
+- `fit`: `boolean | { from: number }`. The content is no taller than the room between the anchor and the window's edge,
+  and scrolls there. `from` keeps it to that room only when there is at least so much; with less, the paper may slide
+  over its anchor.
+- `anchorX`: `() => number | null`. The point of the window, from its left, the paper's corner is held to. It is read
+  each time the paper is placed; `null` is the anchor's edge.
+
+On the web the place follows the window's size, a scroll of the page, and the size of the anchor and of the paper.
+`flip` and `fit` read `top` and `bottom` corners only: a `center` or a number is placed as written.
+
+```tsx
+<Popover
+  open={open}
+  anchorEl={anchorEl}
+  onClose={handleClose}
+  anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+  paperStyle={{ marginTop: 10 }}
+  edgeGap={8}
+  flip
+  fit
+>
+  <LongList />
+</Popover>
+```
 
 ### `nonModal` (optional)
 

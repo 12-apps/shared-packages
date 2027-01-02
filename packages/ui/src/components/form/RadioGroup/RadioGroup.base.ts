@@ -9,7 +9,7 @@ import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
  * outputs. `value`, `onChange` and the group's own element props are each
  * renderer's (`RadioGroup.types.ts`, `RadioGroup.types.native.ts`).
  */
-export type RadioGroupVariant = 'default' | 'cards' | 'buttons' | 'segments' | 'rows';
+export type RadioGroupVariant = 'default' | 'cards' | 'buttons' | 'segments' | 'rows' | 'tiles';
 
 export interface RadioOption {
   value: string;
@@ -29,7 +29,10 @@ export interface RadioGroupBaseProps {
    * The look. `rows` is a framed list: each option a bordered row with its
    * radio, its label in bold and its description at the row's right edge; the
    * chosen row takes the brand edge and a selected tint, and a disabled row's
-   * description reads as a soft tag (why it cannot be picked).
+   * description reads as a soft tag (why it cannot be picked). `tiles` is a
+   * quieter list: each option a washed, rounded tile at least 48px tall, its
+   * description tight under its label; a disabled tile fades whole. It has one
+   * size, so `size` is not read, and in `neutral` the chosen radio is the body ink.
    */
   variant?: RadioGroupVariant;
   color?: ColorValue;

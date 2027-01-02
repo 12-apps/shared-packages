@@ -116,6 +116,32 @@ export const Rows: Story = {
   render: () => <RowsComponent />,
 };
 
+/** `tiles`: a washed tile per option, its description tight under the label; a disabled tile fades whole. */
+const TilesComponent = () => {
+  const [value, setValue] = useState('off');
+  return (
+    <Box sx={{ maxWidth: 360 }}>
+      <RadioGroup
+        variant="tiles"
+        color="neutral"
+        aria-label="Sound"
+        value={value}
+        onChange={(_event, next) => setValue(next)}
+        options={[
+          { value: 'off', label: 'Off', description: 'This device stays silent' },
+          { value: 'late', label: 'Only late ones', description: 'One sound when something waits too long' },
+          { value: 'all', label: 'Everything', description: 'Not supported on this device', disabled: true },
+        ]}
+        dataTestId="tiles"
+      />
+    </Box>
+  );
+};
+
+export const Tiles: Story = {
+  render: () => <TilesComponent />,
+};
+
 const VariantsComponent = () => {
   const [values, setValues] = useState<Record<string, string>>({
     default: '',

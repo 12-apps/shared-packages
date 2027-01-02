@@ -7,6 +7,7 @@ export type {
   PopoverCorner,
   PopoverPaperLength,
   PopoverPaperStyle,
+  PopoverPlaceProps,
   PopoverVariant,
 } from './Popover.base';
 

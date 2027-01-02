@@ -7,6 +7,7 @@ import {
   ProviderRequestError,
   UnsupportedOperationError,
 } from '../core/errors';
+import { createCycleCollector } from '../core/cycle-collection';
 import { createPaymentsGateway, type PaymentsGatewayConfig } from '../core/gateway';
 import { reconcilePendingCharges } from '../core/payable-sweep';
 import type { AttemptLedger } from '../core/ports';
@@ -163,7 +164,7 @@ function world(options: WorldOptions) {
     if (connected !== false) credentials.set(TENANT, adapter.name, STUB_CREDS);
   }
   credentials.setChain(TENANT, [...options.chain.map(({ adapter }) => adapter.name), ...(options.ghosts ?? [])]);
-  return { gateway, charges, reports, attempts: attempts as MemoryAttemptLedger };
+  return { gateway, credentials, charges, reports, attempts: attempts as MemoryAttemptLedger };
 }
 
 const refuse = (error: unknown) => async (): Promise<never> => {
@@ -335,6 +336,81 @@ describe('the charge walk reports every non-success attempt', () => {
     expect(exhausted.reports.map((r) => [r.provider, r.outcome, r.severity])).toEqual([
       ['ghost', 'SKIPPED', 'warning'],
     ]);
+  });
+
+  describe('from a charge whose cycle is marked first', () => {
+    /** The chain of every case: one that is down, one nobody registered, one in dollars only, one that takes no Pix, and a working one. */
+    const CHAIN = ['down', 'ghost', 'abroad', 'cardless', 'works'];
+
+    /** One cycle charged twice under its own key, marked or not. */
+    async function chargedTwice(method: 'PIX' | 'CARD', { marks, chain }: { marks: boolean; chain: string[] }) {
+      const called: string[] = [];
+      const marked: string[] = [];
+      const calls = (name: string, charge?: Script['charge']) => async (input: ChargeInput) => {
+        called.push(name);
+        return charge ? charge(input) : snapshotOf(name, input);
+      };
+      const abroad = scripted('abroad', { charge: calls('abroad') });
+      const w = world({
+        chain: [
+          { adapter: scripted('down', { charge: calls('down', refuse(preSendFailure())) }) },
+          { adapter: { ...abroad, capabilities: { ...abroad.capabilities, currencies: ['USD'] } } },
+          { adapter: scripted('cardless', { charge: calls('cardless'), methods: ['BOLETO'] }) },
+          { adapter: scripted('works', { charge: calls('works') }) },
+        ],
+      });
+      w.credentials.setChain(TENANT, chain);
+      const reads = vi.spyOn(w.credentials, 'providerChain');
+      const at = new Date('2026-12-31T12:00:00Z');
+      const collector = createCycleCollector({
+        gateway: w.gateway, credentials: w.credentials, merchant: TENANT, enabled: async () => true,
+        instruments: async (_group, provider) => ({ instrument: { provider, providerInstrumentId: 'pm_1' }, hasAny: true }),
+        cycles: {
+          read: async (id) => ({ cycle: { ...pixInput(id), id, groupId: 'sub-1' }, providerChargeId: null }),
+          recordRaised: async () => undefined,
+          ...(marks
+            ? { calls: {
+                mark: async (_id, providers) => { marked.push(providers.join('+')); return { providers, firstCallAt: at, lastCallAt: at }; },
+                clear: async () => undefined,
+              } }
+            : {}),
+        },
+      });
+      const charge = () => (method === 'PIX' ? collector.collectByPush('cycle-1') : collector.collectByCard('cycle-1'));
+      const outcome = async () => charge().then((done) => done.snapshot?.provider, (error: Error) => error.name);
+      const first = await outcome();
+      const seen = (since: number) => w.reports.slice(since).map((r) => [r.provider, r.outcome, r.severity]);
+      const once = { reports: seen(0), reads: reads.mock.calls.length };
+      const second = await outcome();
+      const again = seen(once.reports.length);
+      const rows = w.attempts.all().map((a) => [a.provider, a.outcome]);
+      return { once, again, marked, told: { first, second, called, rows, reports: seen(0) } };
+    }
+
+    it('reports a chain member no adapter is registered for, by Pix, without calling or marking it', async () => {
+      const { once, marked, told } = await chargedTwice('PIX', { marks: true, chain: ['ghost', 'works'] });
+      expect(told.first).toBe('works');
+      expect(once).toEqual({ reports: [['ghost', 'SKIPPED', 'warning']], reads: 1 });
+      expect(marked[0]).toBe('works');
+      expect(told.called).toEqual(['works']);
+    });
+
+    it('reports it by card too, when the walk goes past the head', async () => {
+      const { once, marked, told } = await chargedTwice('CARD', { marks: true, chain: ['down', 'ghost'] });
+      expect(told.first).toBe('NoProviderSucceededError');
+      expect(once).toEqual({ reports: [['down', 'FAILED_OVER', 'error'], ['ghost', 'SKIPPED', 'warning']], reads: 1 });
+      expect(marked[0]).toBe('down');
+    });
+
+    it.each(['PIX', 'CARD'] as const)('tells exactly what an unmarked charge by %s tells, on a retry and for the providers left out', async (method) => {
+      const marked = await chargedTwice(method, { marks: true, chain: CHAIN });
+      const unmarked = await chargedTwice(method, { marks: false, chain: CHAIN });
+      expect(marked.told).toEqual(unmarked.told);
+      expect(marked.again).toEqual(unmarked.again);
+      expect(marked.once.reports.filter(([provider]) => provider === 'ghost')).toHaveLength(1);
+      expect(marked.told.reports.flat()).not.toContain('abroad');
+      expect(marked.marked[0]?.split('+')).toEqual(expect.arrayContaining(marked.told.called));
+    });
   });
 
   it('reports every failure of an exhausted chain, one per provider', async () => {

@@ -61,6 +61,13 @@ export interface TextBelow {
  * - `light` / `dark`: that step of a role in BOTH modes (`warning.dark` by day
  *   and by night), as `Box`'s `borderStep` draws a border; the text inks
  *   (`neutral`, `secondary`) have no steps and draw as `main`.
+ * - `deep`: the role's own `main` with 22% black mixed in, in both modes: a
+ *   step of the same colour for words, between `main` and a `dark` that goes
+ *   further. The text inks have no steps and draw as `main`.
+ * - `disabled`: the theme's ink for the words of a control that is off,
+ *   whatever the colour, as the theme types it. It SKIPS the contrast rule
+ *   above, as WCAG lets a control nobody can use: only for that control's own
+ *   words, never to fade a text that is there to be read.
  * - `darkAsTyped`: `dark` exactly as the theme types it. It SKIPS the contrast
  *   rule above: use it only for a colour already on a screen that must not
  *   change, never in a new one. The text inks draw as `main`, held.
@@ -95,7 +102,7 @@ export interface TextBelow {
  *
  *   The text inks (`neutral`, `secondary`) draw as `main` for both.
  */
-export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'darkAsTyped' | 'onFillAsTyped' | 'onWhite' | 'inverse' | 'inverseDefault' | 'onFill' | 'onPage' | 'onWash' | 'onSolid';
+export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'deep' | 'disabled' | 'darkAsTyped' | 'onFillAsTyped' | 'onWhite' | 'inverse' | 'inverseDefault' | 'onFill' | 'onPage' | 'onWash' | 'onSolid';
 
 /**
  * Where a line of text sits across its box. The same words `Box` uses for

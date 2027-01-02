@@ -7,7 +7,7 @@ import { controlPaint, type FillRole } from '../../../tokens/brand-fill';
 import { isReadable, mix } from '../../../tokens/color';
 import { type ContrastLevel, resolveContrast } from '../../../tokens/contrast.core';
 import { inkOn, laidOver, worstRatio } from '../../../tokens/hold-contrast';
-import { inkFor, type InkLayer, type InkTheme, plainSurfaces, quieter, wordOf } from '../../../tokens/ink-for';
+import { deepStep, inkFor, type InkLayer, type InkTheme, plainSurfaces, quieter, wordOf } from '../../../tokens/ink-for';
 import { inkOver } from '../../../tokens/ink-over';
 import { backOnPage, fillAround, isOnOwnFill } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
@@ -26,7 +26,8 @@ import { heldOnFill } from '../../../tokens/words-on-fill';
  * `main` is the colour's own ink: a role's `main`, the body ink for `neutral`
  * and the muted ink for `secondary`, held on every plain surface of the theme
  * (the page, the paper, and the raised and sunken ones it states). `light` and
- * `dark` are a role's steps, held on the same surfaces. `onTint` is the same
+ * `dark` are a role's steps and `deep` its `main` with black mixed in
+ * ({@link deepStep}), held on the same surfaces. `onTint` is the same
  * colour drawn on a box tinted with it (`Box`'s `tint`, or a soft ground): it
  * starts from the role's dark step by day and its light step by night; the
  * muted ink moves {@link QUIET_INK_SHARE} of the way to the body ink, alpha
@@ -77,7 +78,7 @@ export interface InkRole extends FillRole {
 
 export interface InkSource {
   mode: 'light' | 'dark';
-  text: { primary: string; secondary: string };
+  text: { primary: string; secondary: string; disabled?: string };
   /** The page's surface, which `inverse` draws in: the colour an ink ground (`bg="inverse"`) is cut out of. */
   paper: string;
   /** The page's ground (`background.default`), which `inverseDefault` draws in. */
@@ -177,6 +178,8 @@ function rolePlan(role: InkRole, named: readonly [ColorValue, TextInk], source: 
     case 'light':
     case 'dark':
       return { ink: role[ink] };
+    case 'deep':
+      return { ink: deepStep(role.main) };
     default:
       return wordOf(role);
   }
@@ -202,8 +205,9 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
   return neutralPlan(color, ink, source);
 }
 
-/** The inks no contrast rule moves: a role's `darkAsTyped` and `onFillAsTyped`, and `onWhite`. Undefined for any other. */
+/** The inks no contrast rule moves: a role's `darkAsTyped` and `onFillAsTyped`, `onWhite`, and the words of a control that is off (`disabled`). Undefined for any other. */
 function asTyped(color: ColorValue, ink: TextInk, { mode, ...source }: InkSource): string | undefined {
+  if (ink === 'disabled') return source.text.disabled;
   const role = color === 'neutral' || color === 'secondary' ? undefined : source.role;
   if (ink === 'onWhite') return onWhiteGround({ ...source.theme?.palette, mode }, role?.main);
   if (ink === 'darkAsTyped') return role?.dark;

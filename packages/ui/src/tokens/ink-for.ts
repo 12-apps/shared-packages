@@ -1,4 +1,5 @@
-import { alpha, isReadable } from './color';
+import { BLACK } from './absolutes';
+import { alpha, isReadable, mix } from './color';
 import { type ContrastLevel, resolveContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
 import { absoluteOver, paintedOver, rgbaValues, stepUntilHeld, worstRatio } from './hold-contrast';
@@ -62,6 +63,12 @@ const quietShare = (share: number): number => Math.ceil(Number((share * QUIET_SH
 
 /** `ink` at the share a quiet word keeps. */
 export const quieter = (ink: string): string => alpha(ink, quietShare(rgbaValues(ink)[3] ?? 1));
+
+/** How much black {@link deepStep} mixes in, 0 to 1. */
+const DEEP_SHARE = 0.22;
+
+/** A role's `main` with a little black in it: a word deeper than `main` and livelier than `dark`. */
+export const deepStep = (main: string): string => mix(main, BLACK, DEEP_SHARE);
 
 const reported = new Set<string>();
 
