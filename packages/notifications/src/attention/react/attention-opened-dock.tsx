@@ -138,7 +138,7 @@ function DockContents({
       others={others.length}
       views={views}
       messages={messages}
-      onOpen={headInList ? (button) => onOthers(button.closest<HTMLElement>('[data-testid="attention-dock"]') ?? button) : () => onOpen(head)}
+      onOpen={headInList ? (button) => onOthers(button.closest?.<HTMLElement>('[data-testid="attention-dock"]') ?? button) : () => onOpen(head)}
     />
   );
   return (
@@ -153,7 +153,7 @@ function DockContents({
           label={messages.others(others.length, othersSeverity)}
           expanded={listOpen}
           // The list hangs off the whole dock, so it never covers the button.
-          onClick={(ball) => onOthers(ball.closest<HTMLElement>('[data-testid="attention-dock"]') ?? ball)}
+          onClick={(ball) => onOthers(ball.closest?.<HTMLElement>('[data-testid="attention-dock"]') ?? ball)}
         />
       )}
       {words === undefined || button === undefined ? (
