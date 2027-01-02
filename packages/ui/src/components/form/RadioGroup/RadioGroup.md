@@ -19,7 +19,7 @@ A versatile radio button group component with multiple visual variants, animatio
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `variant` | `'default' \| 'cards' \| 'buttons' \| 'segments'` | `'default'` | Visual style variant |
+| `variant` | `'default' \| 'cards' \| 'buttons' \| 'segments' \| 'rows' \| 'tiles'` | `'default'` | Visual style variant |
 | `color` | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'danger' \| 'neutral'` | `'primary'` | Color theme |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'` | Size of the radio group. `cards` at `xs`/`sm` are compact: the card's padding only, tighter gaps, a body-sized label — four fit on one row in a form. They are also flat: a 1 px divider edge, a 10 px radius, a plain tint and edge in the colour when chosen, the name in ink, no elevation, wash, glow or scale |
 | `options` | `RadioOption[]` | - | Array of radio options (required) |
@@ -203,6 +203,9 @@ Button-style radio group with smooth transitions and active states.
 
 ### Segments
 Segmented control style, ideal for compact horizontal selections.
+
+### Tiles
+Each option a washed, rounded tile at least 48px tall, with a small radio and the description tight under the label; a disabled tile fades whole. For two to four settings whose descriptions matter. It keeps the native radios and their keyboard, has one size (`size` is not read), and in `neutral` the chosen radio is the body ink.
 
 ## Accessibility
 
