@@ -12,7 +12,8 @@
  *  - a cart checkout keeps the cart's lines, whatever `lines` says;
  *  - the gap between lines and Total (a taxa de serviço) is the host's, through
  *    `cart.discountLines`, drawn beside the ready total;
- *  - a phone draws no column, so nothing there changes.
+ *  - a phone draws no column, so nothing there changes;
+ *  - a long name wraps inside its line and never pushes or splits the price (FUT-9826).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -100,6 +101,27 @@ describe("the column beside a ready total", () => {
     const body = await columnBody();
 
     expect(drawnLines(body)).toEqual(["1× Pastel na ChapaR$ 19,20", "2× Suco de laranjaR$ 28,80"]);
+  });
+});
+
+describe("a dish whose name is one very long word", () => {
+  beforeEach(() => frameWidth(1280));
+
+  it("breaks the name inside its line and keeps the price whole", async () => {
+    const name = "W".repeat(60);
+    const lines = [{ key: "l-long", quantity: 2, name, totalLabel: "R$ 12,00" }, ...CONTA_LINES];
+    renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), settlement: CONTA, list: { lines } });
+    const body = await columnBody();
+
+    const wraps = (element: HTMLElement) => {
+      const { overflowWrap, whiteSpace, flexShrink } = getComputedStyle(element);
+      return { overflowWrap, whiteSpace, flexShrink };
+    };
+    const priceKeepsItsLine = { whiteSpace: "nowrap", flexShrink: "0" };
+    expect(wraps(within(body).getByText(`2× ${name}`))).toMatchObject({ overflowWrap: "anywhere" });
+    expect(wraps(within(body).getByText(`2× ${name}`))).not.toMatchObject(priceKeepsItsLine);
+    expect(wraps(within(body).getByText("R$ 12,00"))).toMatchObject(priceKeepsItsLine);
+    expect(wraps(within(body).getByText("R$ 12,00")).overflowWrap).not.toBe("anywhere");
   });
 });
 
