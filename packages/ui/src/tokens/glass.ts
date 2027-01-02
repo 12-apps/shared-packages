@@ -1,7 +1,7 @@
 import type { FillTheme } from './brand-fill';
 import { behind, inkThrough } from './brand-ramp';
 import { ABSOLUTE_INK } from './absolute-ink.core';
-import { alpha, blend, isReadable } from './color';
+import { blend, isReadable, shareOf } from './color';
 import { resolveContrast } from './contrast.core';
 import { type Absolutes, paintedOver, stepUntilHeld, worstRatio } from './hold-contrast';
 import type { SurfaceKeys } from './page-around';
@@ -17,7 +17,7 @@ export interface Glass {
 export const paneOf = (color: string, share: number): Glass => ({ color, share });
 
 /** The pane as one see-through colour. */
-export const glassOf = ({ color, share, layers = 1 }: Glass): string => alpha(color, layers === 1 ? share : 1 - (1 - share) ** layers);
+export const glassOf = ({ color, share, layers = 1 }: Glass): string => shareOf(color, layers === 1 ? share : 1 - (1 - share) ** layers);
 
 /** `ink` on the pane where it reads over what shows through it, else the absolute that does. */
 export const inkOnGlass = (theme: FillTheme & SurfaceKeys, ink: string, glass: Glass, absolutes: Absolutes): string =>

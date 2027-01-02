@@ -6,9 +6,10 @@ import type { ChartRenderer } from './chart-ink.cases';
 import { pagesOf } from '../../../../tokens/__tests__/contrast-settings';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { BOXES, type BoxGround } from '../../../../tokens/__tests__/reads-on-grounds';
-import { groundsSeen } from '../../../../tokens/__tests__/seen-in';
+import { paintsOf } from '../../../../tokens/__tests__/seen-in';
 import { solveBrandPalette } from '../../../../tokens/brand-palette.js';
-import { inkOn, paintedOver } from '../../../../tokens/hold-contrast';
+import { decomposeColor } from '../../../../tokens/color';
+import { inkOn } from '../../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../../tokens/theme';
 import type { ChartProps } from '../Chart.props.native';
 
@@ -43,8 +44,23 @@ const LOOKS: readonly (readonly [string, Partial<ChartProps>])[] = [
 const GROUNDS: readonly (readonly [string, BoxGround | undefined])[] = [['the page', undefined], ...BOXES.map(([name, ground]) => [`a Box ${name}`, ground] as const)];
 /** The grey main laid behind the row, in either mode. */
 const MAIN_BAND = '#cccccc';
-/** What one level of one channel is worth here: on a see-through tint the package rounds the ground before it lays the card's lift, and this reads it unrounded too. */
-const ONE_LEVEL = 0.02;
+
+/** `color` laid on `ground` as a browser paints it: the alpha and each share in whole steps of 256. */
+const laid = (ground: string, color: string): string => {
+  const [over, under] = [decomposeColor(color).values, decomposeColor(ground).values];
+  const alpha = Math.round((over[3] ?? 1) * 255);
+  const part = (value = 0, share = 0): number => Math.round((value * share) / 255);
+  return `rgb(${[0, 1, 2].map((at) => part(over[at], alpha) + part(under[at], 255 - alpha)).join(', ')})`;
+};
+/** What a page shows behind the chart: each element from the page's own colour up to `card`, laid one on the other. */
+const paintedBehind = (card: HTMLElement, pages: readonly string[]): string[] => {
+  const chain: Element[] = [];
+  for (let node: Element | null = card; node && node !== document.body; node = node.parentElement) chain.unshift(node);
+  return chain.reduce<string[]>((grounds, element) => {
+    const paints = paintsOf(element).filter((paint) => paint && paint !== 'transparent');
+    return paints.length > 0 ? grounds.flatMap((ground) => paints.map((paint) => laid(ground, paint))) : grounds;
+  }, [...pages]);
+};
 
 /** The row under a pointer or a press, in a chart of bars, under the brands a store may have (FUT-8239). */
 export const pressedRowCases = ({ Chart, Box, wrap, pressRow, lifts = [] }: PressedRenderer): void => {
@@ -54,8 +70,8 @@ export const pressedRowCases = ({ Chart, Box, wrap, pressRow, lifts = [] }: Pres
     render(wrap(theme, ground ? <Box {...ground}>{chart}</Box> : chart));
     const card = screen.getByTestId('chart');
     const row = await pressRow(card);
-    const drawn = groundsSeen(card, pagesOf(theme));
-    const cards = mode === 'dark' ? [...drawn, ...paintedOver(lifts, drawn)] : drawn;
+    const drawn = paintedBehind(card, pagesOf(theme));
+    const cards = mode === 'dark' ? [...drawn, ...drawn.flatMap((one) => lifts.map((lift) => laid(one, lift)))] : drawn;
     cleanup();
     const least = (ink: string, grounds: readonly string[]): number => Math.min(...grounds.map((one) => exactSeen(ink, one)));
     return {
@@ -67,10 +83,9 @@ export const pressedRowCases = ({ Chart, Box, wrap, pressRow, lifts = [] }: Pres
   };
 
   it.each(GROUNDS.flatMap(([on, ground]) => BRANDS.map((brand) => [on, brand, ground] as const)))('outlines the pressed row in dark and leaves its bars on the card, on %s, with the brand %s', async (_on, brand, ground) => {
-    const least = ground && 'tint' in ground ? 3 - ONE_LEVEL : 3;
     for (const [name, look] of LOOKS) {
       const { fill, barSeen, frameSeen } = await pressed('dark', brand, look, ground);
-      expect(barSeen, `${name}, bar`).toBeGreaterThanOrEqual(least);
+      expect(barSeen, `${name}, bar`).toBeGreaterThanOrEqual(3);
       expect(frameSeen, `${name}, frame`).toBeGreaterThanOrEqual(3);
       expect(fill, name).toBe('none');
     }
