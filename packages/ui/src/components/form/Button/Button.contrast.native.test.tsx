@@ -9,7 +9,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box.native';
 import { Card } from '../../layout/Card/Card.native';
-import { COLORS, DECLARED, type Drawn, groundsIn, lostIn, type Place, PLACES, VARIANTS } from './__tests__/Button.contrast.cases';
+import { COLORS, DECLARED, type Drawn, type Ends, endsLost, endsOn, groundsIn, lostIn, type Place, PLACES, VARIANTS } from './__tests__/Button.contrast.cases';
 import { readingsAcross } from './__tests__/Button.disabled.cases';
 import { buttonPalette } from './Button.metrics';
 import { Button, paintFor } from './Button.native';
@@ -76,19 +76,36 @@ describe.each(DECLARED)('a native Button where the theme declares $declared', ({
 describe('a native solid signal whose fill a stricter number moves', () => {
   const at = DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme, declared })));
 
+  /** What shows its end at rest and under a finger; a line in the colour of the fill it is laid on is none, the room of one only. */
+  const endsOf = ({ container, pressed }: { container: ViewStyle; pressed: ViewStyle }): { at: string; marks: Ends }[] =>
+    [['rest', container], ['pressed', { ...container, ...pressed }]].map(([state, look]) => {
+      const { backgroundColor, borderColor } = look as ViewStyle;
+      return { at: state as string, marks: [String(backgroundColor), borderColor === undefined || borderColor === backgroundColor ? undefined : String(borderColor)] };
+    });
+
   it.each(at.flatMap((each) => PLACES.map((place) => ({ ...each, place }))))('still shows where it ends in $name at $declared, $place', ({ theme, declared, place }) => {
-    const grounds = groundsIn(place, theme, [theme.palette.primary.main]);
-    const seen = (...inks: unknown[]): number => Math.max(...inks.map((ink) => (ink ? readingsAcross(String(ink), [], grounds).low : 0)));
+    const grounds = endsOn(place, theme, [theme.palette.primary.main]);
     const lost = COLORS.flatMap((color) => {
       const [now, before] = [theme, { ...theme, contrast: {} }].map((each) => {
         const here = themeIn(place, each);
-        return paintFor(here, 'solid', color, buttonPalette(here, color), false).container;
-      }) as [ViewStyle, ViewStyle];
-      if (declared === 4.5) return now.borderColor ? [`${color} drew a line`] : [];
-      const [is, was] = [seen(now.backgroundColor, now.borderColor), seen(before.backgroundColor)];
-      return is < 3 && is < was ? [`${color} ${was.toFixed(2)} > ${is.toFixed(2)}`] : [];
+        return endsOf(paintFor(here, 'solid', color, buttonPalette(here, color), false));
+      }) as [ReturnType<typeof endsOf>, ReturnType<typeof endsOf>];
+      return now.flatMap(({ at: state, marks }, index) =>
+        declared === 4.5 ? (marks[1] ? [`${color} drew a line ${state}`] : []) : endsLost(theme, marks, before[index]!.marks, grounds).map((each) => `${color} ${state} ${each}`));
     });
     expect(lost).toEqual([]);
+  });
+
+  // A line that took room only while a finger is down would move the label, and what stands beside the button.
+  it('takes the same room pressed as at rest', () => {
+    const widths = at.flatMap(({ theme }) => PLACES.flatMap((place) => {
+      const here = themeIn(place, theme);
+      return COLORS.map((color) => {
+        const { container, pressed } = paintFor(here, 'solid', color, buttonPalette(here, color), false);
+        return [container.borderWidth ?? 0, { ...container, ...pressed }.borderWidth ?? 0, pressed.borderColor === undefined || container.borderWidth !== undefined];
+      });
+    }));
+    expect(widths.filter(([rest, held, hasRoom]) => rest !== held || !hasRoom)).toEqual([]);
   });
 });
 

@@ -48,6 +48,7 @@ const themesAt = (contrast: UiContrastOptions): Case[] => [
 
 export const DECLARED = [
   { declared: 4.5, cases: themesAt({}) },
+  { declared: 5.5, cases: themesAt({ text: 5.5 }) },
   { declared: 7, cases: themesAt({ text: 7 }) },
 ];
 
@@ -100,4 +101,22 @@ export const lostIn = (name: string, theme: Case['theme'], drawn: readonly Drawn
     const ratio = readingsAcross(each.ink, each.fills, grounds).low;
     const said = `${name} ${each.state} ${each.part}${each.part === 'edge' && each.fills.length > 0 ? ' on its fill' : ''}`;
     return isLost(ratio, min, each, grounds) ? [`${said} ${ratio.toFixed(2)} (${each.ink})`] : [];
+  });
+
+const SOFT = ['soft-success', 'soft-warning', 'soft-danger', 'soft-info'] as const;
+
+/** What a button may end on in `place`: {@link groundsIn}, and, where nothing tells it what it stands on, each soft tint too. */
+export const endsOn = (place: Place, theme: UiTheme, stops: readonly string[]): readonly string[] => [
+  ...groundsIn(place, theme, stops),
+  ...(place === 'page' ? SOFT.map((bg) => background(theme, bg)) : []),
+];
+
+/** What shows where a button ends: its fill, and the line round it where there is one. */
+export type Ends = readonly (string | undefined)[];
+
+/** The grounds on which `now` shows where a button ends less than `before` did, and under the theme's number: each is asked alone. */
+export const endsLost = (theme: Case['theme'], now: Ends, before: Ends, grounds: readonly string[]): string[] =>
+  grounds.flatMap((ground) => {
+    const [is = 0, was = 0] = [now, before].map((marks) => Math.max(...marks.map((ink) => (ink ? readingsAcross(ink, [], [ground]).low : 0))));
+    return is < resolveContrast(theme.contrast).nonText && is < was - 0.01 ? [`${was.toFixed(2)} > ${is.toFixed(2)} on ${ground}`] : [];
   });

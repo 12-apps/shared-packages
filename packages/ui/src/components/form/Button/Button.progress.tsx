@@ -98,6 +98,7 @@ export function buttonProgressStyles(theme: Theme, palette: ColorPalette): CSSOb
     '&&': {
       backgroundColor: track,
       backgroundImage: 'none',
+      outline: 'none',
       ...movedLine(theme, buttonProgressColors(palette.main, palette.contrastText).track, track),
       color: palette.contrastText,
       borderColor: 'transparent',

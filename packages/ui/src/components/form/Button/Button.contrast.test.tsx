@@ -9,7 +9,7 @@ import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box';
 import { Card } from '../../layout/Card';
-import { COLORS, DECLARED, type Drawn, groundsIn, lostIn, type Place, PLACES, VARIANTS } from './__tests__/Button.contrast.cases';
+import { COLORS, DECLARED, type Drawn, type Ends, endsLost, endsOn, groundsIn, lostIn, type Place, PLACES, VARIANTS } from './__tests__/Button.contrast.cases';
 import { readingsAcross } from './__tests__/Button.disabled.cases';
 import { focusRippleFor } from './Button.focus';
 import { buttonGroundStyles } from './Button.ground.styles';
@@ -114,16 +114,20 @@ describe('a solid signal whose fill a stricter number moves', () => {
   const at = DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme, declared })));
   const outlined = (styles: CSSObject): string | undefined => coloursOf(styles.outline)[0];
 
+  /** What shows its end at rest and hovered: a line written at rest stays under the pointer unless the hover writes its own. */
+  const endsOf = (styles: CSSObject): { at: string; marks: Ends }[] => {
+    const hover = { ...styles, ...(styles['&:hover'] as CSSObject) };
+    return [['rest', styles], ['hovered', hover]].map(([state, look]) => ({ at: state as string, marks: [String((look as CSSObject).backgroundColor), outlined(look as CSSObject)] }));
+  };
+
   it.each(at.flatMap((each) => PLACES.map((place) => ({ ...each, place }))))('still shows where it ends in $name at $declared, $place', ({ theme, declared, place }) => {
     const here = themeIn(place, theme);
     const plain = themeIn(place, { ...theme, contrast: {} });
-    const grounds = groundsIn(place, theme, [theme.palette.primary.main, theme.palette.secondary.main]);
-    const seen = (...inks: (string | undefined)[]): number => Math.max(...inks.map((ink) => (ink ? readingsAcross(ink, [], grounds).low : 0)));
+    const grounds = endsOn(place, theme, [theme.palette.primary.main, theme.palette.secondary.main]);
     const lost = COLORS.flatMap((color) => {
-      const [now, before] = [here, plain].map((mui) => buttonVariantStyles(mui, 'solid', getColorFromTheme(mui, color), color)) as [CSSObject, CSSObject];
-      if (declared === 4.5) return outlined(now) ? [`${color} drew a line`] : [];
-      const [is, was] = [seen(String(now.backgroundColor), outlined(now)), seen(String(before.backgroundColor))];
-      return is < 3 && is < was ? [`${color} ${was.toFixed(2)} > ${is.toFixed(2)}`] : [];
+      const [now, before] = [here, plain].map((mui) => endsOf(buttonVariantStyles(mui, 'solid', getColorFromTheme(mui, color), color))) as [ReturnType<typeof endsOf>, ReturnType<typeof endsOf>];
+      return now.flatMap(({ at: state, marks }, index) =>
+        declared === 4.5 ? (marks[1] ? [`${color} drew a line ${state}`] : []) : endsLost(theme, marks, before[index]!.marks, grounds).map((each) => `${color} ${state} ${each}`));
     });
     expect(lost).toEqual([]);
   });

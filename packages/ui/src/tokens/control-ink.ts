@@ -2,6 +2,7 @@ import { ABSOLUTE_INK } from './absolute-ink.core';
 import { alpha, darken, isReadable, lighten } from './color';
 import { type ContrastLevel, resolveContrast } from './contrast.core';
 import { dialogPaper } from './dialog-paper';
+import { flatTint } from './flat-tint';
 import { absoluteOver, holdContrast, paintedOver, worstRatio } from './hold-contrast';
 import { CONTRAST_MARGIN, holdContrast as steppedToHold } from './held-pair';
 import { type InkLayer, type InkTheme, nearestHeld } from './ink-for';
@@ -21,7 +22,14 @@ import { type PaintedRole, roleWord } from './role-paint';
  */
 
 /** What these read of a theme, on either renderer. */
-type ControlTheme = InkTheme & Parameters<typeof dialogPaper>[0];
+type ControlTheme = InkTheme & Parameters<typeof dialogPaper>[0] & SoftTheme;
+
+/** A role's soft tint on either renderer, and the one a host states for it. */
+type SoftRole = 'success' | 'warning' | 'error' | 'danger' | 'info';
+interface SoftTheme {
+  palette: Partial<Record<SoftRole, { main: string }>>;
+  uiSoftSignal?: Partial<Record<Exclude<SoftRole, 'danger'>, string>>;
+}
 
 /** The surfaces of the page: its ground, the paper and the raised one, and by night each as a Card lifts it, and a dialog's paper. */
 const pageSurfaces = (theme: ControlTheme): string[] => {
@@ -120,12 +128,26 @@ export const blurredWord = (theme: ControlTheme, inks: readonly string[], wash: 
  */
 export const controlEdge = (theme: ControlTheme, lines: readonly string[], wash?: InkLayer): string => heldHere(theme, lines, [[], layersOf(wash)], 'nonText');
 
+/** The soft tints of the page: a `Box` painted in one says nothing of it to what stands inside. None where the ground is known. */
+const softTints = (theme: ControlTheme): InkLayer | undefined => {
+  if (knownGrounds(theme).length > 0) return undefined;
+  const { palette, uiSoftSignal } = theme;
+  return (['success', 'warning', 'error', 'danger', 'info'] as const).flatMap((role) => {
+    const main = palette[role]?.main;
+    return (role !== 'danger' && uiSoftSignal?.[role]) || (main ? flatTint(palette.background.paper, main) : []);
+  });
+};
+
 /**
  * The line of a solid whose fill left the colour it `stood` in so that its word makes a stricter number: that colour, or its
- * nearest shade seen there, where the `fill` is no longer seen against what lies around. Nothing where the fill still is.
+ * nearest shade seen there, where the `fill` is no longer seen against what lies around, a soft tint of the page included.
+ * Nothing where the fill still is.
  */
-export const movedFillLine = (theme: ControlTheme, stood: string, fill: string): string | undefined =>
-  fill === stood || controlEdge(theme, [fill]) === fill ? undefined : controlEdge(theme, [stood]);
+export const movedFillLine = (theme: ControlTheme, stood: string, fill: string): string | undefined => {
+  if (fill === stood) return undefined;
+  const tints = softTints(theme);
+  return controlEdge(theme, [fill], tints) === fill ? undefined : controlEdge(theme, [stood], tints);
+};
 
 /** How far the word of a quiet control starts from its role's `main`, which is chosen to lie under white. */
 const QUIET_STEP = { night: 0.35, day: 0.3 };

@@ -4,7 +4,7 @@ import { BUTTON_WASH_ALPHA, GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESS
 import { blurredWord, controlEdge, controlWord, layerOf, movedFillLine, pageWord, quietShade } from '../../../tokens/control-ink';
 import { resolveContrast } from '../../../tokens/contrast.core';
 import { disabledInk } from '../../../tokens/disabled-ink';
-import { controlPaint, isBrand, type FillRole, type SolidPaint } from '../../../tokens/brand-fill';
+import { controlPaint, type FillRole, type SolidPaint } from '../../../tokens/brand-fill';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { fillUnderInk, gradientHoverBrightness, gradientLabel, solidAtRest, stopsUnderInk } from '../../../tokens/held-pair';
@@ -113,9 +113,15 @@ const quiet = (theme: Theme, palette: ColorPalette, wash = washOf(palette.main))
   '&:hover': { backgroundColor: wash, color: quietWord(theme, palette, wash) },
 });
 
-/** A signal's solid at `min`: its fill moves until its label makes it. */
-const signalAt = (theme: Theme, { main, contrastText }: ColorPalette, min: number): { ink: string; fill: string } =>
-  solidAtRest(main, contrastText, absoluteInk(theme), inkPair(theme), min);
+/** A signal's solid: its fill moves until its label makes the theme's number. */
+const signalPaint = (theme: Theme, { main, contrastText, dark }: ColorPalette): SolidPaint => {
+  const min = wordNumber(theme);
+  const { ink, fill } = solidAtRest(main, contrastText, absoluteInk(theme), inkPair(theme), min);
+  return { ink, fill, hover: fillUnderInk(dark, ink, absoluteInk(theme), min) };
+};
+
+/** `theme` with the numbers of one that declares none. */
+const atDefault = (theme: Theme): Theme => (theme.contrast ? { ...theme, contrast: undefined } : theme);
 
 /** The line round a `fill` that a stricter number moved out of sight from where it `stood`: laid inside its edge, so it takes no room. */
 export const movedLine = (theme: Theme, stood: string, fill: string): CSSObject => {
@@ -125,11 +131,7 @@ export const movedLine = (theme: Theme, stood: string, fill: string): CSSObject 
 
 /** A brand's solid is its colour as typed ({@link controlPaint}); a signal's fill moves until its label reads. */
 const solidPaint = (theme: Theme, palette: ColorPalette, color: string): SolidPaint =>
-  controlPaint(theme, color, palette, () => {
-    const min = wordNumber(theme);
-    const { ink, fill } = signalAt(theme, palette, min);
-    return { ink, fill, hover: fillUnderInk(palette.dark, ink, absoluteInk(theme), min) };
-  });
+  controlPaint(theme, color, palette, () => signalPaint(theme, palette));
 
 const VARIANT_STYLES: Record<
   string,
@@ -137,12 +139,14 @@ const VARIANT_STYLES: Record<
 > = {
   solid: (theme, palette, color) => {
     const { ink, fill, hover } = solidPaint(theme, palette, color);
+    const stood = solidPaint(atDefault(theme), palette, color);
     return {
       backgroundColor: fill,
       color: ink,
-      ...(isBrand(color) ? {} : movedLine(theme, signalAt(theme, palette, DEFAULT_WORD).fill, fill)),
+      ...movedLine(theme, stood.fill, fill),
       '&:hover': {
         backgroundColor: hover,
+        ...movedLine(theme, stood.hover, hover),
         transform: `translateY(${rem(theme, -2)})`,
         boxShadow: theme.shadows[8],
       },
