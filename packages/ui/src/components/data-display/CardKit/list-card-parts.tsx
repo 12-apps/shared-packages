@@ -8,8 +8,7 @@ import { Box } from '../../../mui/Box';
 import type { CardFactProps, CardLedgerLine } from './CardKit.types';
 import { ownWords } from '../../../platform/words-around';
 import { sxRem } from '../../../tokens/relative';
-import { roleWord } from '../../../tokens/role-paint';
-import { mutedHere } from '../../../tokens/words-on-fill';
+import { mutedHere, roleWordHere, statedWord } from '../../../tokens/words-on-fill';
 
 /**
  * THE SHARED FURNITURE OF AN EXPANDED LIST-CARD BODY.
@@ -79,7 +78,7 @@ export function Ledger({
             display: 'flex',
             justifyContent: 'space-between',
             fontSize: sxRem(13),
-            color: (theme: Theme) => (line.tone === 'info' ? roleWord(theme.palette.info) : mutedHere(theme)),
+            color: (theme: Theme) => (line.tone === 'info' ? roleWordHere(theme, theme.palette.info) : mutedHere(theme)),
           }}
         >
           <Box component="span">{line.label}</Box>
@@ -142,7 +141,7 @@ export function TagList({
   empty: string;
 }): JSX.Element {
   if (items.length === 0) {
-    return <Box sx={{ fontSize: sxRem(13), color: 'text.disabled' }}>{empty}</Box>;
+    return <Box sx={{ fontSize: sxRem(13), color: (theme: Theme) => statedWord(theme, theme.palette.text.disabled) }}>{empty}</Box>;
   }
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>

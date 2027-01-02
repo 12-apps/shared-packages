@@ -7,6 +7,7 @@ import { ownWords } from '../../../platform/words-around';
 import type { UiTheme } from '../../../tokens/theme';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { mutedHere, roleWordHere, statedWord } from '../../../tokens/words-on-fill';
 import { Box } from '../../layout/Box/Box.native';
 import { Text, textStyle } from '../../typography/Text/Text.native';
 
@@ -123,17 +124,18 @@ export function Ledger({
   return ownWords(
     <Box gap={0.25}>
       {lines.map((line) => {
-        const color = line.tone === 'info' ? 'info' : 'secondary';
+        // Written straight on what lies around the card, a filled `Box` included: a `Text` holds no role's word there.
+        const color = line.tone === 'info' ? roleWordHere(theme, theme.palette.info) : mutedHere(theme);
         return (
           <Box key={line.label} direction="row" justify="between" gap={2}>
-            <Text size={13} color={color}>
+            <Text size={13} style={{ color }}>
               {line.label}
             </Text>
             <ValueCell
               value={line.value}
-              runStyle={runStyleOf(theme, { size: 13, color, tabularNums: true })}
+              runStyle={{ ...runStyleOf(theme, { size: 13, tabularNums: true }), color }}
               asText={(text) => (
-                <Text size={13} color={color} tabularNums>
+                <Text size={13} style={{ color }} tabularNums>
                   {text}
                 </Text>
               )}
@@ -179,9 +181,11 @@ export function TagList({
   /** What to show for an empty run: the consumer's sentence, no default. */
   empty: string;
 }): JSX.Element {
+  const theme = useUiTheme();
   if (items.length === 0) {
+    const faded = runStyleOf(theme, { variant: 'caption', size: 13, color: 'secondary' }).color as string;
     return ownWords(
-      <Text variant="caption" size={13} color="secondary">
+      <Text variant="caption" size={13} style={{ color: statedWord(theme, faded) }}>
         {empty}
       </Text>,
     );

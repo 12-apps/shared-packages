@@ -28,6 +28,7 @@ import { muiTypeStyle } from '../../../tokens/mui-type';
 import { stepDisabledInk, stepFills, stepInkOver } from '../../../tokens/step-tones';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import type { UiTheme } from '../../../tokens/theme';
+import { mutedHere, roleWordHere, wordHere } from '../../../tokens/words-on-fill';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -77,7 +78,7 @@ function labelStyle(theme: UiTheme, size: SizeValue, isActive: boolean, dense: b
   return {
     ...stepType(theme, labelVariantFor(size), dense),
     fontWeight: isActive ? 'bold' : 'normal',
-    color: isActive ? theme.palette.primary.main : theme.palette.text.primary,
+    color: isActive ? roleWordHere(theme, theme.palette.primary) : wordHere(theme, 'primary'),
     textAlign: 'center',
   };
 }
@@ -151,7 +152,7 @@ type LabelProps = Pick<ItemProps, 'step' | 'index' | 'isActive' | 'size' | 'dens
 
 function StepLabel({ step, index, isActive, size, dense, labels, horizontal }: LabelProps): React.JSX.Element {
   const theme = useUiTheme();
-  const caption = { ...stepType(theme, 'caption', dense), color: theme.palette.text.secondary };
+  const caption = { ...stepType(theme, 'caption', dense), color: mutedHere(theme) };
   return (
     <View testID={`stepper-step-label-${index}`} style={{ marginTop: horizontal ? labelGap(size) : 0, alignItems: 'center' }}>
       <RNText style={labelStyle(theme, size, isActive, dense)}>
