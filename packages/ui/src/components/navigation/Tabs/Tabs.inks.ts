@@ -105,13 +105,17 @@ const isSolid = ({ variant, selected }: TabPlace): boolean => selected && varian
 export const countLook = (theme: RendererTheme, tone: Tone, alarm: Parameters<typeof alarmLook>[1], place: TabUnder, onPaper = isSolid(place)): Look => {
   const { action, background, text, warning } = theme.palette;
   if (tone === 'danger') return alarmLook(theme, alarm);
-  const ink = tone === 'warning' ? roleWord(warning) : text.secondary;
+  const ink = tone === 'warning' ? warning.dark : text.secondary;
   // Over the page's paper the wash is the page's.
   const onPage = (): string => (tone === 'warning' ? roleWash(warning, COUNT_PILL.warningWash) : action.selected);
   const here = (): string => (tone === 'warning' ? washHere(theme, warning, COUNT_PILL.warningWash) : plainWash(theme, 'selected'));
   const ground = onPaper ? paintedOver([onPage()], [background.paper]).join() : here();
   return { ground, ink: statedWord(theme, ink, [...underPart(theme, place), ground]) };
 };
+
+/** The browser's own focus ring round the close affordance, which it draws near black in every theme. */
+export const closeRing = (theme: RendererTheme, place: TabUnder): string =>
+  isSolid(place) ? selectedPill(theme).ink : statedMark(theme, theme.palette.text.primary, underPart(theme, place));
 
 /** The close affordance, at rest and hot: in the alarm's colour, and on the selected pill, where a grey or a red glyph is lost, in the pill's own ink. */
 export const closeLook = (theme: RendererTheme & SurfaceKeys, alarm: PaintedRole, place: TabUnder): { rest: Look; hot: Look } => {

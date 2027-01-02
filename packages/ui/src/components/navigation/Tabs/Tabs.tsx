@@ -18,7 +18,7 @@ import {
   TAB_CLOSE,
   TAB_LABEL_GAP,
 } from './Tabs.metrics';
-import { alarmLook, closeLook, countLook, indicatorPaint, type TabPlace, type TabUnder } from './Tabs.inks';
+import { alarmLook, closeLook, closeRing, countLook, indicatorPaint, type TabPlace, type TabUnder } from './Tabs.inks';
 import { tabsRootStyles } from './Tabs.styles';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
 import { OnPage } from '../../../platform/on-page';
@@ -52,6 +52,7 @@ const CloseButton = styled(Box, placed)<{ place: TabPlace }>(({ theme, place }) 
     cursor: 'pointer',
     borderRadius: '50%',
     color: rest.ink,
+    '&:focus-visible': { outlineColor: closeRing(theme, atRest(place)) },
     [TAB_HOVER]: { color: still.ink },
     '.MuiTab-root &:hover': {
       backgroundColor: hot.ground,
