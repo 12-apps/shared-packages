@@ -1,6 +1,6 @@
 import type { CardBorderRadius } from './Card.base';
-import { alpha } from '../../../tokens/color';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
+import { glassOf } from '../../../tokens/glass';
 import type { UiShadow } from '../../../tokens/shadow';
 
 /**
@@ -15,9 +15,7 @@ import type { UiShadow } from '../../../tokens/shadow';
  *
  * Nothing here imports a renderer or a theme — its fixed inks are the
  * renderer-free absolutes of `src/tokens/ink.core` — and a variant shadow's COLOUR is
- * the caller's, because the two sides reach for the same arithmetic through
- * different doors (`alpha` from `@mui/material/styles` on the web, from
- * `src/tokens/color` natively — a port of it, asserted equal).
+ * the caller's, who reads it off its theme through `src/tokens`.
  */
 
 /* ── The envelope ─────────────────────────────────────────────────────────── */
@@ -55,9 +53,9 @@ export type CardShadow = UiShadow;
  * property and paints nothing — see {@link CARD_ELEVATION}.)
  */
 export const CARD_PAPER_SHADOW: readonly UiShadow[] = [
-  { offsetX: 0, offsetY: 2, blurRadius: 1, spreadDistance: -1, color: alpha(ABSOLUTE_INK.black, 0.2) },
-  { offsetX: 0, offsetY: 1, blurRadius: 1, spreadDistance: 0, color: alpha(ABSOLUTE_INK.black, 0.14) },
-  { offsetX: 0, offsetY: 1, blurRadius: 3, spreadDistance: 0, color: alpha(ABSOLUTE_INK.black, 0.12) },
+  { offsetX: 0, offsetY: 2, blurRadius: 1, spreadDistance: -1, color: glassOf({ color: ABSOLUTE_INK.black, share: 0.2 }) },
+  { offsetX: 0, offsetY: 1, blurRadius: 1, spreadDistance: 0, color: glassOf({ color: ABSOLUTE_INK.black, share: 0.14 }) },
+  { offsetX: 0, offsetY: 1, blurRadius: 3, spreadDistance: 0, color: glassOf({ color: ABSOLUTE_INK.black, share: 0.12 }) },
 ];
 
 /**
@@ -80,6 +78,9 @@ export const CARD_GLASS = {
   shadow: { offsetY: 8, blurRadius: 32, alpha: 0.1 },
 } as const;
 
+/** The ink of the `glass` shadow, for native, which has no palette to read. */
+export const CARD_GLASS_SHADOW_INK = glassOf({ color: ABSOLUTE_INK.black, share: CARD_GLASS.shadow.alpha });
+
 /** `gradient`: primary into secondary at 135°, over a hue-tinted drop shadow. */
 export const CARD_GRADIENT = {
   angleDeg: 135,
@@ -93,6 +94,18 @@ export const CARD_NEUMORPHIC = {
   alpha: {
     dark: { near: 0.3, far: 0.1 },
     light: { near: { rest: 0.2, lifted: 0.3 }, far: { rest: 0.8, lifted: 0.9 } },
+  },
+} as const;
+
+/** The absolutes of {@link CARD_NEUMORPHIC}'s shadows, for native; light mode's near one is a grey of the theme's. */
+export const CARD_NEUMORPHIC_INK = {
+  dark: {
+    near: glassOf({ color: ABSOLUTE_INK.black, share: CARD_NEUMORPHIC.alpha.dark.near }),
+    far: glassOf({ color: ABSOLUTE_INK.white, share: CARD_NEUMORPHIC.alpha.dark.far }),
+  },
+  light: {
+    rest: glassOf({ color: ABSOLUTE_INK.white, share: CARD_NEUMORPHIC.alpha.light.far.rest }),
+    lifted: glassOf({ color: ABSOLUTE_INK.white, share: CARD_NEUMORPHIC.alpha.light.far.lifted }),
   },
 } as const;
 
@@ -121,12 +134,12 @@ export const CARD_SECTION_ALPHA = {
 /** {@link CARD_SECTION_ALPHA} over the absolute black, for native, which has no palette to read. */
 export const CARD_SECTION_BACKGROUND = {
   dark: {
-    rest: alpha(ABSOLUTE_INK.black, CARD_SECTION_ALPHA.dark.rest),
-    lifted: alpha(ABSOLUTE_INK.black, CARD_SECTION_ALPHA.dark.lifted),
+    rest: glassOf({ color: ABSOLUTE_INK.black, share: CARD_SECTION_ALPHA.dark.rest }),
+    lifted: glassOf({ color: ABSOLUTE_INK.black, share: CARD_SECTION_ALPHA.dark.lifted }),
   },
   light: {
-    rest: alpha(ABSOLUTE_INK.black, CARD_SECTION_ALPHA.light.rest),
-    lifted: alpha(ABSOLUTE_INK.black, CARD_SECTION_ALPHA.light.lifted),
+    rest: glassOf({ color: ABSOLUTE_INK.black, share: CARD_SECTION_ALPHA.light.rest }),
+    lifted: glassOf({ color: ABSOLUTE_INK.black, share: CARD_SECTION_ALPHA.light.lifted }),
   },
 } as const;
 

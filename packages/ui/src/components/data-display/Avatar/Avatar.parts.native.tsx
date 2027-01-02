@@ -27,9 +27,11 @@ import {
   avatarSpinnerStyle,
   avatarSurfaceStyle,
   avatarTextStyle,
+  groundOf,
 } from './Avatar.look.native';
-import { AVATAR_SIZES, FADE_MS, GLYPH_SIZE, PULSE, SPINNER } from './Avatar.metrics';
+import { AVATAR_SIZES, FADE_MS, GLYPH_SIZE, PULSE, SPINNER, avatarAccent } from './Avatar.metrics';
 import { Icon } from '../../../icons/Icon.native';
+import { inkedIcon } from '../../../icons/inked-icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -100,7 +102,7 @@ interface ContentArgs {
 export function contentNode({ pick, children, fallback, icon, ink }: ContentArgs): React.ReactNode {
   if (pick === 'children') return children;
   if (pick === 'fallback') return fallback;
-  if (pick === 'icon') return icon;
+  if (pick === 'icon') return inkedIcon(icon, ink);
   return <Icon name={pick === 'broken' ? 'BrokenImage' : 'Person'} size={GLYPH_SIZE} color={ink} />;
 }
 
@@ -109,7 +111,7 @@ export function contentNode({ pick, children, fallback, icon, ink }: ContentArgs
  * fades out, every two seconds. React Native has no pseudo-element, so it is a
  * sibling behind the avatar.
  */
-export function PulseRing({ size, variant, color }: { size: AvatarSize; variant: AvatarVariant; color: string }): React.JSX.Element {
+export function PulseRing({ size, variant, fill }: { size: AvatarSize; variant: AvatarVariant; fill: string }): React.JSX.Element {
   const theme = useUiTheme();
   const progress = useLoopedProgress(true, { durationMs: PULSE.durationMs });
   const box = AVATAR_SIZES[size].box;
@@ -121,7 +123,7 @@ export function PulseRing({ size, variant, color }: { size: AvatarSize; variant:
         {
           pointerEvents: 'none',
           borderRadius: avatarRadius(theme, variant, box),
-          backgroundColor: color,
+          backgroundColor: fill,
           opacity: progress.interpolate({ inputRange: [0, 0.7, 1], outputRange: [PULSE.alpha, 0, 0] }),
           transform: [
             {
@@ -138,14 +140,14 @@ export function PulseRing({ size, variant, color }: { size: AvatarSize; variant:
 }
 
 /** MUI's `rotateAnimation`: the ring turning once every 0.8s. */
-function Spinner({ size, testID }: { size: AvatarSize; testID?: string }): React.JSX.Element {
+function Spinner({ size, disc, testID }: { size: AvatarSize; disc: string; testID?: string }): React.JSX.Element {
   const theme = useUiTheme();
   const progress = useLoopedProgress(true, { durationMs: SPINNER.durationMs });
   return (
     <Animated.View
       testID={testID}
       style={[
-        avatarSpinnerStyle(theme, size),
+        avatarSpinnerStyle(theme, size, disc),
         {
           transform: [
             { rotate: progress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) },
@@ -237,7 +239,7 @@ export function AvatarSurface(a: SurfaceArgs & { forwardedRef?: React.Ref<View> 
           testID={a.idFor('loading')}
           style={avatarLoadingStyle(theme, a.size, avatarRadius(theme, a.variant, box))}
         >
-          <Spinner size={a.size} testID={a.idFor('loading-spinner')} />
+          <Spinner size={a.size} disc={groundOf(avatarAccent(theme, a.color).main, a.fill)} testID={a.idFor('loading-spinner')} />
         </View>
       ) : null}
     </>

@@ -25,13 +25,13 @@ describe.each(['light', 'dark'] as const)('box-colors: soft grounds and edge rol
 
   it('on-sunken is the divider, with or without an alpha', () => {
     expect(borderColorOf(theme, 'on-sunken')).toBe(palette.divider);
-    expect(borderColorOf(theme, 'on-sunken', 'light', 0.25)).toBe(palette.divider);
+    expect(borderColorOf(theme, 'on-sunken', { step: 'light', alpha: 0.25 })).toBe(palette.divider);
   });
 
   it('text-disabled is the disabled ink, at the alpha asked', () => {
     expect(borderColorOf(theme, 'text-disabled')).toBe(palette.text.disabled);
-    expect(borderColorOf(theme, 'text-disabled', 'dark')).toBe(palette.text.disabled);
-    expect(borderColorOf(theme, 'text-disabled', 'main', 0.5)).toBe(alpha(palette.text.disabled, 0.5));
+    expect(borderColorOf(theme, 'text-disabled', { step: 'dark' })).toBe(palette.text.disabled);
+    expect(borderColorOf(theme, 'text-disabled', { alpha: 0.5 })).toBe(alpha(palette.text.disabled, 0.5));
   });
 
   it('leaves the colours it already drew as they were', () => {
@@ -143,13 +143,13 @@ describe('the inks of a word straight on a filled Box (FUT-8028)', () => {
     expect(getContrastRatio(laidOver('#7a7a7a', alpha(word, 1), decomposeColor(word).values[3] ?? 1), '#7a7a7a')).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('moves no ground, no wash and no edge a Box paints inside the fill', () => {
+  it('moves no ground and no wash a Box paints inside the fill, and holds its edge on it', () => {
     const theme = themeOf(FILL);
     const inside = wordsAsTyped(theme, theme.palette.primary.main);
     for (const bg of ['inverse', 'inverse-opaque', 'paper', 'soft-info'] as const) expect(background(inside, bg)).toBe(background(theme, bg));
     for (const color of ['text', 'secondary'] as const) {
       expect(tintOf(inside, { color, alpha: 0.2 })).toBe(tintOf(theme, { color, alpha: 0.2 }));
-      expect(borderColorOf(inside, color)).toBe(borderColorOf(theme, color));
+      expect(getContrastRatio(borderColorOf(inside, color), theme.palette.primary.main)).toBeGreaterThanOrEqual(3);
     }
   });
 });
