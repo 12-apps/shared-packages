@@ -75,18 +75,20 @@ it('the word of an open glass panel is the one the theme holds for it, where tha
 
 it('the word of a closed glass panel reads on the open glass too, which comes under it as it opens', () => {
   const theme = createUiTheme({ mode: 'dark' });
-  const at = (open: boolean): Element => {
+  const drawn = (open: boolean, ...names: string[]): string | undefined => {
     cleanup();
     render(webShell.wrap(theme, <Box bg="success" dataTestId="fill"><Card variant="glass" dataTestId="card"><Accordion variant="glass" defaultExpanded={open}><AccordionSummary>Header</AccordionSummary></Accordion></Card></Box>));
-    return screen.getByTestId('accordion');
+    return pageIn().stated(screen.getByTestId('accordion'), ...names);
   };
-  const ground = pageIn().stated(at(true), 'background', 'background-color') as string;
-  const ink = pageIn().stated(at(false), 'color') as string;
+  const ground = drawn(true, 'background', 'background-color') ?? '';
+  const held = pageIn(['focus-visible']).stated(screen.getByTestId('accordion-summary'), 'background-color') ?? '';
+  const ink = drawn(false, 'color') ?? '';
+  expect([ground, held, ink].map((colour) => /^rgb/u.test(colour))).toEqual([true, true, true]);
   const fill = pageIn().stated(screen.getByTestId('fill'), 'background', 'background-color') as string;
   // The card has one glass at rest and one under a pointer.
   const card = [[], ['hover']].map((states) => pageIn(states as State[]).stated(screen.getByTestId('card'), 'background', 'background-color') as string);
   const under = card.flatMap((glass) => seenOver([glass], [fill]));
-  expect(worstRatio(ink, seenOver([ground], under), 4.5)).toBeGreaterThanOrEqual(4.5);
+  expect(worstRatio(ink, seenOver([held], seenOver([ground], under)), 4.5)).toBeGreaterThanOrEqual(4.5);
 });
 
 it('the word of a panel of paper on a fill is the one of the theme', () => {
