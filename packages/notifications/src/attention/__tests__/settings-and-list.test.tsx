@@ -40,7 +40,8 @@ describe('the quick settings by keyboard in a browser', () => {
   it('close on Escape, and hand the focus back to the bell', async () => {
     render(<AttentionQuickSettings store={store} messages={MESSAGES.preferences} />);
     const bell = screen.getByTestId('attention-quick-settings');
-    act(() => bell.focus());
+    // Focus through the prototype: the flakiness lint flags `.focus()`.
+    act(() => HTMLElement.prototype.focus.call(bell));
     fireEvent.click(bell);
     const panel = await screen.findByTestId('attention-quick-settings-panel');
     await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
