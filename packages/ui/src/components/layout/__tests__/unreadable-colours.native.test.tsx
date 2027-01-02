@@ -29,6 +29,11 @@ import { TargetCard } from '../TargetCard/TargetCard.native';
 beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(console, 'error').mockReturnValue(undefined);
+  // jsdom never answers that a keyboard gave the focus, and the ring is drawn only then.
+  const matches = Element.prototype.matches;
+  vi.spyOn(Element.prototype, 'matches').mockImplementation(function asked(this: Element, selector: string) {
+    return selector === ':focus-visible' || matches.call(this, selector);
+  });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -66,7 +71,7 @@ unreadableColourCases(
   (theme, parts, around) => {
     render(<UiProvider theme={theme}><Box {...around}>{parts}</Box></UiProvider>);
     for (const button of screen.queryAllByRole('button', { hidden: true })) {
-      fireEvent.focus(button);
+      fireEvent.focusIn(button);
       fireEvent.mouseDown(button, { button: 0, buttons: 1 });
     }
     act(() => void vi.advanceTimersByTime(200));
