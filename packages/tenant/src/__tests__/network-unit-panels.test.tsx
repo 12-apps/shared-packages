@@ -6,7 +6,7 @@
  * changes in place, and every word is the host's.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { TenantNetworkAddressCheck, TenantNetworkAnswer } from '../network/client-types';
 import { createWebTenantNetwork } from '../network/react';
@@ -14,6 +14,25 @@ import { UNITS, config, fakeClient, refuse, type FakeClient } from './network-sc
 
 /** The textboxes this test already found, by name. */
 const found = new Map<string, HTMLInputElement>();
+
+/**
+ * The screen's style tags stay out of the page. In jsdom each computed style,
+ * which every role lookup and every opened panel reads, matches the element
+ * against every rule in the head, and the head grew to about 690 tags over
+ * these cases: a third of their CPU, so a busy runner took one past 5 s
+ * (FUT-9789). No case here reads a stylesheet, and the roles, names and hidden
+ * elements found are the same with and without it.
+ */
+beforeAll(() => {
+  const { head } = document;
+  const insert = head.insertBefore.bind(head);
+  vi.spyOn(head, 'insertBefore').mockImplementation((node, before) =>
+    node instanceof HTMLStyleElement ? node : insert(node, before),
+  );
+});
+afterAll(() => {
+  vi.restoreAllMocks();
+});
 
 afterEach(() => {
   vi.useRealTimers();
