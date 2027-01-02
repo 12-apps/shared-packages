@@ -102,10 +102,11 @@ export function chartInkCases({ Chart, inkOf, axisLine, spinnerInk, tooltip, fir
 
   const spinners = Object.entries(LOOKS)
     .filter(([name]) => !AS_DEFAULT.includes(name))
+    .flatMap(([name, look]) => [[`${name}, loading`, look] as const, [`${name}, loading, danger`, { ...look, color: 'danger' }] as const])
     .map(
       ([name, look]) =>
         [
-          `${name}, loading`,
+          name,
           {
             draw: chart({ ...look, loading: true }),
             marks: () => [['spinner', spinnerInk(screen.getByTestId('chart-loading-spinner')), screen.getByTestId('chart-loading')]] as const,

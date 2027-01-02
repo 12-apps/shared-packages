@@ -33,14 +33,14 @@ import type {
   DashboardInfoProps,
   DashboardSettingsProps,
 } from './Dashboard.types';
-import { glassLayer } from '../../../tokens/glass';
+import { glassOf } from '../../../tokens/glass';
 import { sxRem } from '../../../tokens/relative';
 import { markHere, mutedHere, statedMark } from '../../../tokens/words-on-fill';
 import { onPage } from '../../../platform/on-page';
 import { DIALOG_ELEVATION, RAISED_POPUP, raisedPaper } from '../../../utils/raised-paper';
 
 /** The wash MUI lays on an icon button under the pointer, in place of the button's own ground. */
-const pointed = ({ palette: { action } }: Theme): string => glassLayer({ color: action.active, share: action.hoverOpacity });
+const pointed = ({ palette: { action } }: Theme): string => glassOf({ color: action.active, share: action.hoverOpacity });
 
 /**
  * The ink of a button that is only its icon: the one of its `rest` ground, and while `:hover` holds one for what takes that

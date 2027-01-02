@@ -4,6 +4,7 @@ import { Text as RNText, View } from 'react-native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { wordHere } from '../../../tokens/words-on-fill';
 import { DashboardContext, useDashboardContext } from './DashboardContext';
 import { DashboardBreadcrumb, DashboardExport, DashboardInfo } from './DashboardParts.native';
 import { DASHBOARD_GAP_UNITS, DASHBOARD_HEADER } from './Dashboard.metrics';
@@ -63,7 +64,7 @@ const DashboardHeader = ({ title, children, style }: DashboardHeaderProps): Reac
   const titleStyle = {
     ...muiTypeStyle(theme, 'h5'),
     fontWeight: DASHBOARD_HEADER.titleWeight,
-    color: theme.palette.text.primary,
+    color: wordHere(theme, 'primary'),
     marginRight: theme.spacing(DASHBOARD_HEADER.titleEndUnits),
   };
   return (

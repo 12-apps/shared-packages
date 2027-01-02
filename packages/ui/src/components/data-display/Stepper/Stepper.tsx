@@ -25,6 +25,7 @@ import { inkPair } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/scales';
 import { stepDisabledInk, stepFills } from '../../../tokens/step-tones';
+import { mutedHere, roleWordHere, wordHere } from '../../../tokens/words-on-fill';
 import { focusRingStyles, focusRippleFor } from '../../form/Button/Button.focus';
 import { pressRippleStyles } from '../../form/Button/Button.ripple';
 import { rippleUnderLabelStyles } from '../../form/Button/Button.styles';
@@ -242,20 +243,20 @@ const StepLabelBlock: React.FC<StepPartProps & { orientation: 'horizontal' | 've
     <Typography
       variant={labelVariant}
       fontWeight={isActive ? 'bold' : 'normal'}
-      color={isActive ? 'primary' : 'textPrimary'}
+      sx={{ color: (theme: Theme) => (isActive ? roleWordHere(theme, theme.palette.primary) : wordHere(theme, 'primary')) }}
     >
       {step.label}
       {/* A break opportunity with no width: a narrow column may put the marker
           on its own line instead of welding it to the label's last word. */}
       {step.optional && <wbr />}
       {step.optional && (
-        <Typography component="span" variant="caption" color="textSecondary" sx={{ ml: 1 }}>
+        <Typography component="span" variant="caption" sx={{ ml: 1, color: mutedHere }}>
           ({labels.optional})
         </Typography>
       )}
     </Typography>
     {step.description && (
-      <Typography variant="caption" color="textSecondary" display="block">
+      <Typography variant="caption" display="block" sx={{ color: mutedHere }}>
         {step.description}
       </Typography>
     )}

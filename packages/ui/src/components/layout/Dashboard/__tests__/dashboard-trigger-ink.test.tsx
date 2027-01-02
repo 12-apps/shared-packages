@@ -107,3 +107,26 @@ it.each(CASES)('draws the icons of the header so that they show, %s, on %s', (_n
     if (worstRatio(color, over, nonText) >= nonText) expect(written(pointed)).toBe(written(color));
   }
 });
+
+const FILLS = ['#a16207', '#e11d48', '#777777', '#c2410c', '#0e7490', '#ffd54f', '#1b2a4a'];
+
+/** A wash no ratio can be read from is see-through all the same: what shows through it is the fill. */
+it.each((['light', 'dark'] as const).flatMap((mode) => FILLS.map((fill) => [mode, fill] as const)))('holds the icon under the pointer on the fill where %s `action.active` is unreadable, on %s', (mode, fill) => {
+  const theme = createUiTheme({ mode, contrast: { text: 7, nonText: 4.5 }, palette: { primary: fill } });
+  const active = 'color(display-p3 0.2 0.2 0.2)';
+  const mui = createTheme(muiThemeOptionsFrom(theme), { palette: { action: { active } } });
+  render(
+    <FreshStyles>
+      <ThemeProvider theme={mui}>
+        <Box bg="primary" bgStep="solid" dataTestId="around">
+          <Dashboard defaultFiltersVisible>
+            <DashboardInfo title="t" ariaLabel="about">a</DashboardInfo>
+            <DashboardFilterToggle hideLabel="shown" showLabel="hidden" />
+          </Dashboard>
+        </Box>
+      </ThemeProvider>
+    </FreshStyles>,
+  );
+  const ground = getComputedStyle(screen.getByTestId('around')).backgroundColor;
+  for (const part of screen.getAllByRole('button')) expectRead(theme, 'nonText', hoverInk(part, 'hover'), [ground]);
+});
