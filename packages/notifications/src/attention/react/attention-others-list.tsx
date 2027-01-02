@@ -9,7 +9,6 @@ import { Popover } from '@12-apps/ui/data-display/Popover';
 import { Box } from '@12-apps/ui/layout/Box';
 import { BoxButton } from '@12-apps/ui/layout/BoxButton';
 import { useUiTheme } from '@12-apps/ui/provider';
-import { InlineText } from '@12-apps/ui/typography/InlineText';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { AttentionEntry } from '../core';
@@ -97,7 +96,10 @@ function OtherRow({
         <Box component="span" aria-hidden width="px(12)" height="px(12)" shrink={0} {...look.marker} />
         <Box component="span" aria-hidden flex={1} minWidth={0} direction="column">
           <Text size={14} lineHeight={1.5} tracking={0} align="start" wrapAnywhere>
-            <InlineText weight="bold">{title}</InlineText> · {what}
+            <Text as="strong" size={14} weight="bold" lineHeight={1.5} tracking={0}>
+              {title}
+            </Text>{' '}
+            · {what}
           </Text>
         </Box>
         <Box component="span" aria-hidden direction="column">
