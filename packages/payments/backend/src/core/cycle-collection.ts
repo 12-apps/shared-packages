@@ -230,8 +230,7 @@ async function chargeable(
 ): Promise<CollectableCycle | CollectionResult> {
   const row = await deps.cycles.read(cycleId);
   if (row === 'unknown') return SKIPPED('unknown-payment');
-  // A refunded cycle counts as settled too: re-charging one would take the
-  // money back off a customer who was just given it.
+  // A refunded cycle is settled too: charging it again takes back what was just returned.
   if (row === 'settled') return SKIPPED('already-paid');
   // The row already carries a provider charge. For a push method that means a
   // payable code is outstanding and a second would let the customer pay twice;
@@ -271,11 +270,12 @@ export function createCycleCollector(deps: CycleCollectionDeps): CycleCollector 
       if (!methodTakesCurrency('PIX', cycle.amount.currency)) return SKIPPED('currency-unsupported');
 
       const { id, amount, customer } = cycle;
+      const chain = await chainToMark(deps);
       const stored = await chargeMarked(
         deps.cycles,
         id,
-        () => providersOfCharge(deps, { method: 'PIX', currency: amount.currency }),
-        (marked) => deps.gateway.charge(deps.merchant, { reference: id, amount, method: 'PIX', customer, idempotencyKey: id }, ...onlyThrough(marked)),
+        () => providersOfCharge(deps, { method: 'PIX', currency: amount.currency, chain }),
+        (marked) => deps.gateway.charge(deps.merchant, { reference: id, amount, method: 'PIX', customer, idempotencyKey: id }, ...onlyThrough(marked, chain)),
       );
       if (typeof stored === 'string') return SKIPPED(stored);
 
@@ -322,7 +322,7 @@ function raiseCard(
   cycle: CollectableCycle,
   instrument: BillingInstrument,
   quote: InstallmentQuote | null,
-  { provider, merchantInitiated, marked }: { provider: ProviderName; merchantInitiated: boolean; marked?: readonly ProviderName[] },
+  { provider, merchantInitiated, through }: { provider: ProviderName; merchantInitiated: boolean; through: ReturnType<typeof onlyThrough> },
 ) {
   const card = {
     savedCardToken: instrument.providerInstrumentId,
@@ -337,7 +337,7 @@ function raiseCard(
     merchantInitiated,
   };
   const input = { reference: cycle.id, method: 'CARD' as const, customer: cycle.customer, idempotencyKey: cycle.id };
-  if (!quote) return deps.gateway.charge(deps.merchant, { ...input, amount: cycle.amount, card }, ...onlyThrough(marked));
+  if (!quote) return deps.gateway.charge(deps.merchant, { ...input, amount: cycle.amount, card }, ...through);
   const split = { ...card, installments: quote.installments };
   return deps.gateway.charge(deps.merchant, { ...input, amount: quote.total, card: split }, { provider });
 }
@@ -371,7 +371,7 @@ async function collectCard(
     cycle.id,
     // A quoted charge is pinned; the other walks the chain with this card.
     async () => (quote ? [provider] : providersOfCharge(deps, { method: 'CARD', currency: cycle.amount.currency, cardOwner: instrument.provider, chain })),
-    (marked) => raiseCard(deps, cycle, instrument, quote, { provider, merchantInitiated, marked }),
+    (marked) => raiseCard(deps, cycle, instrument, quote, { provider, merchantInitiated, through: onlyThrough(marked, chain) }),
   );
   return recordCard(deps, cycle, stored, quote);
 }

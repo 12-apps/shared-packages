@@ -9,8 +9,8 @@ import type { ProviderName } from './types';
 export const CURRENCY_UNSUPPORTED = Symbol('currency-unsupported');
 
 /**
- * The platform's chain for a card cycle that will be marked, read ONCE: the same
- * answer then picks the provider, names the mark and is walked (FUT-9789).
+ * The platform's chain for a cycle that will be marked, read ONCE: the same
+ * answer then picks a card's provider, names the mark and is walked (FUT-9789).
  * Undefined with no mark, or when `credentials` cannot give the whole chain.
  */
 export async function chainToMark(

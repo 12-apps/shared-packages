@@ -208,11 +208,13 @@ with it as `calls` first. The providers come from `gateway.providersFor`, every
 one the charge may reach: a wrapper of your gateway must pass it through, or the
 charge is refused. With no `calls`, a cycle is charged exactly as before.
 
-A marked charge reads the chain once and walks exactly the providers it marked,
+A marked charge reads the chain once and calls only the providers it marked,
 so a chain changed in between reaches nobody the mark does not name. Your
-wrapper must pass the options of `gateway.charge` through too (`chain`). For one
-read by card, `credentials` also needs `providerChain`, which
-`credentialStoreFrom` gives; without it a card cycle reads the chain twice.
+wrapper must pass the options of `gateway.charge` through too (`chain`).
+`credentials` should also give `providerChain`, which `credentialStoreFrom`
+does. Without it a card cycle reads the chain twice, and a member of the chain
+that the mark leaves out, such as one no adapter is registered for, gets no
+`SKIPPED` attempt and no `onProviderFailure` report.
 
 The gateway answers the cycle's id with any charge already stored under it, so
 a retry can get back an earlier attempt at another amount or count. The

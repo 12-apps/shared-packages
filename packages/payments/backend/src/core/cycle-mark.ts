@@ -107,9 +107,14 @@ export async function chargeMarked<Charged extends { snapshot: ChargeSnapshot }>
   return charged;
 }
 
-/** The gateway's options for a charge that reaches only `marked`; none for a cycle with no mark. */
-export const onlyThrough = (marked?: readonly ProviderName[]): [] | [{ chain: readonly ProviderName[] }] =>
-  (marked ? [{ chain: marked }] : []);
+/**
+ * The gateway's options for a charge that reaches only `marked`; none for a
+ * cycle with no mark. It walks `chain`, the answer `marked` was picked from, so
+ * a member left out of the mark is skipped and REPORTED by the walk as always,
+ * an unregistered one too. A host that gives no `chain` walks the marked only.
+ */
+export const onlyThrough = (marked?: readonly ProviderName[], chain = marked): [] | [{ chain: readonly ProviderName[] }] =>
+  (chain ? [{ chain }] : []);
 
 /** What the charge answered matters more than a mark that stays, so nothing here throws. */
 async function clearOrTell(calls: CycleCalls, cycleId: string, mark: CallMark): Promise<void> {
