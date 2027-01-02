@@ -4,6 +4,10 @@ import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Progress } from './Progress';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { worstRatio } from '../../../tokens/hold-contrast';
+import { createUiTheme } from '../../../tokens/theme';
+import { Box } from '../../layout/Box/Box';
 
 const theme = createTheme();
 const inTheme = (ui: React.ReactElement): React.ReactElement => (
@@ -90,6 +94,27 @@ describe('Progress that fills by itself (web)', () => {
     view.rerender(inTheme(<Progress value={40} track paused />));
     expect(view.container.innerHTML).toBe(plain);
   });
+});
+
+describe('Progress that fills by itself over a track no ratio can be read from (web)', () => {
+  // The track is a see-through share of the primary: what shows through it is the fill of the Box.
+  it.each((['light', 'dark'] as const).flatMap((mode) => (['danger', 'success', 'info'] as const).map((bg) => [mode, bg] as const)))(
+    'holds the paused bar on the fill, %s, on a %s Box',
+    (mode, bg) => {
+      const held = createUiTheme({ mode, contrast: { text: 7, nonText: 4.5 } });
+      const mui = createTheme(muiThemeOptionsFrom(held), { palette: { primary: { main: 'color(display-p3 0 0 0)' } } });
+      render(
+        <ThemeProvider theme={mui}>
+          <Box bg={bg} bgStep="solid" dataTestId="around">
+            <Progress fillMs={3000} paused />
+          </Box>
+        </ThemeProvider>,
+      );
+      const fill = getComputedStyle(screen.getByTestId('around')).backgroundColor;
+      const best = Math.max(...['#ffffff', '#000000'].map((ink) => worstRatio(ink, [fill], 21)));
+      expect(worstRatio(barStyle().background, [fill], 21)).toBeGreaterThanOrEqual(Math.min(4.5, best) - 0.01);
+    },
+  );
 });
 
 describe('Progress whose fillMs changes (web)', () => {
