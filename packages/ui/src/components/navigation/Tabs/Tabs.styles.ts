@@ -1,6 +1,7 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import { plainButtonPress } from '../../form/Button/Button.styles';
 import type { TabsBaseProps, TabsVariant } from './Tabs.base';
-import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
+import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_FOCUS_RING, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
 import { indicatorPaint, selectedPill, stripLine, tabGround, tabInk, tabRule } from './Tabs.inks';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { rem, rems } from '../../../tokens/relative';
@@ -55,6 +56,7 @@ const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject =
           color: selectedPill(theme).ink,
           boxShadow: `0 ${rems(theme, PILL_TAB.shadow.y, PILL_TAB.shadow.blur)} ${selectedPill(theme).glow}`,
           '&:hover': { backgroundColor: selectedPill(theme).hover },
+          ...plainButtonPress(theme, 'solid', { backgroundColor: selectedPill(theme).fill, color: selectedPill(theme).ink }),
         },
       },
     }),
@@ -147,14 +149,29 @@ const densityStyles = (theme: Theme, density?: string): CSSObject => ({
   }),
 });
 
+/**
+ * A tab under the keyboard and under a press (FUT-8234). MUI lays the label's own ink at 30% over the whole tab in both, which
+ * takes a label held just over its number under it; so the focus is a ring inside the tab's edge and so is the press, each in
+ * the label's ink, as on a quiet `Button`. The ring is the tab's own `:focus-visible`: MUI's class is on while the close button
+ * in it has the focus too.
+ */
+const focusStyles = (theme: Theme): CSSObject => ({
+  '& .MuiTab-root:focus-visible': { outline: `${rem(theme, TAB_FOCUS_RING)} solid currentColor`, outlineOffset: rem(theme, -TAB_FOCUS_RING) },
+});
+
 /** The labels' inks. A disabled one keeps MUI's, but for the selected pill and the selected underlined tab, which name their own over it. */
 const labelStyles = (theme: Theme, { customVariant: variant = 'default', textColor }: Pick<TabsRootLook, 'customVariant' | 'textColor'>): CSSObject => {
   const idle = tabInk(theme, { variant, selected: false }, textColor);
   const selected = tabInk(theme, { variant, selected: true }, textColor);
+  // A press keeps what the pointer shows, so the close glyph and the count held for it stay right.
+  const press = (selectedTab: boolean, { rest, hot }: { rest: string; hot: string }): CSSObject => {
+    const ground = tabGround(theme, { variant, selected: selectedTab });
+    return plainButtonPress(theme, 'outline', variant === 'default' ? { backgroundColor: ground.rest, color: rest } : { backgroundColor: ground.hot, color: hot });
+  };
   const over = variant === 'underline' ? '' : ':not(.Mui-disabled)';
   return {
-    '& .MuiTab-root:not(.Mui-selected):not(.Mui-disabled)': { color: idle.rest, '&:hover': { color: variant === 'default' ? idle.rest : idle.hot } },
-    ...(variant !== 'pills' && { [`& .MuiTab-root.Mui-selected${over}`]: { color: selected.rest } }),
+    '& .MuiTab-root:not(.Mui-selected):not(.Mui-disabled)': { color: idle.rest, '&:hover': { color: variant === 'default' ? idle.rest : idle.hot }, ...press(false, idle) },
+    ...(variant !== 'pills' && { [`& .MuiTab-root.Mui-selected${over}`]: { color: selected.rest, ...press(true, { rest: selected.rest, hot: selected.rest }) } }),
   };
 };
 
@@ -193,4 +210,5 @@ export const tabsRootStyles = ({
   ...dividerStyles(theme, customVariant, showDividers),
   ...densityStyles(theme, density),
   ...labelStyles(theme, { customVariant, textColor }),
+  ...focusStyles(theme),
 });

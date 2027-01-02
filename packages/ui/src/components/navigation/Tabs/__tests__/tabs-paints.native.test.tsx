@@ -1,4 +1,5 @@
 /** The native `Tabs`: each line, ring, glow, ground and wash is the theme's, on the part that wears it (FUT-8234). */
+import { idleEnclosedReads } from './tabs-ink.cases';
 import { nativeShell } from '../../../../test-utils/__tests__/contrast-shell.native';
 import { BORDER, GROUND, SHADOW, wearsItsPaints } from '../../../../test-utils/__tests__/worn-paint';
 import { useUiTheme } from '../../../../provider/use-ui-theme.native';
@@ -43,3 +44,5 @@ wearsItsPaints(nativeShell, useUiTheme, {
     "a panel's spinner": { on: 'loading', part: '[role="progressbar"] circle:last-child', by: ['stroke'], is: (theme) => markHere(theme, theme.palette.primary), mark: true },
   },
 });
+
+idleEnclosedReads(nativeShell, Tabs);

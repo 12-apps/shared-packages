@@ -1,4 +1,5 @@
 /** The web `Tabs`: each line, ring, glow, ground and wash is the theme's, on the part that wears it (FUT-8234). */
+import { idleEnclosedReads } from './tabs-ink.cases';
 import { useTheme } from '@mui/material/styles/index.js';
 
 import { webShell } from '../../../../test-utils/__tests__/contrast-shell';
@@ -34,7 +35,7 @@ wearsItsPaints(webShell, useTheme, {
   wears: {
     'the bar under the selected tab': { on: 'default', part: '.MuiTabs-indicator', by: GROUND, is: (theme) => [indicatorPaint(theme).from, indicatorPaint(theme).to], mark: true },
     'the bar of an underline strip': { on: 'underline', part: '.MuiTabs-indicator', by: GROUND, is: (theme) => indicatorPaint(theme).from, mark: true },
-    'the bar in a colour the caller stated': { on: 'stated', part: '.MuiTabs-indicator', by: ['background-color'], is: (theme) => indicatorPaint(theme, STATED).from, mark: true },
+    'the bar in a colour the caller stated': { on: 'stated', part: '.MuiTabs-indicator', by: ['background'], is: (theme) => indicatorPaint(theme, STATED).from, mark: true },
     'the rule between two tabs': { on: 'default', part: PICKED, by: ['border-right', 'border-right-color'], is: tabRule },
     "a pill's wash under a pointer": { on: 'pills', part: IDLE, by: GROUND, state: 'hover', is: (theme) => tabGround(theme, { variant: 'pills', selected: false }).hot },
     'the selected pill under a pointer': { on: 'pills', part: PICKED, by: GROUND, state: 'hover', is: (theme) => selectedPill(theme).hover },
@@ -51,3 +52,5 @@ wearsItsPaints(webShell, useTheme, {
     "a panel's spinner": { on: 'loading', part: '.MuiCircularProgress-root', by: ['color'], is: (theme) => markHere(theme, theme.palette.primary), mark: true },
   },
 });
+
+idleEnclosedReads(webShell, Tabs);

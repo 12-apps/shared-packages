@@ -1,6 +1,8 @@
+import { cleanup } from '@testing-library/react';
 import type * as React from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import type { Draws } from '../../../../test-utils/__tests__/contrast-grid';
+import { type Draws, readIn, SETTINGS, type Shell } from '../../../../test-utils/__tests__/contrast-grid';
 import type { TabItem, TabsBaseProps } from '../Tabs.base';
 
 const VARIANTS = ['default', 'pills', 'underline', 'enclosed'] as const;
@@ -27,3 +29,16 @@ export const tabsDraws = (Tabs: React.ComponentType<Strip>): Draws =>
       ),
     ),
   );
+
+/** `readsEverywhere` holds a word to the most any ink reads at over its pane. Here the pane itself leaves the word room for the whole number, on a fill too. */
+export const idleEnclosedReads = (shell: Shell, Tabs: React.ComponentType<Strip>): void => {
+  afterEach(cleanup);
+  describe.each(SETTINGS.filter(({ text }) => text === 7))("an idle enclosed tab's word, $name", (setting) => {
+    it.each(['page', 'danger Box', 'filled Box'])('makes the whole number on the %s, at rest, hovered, focused and pressed', (place) => {
+      const draws = { strip: <Tabs closeTabLabel="Close" items={ITEMS} value="a" variant="enclosed" onChange={() => undefined} /> };
+      const idle = readIn(shell, setting, place, draws).filter(({ words }) => words === 'Idle');
+      expect(idle).toHaveLength(4);
+      expect(idle.filter(({ ratio }) => ratio < setting.text - 0.005).map(({ draw, ratio }) => `${draw} ${ratio.toFixed(2)}`)).toEqual([]);
+    });
+  });
+};

@@ -207,7 +207,7 @@ const buildTabsSx = ({
     borderBottom: 1,
     borderColor: 'divider' }),
   ...(indicatorColor && {
-    '& .MuiTabs-indicator': { backgroundColor: (theme: Theme) => indicatorPaint(theme, indicatorColor).from } }),
+    '& .MuiTabs-indicator': { background: (theme: Theme) => indicatorPaint(theme, indicatorColor).from } }),
   ...(disabled && { opacity: DISABLED_STRIP_OPACITY, pointerEvents: 'none' }) });
 
 // A tab's label: icon, text, optional close affordance, optionally badged.
@@ -297,6 +297,7 @@ const TabsBar: React.FC<
         value={item.id}
         label={<TabLabel closeTabLabel={p.closeTabLabel} item={item} place={{ variant: p.variant ?? 'default', selected: item.id === value }} onClose={onCloseTab} />}
         disabled={item.disabled || p.disabled}
+        disableFocusRipple
         className={item.className}
         id={`tab-${item.id}`}
         aria-controls={drawsPanels({ items, density: p.density }) ? `tabpanel-${item.id}` : undefined}

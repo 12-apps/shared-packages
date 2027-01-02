@@ -1,5 +1,5 @@
 import type { TabCount, TabsBaseProps, TabsVariant } from './Tabs.base';
-import { COUNT_PILL, PILL_TAB, TAB_CLOSE, TAB_DIVIDER_ALPHA } from './Tabs.metrics';
+import { COUNT_PILL, ENCLOSED_TAB, PILL_TAB, TAB_CLOSE, TAB_DIVIDER_ALPHA } from './Tabs.metrics';
 import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
 import { glassOf } from '../../../tokens/glass';
 import { paintedOver } from '../../../tokens/hold-contrast';
@@ -9,7 +9,7 @@ import { solidRole } from '../../../tokens/palette-role';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleHalo, roleWash, roleWord } from '../../../tokens/role-paint';
 import { markHere, statedMark, statedWord } from '../../../tokens/words-on-fill';
-import { idleLine, markBeside, plainWash, washHere } from '../quiet-and-lit';
+import { idleLine, markBeside, plainWash, slabUnder, washHere } from '../quiet-and-lit';
 
 /**
  * The strip's colours, for both renderers: each is the theme's, held on what the tab paints over what lies around it.
@@ -46,8 +46,14 @@ export const selectedPill = (theme: RendererTheme): SolidPaint & { glow: string 
 
 /** What a tab paints under its label, at rest and hot. The web's plain tab never turns hot: a pointer lays nothing there. */
 export const tabGround = (theme: RendererTheme, { variant, selected }: TabPlace): { rest: string; hot: string } => {
-  const { background, primary } = theme.palette;
-  if (variant === 'enclosed') return selected ? { rest: background.paper, hot: background.paper } : { rest: plainWash(theme, 'hover'), hot: plainWash(theme, 'selected') };
+  const { background, primary, text } = theme.palette;
+  if (variant === 'enclosed' && selected) return { rest: background.paper, hot: background.paper };
+  if (variant === 'enclosed') {
+    return {
+      rest: slabUnder(theme, text.secondary, plainWash(theme, 'hover'), ENCLOSED_TAB.slab),
+      hot: slabUnder(theme, text.secondary, plainWash(theme, 'selected'), ENCLOSED_TAB.hoverSlab),
+    };
+  }
   if (variant === 'default') return { rest: NOTHING, hot: plainWash(theme, 'hover') };
   if (variant === 'underline') return { rest: NOTHING, hot: NOTHING };
   const { fill, hover } = selectedPill(theme);
