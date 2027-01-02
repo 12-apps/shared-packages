@@ -2,7 +2,7 @@
 import type { AttentionSeverity } from '../core';
 
 /** The part of a theme these colours read, which both renderers' themes have. */
-export interface SeverityTheme {
+interface SeverityTheme {
   readonly palette: {
     readonly mode: 'light' | 'dark';
     readonly success: { readonly main: string; readonly contrastText: string };
