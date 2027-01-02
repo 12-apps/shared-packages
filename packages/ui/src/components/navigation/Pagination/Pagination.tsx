@@ -9,11 +9,11 @@ import PaginationItem from '@mui/material/PaginationItem/index.js';
 import { styled } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { itemTestSuffix, PAGINATION_TEST_ID } from './Pagination.base';
+import { itemTestSuffix, PAGINATION_TEST_ID, type PaginationColor, type PaginationVariant } from './Pagination.base';
 import type { ResolvedPaginationProps } from './Pagination.helpers';
 import { makeTestId, muiSizeFor, resolvePaginationProps } from './Pagination.helpers';
 import { PAGINATION_BLOCK_GAP } from './Pagination.metrics';
-import { type PaginationLook, paginationStyles } from './Pagination.styles';
+import { pageStates, type PaginationLook, paginationStyles } from './Pagination.styles';
 import type { PaginationProps } from './Pagination.types';
 import { ItemsPerPageSelect, PageInfo } from './PaginationParts';
 import { sxRem } from '../../../tokens/relative';
@@ -43,12 +43,12 @@ const paginationItemTestId = (
 const renderPaginationItem = ({
   item,
   variant,
-  size: _size,
+  color,
   dataTestId,
   icons }: {
   item: PaginationRenderItemParams;
-  variant: string;
-  size: string;
+  variant: PaginationVariant;
+  color: PaginationColor;
   dataTestId?: string;
   icons: {
     firstIcon?: React.ReactNode;
@@ -59,6 +59,7 @@ const renderPaginationItem = ({
 }) => {
   const { firstIcon, lastIcon, previousIcon, nextIcon } = icons;
 
+    const states = pageStates(variant, color, item.selected);
     const itemTestId = paginationItemTestId(dataTestId, item);
 
     if (variant === 'dots') {
@@ -67,11 +68,14 @@ const renderPaginationItem = ({
           <PaginationItem
             {...item}
             data-testid={itemTestId}
-            sx={{
-              '&.MuiPaginationItem-page': {
-                fontSize: 0,
-                overflow: 'hidden',
-                textIndent: sxRem(-9999) } }}
+            sx={[
+              {
+                '&.MuiPaginationItem-page': {
+                  fontSize: 0,
+                  overflow: 'hidden',
+                  textIndent: sxRem(-9999) } },
+              states,
+            ]}
           />
         );
       }
@@ -89,6 +93,7 @@ const renderPaginationItem = ({
       <PaginationItem
         {...item}
         data-testid={itemTestId}
+        sx={states}
         components={{
           first: () => iconMap.first || <FirstPage />,
           last: () => iconMap.last || <LastPage />,
@@ -160,7 +165,7 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
       previousIcon,
       nextIcon,
       disabled,
-      color: _color,
+      color,
       showPageInfo,
       pageInfoFormat,
       showItemsPerPage,
@@ -178,7 +183,7 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
       renderPaginationItem({
         item,
         variant,
-        size,
+        color,
         dataTestId,
         icons: { firstIcon, lastIcon, previousIcon, nextIcon } });
 

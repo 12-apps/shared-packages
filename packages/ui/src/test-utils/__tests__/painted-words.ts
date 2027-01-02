@@ -9,8 +9,8 @@ import { alpha, decomposeColor } from '../../tokens/color';
 import { paintedOver } from '../../tokens/hold-contrast';
 import { exactSeen } from '../../tokens/__tests__/measure';
 
-/** A pseudo-class that holds for every part asked about. */
-export type State = 'hover' | 'focus-visible' | 'active';
+/** A pseudo-class that holds for every part asked about, or `held`: a press ripple of MUI lives in it. */
+export type State = 'hover' | 'focus-visible' | 'active' | 'held';
 
 interface Rule {
   selector: string;
@@ -29,30 +29,35 @@ const PARTS = /::|:(before|after|placeholder|first-line|first-letter)\b/u;
 /** Ids, then classes, attributes and pseudo-classes, then elements, as one number. */
 const weightOf = (selector: string): number => {
   const count = (pattern: RegExp): number => selector.match(pattern)?.length ?? 0;
-  return count(/#[\w-]+/gu) * 10_000 + count(/\.[\w-]+|\[[^\]]+\]|:(?!not|is|where)[\w-]+/gu) * 100 + count(/(?:^|[\s>+~])[a-z][\w-]*/gu);
+  return count(/#[\w-]+/gu) * 10_000 + count(/\.[\w-]+|\[[^\]]+\]|:(?!not|is|where|has)[\w-]+/gu) * 100 + count(/(?:^|[\s>+~])[a-z][\w-]*/gu);
 };
 
-const rulesIn = (list: CSSRuleList): CSSStyleRule[] =>
+/** How the library asks whether a press ripple lives in a part: jsdom answers no `:has()`, so those rules are read only for what is `held`. */
+const HELD = /:has\(\.MuiTouchRipple-ripple:not\([^)]*\)\)/gu;
+const HELD_WEIGHTLESS = new RegExp(`:where\\(${HELD.source}\\)`, 'gu');
+
+const rulesIn = (list: CSSRuleList, held: boolean): CSSStyleRule[] =>
   [...list].flatMap((rule) => {
     if ('selectorText' in rule) return [rule as CSSStyleRule];
-    const media = rule as CSSMediaRule;
-    return 'cssRules' in rule && /hover:\s*hover|min-width:\s*0/u.test(media.media?.mediaText ?? '') ? rulesIn(media.cssRules) : [];
+    const group = rule as CSSMediaRule;
+    const applies = /hover:\s*hover|min-width:\s*0/u.test(group.media?.mediaText ?? '') || (held && rule.cssText.startsWith('@supports selector(:has'));
+    return 'cssRules' in rule && applies ? rulesIn(group.cssRules, held) : [];
   });
 
 /** The first class of a selector's last part, outside any `:not()` or `:is()`. */
 const classOf = (selector: string): string | undefined => /\.(?!Mui-focusVisible)([\w-]+)/u.exec((selector.replace(/\([^)]*\)/gu, '').split(/[\s>+~]+/u).pop() ?? ''))?.[1];
 
 /** Every rule of the page as it stands now, one per selector, the lightest first: the elements' own, or the ones of their `pseudo`. */
-const rulesNow = (pseudo?: Pseudo): Rule[] =>
+const rulesNow = (pseudo?: Pseudo, held = false): Rule[] =>
   [...document.styleSheets]
-    .flatMap((sheet) => rulesIn(sheet.cssRules))
-    .flatMap(({ selectorText, style }) => selectorText.split(/,(?![^(]*\))/u).map((selector) => ({ selector: selector.trim(), style })))
+    .flatMap((sheet) => rulesIn(sheet.cssRules, held))
+    .flatMap(({ selectorText, style }) => selectorText.split(/,(?![^(]*\))/u).map((selector) => ({ selector: selector.trim().replace(HELD_WEIGHTLESS, ''), style })))
     .flatMap(({ selector, style }) => {
       if (!pseudo) return PARTS.test(selector) ? [] : [{ selector, style }];
       const own = new RegExp(`::?${pseudo}$`, 'u');
       return own.test(selector) ? [{ selector: selector.replace(own, '') || '*', style }] : [];
     })
-    .map(({ selector, style }, order) => ({ selector, style, order, named: classOf(selector), weight: weightOf(selector) }))
+    .map(({ selector, style }, order) => ({ selector, style, order, named: classOf(selector.replace(HELD, '')), weight: weightOf(selector) }))
     .sort((a, b) => a.weight - b.weight || a.order - b.order);
 
 const matches = (element: Element, { selector, named }: Rule): boolean => {
@@ -77,7 +82,7 @@ class Painted {
     // A keyboard focus is also a class: MUI writes `.Mui-focusVisible` on the part it is on.
     const classes = states.includes('focus-visible') ? '|\\.Mui-focusVisible(?![\\w-])' : '';
     const held = new RegExp(`:(${states.join('|')})(?![\\w-])${classes}`, 'gu');
-    this.rules = rulesNow(pseudo).map((rule) => (states.length ? { ...rule, selector: rule.selector.replace(held, '') || '*' } : rule));
+    this.rules = rulesNow(pseudo, states.includes('held')).map((rule) => (states.length ? { ...rule, selector: rule.selector.replace(HELD, '').replace(held, '') || '*' } : rule));
   }
 
   private stylesOf(element: Element): CSSStyleDeclaration[] {

@@ -18,6 +18,8 @@ import {
 } from './Pagination.metrics';
 import { paginationPaint } from './Pagination.paint';
 import { rem, rems } from '../../../tokens/relative';
+import { focusRingStyles } from '../../form/Button/Button.focus';
+import { plainButtonStates } from '../../form/Button/Button.styles';
 
 const itemSize = ({ fontSize, side, padding }: PaginationItemSize) => (theme: Theme): CSSObject => ({
   fontSize: rem(theme, fontSize),
@@ -51,6 +53,24 @@ const selectedGround = ({ current, edge }: Paint): CSSObject => ({
 const focusedPage = ({ idle, focus }: Paint): CSSObject => ({
   '&.MuiPaginationItem-root.Mui-focusVisible:not(.Mui-disabled)': { backgroundColor: idle.focus.ground, color: idle.focus.ink },
   '&.MuiPaginationItem-root.Mui-selected.Mui-focusVisible:not(.Mui-disabled)': { backgroundColor: focus.ground, color: focus.ink } });
+
+/** A dot under the keyboard's focus keeps its own look, over MUI's grounds: the ring beside it shows the focus. */
+const focusedDot = ({ idle, current }: Paint): CSSObject => ({
+  '&.MuiPaginationItem-root.Mui-focusVisible:not(.Mui-disabled)': { backgroundColor: idle.ground },
+  '&.MuiPaginationItem-root.Mui-selected.Mui-focusVisible:not(.Mui-disabled)': { backgroundColor: current.fill } });
+
+/**
+ * One item under a press and under the keyboard, as the library's `Button` (FUT-8234): MUI's ripple is the number's own ink
+ * over the number. On a fill it is laid under the number, away from its ink; anywhere else it is a ring inside the edge, and
+ * the page keeps its rest look. A dot has no number, and keeps MUI's. The ring of the focus is what tells the current page's.
+ */
+export const pageStates = (variant: PaginationVariant, color: PaginationColor, selected: boolean) => (theme: Theme): CSSObject => {
+  const { current, idle, word } = paginationPaint(theme, variant, color);
+  const filled = selected && variant !== 'minimal';
+  const look = filled ? { backgroundColor: current.fill, color: current.ink } : { backgroundColor: idle.ground, color: selected ? word : idle.ink };
+  // The doubled class outweighs the list's rules, whichever sheet comes first.
+  return { '&.MuiPaginationItem-root.MuiPaginationItem-root': variant === 'dots' ? focusRingStyles(theme, 'solid') : plainButtonStates(theme, filled ? 'solid' : 'outline', look) };
+};
 
 // One variant applies at a time, so a lookup replaces the mutually exclusive
 // spreads.
@@ -104,6 +124,7 @@ const ITEM_VARIANTS: Record<PaginationVariant, (theme: Theme, paint: Paint, cust
         '&:hover': {
           backgroundColor: paint.current.hover,
           transform: 'scale(1.4)' } },
+      ...focusedDot(paint),
       '&.MuiPaginationItem-previousNext, &.MuiPaginationItem-firstLast': {
         display: 'none' } }),
   minimal: (theme, paint) => ({

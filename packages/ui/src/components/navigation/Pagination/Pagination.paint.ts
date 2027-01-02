@@ -1,8 +1,10 @@
 import type { PaginationColor, PaginationVariant } from './Pagination.base';
 import { DOT_ALPHA, MUI_PAGINATION_ITEM, POINTER_WASH } from './Pagination.metrics';
 import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
+import { groundsUnder } from '../../../tokens/ink-for';
 import { neutralTones } from '../../../tokens/neutral-tones';
 import { augmentColor, solidRole } from '../../../tokens/palette-role';
+import { PRESSED_STEP, pressedMark, stepBetween } from '../../../tokens/pressed-mark';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleHalo, roleTyped, roleWord } from '../../../tokens/role-paint';
 import { edgeOnFill, layersHere, markHere, statedMark, statedWord } from '../../../tokens/words-on-fill';
@@ -59,10 +61,20 @@ const focusPaint = (theme: RendererTheme, variant: PaginationVariant, role: Pain
   return { ground, ink: statedWord(theme, roleWord(role), [ground]) };
 };
 
+/**
+ * The current dot under a pointer or a press: the hover of its role, as it reads there. Held there, that shade may land on the one
+ * the dot rests in; where it shows less of a change than the role's own, it is the nearest shade a step away.
+ */
+const dotHover = (theme: RendererTheme, { fill, hover }: SolidPaint, dot: string): string => {
+  const held = statedMark(theme, hover);
+  if (stepBetween(dot, held) >= stepBetween(fill, hover)) return held;
+  return pressedMark(dot, PRESSED_STEP, groundsUnder(theme, layersHere(theme)));
+};
+
 /** The current page where it has no fill to write on: the minimal one's word and line, and the dot. */
-const currentMark = (theme: RendererTheme, role: PaintedRole, { hover }: SolidPaint) => ({
+const currentMark = (theme: RendererTheme, role: PaintedRole, solid: SolidPaint) => ({
   dot: markHere(theme, role),
-  hover: statedMark(theme, hover),
+  hover: dotHover(theme, solid, markHere(theme, role)),
   // A pointer or a press may wash the item the line lies on, and not what lies around it.
   line: markBeside(theme, role, pointerWash(theme, 'minimal', role)),
 });

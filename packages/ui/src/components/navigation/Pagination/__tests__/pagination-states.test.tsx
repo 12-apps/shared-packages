@@ -35,10 +35,17 @@ describe.each(['light', 'dark'] as const)('the current page by %s', (mode) => {
       expect(pageIn().stated(current, 'border', 'border-color')).toBe(theme.palette.action.disabledBackground);
     });
 
-    it.each(['default', 'rounded', 'minimal', 'dots'] as const)('shows the focus, and reads under it (%s)', (variant) => {
+    it.each(['default', 'rounded', 'minimal'] as const)('shows the focus, and reads under it (%s)', (variant) => {
       const { page, current } = draw(mode, variant, list);
       expect(groundOf(current, ['focus-visible'])).not.toBe(groundOf(current));
       for (const { ratio } of readingsUnder(current, page, pageIn(['focus-visible']))) expect(ratio).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('keeps the dot in its own colour under the focus, which a ring shows', () => {
+      const { theme, current } = draw(mode, 'dots', list);
+      expect(groundOf(current)).toBe(theme.palette.primary.main);
+      expect(groundOf(current, ['focus-visible'])).toBe(theme.palette.primary.main);
+      expect(pageIn(['focus-visible']).stated(current, 'outline')).toContain(theme.palette.text.primary);
     });
 
     it.each(['default', 'rounded', 'minimal'] as const)('reads under the focus on a raised sheet of MUI, which the theme is not told of (%s)', (variant) => {
