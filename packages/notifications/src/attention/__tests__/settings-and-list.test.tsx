@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createTheme, ThemeProvider } from '@12-apps/ui/mui/styles';
@@ -40,13 +40,13 @@ describe('the quick settings by keyboard in a browser', () => {
   it('close on Escape, and hand the focus back to the bell', async () => {
     render(<AttentionQuickSettings store={store} messages={MESSAGES.preferences} />);
     const bell = screen.getByTestId('attention-quick-settings');
-    bell.focus();
+    act(() => bell.focus());
     fireEvent.click(bell);
     const panel = await screen.findByTestId('attention-quick-settings-panel');
     await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
     fireEvent.keyDown(panel, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByTestId('attention-quick-settings-panel')).toBeNull());
-    expect(document.activeElement).toBe(bell);
+    await waitFor(() => expect(document.activeElement).toBe(bell));
   });
 
   it("ask the host where their right edge goes, handing it the bell's own element", async () => {

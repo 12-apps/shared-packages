@@ -19,7 +19,7 @@ const WORDS = MESSAGES.preferences;
 const KEY = 'settings';
 
 /** What a lane draws differently: a device has no `aria-pressed`, and says the chosen one as selected. */
-export interface Lane {
+interface Lane {
   readonly chosen: 'aria-pressed' | 'aria-selected';
   readonly vibrates: boolean;
 }
@@ -92,7 +92,7 @@ function othersListCases(): void {
 
   it('draws nothing while nothing else waits', () => {
     render(<Listed />);
-    expect(screen.queryByText(MESSAGES.othersTitle)).toBeNull();
+    expect(screen.queryAllByText(MESSAGES.othersTitle)).toHaveLength(0);
   });
 }
 
@@ -137,17 +137,17 @@ function panelCases(lane: Lane): void {
     fireEvent.click(screen.getByRole('button', { name: WORDS.push.enable }));
     expect(enable).toHaveBeenCalledTimes(1);
     expect([/^Off/, /Urgent only/, /Everything/].map((name) => isOff(level(WORDS.push.title, name)))).toEqual([false, true, true]);
-    expect(screen.queryByText(WORDS.push.unavailable)).toBeNull();
+    expect(screen.queryAllByText(WORDS.push.unavailable)).toHaveLength(0);
   });
 
   it('says so where the device takes no push, and asks for nothing', () => {
     render(<AttentionPreferencesPanel store={newStore()} messages={WORDS} push={UNSUPPORTED} />);
     expect(screen.getByText(WORDS.push.unavailable)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: WORDS.push.enable })).toBeNull();
-    expect(screen.queryByText(WORDS.vibration.unavailable) === null).toBe(lane.vibrates);
+    expect(screen.queryAllByRole('button', { name: WORDS.push.enable })).toHaveLength(0);
+    expect(screen.queryAllByText(WORDS.vibration.unavailable)).toHaveLength(lane.vibrates ? 0 : 1);
   });
 
-  it('sends a test, and brings a moved button back to its corner', () => {
+  it('sends a test, and brings a moved button back to its corner', async () => {
     const test = vi.fn();
     const store = newStore();
     store.write({ dock: { side: 'left', y: 0.5 } });
@@ -157,7 +157,7 @@ function panelCases(lane: Lane): void {
     fireEvent.click(screen.getByRole('button', { name: WORDS.position.reset }));
     expect(store.read().dock).toBeNull();
     expect(screen.getByText(WORDS.position.resting)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: WORDS.position.reset })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('button', { name: WORDS.position.reset })).toBeNull());
   });
 
   it('draws what somebody else writes, and the defaults from a broken value', () => {
@@ -185,28 +185,28 @@ function quickCases(lane: Lane): void {
     render(<AttentionQuickSettings store={newStore()} messages={WORDS} />);
     const bell = screen.getByRole('button', { name: WORDS.quickLabel });
     expect(bell.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByRole('group', { name: WORDS.sound.shortTitle })).toBeNull();
+    expect(screen.queryAllByRole('group', { name: WORDS.sound.shortTitle })).toHaveLength(0);
     fireEvent.click(bell);
     expect(await screen.findByRole('group', { name: WORDS.sound.shortTitle })).toBeTruthy();
     expect(bell.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('writes the part pressed, and draws it chosen', async () => {
-    const store = await open(PUSH_ON);
+    const kept = await open(PUSH_ON);
     const { shortTitle, levels } = WORDS.sound;
     expect(part(shortTitle, levels.off).getAttribute(lane.chosen)).toBe('true');
     fireEvent.click(part(shortTitle, levels.all));
-    expect(store.read().sound).toBe('all');
+    expect(kept.read().sound).toBe('all');
     expect(part(shortTitle, levels.all).getAttribute(lane.chosen)).toBe('true');
     expect(part(shortTitle, levels.off).getAttribute(lane.chosen)).not.toBe('true');
   });
 
   it('holds off the levels this device cannot take, in the ink of a control that is off', async () => {
-    const store = await open(UNSUPPORTED);
+    const kept = await open(UNSUPPORTED);
     const { shortTitle, levels } = WORDS.push;
     const ink = (name: string): string => getComputedStyle(within(part(shortTitle, name)).getByText(name)).color;
     fireEvent.click(part(shortTitle, levels.all));
-    expect(store.read().push).toBe('off');
+    expect(kept.read().push).toBe('off');
     expect([levels.off, levels.late, levels.all].map((name) => isOff(part(shortTitle, name)))).toEqual([false, true, true]);
     expect(ink(levels.all)).toBe(ink(levels.late));
     expect(ink(levels.all)).not.toBe(getComputedStyle(within(part(WORDS.sound.shortTitle, levels.all)).getByText(levels.all)).color);
