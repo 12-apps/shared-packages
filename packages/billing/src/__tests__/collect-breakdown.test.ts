@@ -181,7 +181,7 @@ describe("a row the collector skips as already charged", () => {
 
 describe("a host that marks a cycle before its provider is called (FUT-9789)", () => {
   const calls = () => ({
-    mark: vi.fn(async (_cycleId: string, _providers: readonly string[]) => "being-processed" as const),
+    mark: vi.fn<NonNullable<CycleStore["calls"]>["mark"]>(async () => "being-processed"),
     clear: vi.fn(async () => undefined),
   });
 
