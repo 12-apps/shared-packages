@@ -339,12 +339,12 @@ export const buttonShape =
 /**
  * The press of a plain MUI button that paints itself, such as an action on a Banner or a toast: the
  * library Button's own (FUT-8233). A filled one takes its ripple under the label, moving the fill away
- * from it; any other keeps its rest colours under a ring.
+ * from it; any other keeps its rest colours under a ring, or under a `line` where the word has no room at its sides.
  */
-export const plainButtonPress = (theme: Theme, variant: 'solid' | 'outline', { backgroundColor, color }: { backgroundColor: string; color: string }): CSSObject =>
+export const plainButtonPress = (theme: Theme, variant: 'solid' | 'outline', { backgroundColor, color }: { backgroundColor: string; color: string }, line = false): CSSObject =>
   variant === 'solid'
     ? { ...rippleUnderLabelStyles(), ...pressRippleStyles(theme, variant, color, backgroundColor) }
-    : quietPressStyles(theme, variant, { backgroundColor, color });
+    : quietPressStyles(theme, variant, { backgroundColor, color }, line);
 
 /**
  * The same button's press and its keyboard ring. It goes with `disableFocusRipple`: MUI's focus pulsate is the

@@ -154,10 +154,16 @@ const densityStyles = (theme: Theme, density?: string): CSSObject => ({
  * takes a label held just over its number under it; so the focus is a ring inside the tab's edge and so is the press, each in
  * the label's ink, as on a quiet `Button`. The ring is the tab's own `:focus-visible`: MUI's class is on while the close button
  * in it has the focus too.
+ *
+ * An underlined tab has no room at its sides, and a ring would run through the first and the last letter of its word: it takes
+ * a line over the word and one under it, and under a press the one below. Its clear outline is what forced colours paint.
  */
-const focusStyles = (theme: Theme): CSSObject => ({
-  '& .MuiTab-root:focus-visible': { outline: `${rem(theme, TAB_FOCUS_RING)} solid currentColor`, outlineOffset: rem(theme, -TAB_FOCUS_RING) },
-});
+const focusStyles = (theme: Theme, variant?: string): CSSObject => {
+  const width = rem(theme, TAB_FOCUS_RING);
+  const ring = { outline: `${width} solid currentColor`, outlineOffset: rem(theme, -TAB_FOCUS_RING) };
+  const lines = { outline: `${width} solid transparent`, boxShadow: `inset 0 ${width} 0 0 currentColor, inset 0 -${width} 0 0 currentColor` };
+  return { '& .MuiTab-root:focus-visible': variant === 'underline' ? lines : ring };
+};
 
 /** The labels' inks. A disabled one keeps MUI's, but for the selected pill and the selected underlined tab, which name their own over it. */
 const labelStyles = (theme: Theme, { customVariant: variant = 'default', textColor }: Pick<TabsRootLook, 'customVariant' | 'textColor'>): CSSObject => {
@@ -166,7 +172,7 @@ const labelStyles = (theme: Theme, { customVariant: variant = 'default', textCol
   // A press keeps what the pointer shows, so the close glyph and the count held for it stay right.
   const press = (selectedTab: boolean, { rest, hot }: { rest: string; hot: string }): CSSObject => {
     const ground = tabGround(theme, { variant, selected: selectedTab });
-    return plainButtonPress(theme, 'outline', variant === 'default' ? { backgroundColor: ground.rest, color: rest } : { backgroundColor: ground.hot, color: hot });
+    return plainButtonPress(theme, 'outline', variant === 'default' ? { backgroundColor: ground.rest, color: rest } : { backgroundColor: ground.hot, color: hot }, variant === 'underline');
   };
   const over = variant === 'underline' ? '' : ':not(.Mui-disabled)';
   return {
@@ -210,5 +216,5 @@ export const tabsRootStyles = ({
   ...dividerStyles(theme, customVariant, showDividers),
   ...densityStyles(theme, density),
   ...labelStyles(theme, { customVariant, textColor }),
-  ...focusStyles(theme),
+  ...focusStyles(theme, customVariant),
 });

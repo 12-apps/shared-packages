@@ -80,7 +80,9 @@ export const readsWhileHeld = (draws: Draws): void => {
         await focusOn(control);
         const painted = pageIn(['focus-visible']);
         wrong.push(...lowered(control, control.querySelector('.MuiTouchRipple-ripplePulsate'), painted, setting).map((low) => `${name}: ${low}`));
-        if (!painted.stated(control, 'outline')?.includes('solid')) wrong.push(`${name}: no ring`);
+        const outline = painted.stated(control, 'outline') ?? '';
+        const drawn = outline.includes('transparent') ? painted.stated(control, 'box-shadow')?.includes('inset') : outline.includes('solid');
+        if (!drawn) wrong.push(`${name}: no ring`);
       }
       expect(wrong).toEqual([]);
     });
