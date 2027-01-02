@@ -74,24 +74,29 @@ export function timingDiagramInkCases({ TimingDiagram, ...renderer }: Renderer &
     it('draws its frame and the hairlines over the axis, the legend and the total', () => {
       const { unmount } = render(renderer.wrap(theme, scene('waterfall')()));
       expect(lineOver(screen.getByRole('region'))).toBe(spelled(frameLines(theme).border));
-      const ruled = (text: string): Element => {
-        let at: Element = screen.getAllByText(text).at(-1)!;
-        while (getComputedStyle(at).borderTopWidth !== '1px') at = at.parentElement!;
-        return at;
+      /** The line over the block each writing of `text` stands in, where that block has one inside the frame. */
+      const ruled = (text: string): string[] => {
+        const frame = screen.getByRole('region');
+        return screen.getAllByText(text).flatMap((written) => {
+          let block: Element = written;
+          while (block !== frame && getComputedStyle(block).borderTopWidth !== '1px') block = block.parentElement!;
+          return block === frame ? [] : [lineOver(block)];
+        });
       };
-      expect(lineOver(ruled('0ms'))).toBe(spelled(frameLines(theme).rule));
-      expect(lineOver(ruled(copy.dns))).toBe(spelled(frameLines(theme).rule));
+      const rule = [spelled(frameLines(theme).rule)];
+      expect(ruled('0ms')).toEqual(rule);
+      expect(ruled(copy.dns)).toEqual(rule);
       unmount();
       render(renderer.wrap(theme, scene('horizontal')()));
-      expect(lineOver(ruled(copy.totalTime('600ms')))).toBe(spelled(frameLines(theme).rule));
+      expect(ruled(copy.totalTime('600ms'))).toEqual(rule);
     });
 
     it('paints the legend in the colour of its bars, and glows under each bar in it', () => {
       render(renderer.wrap(theme, scene('waterfall')()));
       for (const key of PHASES) {
         const [fill] = paintsOf(bar(key));
-        const swatch = screen.getAllByText(copy[key]).at(-1)!.parentElement!.firstElementChild!;
-        expect(spelled(paintsOf(swatch)[0]!), key).toBe(spelled(fill!));
+        const swatches = screen.getAllByText(copy[key]).flatMap((name) => (name.previousElementSibling ? paintsOf(name.previousElementSibling) : []));
+        expect(swatches.map(spelled), key).toEqual([spelled(fill!)]);
         expect(glowOf(bar(key)), key).toBe(spelled(barGlow(fill!, M.waterfall.shadow.alpha)));
       }
       cleanup();
