@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Pressable, Text, useWindowDimensions, View, type TextStyle, type ViewStyle } from 'react-native';
 
+import { aroundInk, rowInk, toggleInk } from './RegionMap.ink';
 import { REGION_MAP_METRICS } from './RegionMap.metrics';
 import { listedRegions, rowState } from './RegionMap.rows';
 import type { RegionMapCopy, RegionMapListMode, RegionMapListSort, RegionMapProps, RegionMapRegion } from './RegionMap.types';
@@ -35,7 +36,7 @@ const ringStyle = (theme: UiTheme, offset: number): ViewStyle => ({
   outlineStyle: 'solid',
   outlineWidth: M.ring,
   outlineOffset: offset,
-  outlineColor: theme.palette.primary.main,
+  outlineColor: aroundInk(theme).pin,
 });
 
 /**
@@ -79,7 +80,7 @@ export function RegionMapList({
         <View nativeID={listId} role="group" aria-label={copy.listLabel} testID={`${testId}-list`} style={{ marginTop: below }}>
           {mode === 'shown' ? (
             <Text
-              style={{ ...muiTypeStyle(theme, 'caption'), fontWeight: '700', color: theme.palette.text.secondary, marginBottom: theme.spacing(0.5) }}
+              style={{ ...muiTypeStyle(theme, 'caption'), fontWeight: '700', color: aroundInk(theme).quiet, marginBottom: theme.spacing(0.5) }}
             >
               {copy.listLabel}
             </Text>
@@ -114,6 +115,7 @@ function ListToggle({
   const { fontScale } = useWindowDimensions();
   const ring = useFocusRing();
   const missing = toggleReach(fontScale);
+  const ink = toggleInk(theme, theme.palette.action.hover);
   return (
     <Pressable
       role="button"
@@ -128,7 +130,7 @@ function ListToggle({
         <View
           style={[
             { minWidth: TOGGLE.minWidth, alignItems: 'center', paddingVertical: TOGGLE.paddingVertical, borderRadius: theme.radius.md },
-            pressed && { backgroundColor: theme.palette.action.hover },
+            pressed && { backgroundColor: ink.wash },
             ring.focused && ringStyle(theme, 0),
           ]}
         >
@@ -141,7 +143,7 @@ function ListToggle({
               fontWeight: MUI_FONT_WEIGHT_MEDIUM,
               textTransform: 'uppercase',
               textAlign: 'center',
-              color: theme.palette.primary.main,
+              color: ink.word,
             }}
           >
             {children}
@@ -171,16 +173,16 @@ function RegionRow({
   const excluded = region.excluded === true;
   const testID = `${testId}-row-${region.id}`;
   const state = rowState(excluded, region.outside === true, states);
-  const inside = (
+  const inside = (pressed: boolean): React.JSX.Element => (
     <>
-      <RowPill region={region} />
+      <RowPill region={region} pressed={pressed} />
       {state ? <VisuallyHidden>{state}</VisuallyHidden> : null}
     </>
   );
   if (!onToggle) {
     return (
       <View testID={testID} style={{ maxWidth: '100%' }}>
-        {inside}
+        {inside(false)}
       </View>
     );
   }
@@ -192,34 +194,31 @@ function RegionRow({
       onPress={() => onToggle(region.id)}
       testID={testID}
       {...ring.handlers}
-      style={({ pressed }) => [
-        { maxWidth: '100%', paddingVertical: slack, ...NO_OUTLINE },
-        pressed && { opacity: 0.8 },
-      ]}
+      style={{ maxWidth: '100%', paddingVertical: slack, ...NO_OUTLINE }}
     >
-      <View style={[{ maxWidth: '100%', borderRadius: CHIP_RADIUS }, ring.focused && ringStyle(theme, M.ring)]}>{inside}</View>
+      {({ pressed }) => <View style={[{ maxWidth: '100%', borderRadius: CHIP_RADIUS }, ring.focused && ringStyle(theme, M.ring)]}>{inside(pressed)}</View>}
     </Pressable>
   );
 }
 
 /** A row as drawn: filled and checked when excluded, never colour alone. */
-function RowPill({ region }: { region: RegionMapRegion }): React.JSX.Element {
+function RowPill({ region, pressed }: { region: RegionMapRegion; pressed: boolean }): React.JSX.Element {
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
-  const { palette } = theme;
   const excluded = region.excluded === true;
-  const ink = excluded ? palette.background.paper : region.outside ? palette.text.secondary : palette.text.primary;
-  const text: TextStyle = { fontFamily: theme.typography.fontFamily, color: ink };
+  const { ground, pressedGround, line, name, detail } = rowInk(theme, excluded, region.outside === true);
+  const text: TextStyle = { fontFamily: theme.typography.fontFamily };
   const height = CHIP.height * fontScale;
   return (
     <View
       style={[
         { flexDirection: 'row', alignItems: 'center', height, maxWidth: '100%', borderRadius: height / 2 },
-        excluded ? { backgroundColor: palette.text.primary } : { borderWidth: 1, borderColor: palette.grey[theme.mode === 'light' ? 400 : 700] },
+        { backgroundColor: pressed ? pressedGround : ground },
+        !excluded && { borderWidth: 1, borderColor: line },
       ]}
     >
       {excluded ? (
-        <Icon glyph={Check} size={CHECK_SIZE} color={ink} style={{ flexShrink: 0, marginLeft: CHIP.iconMarginLeft, marginRight: CHIP.iconMarginRight }} />
+        <Icon glyph={Check} size={CHECK_SIZE} color={name} style={{ flexShrink: 0, marginLeft: CHIP.iconMarginLeft, marginRight: CHIP.iconMarginRight }} />
       ) : null}
       <View
         style={{
@@ -230,11 +229,11 @@ function RowPill({ region }: { region: RegionMapRegion }): React.JSX.Element {
           paddingHorizontal: excluded ? CHIP.labelPadding : CHIP.labelPaddingOutlined,
         }}
       >
-        <Text numberOfLines={1} style={[text, { fontSize: CHIP_FONT_SIZE, flexShrink: 1 }]}>
+        <Text numberOfLines={1} style={[text, { color: name, fontSize: CHIP_FONT_SIZE, flexShrink: 1 }]}>
           {region.name}
         </Text>
         {region.detail ? (
-          <Text numberOfLines={1} style={[text, { fontSize: M.detailFontSize, opacity: M.detailOpacity, flexShrink: 1 }]}>
+          <Text numberOfLines={1} style={[text, { fontSize: M.detailFontSize, color: detail, flexShrink: 1 }]}>
             {region.detail}
           </Text>
         ) : null}

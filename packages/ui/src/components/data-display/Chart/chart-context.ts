@@ -1,15 +1,11 @@
 import type { Theme } from '@mui/material/styles/index.js';
 import type { CSSProperties } from 'react';
 
+import type { ChartInk } from './Chart.ink';
 import { chartAnimationMs, chartMargin, resolveSeries } from './Chart.metrics';
 import type { ChartDataPoint, ChartProps, ChartSeries } from './Chart.types';
 import { resolveAxisConfig, resolveBarGeometry, type BarGeometry, type CartesianAxisConfig } from './chart-axis';
-import {
-  getAxisStyles,
-  getDefaultColors,
-  getSizeStyles,
-  type SizeStyles,
-} from './chart-internals';
+import { axisTextStyle, getSizeStyles, inkOfChart, type SizeStyles } from './chart-internals';
 import { remPx } from '../../../tokens/relative';
 
 /**
@@ -23,13 +19,12 @@ export interface ChartRenderContext {
   props: ChartProps;
   theme: Theme;
   sizeStyles: SizeStyles;
+  /** The inks of the chart's own parts, held on its card. */
+  ink: ChartInk;
   chartColors: string[];
   chartSeries: ChartSeries[];
   strokeType: 'monotone' | 'linear';
   axisStyle: CSSProperties;
-  gridStroke: string;
-  /** Multiplier on `gridStroke`'s alpha — see `getAxisStyles`. */
-  gridOpacity: number;
   axisConfig: CartesianAxisConfig;
   barGeometry: BarGeometry;
   animationDuration: number;
@@ -42,12 +37,8 @@ export interface ChartRenderContext {
 
 export function buildChartContext(props: ChartProps, theme: Theme): ChartRenderContext {
   const sizeStyles = getSizeStyles(theme, props.size, props.height);
-  const chartColors = getDefaultColors(theme, props.variant ?? 'default', props.colors);
-  const { axisStyle, gridStroke, gridOpacity } = getAxisStyles(
-    theme,
-    props.variant ?? 'default',
-    sizeStyles.fontSize,
-  );
+  const ink = inkOfChart(theme, props);
+  const chartColors = props.colors ?? ink.series;
   const handleChartClick = (payload: unknown): void => {
     const chartData = payload as { activePayload?: Array<{ payload: ChartDataPoint }> };
     if (props.onClick && chartData?.activePayload?.[0]) {
@@ -58,12 +49,11 @@ export function buildChartContext(props: ChartProps, theme: Theme): ChartRenderC
     props,
     theme,
     sizeStyles,
+    ink,
     chartColors,
     chartSeries: resolveSeries(props.data, props.series, props.xAxisKey ?? 'name', chartColors),
     strokeType: (props.curved ?? true) ? 'monotone' : 'linear',
-    axisStyle: { ...axisStyle, fontSize: sizeStyles.fontSize },
-    gridStroke,
-    gridOpacity,
+    axisStyle: axisTextStyle(ink, sizeStyles.fontSize),
     axisConfig: resolveAxisConfig(props, sizeStyles.tickMargin),
     barGeometry: resolveBarGeometry(props, theme),
     animationDuration: chartAnimationMs(props),

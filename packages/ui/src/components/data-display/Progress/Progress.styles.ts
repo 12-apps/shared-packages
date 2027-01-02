@@ -11,7 +11,7 @@ import {
   PROGRESS_SIZES,
   PULSE,
 } from './Progress.metrics';
-import type { ProgressSize, ProgressVariant } from './Progress.types';
+import type { ProgressSize, ProgressTrackColor, ProgressVariant } from './Progress.types';
 import { softNeutral } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
@@ -48,6 +48,10 @@ export const getColorFromTheme = (theme: Theme, color: string): PaletteColor => 
   // Ensure we always return a valid color object with main and dark properties
   return colorMap[color] || theme.palette.primary;
 };
+
+/** What a named track is painted in, as the caller's theme states it. */
+export const trackPaint = (theme: Theme, name: ProgressTrackColor): string =>
+  name === 'divider' ? theme.palette.divider : getColorFromTheme(theme, name).main;
 
 // Derived from the shared metrics, not restated: the native `Progress` reads
 // the same table, so the two renderers cannot disagree on a size.

@@ -1,11 +1,12 @@
 import Box from '@mui/material/Box/index.js';
-import { alpha, type Theme } from '@mui/material/styles/index.js';
+import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { rem } from '../../../tokens/relative';
 
 import type { PlaneBox, PlanePoint, Projection } from './RegionMap.helpers';
 import type { RegionMapModel } from './RegionMap.hooks';
+import { drawingInk } from './RegionMap.ink';
 import { PIN_HOLE, PIN_PATH, PIN_VIEW_BOX, REGION_MAP_METRICS as M } from './RegionMap.metrics';
 import { ARROWS, fractionOf, latLngAt, nudged, pointWithin, scaleMetres, type Moving } from './RegionMap.pin';
 import type { RegionMapCenter, RegionMapCopy, RegionMapDot, RegionMapGhost, RegionMapPin } from './RegionMap.types';
@@ -117,13 +118,13 @@ export function PinMarker({ pin, center, projection, view, svgRef, testId, theme
         touchAction: 'none',
         zIndex: 2,
         borderRadius: 1,
-        '&:focus-visible': { outline: `${rem(theme, M.pin.ring)} solid`, outlineColor: 'primary.main', outlineOffset: rem(theme, M.pin.ring) },
+        '&:focus-visible': { outline: `${rem(theme, M.pin.ring)} solid`, outlineColor: drawingInk(theme).pin, outlineOffset: rem(theme, M.pin.ring) },
       }}
     >
       <Box component="svg" viewBox={PIN_VIEW_BOX} aria-hidden="true" sx={{ width: rem(theme, M.pin.markWidth), height: rem(theme, M.pin.markHeight) }}>
         <path
           d={PIN_PATH}
-          fill={theme.palette.primary.main}
+          fill={drawingInk(theme).pin}
           stroke={theme.palette.background.paper}
           strokeWidth={M.pin.stroke}
         />
@@ -229,8 +230,8 @@ export function PinCircles({ at, radii, theme }: { at: PlanePoint; radii: readon
           cx={at.x}
           cy={at.y}
           r={radius}
-          fill={alpha(theme.palette.primary.main, M.pinCircle.fillAlpha)}
-          stroke={theme.palette.primary.main}
+          fill={drawingInk(theme).pinCircle}
+          stroke={drawingInk(theme).pin}
           strokeWidth={M.pinCircle.stroke}
           vectorEffect="non-scaling-stroke"
           pointerEvents="none"
@@ -263,7 +264,7 @@ export function GhostShapes({
     <g data-testid={`${testId}-ghost`}>
       <circle cx={at.x} cy={at.y} r={ghost.radiusMetres} strokeWidth={M.ghost.stroke} strokeDasharray={M.ghost.ringDash} {...common} />
       <line x1={at.x} y1={at.y} x2={pinAt.x} y2={pinAt.y} strokeWidth={M.ghost.stroke} strokeDasharray={M.ghost.lineDash} {...common} />
-      <circle cx={at.x} cy={at.y} r={view.spanX * M.ghost.dotShare} strokeWidth={M.ghost.dotStroke} strokeDasharray={M.ghost.dotDash} {...common} fill={alpha(theme.palette.background.paper, M.ghost.dotAlpha)} />
+      <circle cx={at.x} cy={at.y} r={view.spanX * M.ghost.dotShare} strokeWidth={M.ghost.dotStroke} strokeDasharray={M.ghost.dotDash} {...common} fill={drawingInk(theme).ghostDot} />
     </g>
   );
 }

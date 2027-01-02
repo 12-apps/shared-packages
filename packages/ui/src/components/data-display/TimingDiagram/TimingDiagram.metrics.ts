@@ -3,7 +3,7 @@
  * A `Units` number is a count of the theme's spacing steps.
  */
 export const TIMING_DIAGRAM_METRICS = {
-  frame: { paddingUnits: 3, paperAlpha: 0.9, borderAlpha: 0.18, radiusFactor: 2 },
+  frame: { paddingUnits: 3, paperAlpha: 0.9, paperEndAlpha: 0.8, borderAlpha: 0.18, radiusFactor: 2 },
   /** The hairline over the axis, the legend and the total. */
   rule: { alpha: 0.2 },
   waterfall: {
@@ -16,11 +16,14 @@ export const TIMING_DIAGRAM_METRICS = {
     fontSize: 12,
     axisFontSize: 11.2,
     shadow: { offsetY: 2, blurRadius: 8, alpha: 0.3 },
+    /** How much of its colour a bar keeps at its far end, on the web. */
+    fade: 0.8,
     slide: { fromX: -20, durationMs: 500 },
   },
-  stacked: { barHeight: 40, fontSize: 11.2, growMs: 800 },
+  stacked: { barHeight: 40, fade: 0.85, fontSize: 11.2, growMs: 800 },
   horizontal: {
     barHeight: 24,
+    fade: 0.7,
     fontSize: 13.6,
     labelMinWidth: 80,
     valueMinWidth: 60,
@@ -34,7 +37,6 @@ export const TIMING_DIAGRAM_METRICS = {
   leastTimeSize: 10,
   /** Native alone: MUI's tooltip as a finger gets it, and how long it stays after the press. */
   tip: {
-    inkAlpha: 0.92,
     paddingVertical: 8,
     paddingHorizontal: 16,
     fontSize: 14,

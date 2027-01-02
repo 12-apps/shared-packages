@@ -81,6 +81,36 @@ export const seenOver = (fills: readonly string[], grounds: readonly string[]): 
   ...new Set([...paintedOver(fills, grounds), ...fills.filter(isTranslucent).flatMap((fill) => grounds.filter(isReadable).map((ground) => cutOver(fill, ground)))]),
 ];
 
+/** An opacity a colour no ratio can be read from writes itself: `oklch(0.6 0.2 250 / 20%)`. */
+const OWN_OPACITY = /\/\s*([\d.]+)(%?)\s*\)$/;
+/** What `shareOf` writes for such a colour: a share of it, and the rest `transparent`. */
+const MIXED = /^color-mix\([^,]+,\s*(.+?)(?:\s+([\d.]+)%)?\s*,\s*transparent\s*\)$/i;
+
+/** How much of `color` is laid, as far as it says so; a name or a `var()` says nothing, and counts as all of it. */
+const shareLaid = (color: string): number => {
+  if (isReadable(color)) return rgbaValues(color)[3] ?? 1;
+  if (color === 'transparent') return 0;
+  const [, mixed, share = '50'] = MIXED.exec(color) ?? [];
+  if (mixed) return (shareLaid(mixed) * Number(share)) / 100;
+  const [, opacity = '1', percent] = OWN_OPACITY.exec(color) ?? [];
+  return Number(opacity) / (percent ? 100 : 1);
+};
+
+/** From this share up, a layer hides more of what lies under it than it shows. */
+const COVERS = 0.5;
+
+/**
+ * The grounds under an ink once `layer` is laid over `grounds` by `over`. One no ratio can be read from is as if it were
+ * not there while it shows most of what lies under it, and leaves NO known ground once it covers that: an ink held on
+ * what nobody sees would be moved off the colour that was asked. On no ground at all an ink stays as asked.
+ */
+export const groundsOver = (layer: string | readonly string[], grounds: readonly string[], over: typeof paintedOver): readonly string[] => {
+  const colours = [layer].flat();
+  const known = colours.filter(isReadable);
+  if (known.length > 0) return over(known, grounds);
+  return colours.every((color) => shareLaid(color) < COVERS) ? grounds : [];
+};
+
 /** The luminance of a colour as it is, and at the 3 decimals MUI keeps. */
 interface Light {
   exact: number;

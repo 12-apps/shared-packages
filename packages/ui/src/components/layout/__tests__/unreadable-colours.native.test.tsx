@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 
-import { EVERY_ROLE, partsOf, unreadableColourCases } from './unreadable-colours.cases';
+import { EVERY_ROLE, partsOf, type Thrown, unreadableColourCases } from './unreadable-colours.cases';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Avatar } from '../../data-display/Avatar/index.native';
 import { Fact, Ledger, TagList } from '../../data-display/CardKit/list-card-parts.native';
@@ -9,6 +9,7 @@ import { EmptyState } from '../../data-display/EmptyState/EmptyState.native';
 import { ErrorState } from '../../data-display/ErrorState/ErrorState.native';
 import { LazyImage } from '../../data-display/LazyImage/LazyImage.native';
 import { LoadingState } from '../../data-display/LoadingState/LoadingState.native';
+import { Progress } from '../../data-display/Progress/index.native';
 import { SectionOnboarding } from '../../data-display/SectionOnboarding/SectionOnboarding.native';
 import { StatCard } from '../../data-display/StatCard/StatCard.native';
 import { StatusMark } from '../../data-display/StatusMark/StatusMark.native';
@@ -41,12 +42,12 @@ afterEach(() => {
 });
 
 const kit = {
-  AnimatedIcon, Avatar, Box, Button, Card, Collapsible, Dashboard, DashboardInfo, EmptyState, ErrorState, Fact, LazyImage, Ledger, LoadingState, RowButton,
+  AnimatedIcon, Avatar, Box, Button, Card, Collapsible, Dashboard, DashboardInfo, EmptyState, ErrorState, Fact, LazyImage, Ledger, LoadingState, Progress, RowButton,
   SectionOnboarding, Separator, SequenceResolver, Skeleton, StatCard, StatusMark, StepCardList, TagList, TargetCard,
 };
 
 /** A light, a shadow or a fade of the colour, calculated by `alpha`, which reads only what it can. */
-const ON_MAIN = {
+const ON_MAIN: Thrown = {
   'AnimatedIcon glass': ['background.paper', 'divider'],
   'AnimatedIcon glow': ['primary.main'],
   'Avatar bordered': ['divider'],
@@ -60,13 +61,14 @@ const ON_MAIN = {
   'Card gradient': ['primary.main'],
   ErrorState: ['background.paper', 'danger.main'],
   'LazyImage spinner': ['background.paper'],
+  'Progress timed': [...EVERY_ROLE],
   SequenceResolver: ['primary.main', 'warning.main'],
   'SequenceResolver step': ['background.paper', 'divider', 'warning.main'],
 };
 
 unreadableColourCases(
   'native',
-  ON_MAIN,
+  () => ON_MAIN,
   (role) => partsOf(kit, role),
   (theme, parts, around) => {
     render(<UiProvider theme={theme}><Box {...around}>{parts}</Box></UiProvider>);

@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, type CircleProps } from 'react-native-svg';
 
 import type { ProgressTrackColor } from './Progress.base';
-import { CIRCULAR_VIEWBOX, circularRadius, progressPalette } from './Progress.metrics';
+import { trackPaint } from './Progress.look.native';
+import { CIRCULAR_VIEWBOX, circularRadius } from './Progress.metrics';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 /** One ring in MUI's box: the arc, or the closed track behind it when no dash is given. */
@@ -58,7 +59,7 @@ export function CircularTrack({
       <CircularDial
         diameter={diameter}
         thickness={thickness}
-        stroke={color === 'divider' ? theme.palette.divider : progressPalette(theme, color).main}
+        stroke={trackPaint(theme, color)}
       />
     </View>
   );

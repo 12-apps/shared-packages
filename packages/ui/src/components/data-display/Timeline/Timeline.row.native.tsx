@@ -3,12 +3,14 @@ import { Animated, Platform, Pressable, Text, useWindowDimensions, View, type Te
 
 import { areDetailsOpen, entranceDelayMs, hasToggle, isMirrored, metadataLines, type TimelineOrientation, type TimelineVariant } from './timeline-model';
 import type { TimelineItem } from './Timeline.base';
+import { type CardInk, cardInk, dotInk } from './Timeline.ink';
 import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import {
   BUTTON_REACH,
   buttonStyle,
   buttonTextStyle,
   cardStyle,
+  actionLook,
   chipStyle,
   chipTextStyle,
   CLOSED,
@@ -55,7 +57,7 @@ export interface TimelineRowProps {
   labels: TimelineLabels;
 }
 
-/** The web's rule for any glyph in a dot: its own size and the paper's ink. */
+/** The web's rule for any glyph in a dot: its own size and the ink held on the dot. */
 function dotGlyph(icon: React.ReactNode, size: number, color: string): React.ReactNode {
   if (!React.isValidElement<IconProps>(icon) || icon.type !== Icon) return icon;
   return React.cloneElement(icon, { size, color });
@@ -63,22 +65,22 @@ function dotGlyph(icon: React.ReactNode, size: number, color: string): React.Rea
 
 function Dot({ item, pulsing, scale }: { item: TimelineItem; pulsing: boolean; scale: Scale }): React.JSX.Element {
   const theme = useUiTheme();
-  const paper = theme.palette.background.paper;
+  const ink = dotInk(theme, item.color || undefined, true);
   const lap = useLoopedProgress(pulsing, { durationMs: M.pulse.durationMs, easing: easeEachHalf });
   const beat = pulsing
     ? { opacity: lap.interpolate(thereAndBack(1, M.pulse.opacity)), transform: [{ scale: lap.interpolate(thereAndBack(1, M.pulse.scale)) }] }
     : null;
   return (
-    <Animated.View testID="timeline-dot" style={[dotStyle(theme, scale, item.color || undefined), beat]}>
+    <Animated.View testID="timeline-dot" style={[dotStyle(scale, ink), beat]}>
       {item.icon ? (
         <View testID="item-icon">
-          {renderTextChildren(dotGlyph(item.icon, scale(M.dot.iconSize), paper), {
+          {renderTextChildren(dotGlyph(item.icon, scale(M.dot.iconSize), ink.glyph), {
             ...muiTypeStyle(theme, 'body1'),
-            color: theme.palette.text.primary,
+            color: ink.word,
           })}
         </View>
       ) : (
-        <View testID="item-icon-default" style={plainDiscStyle(theme, scale)} />
+        <View testID="item-icon-default" style={plainDiscStyle(scale, ink.glyph)} />
       )}
     </Animated.View>
   );
@@ -100,8 +102,7 @@ function useTurn(expanded: boolean, reduced: boolean) {
   return { transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] };
 }
 
-function Toggle({ item, variant, isExpanded, reduced, onToggle, labels }: TimelineRowProps): React.JSX.Element {
-  const theme = useUiTheme();
+function Toggle({ item, variant, isExpanded, reduced, onToggle, labels, ink }: TimelineRowProps & CardLook): React.JSX.Element {
   const { focused, handlers } = useFocusRing();
   const turn = useTurn(isExpanded, reduced);
   return (
@@ -112,9 +113,9 @@ function Toggle({ item, variant, isExpanded, reduced, onToggle, labels }: Timeli
       aria-expanded={variant === 'detailed' ? undefined : isExpanded}
       onPress={() => onToggle(item.id)}
       {...handlers}
-      style={[toggleStyle(theme, focused), turn]}
+      style={[toggleStyle(ink, focused), turn]}
     >
-      <Icon name="ExpandMore" size={M.mui.toggleIcon} color={theme.palette.action.active} testID="ExpandMoreIcon" />
+      <Icon name="ExpandMore" size={M.mui.toggleIcon} color={ink.toggle} testID="ExpandMoreIcon" />
     </AnimatedPressable>
   );
 }
@@ -125,7 +126,7 @@ function ActionButton({ action }: { action: NonNullable<TimelineItem['action']> 
   return (
     <Pressable role="button" onPress={action.onClick} {...handlers} style={BUTTON_REACH}>
       {({ pressed }) => (
-        <View style={[buttonStyle(theme, pressed), focused ? focusRing(theme) : null]}>
+        <View style={[buttonStyle(theme, pressed), focused ? focusRing(actionLook(theme).label) : null]}>
           <Text style={buttonTextStyle(theme)}>{action.label}</Text>
         </View>
       )}
@@ -134,18 +135,18 @@ function ActionButton({ action }: { action: NonNullable<TimelineItem['action']> 
 }
 
 /** Description, metadata and the action. They stay mounted while closed, out of sight and of a reader's reach. */
-function Details({ item, variant, orientation, isExpanded, textAlign, scale }: TimelineRowProps & CardLook): React.JSX.Element {
+function Details({ item, variant, orientation, isExpanded, textAlign, scale, ink }: TimelineRowProps & CardLook): React.JSX.Element {
   const theme = useUiTheme();
   const open = areDetailsOpen(isExpanded, variant);
   const closed = orientation === 'horizontal' ? CLOSED_AT_WIDTH : CLOSED;
   return (
     <View aria-hidden={!open} style={[{ marginTop: theme.spacing(1), gap: theme.spacing(1.5) }, open ? null : closed]}>
-      {item.description ? <Text style={descriptionStyle(theme, variant, textAlign)}>{item.description}</Text> : null}
+      {item.description ? <Text style={descriptionStyle(theme, ink, variant, textAlign)}>{item.description}</Text> : null}
       {item.metadata ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing(1) }}>
           {metadataLines(item).map(({ key, text }) => (
-            <View key={key} testID="timeline-metadata" style={chipStyle(theme, scale)}>
-              <Text style={chipTextStyle(theme)}>{text}</Text>
+            <View key={key} testID="timeline-metadata" style={chipStyle(ink.chip, scale)}>
+              <Text style={chipTextStyle(theme, ink.chip)}>{text}</Text>
             </View>
           ))}
         </View>
@@ -162,6 +163,8 @@ function Details({ item, variant, orientation, isExpanded, textAlign, scale }: T
 interface CardLook {
   textAlign: TextStyle['textAlign'];
   scale: Scale;
+  /** Held on the card as what lies around shows through it, which the theme inside no longer says. */
+  ink: CardInk;
 }
 
 /**
@@ -174,18 +177,18 @@ const readerPress = (press: (() => void) | undefined): object =>
     : {};
 
 function CardBody(props: TimelineRowProps & CardLook & { press: (() => void) | undefined }): React.JSX.Element {
-  const { item, variant, textAlign, press } = props;
+  const { item, variant, textAlign, press, ink } = props;
   const theme = useUiTheme();
   return (
     <>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }} {...readerPress(press)}>
-          <Text testID="timeline-timestamp" style={timestampStyle(theme, textAlign)}>
+          <Text testID="timeline-timestamp" style={timestampStyle(theme, ink, textAlign)}>
             {item.timestamp}
           </Text>
           <Text
             {...(variant === 'compact' ? {} : { role: 'heading', ...webAria({ 'aria-level': 6 }) })}
-            style={titleStyle(theme, variant, textAlign)}
+            style={titleStyle(theme, ink, variant, textAlign)}
           >
             {item.title}
           </Text>
@@ -198,7 +201,7 @@ function CardBody(props: TimelineRowProps & CardLook & { press: (() => void) | u
         </View>
       )}
       {variant === 'compact' && item.description ? (
-        <Text style={[descriptionStyle(theme, variant, textAlign), { marginTop: theme.spacing(1) }]}>{item.description}</Text>
+        <Text style={[descriptionStyle(theme, ink, variant, textAlign), { marginTop: theme.spacing(1) }]}>{item.description}</Text>
       ) : null}
     </>
   );
@@ -209,7 +212,7 @@ const RowCard = asPage(function RowCard(props: TimelineRowProps & CardLook): Rea
   const theme = useUiTheme();
   const press = onItemClick ? () => onItemClick(item) : undefined;
   const card = { role: 'article', 'aria-label': labels.item(item.title), testID: 'timeline-card' } as const;
-  const look = cardStyle(theme, variant, orientation === 'horizontal');
+  const look = cardStyle(theme, props.ink, variant, orientation === 'horizontal');
   const body = <CardBody {...props} press={press} />;
   if (!press) {
     return (
@@ -251,7 +254,7 @@ export function TimelineRow(props: TimelineRowProps): React.JSX.Element {
         {showConnector && !isLast ? <View testID="timeline-connector" style={connectorStyle(theme, scale, horizontal)} /> : null}
         <Dot item={item} pulsing={animated && !reduced} scale={scale} />
       </View>
-      <RowCard {...props} textAlign={mirrored ? 'right' : undefined} scale={scale} />
+      <RowCard {...props} textAlign={mirrored ? 'right' : undefined} scale={scale} ink={cardInk(theme)} />
     </Animated.View>
   );
 }

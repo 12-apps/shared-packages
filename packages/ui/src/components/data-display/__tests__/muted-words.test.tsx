@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 
 import { AROUND, expectMuted, MUTED, mutedWordCases } from './muted-words.cases';
-import { expectRead, THEMES } from '../../layout/__tests__/pointed-parts-contrast.cases';
+import { expectRead, groundsOf, THEMES } from '../../layout/__tests__/pointed-parts-contrast.cases';
 import { createTheme, ThemeProvider } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { paintedBy } from '../../../tokens/page-around';
@@ -71,16 +71,17 @@ it.each(THEMES)('writes the summary of a dashboard on its own paper, whatever it
   }
 });
 
-it.each(THEMES)('draws the filter button of a dashboard in the primary colour while the filters are shown, %s', (_name, theme) => {
+it.each(THEMES)('draws the filter button of a dashboard so that it shows while the filters do, %s', (_name, theme) => {
   for (const around of AROUND) {
     render(
       <FreshStyles>
         <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
-          <Box {...around}><Dashboard><DashboardFilterToggle hideLabel="filters" showLabel="show" /></Dashboard></Box>
+          <Box {...around} dataTestId="around"><Dashboard><DashboardFilterToggle hideLabel="filters" showLabel="show" /></Dashboard></Box>
         </ThemeProvider>
       </FreshStyles>,
     );
-    expect(screen.getByRole('button', { name: 'filters' })).toHaveStyle({ color: theme.palette.primary.main });
+    const shown = screen.getByRole('button', { name: 'filters' });
+    expectRead(theme, 'nonText', getComputedStyle(shown).color, groundsOf(theme, screen.getByTestId('around'), 'bg' in around), [getComputedStyle(shown).backgroundColor]);
     cleanup();
   }
 });

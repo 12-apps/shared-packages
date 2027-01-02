@@ -45,26 +45,22 @@ export const HeatmapOverlay: FC<HeatmapOverlayProps> = ({ points, viewBox }) => 
   );
 };
 
-export const RouteOverlay: FC<{ color: string }> = ({ color }) => {
-  const theme = useTheme();
-
-  return (
-    <svg style={OVERLAY_STYLE} viewBox={ROUTE.viewBox}>
-      <path
-        d={ROUTE.d}
-        stroke={color || theme.palette.primary.main}
-        strokeWidth={ROUTE.strokeWidth}
-        fill="none"
-        strokeDasharray={ROUTE.dash}
-        opacity={ROUTE.opacity}
-      >
-        <animate
-          attributeName="stroke-dashoffset"
-          values={`0;${ROUTE.march.distance}`}
-          dur={`${ROUTE.march.ms / 1000}s`}
-          repeatCount="indefinite"
-        />
-      </path>
-    </svg>
-  );
-};
+export const RouteOverlay: FC<{ color: string }> = ({ color }) => (
+  <svg style={OVERLAY_STYLE} viewBox={ROUTE.viewBox}>
+    <path
+      d={ROUTE.d}
+      stroke={color}
+      strokeWidth={ROUTE.strokeWidth}
+      fill="none"
+      strokeDasharray={ROUTE.dash}
+      opacity={ROUTE.opacity}
+    >
+      <animate
+        attributeName="stroke-dashoffset"
+        values={`0;${ROUTE.march.distance}`}
+        dur={`${ROUTE.march.ms / 1000}s`}
+        repeatCount="indefinite"
+      />
+    </path>
+  </svg>
+);
