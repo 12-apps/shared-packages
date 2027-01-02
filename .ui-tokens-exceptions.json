@@ -264,11 +264,10 @@
     "why": "the connector's two side margins and its shortest dash, 6px each, between those fixed 11px labels: in rem they grew with the root font and took their part of the same lost step, at 320 wide from a root font of 20px. The live card drew 6px fixed before it moved to this Stepper (FUT-7316)"
   },
   "packages/ui/src/components/data-display/Stepper/Stepper.native.tsx — contrast-call ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Stepper/Stepper.native.tsx — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
+  "packages/ui/src/components/data-display/Stepper/Stepper.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Stepper/Stepper.paint.ts — contrast-call ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Stepper/Stepper.paint.ts — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Stepper/Stepper.tsx — no-story ×7": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Stepper/Stepper.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Table/Table.hooks.ts — raw-length ×1": {
     "kind": "exempt",
     "why": "the width a sectioned table's scroller shows, measured in screen px at runtime and published as a CSS variable its headings wrap in; not a design size, and through rem it would grow with the reader's text size past the scroller"

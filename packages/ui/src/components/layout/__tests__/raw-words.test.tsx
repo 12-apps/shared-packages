@@ -16,6 +16,6 @@ afterEach(clearStyles);
 rawWordsCases(
   'web',
   { Box, Stepper, Ledger, TagList, Dashboard, DashboardHeader: Dashboard.Header, Drawer },
-  (around, children) => <Box {...(around as BoxProps)} dataTestId="around">{children}</Box>,
+  (around, children) => <Box {...(around as Omit<BoxProps, 'ref'>)} dataTestId="around">{children}</Box>,
   (theme, children) => <FreshStyles><ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>{children}</ThemeProvider></FreshStyles>,
 );

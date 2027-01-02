@@ -1,5 +1,5 @@
 import type { JSX, ReactNode } from 'react';
-import type { TextStyle } from 'react-native';
+import { Text as RNText, type TextStyle } from 'react-native';
 
 import type { InlineLevel } from '../../../platform/inline-level';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
@@ -16,7 +16,7 @@ import type { CardFactProps, CardLedgerLine } from './CardKit.types';
 /**
  * THE SHARED FURNITURE OF AN EXPANDED LIST-CARD BODY, on native (see
  * `./list-card-parts.tsx` for why these shapes live here). The same five parts,
- * on `Box` and `Text`: no colour is written by hand, each ink is a `Text` role.
+ * on `Box` and `Text`: no colour is written by hand, each ink is a `Text` role or the theme's word for where it stands.
  * Where the web reads `text.disabled` (a body heading, an empty run) native
  * draws the secondary ink (a faded caption for the empty run; NATIVE-NOTES).
  */
@@ -126,20 +126,11 @@ export function Ledger({
       {lines.map((line) => {
         // Written straight on what lies around the card, a filled `Box` included: a `Text` holds no role's word there.
         const color = line.tone === 'info' ? roleWordHere(theme, theme.palette.info) : mutedHere(theme);
+        const figure = { ...runStyleOf(theme, { size: 13, tabularNums: true }), color };
         return (
           <Box key={line.label} direction="row" justify="between" gap={2}>
-            <Text size={13} style={{ color }}>
-              {line.label}
-            </Text>
-            <ValueCell
-              value={line.value}
-              runStyle={{ ...runStyleOf(theme, { size: 13, tabularNums: true }), color }}
-              asText={(text) => (
-                <Text size={13} style={{ color }} tabularNums>
-                  {text}
-                </Text>
-              )}
-            />
+            <RNText style={{ ...runStyleOf(theme, { size: 13 }), color }}>{line.label}</RNText>
+            <ValueCell value={line.value} runStyle={figure} asText={(text) => <RNText style={figure}>{text}</RNText>} />
           </Box>
         );
       })}
@@ -183,12 +174,8 @@ export function TagList({
 }): JSX.Element {
   const theme = useUiTheme();
   if (items.length === 0) {
-    const faded = runStyleOf(theme, { variant: 'caption', size: 13, color: 'secondary' }).color as string;
-    return ownWords(
-      <Text variant="caption" size={13} style={{ color: statedWord(theme, faded) }}>
-        {empty}
-      </Text>,
-    );
+    const caption = runStyleOf(theme, { variant: 'caption', size: 13, color: 'secondary' });
+    return ownWords(<RNText style={{ ...caption, color: statedWord(theme, caption.color as string) }}>{empty}</RNText>);
   }
   return ownWords(
     <Box direction="row" wrap gap={0.5}>
