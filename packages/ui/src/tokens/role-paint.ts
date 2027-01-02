@@ -1,5 +1,5 @@
 import type { UiSolvedColor } from './brand-palette.types';
-import { alpha } from './color';
+import { alpha, isReadable } from './color';
 import { resolveContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
 import { inkOn, laidOver, worstRatio } from './hold-contrast';
@@ -48,8 +48,8 @@ export const roleWordOver = (theme: InkTheme, role: PaintedRole, ...ground: read
 export const roleWordOnWash = (theme: InkTheme, role: PaintedRole, strength: number): string =>
   solvedOf(role) ? roleWashWord(role) : roleWordOver(theme, role, roleWash(role, strength));
 
-/** A layer a word may or may not have under it, such as a wash under the pointer: {@link roleWordOver} then holds the word on both. */
-export const maybeOver = (layer: string): InkLayer => [alpha(layer, 0), layer];
+/** A layer a word may or may not have under it, such as a wash under the pointer: {@link roleWordOver} then holds the word on both. One no ratio can be read from stays as it is. */
+export const maybeOver = (layer: string): InkLayer => (isReadable(layer) ? [alpha(layer, 0), layer] : layer);
 
 /** `painted` where it reads as a mark on this theme's page and card (a colour no ratio can be read from counts as one), else the role's `ink`. */
 const heldMark = (theme: GroundedTheme, role: PaintedRole, painted: string): string => {
