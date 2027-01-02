@@ -31,6 +31,7 @@ const CALLED_AT = new Date('2026-12-31T12:00:00Z');
 const RAISED_NOW = new Date('2999-01-01T00:00:00Z');
 const LATER = new Date('2026-12-31T12:01:00Z');
 const ALONE = { providers: ['stripe'], firstCallAt: CALLED_AT, lastCallAt: CALLED_AT };
+const GONE = new Error('database gone');
 /** Another call marked the row first: nobody knows whether it still runs. */
 const NOT_ALONE = { ...ALONE, lastCallAt: LATER };
 
@@ -47,11 +48,14 @@ interface Options {
   chain?: string[] | false;
   noPair?: boolean;
   clearFails?: boolean;
+  /** The host's reporter of a failed clear. Default: it listens. */
+  reporter?: 'THROWS' | 'NONE' | undefined;
 }
 
 function world(options: Options = {}) {
   const happened: string[] = [];
   const cleared: unknown[] = [];
+  const unclear: unknown[] = [];
   const asked: unknown[] = [];
   const cycle = { ...CYCLE, amount: { ...CYCLE.amount, currency: options.currency ?? 'BRL' } };
   const deps = {
@@ -94,13 +98,19 @@ function world(options: Options = {}) {
           async clear(id: string, mark: unknown) {
             happened.push(`clear ${id}`);
             cleared.push(mark);
-            if (options.clearFails) throw new Error('database gone');
+            if (options.clearFails) throw GONE;
           },
+          ...(options.reporter === 'NONE' ? {} : {
+            onClearFailed(id: string, error: unknown) {
+              unclear.push([id, error]);
+              if (options.reporter === 'THROWS') throw new Error('logger gone');
+            },
+          }),
         },
       }),
     },
   } as unknown as CycleCollectionDeps;
-  return { collector: createCycleCollector(deps), happened, cleared, asked };
+  return { collector: createCycleCollector(deps), happened, cleared, asked, unclear };
 }
 
 const PIX = 'mark cycle-1 stripe+pagbank';
@@ -211,6 +221,16 @@ describe('the mark after the call', () => {
       expect((await run({ charge: 'DECLINED', clearFails: true }, how)).answer).toMatchObject({ snapshot: { status: 'DECLINED' } });
       const refused = new NoProviderSucceededError([]);
       expect((await run({ charge: refused, clearFails: true }, how)).answer).toBe(refused);
+    });
+
+    it.each([undefined, 'THROWS', 'NONE'] as const)('tells the host that it could not be cleared, and keeps the answer (its reporter: %s)', async (reporter) => {
+      const { answer, unclear } = await run({ charge: 'DECLINED', clearFails: true, reporter }, how);
+      expect(answer).toMatchObject({ skipped: null, snapshot: { status: 'DECLINED' } });
+      expect(unclear).toEqual(reporter === 'NONE' ? [] : [['cycle-1', GONE]]);
+    });
+
+    it('tells nothing when it was cleared', async () => {
+      expect((await run({ charge: 'DECLINED' }, how)).unclear).toEqual([]);
     });
   });
 });

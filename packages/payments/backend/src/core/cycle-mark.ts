@@ -47,10 +47,12 @@ export interface CycleCalls {
    * The call is proven to have charged nothing: remove the mark, but ONLY while
    * the row still carries exactly `mark`. Another call may have been added
    * since. Not called when another call was marked first: nobody knows whether
-   * that one is still running. A throw is ignored; a mark left behind only
-   * makes the next plan change ask.
+   * that one is still running. A throw goes to `onClearFailed` and never hides
+   * the charge's answer; a mark left behind only makes the next plan change ask.
    */
   clear(cycleId: string, mark: CallMark): Promise<void>;
+  /** For your log: `clear` threw, and the mark may have stayed. Its own throw is ignored. */
+  onClearFailed?(cycleId: string, error: unknown): void;
 }
 
 /** The errors of a charge that mean no provider took money. Any other may be a charge nobody saw answered. */
@@ -89,8 +91,7 @@ export async function chargeMarked<Charged extends { snapshot: ChargeSnapshot }>
 
   const clear = async () => {
     if (mark.firstCallAt.getTime() !== mark.lastCallAt.getTime()) return;
-    // What the charge answered matters more than a mark that stays.
-    await calls.clear(cycleId, mark).catch(() => undefined);
+    await clearOrTell(calls, cycleId, mark);
   };
   let charged: Charged & { since: Date };
   try {
@@ -101,6 +102,19 @@ export async function chargeMarked<Charged extends { snapshot: ChargeSnapshot }>
   }
   if (charged.snapshot.status === 'DECLINED') await clear();
   return charged;
+}
+
+/** What the charge answered matters more than a mark that stays, so nothing here throws. */
+async function clearOrTell(calls: CycleCalls, cycleId: string, mark: CallMark): Promise<void> {
+  try {
+    await calls.clear(cycleId, mark);
+  } catch (error) {
+    try {
+      calls.onClearFailed?.(cycleId, error);
+    } catch {
+      // A broken reporter must not hide a charge.
+    }
+  }
 }
 
 /** Everyone an unpinned charge may reach; a gateway that cannot say is not charged through. */

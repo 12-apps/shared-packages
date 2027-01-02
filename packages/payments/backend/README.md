@@ -200,7 +200,8 @@ customer can pay twice. Give `CycleStore` the optional pair `calls`:
   as `skipped`. A throw charges nothing.
 - `clear(cycleId, mark)` runs when the call is proven to have charged nothing and
   no other call was marked before it. Remove the mark only while the row carries
-  exactly that one.
+  exactly that one. If it throws, the charge's answer still comes back and the
+  optional `onClearFailed(cycleId, error)` is told: log it there.
 
 While a mark is there, do not replace the cycle. Ask `gateway.resolveAttempt`
 with it as `calls` first. The providers come from `gateway.providersFor`, every
