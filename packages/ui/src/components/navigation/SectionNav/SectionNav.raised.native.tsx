@@ -11,11 +11,11 @@ import {
   RAISED_SIDE_UNITS,
   sectionNavBarMetrics,
 } from './SectionNav.metrics';
-import { MAX_LABEL_SCALE, NavIcon, PRESSED_OPACITY, labelStyle, ringStyle } from './SectionNav.look.native';
+import { MAX_LABEL_SCALE, NavIcon, labelStyle, ringStyle } from './SectionNav.look.native';
+import { raisedCaption, raisedPaint } from './SectionNav.paint';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
-import { dimmedInk } from '../../../tokens/dimmed-ink';
 import { MUI_TYPE } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -28,13 +28,13 @@ interface RaisedProps {
 }
 
 /** The raised button's paint: the primary fill lifted by a shadow, or a flat grey one that is not live. */
-function raisedPaint(theme: UiTheme, notLive: boolean, dimmed: boolean) {
-  const { action, primary, text } = theme.palette;
-  // A dimmed button still answers a tap: its words hold the theme's contrast on the bar's paper.
-  const caption = dimmed ? dimmedInk(theme) : text.disabled;
+function discPaint(theme: UiTheme, notLive: boolean, dimmed: boolean) {
+  const { action, text } = theme.palette;
+  const caption = raisedCaption(theme, { inert: notLive, dimmed });
+  const { edge, fill, hover, ink } = raisedPaint(theme);
   return notLive
-    ? { fill: action.disabledBackground, ink: text.disabled, caption, boxShadow: undefined }
-    : { fill: primary.main, ink: primary.contrastText, caption: text.primary, boxShadow: ELEVATION_SHADOWS[RAISED_ELEVATION] };
+    ? { fill: action.disabledBackground, pressed: action.disabledBackground, ink: text.disabled, caption, edge: undefined, boxShadow: undefined }
+    : { fill, pressed: hover, ink, caption, edge, boxShadow: ELEVATION_SHADOWS[RAISED_ELEVATION] };
 }
 
 /** The act's name under the button, for the eye: the button's own name already says it. */
@@ -68,7 +68,7 @@ export function SectionNavRaised({ action, testId, compact, cap }: RaisedProps):
   const { label, icon, onSelect, loading = false, disabled = false, dimmed = false } = action;
   const { raisedSize, raisedIconSize } = sectionNavBarMetrics(compact);
   const notLive = disabled || loading || dimmed;
-  const paint = raisedPaint(theme, notLive, isDimmed(action));
+  const paint = discPaint(theme, notLive, isDimmed(action));
   return (
     <Pressable
       role="button"
@@ -80,32 +80,37 @@ export function SectionNavRaised({ action, testId, compact, cap }: RaisedProps):
       onPress={loading ? undefined : () => onSelect()}
       {...handlers}
       testID={testId}
-      style={({ pressed }) => [
+      style={[
         styles.column,
         cap === undefined ? undefined : { maxWidth: cap },
         // The disc carries the ring, so the browser draws none of its own round the column.
         ringStyle(theme, false, 0),
-        { paddingHorizontal: theme.spacing(RAISED_SIDE_UNITS), opacity: pressed && !loading ? PRESSED_OPACITY : 1 },
+        { paddingHorizontal: theme.spacing(RAISED_SIDE_UNITS) },
       ]}
     >
-      <View
-        testID={`${testId}-disc`}
-        style={[
-          styles.disc,
-          {
-            width: raisedSize,
-            height: raisedSize,
-            borderRadius: raisedSize / 2,
-            backgroundColor: paint.fill,
-            boxShadow: paint.boxShadow,
-          },
-          // Outside the button: a primary ring inside its own fill cannot be seen.
-          ringStyle(theme, focused, FOCUS_RING_WIDTH),
-        ]}
-      >
-        <NavIcon icon={icon} loading={loading} notLive={notLive} size={raisedIconSize} ink={paint.ink} />
-      </View>
-      {compact ? null : <RaisedCaption label={label} ink={paint.caption} notLive={notLive} />}
+      {({ pressed }) => (
+        <>
+          <View
+            testID={`${testId}-disc`}
+            style={[
+              styles.disc,
+              {
+                width: raisedSize,
+                height: raisedSize,
+                borderRadius: raisedSize / 2,
+                backgroundColor: pressed ? paint.pressed : paint.fill,
+                ...(paint.edge ? { borderWidth: 1, borderColor: paint.edge } : {}),
+                boxShadow: paint.boxShadow,
+              },
+              // Outside the button: a primary ring inside its own fill cannot be seen.
+              ringStyle(theme, focused, FOCUS_RING_WIDTH),
+            ]}
+          >
+            <NavIcon icon={icon} loading={loading} notLive={notLive} size={raisedIconSize} ink={paint.ink} />
+          </View>
+          {compact ? null : <RaisedCaption label={label} ink={paint.caption} notLive={notLive} />}
+        </>
+      )}
     </Pressable>
   );
 }

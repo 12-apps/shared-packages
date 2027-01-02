@@ -21,6 +21,7 @@ import {
   focusRing,
   isDimmed,
 } from './SectionNav.parts';
+import { navMuted, railRow } from './SectionNav.paint';
 import { RailCreateMenu } from './SectionNav.railCreate';
 import type {
   SectionNavAction,
@@ -39,9 +40,10 @@ const ROW_WORDS_SX = { display: 'flex', flexDirection: 'column', minWidth: 0 } a
 function railRowSx(theme: Theme, active: boolean, compact: boolean, dimmed: boolean): SxProps<Theme> {
   // A dimmed row still answers a tap: its words hold the theme's contrast, at rest and hovered.
   const notLive = dimmed ? dimmedInk(theme, { hovers: true }) : 'text.disabled';
+  const row = railRow(theme, active);
   return {
     ...CONTROL_RESET,
-    ...focusRing(theme),
+    ...focusRing(theme, row.hover),
     position: compact ? 'relative' : undefined,
     display: 'flex',
     alignItems: 'center',
@@ -53,10 +55,10 @@ function railRowSx(theme: Theme, active: boolean, compact: boolean, dimmed: bool
     py: 0.75,
     borderRadius: 1,
     textAlign: 'start',
-    color: active ? 'primary.main' : 'text.primary',
-    bgcolor: active ? 'action.selected' : 'transparent',
-    '&:hover': { bgcolor: active ? 'action.selected' : 'action.hover' },
-    '& svg': { color: 'primary.main', fontSize: rem(theme, 20) },
+    color: row.word,
+    bgcolor: row.ground,
+    '&:hover': { bgcolor: row.hover },
+    '& svg': { color: row.icon, fontSize: rem(theme, 20) },
     [NOT_LIVE]: { color: notLive, '& svg': { color: notLive } },
   } as SxProps<Theme>;
 }
@@ -126,7 +128,7 @@ function RailRow({
           {label}
         </Typography>
         {description ? (
-          <Typography component="span" variant="caption" color="text.secondary">
+          <Typography component="span" variant="caption" color={railRow(theme, active).muted}>
             {description}
           </Typography>
         ) : null}
@@ -137,10 +139,11 @@ function RailRow({
 
 /** A heading between the rail's sections, in the sidebar's small-caps voice. */
 function RailHeading({ children, compact = false }: { children: ReactNode; compact?: boolean }): React.JSX.Element {
+  const theme = useTheme();
   return (
     <Typography
       variant="overline"
-      color="text.secondary"
+      color={navMuted(theme)}
       sx={compact ? VISUALLY_HIDDEN : { px: 1.25, pt: 1.5, lineHeight: 1.6 }}
     >
       {children}
@@ -167,13 +170,14 @@ function RailMenu({
   testId: string;
   compact: boolean;
 }): React.JSX.Element {
+  const theme = useTheme();
   return (
     <Box component="section" data-testid={testId} sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
       <RailHeading compact={compact}>{menu.title}</RailHeading>
       {menu.groups.map((group) => (
         <Box key={group.id} sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
           {group.title ? (
-            <Typography variant="caption" color="text.secondary" sx={compact ? VISUALLY_HIDDEN : { px: 1.25, pt: 0.5 }}>
+            <Typography variant="caption" color={navMuted(theme)} sx={compact ? VISUALLY_HIDDEN : { px: 1.25, pt: 0.5 }}>
               {group.title}
             </Typography>
           ) : null}
@@ -224,7 +228,7 @@ function RailBack({
       data-testid={testId}
       sx={{
         ...CONTROL_RESET,
-        ...focusRing(theme),
+        ...focusRing(theme, theme.palette.action.hover),
         position: compact ? 'relative' : undefined,
         display: 'flex',
         alignItems: 'center',
@@ -235,8 +239,8 @@ function RailBack({
         py: 0.75,
         mb: 0.5,
         borderRadius: 1,
-        color: 'text.secondary',
-        '&:hover': { bgcolor: 'action.hover', color: 'text.primary' },
+        color: navMuted(theme),
+        '&:hover': { bgcolor: 'action.hover', color: railRow(theme, false).word },
         '& svg': { fontSize: rem(theme, 20) },
       }}
     >

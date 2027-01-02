@@ -6,11 +6,11 @@ import type { SectionNavCopy } from '../../../copy';
 import type { SectionNavDestination } from './SectionNav.base';
 import { destinationState, isDimmed, quietNamer, shownCount } from './SectionNav.helpers';
 import { FOCUS_RING_WIDTH, LABEL_GAP_UNITS, SLOT_ICON_SIZE, SLOT_PILL, slotLabelWeight } from './SectionNav.metrics';
-import { CountedIcon, MAX_LABEL_SCALE, NavIcon, PRESSED_OPACITY, labelStyle, ringStyle } from './SectionNav.look.native';
+import { CountedIcon, MAX_LABEL_SCALE, NavIcon, labelStyle, ringStyle } from './SectionNav.look.native';
+import { litPill, navMuted, navRing, pressedSlot } from './SectionNav.paint';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
 import { dimmedInk } from '../../../tokens/dimmed-ink';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -41,10 +41,10 @@ function slotName(destination: SectionNavDestination, copy: SectionNavCopy): str
  * theme's contrast on the bar's paper.
  */
 function slotInks(theme: UiTheme, lit: boolean, notLive: boolean, dimmed: boolean): { icon: string; label: string } {
-  const { primary, text } = theme.palette;
+  const { text } = theme.palette;
   const off = dimmed ? dimmedInk(theme) : text.disabled;
-  const resting = notLive ? off : text.secondary;
-  return { icon: lit && !notLive ? primary.main : resting, label: lit ? text.primary : resting };
+  const resting = notLive ? off : navMuted(theme);
+  return { icon: lit && !notLive ? litPill(theme).ink : resting, label: lit ? text.primary : resting };
 }
 
 /**
@@ -77,6 +77,8 @@ export function SectionNavSlot({ destination, copy, testId, compact }: SlotProps
   const press = slotPress(destination);
   const notLive = press['aria-disabled'];
   const ink = slotInks(theme, lit, notLive, isDimmed(destination));
+  const held = pressedSlot(theme, ink, lit);
+  const answers = press.onPress !== undefined;
   return (
     <Pressable
       role="button"
@@ -88,31 +90,35 @@ export function SectionNavSlot({ destination, copy, testId, compact }: SlotProps
       testID={testId}
       style={({ pressed }) => [
         styles.slot,
-        { gap: compact ? 0 : theme.spacing(LABEL_GAP_UNITS), opacity: pressed && press.onPress ? PRESSED_OPACITY : 1 },
-        ringStyle(theme, focused, -FOCUS_RING_WIDTH),
+        { gap: compact ? 0 : theme.spacing(LABEL_GAP_UNITS), backgroundColor: pressed && answers ? held.ground : 'transparent' },
+        ringStyle(theme, focused, -FOCUS_RING_WIDTH, navRing(theme, held.ground)),
       ]}
     >
-      <CountedIcon count={destination.badge} quiet={destination.quietBadge} testId={`${testId}-badge`}>
-        <View
-          testID={`${testId}-pill`}
-          style={{
-            paddingHorizontal: theme.spacing(SLOT_PILL.sideUnits),
-            paddingVertical: theme.spacing(SLOT_PILL.endUnits),
-            borderRadius: SLOT_PILL.radius,
-            backgroundColor: lit ? alpha(theme.palette.primary.main, SLOT_PILL.litAlpha) : 'transparent',
-          }}
-        >
-          <NavIcon icon={destination.icon} loading={destination.loading === true} notLive={notLive} size={SLOT_ICON_SIZE} ink={ink.icon} />
-        </View>
-      </CountedIcon>
-      {compact ? null : (
-        <RNText
-          numberOfLines={1}
-          maxFontSizeMultiplier={MAX_LABEL_SCALE}
-          style={[labelStyle(theme, ink.label, slotLabelWeight({ lit, notLive })), styles.label]}
-        >
-          {destination.label}
-        </RNText>
+      {({ pressed }) => (
+        <>
+          <CountedIcon count={destination.badge} quiet={destination.quietBadge} testId={`${testId}-badge`}>
+            <View
+              testID={`${testId}-pill`}
+              style={{
+                paddingHorizontal: theme.spacing(SLOT_PILL.sideUnits),
+                paddingVertical: theme.spacing(SLOT_PILL.endUnits),
+                borderRadius: SLOT_PILL.radius,
+                backgroundColor: lit ? litPill(theme).ground : 'transparent',
+              }}
+            >
+              <NavIcon icon={destination.icon} loading={destination.loading === true} notLive={notLive} size={SLOT_ICON_SIZE} ink={(pressed && answers ? held : ink).icon} />
+            </View>
+          </CountedIcon>
+          {compact ? null : (
+            <RNText
+              numberOfLines={1}
+              maxFontSizeMultiplier={MAX_LABEL_SCALE}
+              style={[labelStyle(theme, (pressed && answers ? held : ink).label, slotLabelWeight({ lit, notLive })), styles.label]}
+            >
+              {destination.label}
+            </RNText>
+          )}
+        </>
       )}
     </Pressable>
   );

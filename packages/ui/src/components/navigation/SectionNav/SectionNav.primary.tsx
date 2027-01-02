@@ -2,7 +2,6 @@ import Typography from '@mui/material/Typography/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import type { ReactNode } from 'react';
 
-import { dimmedInk } from '../../../tokens/dimmed-ink';
 import { rem } from '../../../tokens/scales';
 
 import {
@@ -15,6 +14,7 @@ import {
   RAISED_SIDE_UNITS,
   sectionNavBarMetrics,
 } from './SectionNav.metrics';
+import { raisedCaption, raisedPaint } from './SectionNav.paint';
 import { Box, CONTROL_RESET, isDimmed, NOT_LIVE, SlotIcon } from './SectionNav.parts';
 
 export interface RaisedActionButtonProps {
@@ -109,7 +109,7 @@ export function RaisedActionButton({
         {...raisedNames({ label, closeLabel, expanded, compact })}
         aria-expanded={open}
         data-testid={dataTestId}
-        sx={raisedSx(theme, expanded, compact, inert)}
+        sx={raisedSx(theme, expanded, compact)}
       >
         <SlotIcon icon={icon} loading={loading} />
       </Box>
@@ -164,7 +164,7 @@ function raisedState({
 /**
  * The label under a captioned button — none on a compact bar. Hidden from assistive tech: the button
  * already carries the same words as its name, and reading them twice is noise.
- * A `dimmed` button still answers a tap, so its words hold the theme's contrast on the bar's paper.
+ * A `dimmed` button still answers a tap, so its words hold the theme's contrast on what lies around it.
  */
 function RaisedCaption({
   shown,
@@ -179,7 +179,6 @@ function RaisedCaption({
 }): React.JSX.Element | null {
   const theme = useTheme();
   if (!shown) return null;
-  const resting = inert ? 'text.disabled' : 'text.primary';
   return (
     <Typography
       component="span"
@@ -193,7 +192,7 @@ function RaisedCaption({
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
-        color: dimmed ? dimmedInk(theme) : resting,
+        color: raisedCaption(theme, { inert, dimmed }),
         // A live caption keeps the theme's weight (400 in most), so there the icon is the cue.
         ...(inert ? { fontWeight: LABEL_WEIGHT.notLive } : {}),
       }}
@@ -217,14 +216,15 @@ export function raisedLift(compact: boolean): number {
 }
 
 /** The round button: lifted half out of the bar, its icon turning while what it opened is open. */
-function raisedSx(theme: Theme, expanded: boolean, compact: boolean, inert: boolean): SxProps<Theme> {
+function raisedSx(theme: Theme, expanded: boolean, compact: boolean): SxProps<Theme> {
   const { raisedSize, raisedIconSize } = sectionNavBarMetrics(compact);
   const size = rem(theme, raisedSize);
+  const { fill, ink, edge, ring } = raisedPaint(theme);
   return {
     ...CONTROL_RESET,
     // The ring OUTSIDE the button: the shared ring sits inside the box, in the
     // primary colour, where this button's own fill swallowed it whole.
-    '&:focus-visible': { outline: `${rem(theme, FOCUS_RING_WIDTH)} solid ${theme.palette.primary.main}`, outlineOffset: rem(theme, FOCUS_RING_WIDTH) },
+    '&:focus-visible': { outline: `${rem(theme, FOCUS_RING_WIDTH)} solid ${ring}`, outlineOffset: rem(theme, FOCUS_RING_WIDTH) },
     // Its padding inside its size: a page's reset can hand it another box, and a wider one is an oval.
     boxSizing: 'border-box',
     width: size,
@@ -235,19 +235,21 @@ function raisedSx(theme: Theme, expanded: boolean, compact: boolean, inert: bool
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    bgcolor: 'primary.main',
-    color: 'primary.contrastText',
+    bgcolor: fill,
+    color: ink,
+    ...(edge ? { border: `1px solid ${edge}` } : {}),
     boxShadow: theme.shadows[RAISED_ELEVATION],
     [NOT_LIVE]: {
       cursor: 'default',
       bgcolor: 'action.disabledBackground',
       color: 'text.disabled',
+      border: 0,
       boxShadow: 'none',
+      // Its icon is fainter too: its ink alone may sit a hair from a live one's.
+      '& svg': { opacity: NOT_LIVE_ICON_OPACITY },
     },
     '& svg': {
       fontSize: rem(theme, raisedIconSize),
-      // An inert button's icon is fainter too: its ink alone may sit a hair from a live one's.
-      ...(inert ? { opacity: NOT_LIVE_ICON_OPACITY } : {}),
       transition: theme.transitions.create('transform', { duration: theme.transitions.duration.shorter }),
       transform: expanded ? 'rotate(45deg)' : 'none',
     },

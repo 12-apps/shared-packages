@@ -7,6 +7,7 @@ import { Drawer, DrawerContent, DrawerHeader } from '../../layout/Drawer';
 
 import { quietNamer } from './SectionNav.helpers';
 import { Box, CONTROL_RESET, CountedIcon, controlProps, focusRing } from './SectionNav.parts';
+import { navMuted, sheetEntry } from './SectionNav.paint';
 import type { SectionNavEntry, SectionNavGroup, SectionNavMenu } from './SectionNav.types';
 import type { SectionNavCopy } from '../../../copy';
 
@@ -21,6 +22,7 @@ interface EntryProps {
 /** A tile in a `grid` group: icon over a short label. */
 function GridEntry({ entry, linkComponent, copy, testId, onDone }: EntryProps): React.JSX.Element {
   const theme = useTheme();
+  const { ground, icon, word } = sheetEntry(theme, entry.active === true);
   return (
     <Box
       {...controlProps({
@@ -36,7 +38,7 @@ function GridEntry({ entry, linkComponent, copy, testId, onDone }: EntryProps): 
       data-testid={entry.dataTestId ?? `${testId}-entry-${entry.id}`}
       sx={{
         ...CONTROL_RESET,
-        ...focusRing(theme),
+        ...focusRing(theme, ground),
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -47,9 +49,9 @@ function GridEntry({ entry, linkComponent, copy, testId, onDone }: EntryProps): 
         py: 1,
         borderRadius: 1.5,
         textAlign: 'center',
-        bgcolor: entry.active ? 'action.selected' : 'action.hover',
-        color: entry.active ? 'primary.main' : 'text.primary',
-        '& svg': { color: 'primary.main' },
+        bgcolor: ground,
+        color: word,
+        '& svg': { color: icon },
         '&:disabled': { color: 'text.disabled', '& svg': { color: 'text.disabled' } },
       }}
     >
@@ -64,6 +66,7 @@ function GridEntry({ entry, linkComponent, copy, testId, onDone }: EntryProps): 
 /** A row in a `list` group: icon, label, and the description under it. */
 function ListEntry({ entry, linkComponent, copy, testId, onDone }: EntryProps): React.JSX.Element {
   const theme = useTheme();
+  const { ground, icon, muted } = sheetEntry(theme, entry.active === true);
   return (
     <Box
       {...controlProps({
@@ -79,7 +82,7 @@ function ListEntry({ entry, linkComponent, copy, testId, onDone }: EntryProps): 
       data-testid={entry.dataTestId ?? `${testId}-entry-${entry.id}`}
       sx={{
         ...CONTROL_RESET,
-        ...focusRing(theme),
+        ...focusRing(theme, ground),
         display: 'flex',
         alignItems: 'center',
         gap: 1.5,
@@ -89,8 +92,8 @@ function ListEntry({ entry, linkComponent, copy, testId, onDone }: EntryProps): 
         py: 1,
         borderRadius: 1.5,
         textAlign: 'start',
-        bgcolor: entry.active ? 'action.selected' : 'action.hover',
-        '& svg': { color: 'primary.main' },
+        bgcolor: ground,
+        '& svg': { color: icon },
         '&:disabled': { color: 'text.disabled', '& svg': { color: 'text.disabled' } },
       }}
     >
@@ -100,7 +103,7 @@ function ListEntry({ entry, linkComponent, copy, testId, onDone }: EntryProps): 
           {entry.label}
         </Typography>
         {entry.description ? (
-          <Typography component="span" variant="caption" color="text.secondary">
+          <Typography component="span" variant="caption" color={muted}>
             {entry.description}
           </Typography>
         ) : null}
@@ -118,11 +121,12 @@ function SheetGroup({
   onDone,
 }: Omit<EntryProps, 'entry'> & { group: SectionNavGroup }): React.JSX.Element {
   const grid = group.layout === 'grid';
+  const theme = useTheme();
   const Entry = grid ? GridEntry : ListEntry;
   return (
     <Box component="section" data-testid={`${testId}-group-${group.id}`} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
       {group.title ? (
-        <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1.6 }}>
+        <Typography variant="overline" color={navMuted(theme)} sx={{ lineHeight: 1.6 }}>
           {group.title}
         </Typography>
       ) : null}

@@ -11,6 +11,7 @@ import { BADGE_FONT_WEIGHT, BADGE_SIZES } from '../../data-display/Badge/Badge.m
 
 import { shownCount } from './SectionNav.helpers';
 import { FOCUS_RING_WIDTH, MAX_BADGE_COUNT, QUIET_PILL } from './SectionNav.metrics';
+import { navRing, quietPill } from './SectionNav.paint';
 import type { SectionNavBadge, SectionNavDestination } from './SectionNav.types';
 
 /**
@@ -76,6 +77,7 @@ interface CountedIconProps {
  */
 const quietPillSx: SxProps<Theme> = (theme) => {
   const step = BADGE_SIZES.md;
+  const { ground, ink } = quietPill(theme);
   return {
     minWidth: rem(theme, step.minWidth),
     height: rem(theme, step.height),
@@ -83,9 +85,8 @@ const quietPillSx: SxProps<Theme> = (theme) => {
     borderRadius: rem(theme, step.height / 2),
     fontSize: rem(theme, step.fontSize),
     fontWeight: BADGE_FONT_WEIGHT,
-    color: theme.palette.text.primary,
-    backgroundColor: theme.palette.background.paper,
-    backgroundImage: `linear-gradient(${theme.palette.action.selected}, ${theme.palette.action.selected})`,
+    color: ink,
+    backgroundColor: ground,
     boxShadow: `0 0 0 ${rem(theme, QUIET_PILL.ringWidth)} ${theme.palette.background.paper}`,
     // Inside the icon's left edge, not astride it: a 64px slot holds a 52px
     // pill, so an outward overhang would meet the neighbour's badge.
@@ -133,11 +134,11 @@ function CountedBadge({
   );
 }
 
-/** The keyboard ring every control in the nav draws, in the theme's own colour. */
-export function focusRing(theme: Theme): SxProps<Theme> {
+/** The keyboard ring every control in the nav draws, in the theme's own colour, read on the `washes` the control may lay. */
+export function focusRing(theme: Theme, ...washes: string[]): SxProps<Theme> {
   return {
     '&:focus-visible': {
-      outline: `${rem(theme, FOCUS_RING_WIDTH)} solid ${theme.palette.primary.main}`,
+      outline: `${rem(theme, FOCUS_RING_WIDTH)} solid ${navRing(theme, ...washes)}`,
       outlineOffset: rem(theme, -FOCUS_RING_WIDTH),
     },
   };

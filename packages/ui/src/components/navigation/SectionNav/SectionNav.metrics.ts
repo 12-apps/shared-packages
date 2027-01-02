@@ -33,6 +33,9 @@ export const FOCUS_RING_WIDTH = 2;
 /** The pill behind a slot's icon, tinted with the primary colour while the slot is lit. */
 export const SLOT_PILL = { sideUnits: 1.75, endUnits: 0.25, radius: 999, litAlpha: 0.14 } as const;
 
+/** How much of the brand the create menu lays on its selected entry, at rest and under a pointer or a press. */
+export const ENTRY_WASH = { rest: 0.12, hot: 0.16 } as const;
+
 /** A badge shows the number up to this one, then this one and a plus. */
 export const MAX_BADGE_COUNT = 99;
 /** The quiet pill: its paper ring, and how far inside the icon's left edge it starts. */

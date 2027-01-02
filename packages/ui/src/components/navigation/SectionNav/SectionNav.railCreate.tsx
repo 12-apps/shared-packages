@@ -4,20 +4,38 @@ import ListItemText from '@mui/material/ListItemText/index.js';
 import ListSubheader from '@mui/material/ListSubheader/index.js';
 import Menu from '@mui/material/Menu/index.js';
 import MenuItem from '@mui/material/MenuItem/index.js';
-import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
+import { useTheme, type CSSObject, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import { useId, useState, type ElementType, type ReactNode } from 'react';
 
 import type { SectionNavCopy } from '../../../copy';
 import { rem } from '../../../tokens/scales';
 import { onPage } from '../../../platform/on-page';
 import { RAISED_POPUP } from '../../../utils/raised-paper';
+import { plainButtonPress } from '../../form/Button/Button.styles';
 
 import { quietNamer } from './SectionNav.helpers';
+import { FOCUS_RING_WIDTH } from './SectionNav.metrics';
 import { CountedIcon } from './SectionNav.parts';
+import { createEntry, navMuted, navRing, raisedPaint } from './SectionNav.paint';
 import type { SectionNavEntry, SectionNavMenu } from './SectionNav.types';
+
+/**
+ * An entry under each of its states. MUI lays the word's own ink over the row under a press, which takes a word held just
+ * over its number under it: the press is a ring in that ink, and the keyboard's is one in the nav's colour.
+ */
+const entrySx = (theme: Theme, active: boolean): CSSObject => {
+  const { ring, washes, word } = createEntry(theme, active);
+  return {
+    color: word,
+    '&.Mui-selected': { backgroundColor: washes.selected, '&:hover, &.Mui-focusVisible': { backgroundColor: washes.selectedHover } },
+    ...plainButtonPress(theme, 'outline', { backgroundColor: active ? washes.selectedHover : theme.palette.action.hover, color: word }),
+    '&.Mui-focusVisible': { outline: `${rem(theme, FOCUS_RING_WIDTH)} solid ${ring}`, outlineOffset: rem(theme, -FOCUS_RING_WIDTH) },
+  };
+};
 
 /** One entry of the open menu: a link through the host's router, or an act. */
 function entryItem(
+  theme: Theme,
   groupId: string,
   entry: SectionNavEntry,
   linkComponent: ElementType | undefined,
@@ -29,6 +47,7 @@ function entryItem(
     entry.href === undefined || entry.disabled === true
       ? {}
       : { component: linkComponent ?? 'a', href: entry.href };
+  const { icon, muted } = createEntry(theme, entry.active === true);
   const itemTestId = entry.dataTestId ?? `${testId}-entry-${entry.id}`;
   return (
     <MenuItem
@@ -42,9 +61,9 @@ function entryItem(
         entry.onSelect?.();
         close();
       }}
-      sx={{ gap: 1.5, py: 1, whiteSpace: 'normal' }}
+      sx={[{ gap: 1.5, py: 1, whiteSpace: 'normal' }, entrySx(theme, entry.active === true)]}
     >
-      <ListItemIcon sx={{ minWidth: 0, color: 'primary.main' }}>
+      <ListItemIcon sx={{ minWidth: 0, color: icon }}>
         <CountedIcon
           icon={entry.icon}
           count={entry.badge}
@@ -60,7 +79,7 @@ function entryItem(
         secondary={entry.description}
         slotProps={{
           primary: { variant: 'body2', fontWeight: 500 },
-          secondary: { variant: 'caption' },
+          secondary: { variant: 'caption', color: muted },
         }}
         sx={{ my: 0 }}
       />
@@ -111,6 +130,7 @@ export function RailCreateMenu({
   compact?: boolean;
 }): React.JSX.Element {
   const theme = useTheme();
+  const { fill, hover, ink } = raisedPaint(theme);
   const menuId = useId();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const open = anchor !== null;
@@ -120,17 +140,18 @@ export function RailCreateMenu({
   // subheader and entries cannot sit inside a wrapper.
   const items: ReactNode[] = menu.groups.flatMap((group) => [
     group.title ? (
-      <ListSubheader key={`${group.id}-title`} disableSticky sx={{ lineHeight: 2.5, bgcolor: 'transparent' }}>
+      <ListSubheader key={`${group.id}-title`} disableSticky sx={{ lineHeight: 2.5, color: navMuted(theme), bgcolor: 'transparent' }}>
         {group.title}
       </ListSubheader>
     ) : null,
-    ...group.entries.map((entry) => entryItem(group.id, entry, linkComponent, copy, testId, close)),
+    ...group.entries.map((entry) => entryItem(theme, group.id, entry, linkComponent, copy, testId, close)),
   ]);
   return (
     <>
       <Button
         variant="contained"
         fullWidth
+        disableFocusRipple
         {...createButtonForm(menu, compact)}
         disabled={menu.disabled === true}
         aria-haspopup="menu"
@@ -145,8 +166,12 @@ export function RailCreateMenu({
           fontWeight: 600,
           // A place in the rail reads in sentence case, like the rows under it.
           textTransform: 'none',
+          backgroundColor: fill,
+          color: ink,
+          '&:hover': { backgroundColor: hover },
+          ...plainButtonPress(theme, 'solid', { backgroundColor: fill, color: ink }),
           // The ring outside the filled button, where it can be seen.
-          '&.Mui-focusVisible': { outline: `${rem(theme, 2)} solid ${theme.palette.primary.main}`, outlineOffset: rem(theme, 2) },
+          '&.Mui-focusVisible': { outline: `${rem(theme, 2)} solid ${navRing(theme)}`, outlineOffset: rem(theme, 2) },
         }}
       >
         {compact ? menu.icon : menu.label}

@@ -8,6 +8,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
+import { navRing, quietPill } from './SectionNav.paint';
 import { Badge } from '../../data-display/Badge/Badge.native';
 import { BADGE_FONT_WEIGHT, BADGE_SIZES } from '../../data-display/Badge/Badge.metrics';
 
@@ -16,9 +17,6 @@ export const MAX_LABEL_SCALE = 1.3;
 
 /** The sides of a quiet pill at its cap: a platform's own digits are wide, and the full sides would cover the badge beside it. */
 const CAPPED_PILL_PADDING = 3;
-
-/** What a press shows: there is no hover on a device to answer the finger. */
-export const PRESSED_OPACITY = 0.7;
 
 /** The type both labels are written in; `ink` and `weight` say the state. */
 export function labelStyle(theme: UiTheme, ink: string, weight: number): TextStyle {
@@ -32,11 +30,11 @@ export function labelStyle(theme: UiTheme, ink: string, weight: number): TextSty
   };
 }
 
-/** The keyboard's ring, `offset` from the control's edge (negative: inside it). */
-export function ringStyle(theme: UiTheme, focused: boolean, offset: number): ViewStyle {
+/** The keyboard's ring, `offset` from the control's edge (negative: inside it), in `color` where the control says it. */
+export function ringStyle(theme: UiTheme, focused: boolean, offset: number, color = navRing(theme)): ViewStyle {
   // The style too: a browser draws its own `auto` outline whatever the width.
   if (!focused) return { outlineStyle: 'solid', outlineWidth: 0 };
-  return { outlineStyle: 'solid', outlineWidth: FOCUS_RING_WIDTH, outlineOffset: offset, outlineColor: theme.palette.primary.main };
+  return { outlineStyle: 'solid', outlineWidth: FOCUS_RING_WIDTH, outlineOffset: offset, outlineColor: color };
 }
 
 interface NavIconProps {
@@ -112,6 +110,7 @@ function QuietPill({ count, testId }: { count: number; testId: string }): React.
   const step = BADGE_SIZES.md;
   const { ringWidth, insetLeft } = QUIET_PILL;
   const paper = theme.palette.background.paper;
+  const { ground, ink } = quietPill(theme);
   const capped = count > MAX_BADGE_COUNT;
   return (
     <View
@@ -132,7 +131,7 @@ function QuietPill({ count, testId }: { count: number; testId: string }): React.
           height: step.height,
           paddingHorizontal: capped ? CAPPED_PILL_PADDING : step.paddingHorizontal,
           borderRadius: step.height / 2,
-          backgroundColor: theme.palette.action.selected,
+          backgroundColor: ground,
           alignItems: 'center',
           justifyContent: 'center',
         }}
@@ -146,7 +145,7 @@ function QuietPill({ count, testId }: { count: number; testId: string }): React.
             fontSize: step.fontSize,
             lineHeight: step.height,
             fontWeight: `${BADGE_FONT_WEIGHT}` as TextStyle['fontWeight'],
-            color: theme.palette.text.primary,
+            color: ink,
           }}
         >
           {capped ? `${MAX_BADGE_COUNT}+` : count}
