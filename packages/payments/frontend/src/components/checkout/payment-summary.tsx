@@ -72,22 +72,12 @@ export function SummaryLines({ lines }: { lines: CheckoutSummaryLine[] }): JSX.E
   return (
     <Box component="ul" data-testid="checkout-summary-lines" sx={{ m: 0, p: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 1 }}>
       {lines.map((line) => (
-        <Box
-          component="li"
-          key={line.key}
-          sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            gap: 2,
-            // A long name wraps, even inside a word; the price keeps its line, as the total does.
-            "& > *:first-of-type": { overflowWrap: "anywhere" },
-            "& > *:last-of-type": { flex: "none", whiteSpace: "nowrap" },
-          }}
-        >
-          <Text variant="body" size="sm" as="span">
+        <Box component="li" key={line.key} sx={{ display: "flex", justifyContent: "space-between", gap: 2 }}>
+          {/* A long name wraps, even inside a word; the price keeps its line, as the total does. */}
+          <Text variant="body" size="sm" as="span" style={{ overflowWrap: "anywhere" }}>
             {copy.lineLabel(line.quantity, line.name)}
           </Text>
-          <Text variant="body" size="sm" as="span">
+          <Text variant="body" size="sm" as="span" style={{ flex: "none", whiteSpace: "nowrap" }}>
             {line.totalLabel}
           </Text>
         </Box>
