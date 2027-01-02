@@ -1,10 +1,10 @@
 import * as React from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { iconFill } from './icon-color';
 import { iconGlyph } from './icon-glyph';
-import { ICON_LINE, iconStrokeWidth } from './icon-line';
+import { ICON_LINE, iconCircles, iconPress, iconStrokeWidth, iconViewBox } from './icon-line';
 import { ICON_INLINE_DROP, ICON_TEXT_DROP, ICON_TEXT_SCALE, iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
 import { pxAsDp } from '../components/layout/Box/box-px';
 import type { InlineLevel } from '../platform/inline-level';
@@ -41,30 +41,35 @@ export function Icon(props: AnyIconProps): React.JSX.Element;
 export function Icon(props: NamedProps): React.JSX.Element;
 export function Icon({ size, inline = false, color, ink, label, style, ...rest }: AnyIconProps): React.JSX.Element {
   const theme = useUiTheme();
+  const glyph = iconGlyph(rest);
   const text = useTextIconSize();
   const px = size === 'text' ? text.px : iconSize(pxAsDp(size));
   const drop = text.inText ? underTheLine(size, inline, text.px) : 0;
   const onTheLine = drop ? { transform: [{ translateY: drop }] } : null;
+  const own = [onTheLine, iconPress(glyph, label)].filter(Boolean);
   const fill = iconFill(theme, color, theme.palette.text.primary, ink);
-  const glyph = iconGlyph(rest);
   const { name, paths } = glyph;
   const strokeWidth = iconStrokeWidth(glyph, rest.strokeWidth);
+  const line = strokeWidth === undefined ? { fill } : { ...ICON_LINE, stroke: fill, strokeWidth };
   const testId = resolveTestId(rest, `icon-${name}`);
 
   return (
     <Svg
       width={px}
       height={px}
-      viewBox="0 0 24 24"
+      viewBox={iconViewBox(glyph)}
       fill={fill}
-      style={onTheLine ? [onTheLine, style] : style}
+      style={own.length ? [...own, style] : style}
       testID={testId}
       role="img"
       aria-label={label}
       aria-hidden={!label}
     >
+      {iconCircles(glyph).map((circle, index) => (
+        <Circle key={index} {...circle} {...line} />
+      ))}
       {paths.map((d) => (
-        <Path key={d} d={d} {...(strokeWidth === undefined ? { fill } : { ...ICON_LINE, stroke: fill })} strokeWidth={strokeWidth} />
+        <Path key={d} d={d} {...line} />
       ))}
     </Svg>
   );

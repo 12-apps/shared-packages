@@ -89,6 +89,21 @@ export const LineGlyphs: Story = {
   ),
 };
 
+const ring = (share: number): IconGlyph => ({ name: 'Ring', box: 64, paths: [], strokeWidth: 4, circles: [{ r: 29, strength: 0.32 }, { r: 29, share }] });
+
+/** A glyph with `circles` in a box of its own: the share of a lap round a 64 px disc, in the ink that reads on its fill. */
+export const Rings: Story = {
+  render: () => (
+    <Box direction="row" gap={2}>
+      {[0.03, 0.4, 1].map((share) => (
+        <Box key={share} bg="success" radius="50%">
+          <Icon glyph={ring(share)} size="px(64)" color="success" ink="onFill" dataTestId={`ring-${share}`} />
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
 export const ImportableGallery: Story = {
   render: () => (
     <Box direction="row" gap={2} wrap>

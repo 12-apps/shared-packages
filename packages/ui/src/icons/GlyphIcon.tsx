@@ -3,7 +3,7 @@ import SvgIcon from '@mui/material/SvgIcon/index.js';
 import * as React from 'react';
 
 import { iconFill } from './icon-color';
-import { ICON_LINE, iconStrokeWidth } from './icon-line';
+import { ICON_LINE, iconCircles, iconPress, iconStrokeWidth, iconViewBox } from './icon-line';
 import { ICON_INLINE_DROP, ICON_TEXT_DROP, ICON_TEXT_SCALE, iconSize, type IconGlyphBaseProps } from './Icon.types';
 import { parsePx, pxAsDp } from '../components/layout/Box/box-px';
 import { lengthCss } from '../components/layout/Box/box-px-css';
@@ -28,6 +28,20 @@ const sizeSx = (size: IconGlyphProps['size'], inline: boolean) => {
   return { fontSize: 'inherit', width: drawn.fontSize, height: drawn.fontSize, verticalAlign: `-${ICON_INLINE_DROP}em` };
 };
 
+function GlyphShapes({ glyph, strokeWidth }: Pick<IconGlyphProps, 'glyph' | 'strokeWidth'>): React.JSX.Element {
+  const line = strokeWidth === undefined ? {} : { ...ICON_LINE, stroke: 'currentColor', strokeWidth };
+  return (
+    <>
+      {iconCircles(glyph).map((circle, index) => (
+        <circle key={index} {...circle} {...line} />
+      ))}
+      {glyph.paths.map((d) => (
+        <path key={d} d={d} {...line} />
+      ))}
+    </>
+  );
+}
+
 /**
  * `<Icon glyph>` alone: MUI's `SvgIcon` drawing the glyph it is handed. It knows
  * no glyph by name, so a page that draws only its own never loads the built-in
@@ -37,8 +51,7 @@ export const GlyphIcon = React.forwardRef<SVGSVGElement, IconGlyphProps>(
   ({ glyph, size, inline = false, color, ink, label, hoverTitle = true, className, style, ...rest }, ref) => {
     const theme = useUiTheme();
     const fill = iconFill(theme, color, 'currentColor', ink);
-    const { name, paths } = glyph;
-    const strokeWidth = iconStrokeWidth(glyph, rest.strokeWidth);
+    const { name } = glyph;
     // With a name of its own, the browser would read the <title> as a description: the same words twice.
     const description = label && hoverTitle ? '' : undefined;
     const testId = resolveTestId(rest, `icon-${name}`);
@@ -46,10 +59,10 @@ export const GlyphIcon = React.forwardRef<SVGSVGElement, IconGlyphProps>(
     return (
       <SvgIcon
         ref={ref}
-        viewBox="0 0 24 24"
+        viewBox={iconViewBox(glyph)}
         className={className}
         style={style}
-        sx={{ ...sizeSx(size, inline), color: fill }}
+        sx={{ ...sizeSx(size, inline), color: fill, ...iconPress(glyph, label) }}
         titleAccess={hoverTitle ? label : undefined}
         role={label ? 'img' : undefined}
         aria-label={label || undefined}
@@ -58,9 +71,7 @@ export const GlyphIcon = React.forwardRef<SVGSVGElement, IconGlyphProps>(
         data-testid={testId}
         data-icon={name}
       >
-        {paths.map((d) => (
-          <path key={d} d={d} {...(strokeWidth === undefined ? {} : { ...ICON_LINE, stroke: 'currentColor' })} strokeWidth={strokeWidth} />
-        ))}
+        <GlyphShapes glyph={glyph} strokeWidth={iconStrokeWidth(glyph, rest.strokeWidth)} />
       </SvgIcon>
     );
   },

@@ -62,6 +62,25 @@ const LINE_CHECK: IconGlyph = { name: 'LineCheck', paths: ['M5 12l5 5 9-10'], st
 <Icon glyph={LINE_CHECK} strokeWidth={3} />
 ```
 
+## A ring
+
+`circles` are drawn round the middle of the glyph's box, and `box` is that box's
+side when it is not 24. With a `strokeWidth` a circle is a line: `strength` draws
+it faint, `share` draws that part of its lap, clockwise from the top. With no
+`label` the whole glyph lets a press through, so a ring can lie over a button.
+
+```tsx
+const RING: IconGlyph = {
+  name: 'Ring',
+  box: 64,
+  paths: [],
+  strokeWidth: 4,
+  circles: [{ r: 29, strength: 0.32 }, { r: 29, share: 0.4 }],
+};
+
+<Icon glyph={RING} size="px(64)" color="success" ink="onFill" />
+```
+
 ## Props
 
 | prop | type | notes |
@@ -72,7 +91,7 @@ const LINE_CHECK: IconGlyph = { name: 'LineCheck', paths: ['M5 12l5 5 9-10'], st
 | `size` | `xs` `sm` `md` `lg` `xl`, a px number, `px(N)`, or `text` | 16, 20, 24 (MUI's default), 32, 40; steps and numbers grow with the reader's text size on the web, `size="px(20)"` stays 20 px (a glyph in a ring of a fixed size) and is 20 dp on a device; `text` is a glyph inside a sentence: 1.1 times the size of the text around it, sitting on its line; on a device, only inside a ui `Text` (below) |
 | `inline` | `boolean` | for a glyph of its own `size` inside a sentence: it sits under the line by 0.15 of the size of the text around it, as the letters do, whatever its own size. `size="text"` needs no `inline`. On a device, only inside a ui `Text`. Default `false` |
 | `color` | a house colour, `inherit`, or any CSS colour | `inherit` is the surrounding text on the web and the theme's primary text on native, which has no `currentColor` |
-| `ink` | `main` `onWash` | `main` (the default) draws a house colour's `main`. `onWash` holds that `main` at 3:1, the non-text floor (WCAG 1.4.11), on the page, the paper and a popover's raised paper, bare and under the hover, selected and pressed washes, through `Text ink="onWash"`'s solver: the glyph of a checked chip or a pressed row. `neutral`, `inherit` and a CSS colour are drawn as they are. The same fill on both renderers |
+| `ink` | `main` `onWash` `onFill` | `main` (the default) draws a house colour's `main`. `onWash` holds that `main` at 3:1, the non-text floor (WCAG 1.4.11), on the page, the paper and a popover's raised paper, bare and under the hover, selected and pressed washes, through `Text ink="onWash"`'s solver: the glyph of a checked chip or a pressed row. `onFill` is the role's `contrastText`, for a mark over a control filled with that role. `neutral`, `inherit` and a CSS colour are drawn as they are. The same fill on both renderers |
 | `label` | `string` | the accessible name, written as `aria-label` on both sides; omit for a decorative glyph, which is then `aria-hidden` on both sides |
 | `hoverTitle` | `boolean` | whether the web glyph also carries `label` as an SVG `<title>`, which a browser shows as a tooltip while the mouse rests on it. `false` for a glyph whose words are already beside it, or under a `Tooltip`; the name stays. Either way a screen reader gets the label once, as the name. A device draws none either way. Default `true` |
 | `testID` / `dataTestId` | `string` | defaults to `icon-<name>`, the glyph's own name when it is imported |

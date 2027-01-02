@@ -23,7 +23,7 @@ const washFill = (theme: UiTheme, main: string): string => {
  * The fill for an icon's `color` prop, on either renderer.
  *
  * A house colour resolves to the palette slot's `main`, held on the washes with
- * `ink="onWash"`; `inherit` is the caller's problem (the web passes
+ * `ink="onWash"`, or to the ink that reads on it with `onFill`; `inherit` is the caller's problem (the web passes
  * `currentColor`, native the text colour); any other string is taken as a CSS
  * colour and passed through.
  */
@@ -31,7 +31,8 @@ export function iconFill(theme: UiTheme, color: string | undefined, inherit: str
   if (color === undefined || color === 'inherit') return inherit;
   if (isColorValue(color)) {
     if (color === 'neutral') return theme.palette.text.secondary;
-    const { main } = theme.palette[color];
+    const { main, contrastText } = theme.palette[color];
+    if (ink === 'onFill') return contrastText;
     return ink === 'onWash' ? washFill(theme, main) : main;
   }
   return color;
