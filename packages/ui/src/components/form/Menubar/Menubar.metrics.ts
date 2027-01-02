@@ -26,6 +26,10 @@ export const CHEVRON_SIZE = 20;
 export const SPINNER_SIZE = 20;
 export const BAR_MENU_MIN_WIDTH = 200;
 
+/** How much of the glass's paper is painted, `thin` with the `glass` flag, and of the divider in the line under it. */
+export const GLASS = { share: 0.8, thin: 0.1, line: 0.1 } as const;
+/** How much of a colour lies under an item that is pointed at or pressed, where the theme states no wash of its own. */
+export const ITEM_WASH = 0.08;
 export const GLOW = { radius: 20, alpha: 0.4 } as const;
 export const PULSE = { durationMs: 2000, low: 0.8 } as const;
 export const BAR_ELEVATION = 4;

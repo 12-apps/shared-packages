@@ -8,7 +8,8 @@ import { badgeStyles } from '../../components/data-display/Badge/Badge.styles';
 import type { CommandProps } from '../../components/form/Command/Command.types';
 import { commandInk, commandPaperStyles, commandRowWash } from '../../components/form/Command/Command.styles';
 import type { MenubarProps } from '../../components/form/Menubar/Menubar.types';
-import { barStyles } from '../../components/form/Menubar/Menubar.styles';
+import { barPart } from '../../components/form/Menubar/Menubar.paint';
+import { barStyles, glassLayers } from '../../components/form/Menubar/Menubar.styles';
 import { wordsAsTyped } from '../../components/layout/Box/box-colors';
 import { buttonRadioSx } from '../../components/form/RadioGroup/RadioGroup.styles';
 import { sliderSx } from '../../components/form/Slider/Slider.styles';
@@ -17,6 +18,7 @@ import { paginationStyles } from '../../components/navigation/Pagination/Paginat
 import { createTheme, type Theme } from '../../mui/styles';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
 import { alpha, blend, decomposeColor } from '../color';
+import { paintedBy } from '../page-around';
 import { createUiTheme } from '../theme';
 
 type Rule = Record<string, unknown>;
@@ -55,7 +57,7 @@ const barGlass = (fill: string): string => alpha(fill, 1 - (1 - (decomposeColor(
 const menubar = (theme: Theme): Drawn[] =>
   MENUBAR.flatMap((variant) => BRANDS.flatMap((color) => FLAGS.flatMap((flag) => FLAGS.flatMap((transparent) => {
     const seen = (vertical: boolean): Drawn[] => {
-      const rule = barStyles(theme, { variant, color, transparent, vertical, size: 'md', glow: false, pulse: false, glass: flag, gradient: flag, blur: false, elevation: 1 });
+      const rule = barStyles(paintedBy(theme, barPart({ variant, color, transparent, glass: flag, gradient: flag }, glassLayers(vertical))), { variant, color, transparent, vertical, size: 'md', glow: false, pulse: false, glass: flag, gradient: flag, blur: false, elevation: 1 });
       return drawnIn(`Menubar ${variant} ${color} ${flag} ${transparent} ${vertical}`, rule as Rule);
     };
     return variant === 'glass' ? [...seen(true), ...seen(false).map((each) => ({ ...each, fills: each.fills.map(barGlass) }))] : seen(false);
@@ -99,7 +101,7 @@ brandInkGroundCases(
     // A Command is a dialog: it stands over the page, never on the Box it is opened from.
     return [...menubar(theme), ...(fill ? [] : command(theme)), ...toggle(theme), ...others(theme)];
   },
-  ['Command.styles.ts', 'Menubar.ink.ts', 'Menubar.styles.ts', 'RadioGroup.styles.ts', 'Slider.styles.ts', 'Toggle.styles.ts'],
+  ['Command.styles.ts', 'Menubar.paint.ts', 'RadioGroup.styles.ts', 'Slider.styles.ts', 'Toggle.styles.ts'],
   {
     ...reads('the signals and the neutral only', ['Tabs.inks.ts', 'schedule-tones.base.ts']),
     ...reads('its own flat colour, never a brand', ['Progress.metrics.ts']),

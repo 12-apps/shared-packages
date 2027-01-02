@@ -10,7 +10,7 @@ import MenuItem from '@mui/material/MenuItem/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { sizeStyles } from './Menubar.styles';
+import { barButtonStyles, sizeStyles } from './Menubar.styles';
 import type { MenubarItem, MenubarProps } from './Menubar.types';
 import { sxRem } from '../../../tokens/relative';
 import { onPage } from '../../../platform/on-page';
@@ -19,6 +19,8 @@ import { RAISED_POPUP } from '../../../utils/raised-paper';
 export interface MenubarItemViewProps {
   item: MenubarItem;
   size: NonNullable<MenubarProps['size']>;
+  /** The ground of the item under a pointer. */
+  wash: string;
   disabled: boolean;
   isOpen: boolean;
   anchorEl: HTMLElement | null;
@@ -59,6 +61,7 @@ const DropdownItem: React.FC<{ child: MenubarItem; onActivate: (item: MenubarIte
 export const MenubarItemView: React.FC<MenubarItemViewProps> = ({
   item,
   size,
+  wash,
   disabled,
   isOpen,
   anchorEl,
@@ -99,7 +102,8 @@ export const MenubarItemView: React.FC<MenubarItemViewProps> = ({
         endIcon={hasChildren ? <KeyboardArrowDownIcon /> : null}
         aria-haspopup={hasChildren ? 'menu' : undefined}
         aria-expanded={hasChildren ? isOpen : undefined}
-        sx={{ color: 'inherit', textTransform: 'none', ...sizeStyles(theme, size) }}
+        disableFocusRipple
+        sx={{ ...barButtonStyles(theme, 'inherit', wash), textTransform: 'none', ...sizeStyles(theme, size) }}
       >
         {item.label}
       </Button>

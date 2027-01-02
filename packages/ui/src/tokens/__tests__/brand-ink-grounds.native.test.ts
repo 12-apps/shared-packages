@@ -7,6 +7,7 @@ import { badgeBoxStyle, badgeTextStyle } from '../../components/data-display/Bad
 import type { CommandBaseProps } from '../../components/form/Command/Command.base';
 import { inksFor, paperStyle } from '../../components/form/Command/Command.look.native';
 import { barLook } from '../../components/form/Menubar/Menubar.look.native';
+import { barPart } from '../../components/form/Menubar/Menubar.paint';
 import type { MenubarProps } from '../../components/form/Menubar/Menubar.types.native';
 import { wordsAsTyped } from '../../components/layout/Box/box-colors';
 import { bubbleStyle, bubbleTextStyle, sliderLook } from '../../components/form/Slider/Slider.look.native';
@@ -14,6 +15,7 @@ import { checkedInk, switchPalette, trackStyle } from '../../components/form/Swi
 import { geometryOf } from '../../components/form/Switch/Switch.metrics';
 import { togglePaint } from '../../components/form/Toggle/Toggle.look.native';
 import { itemInk, itemStyle } from '../../components/navigation/Pagination/Pagination.look.native';
+import { paintedBy } from '../page-around';
 import { createUiTheme, type UiTheme } from '../theme';
 
 /** Files that are right as they are, by what they read their ink on. */
@@ -33,7 +35,8 @@ const drawn = (what: string, ink: unknown, ...fills: unknown[]): Drawn => ({ wha
 
 const menubar = (theme: UiTheme): Drawn[] =>
   MENUBAR.flatMap((variant) => BRANDS.flatMap((color) => FLAGS.flatMap((flag) => FLAGS.map((transparent) => {
-    const { bar, ink } = barLook(theme, { variant, color, transparent, glass: flag, gradient: flag } as MenubarProps);
+    const props = { variant, color, transparent, glass: flag, gradient: flag } as MenubarProps;
+    const { bar, ink } = barLook(paintedBy(theme, barPart(props)), props);
     return drawn(`Menubar ${variant} ${color} ${flag} ${transparent}`, ink, bar.backgroundColor);
   }))));
 
@@ -77,7 +80,7 @@ brandInkGroundCases(
       return drawn(`Pagination ${variant}`, itemInk(theme, look, ON_ITEM), itemStyle(theme, look, ON_ITEM).backgroundColor);
     }),
   ]),
-  ['Command.look.native.ts', 'Menubar.look.native.ts', 'Slider.look.native.ts', 'Switch.look.native.ts', 'Toggle.look.native.ts'],
+  ['Command.look.native.ts', 'Slider.look.native.ts', 'Switch.look.native.ts', 'Toggle.look.native.ts'],
   {
     ...reads('its own flat colour, never a brand', ['Carousel.paint.native.ts', 'InteractiveTooltip.look.native.ts', 'Tooltip.look.native.ts']),
     ...reads("the brand's flat colour", ['Avatar.look.native.ts', 'Card.look.native.ts']),

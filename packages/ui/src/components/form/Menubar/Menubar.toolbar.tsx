@@ -12,6 +12,8 @@ import { rem } from '../../../tokens/relative';
 export interface MenubarToolbarProps {
   ariaLabel: string;
   barSx: CSSObject;
+  /** The ground of an item under a pointer. */
+  wash: string;
   items: MenubarItem[];
   size: NonNullable<MenubarProps['size']>;
   orientation: NonNullable<MenubarProps['orientation']>;
@@ -37,6 +39,7 @@ export interface MenubarToolbarProps {
 export const MenubarToolbar: React.FC<MenubarToolbarProps> = ({
   ariaLabel,
   barSx,
+  wash,
   items,
   size,
   orientation,
@@ -89,6 +92,7 @@ export const MenubarToolbar: React.FC<MenubarToolbarProps> = ({
                 key={item.id}
                 item={item}
                 size={size}
+                wash={wash}
                 disabled={disabled}
                 isOpen={activeMenu === item.id}
                 anchorEl={menuRefs.current[item.id] ?? null}

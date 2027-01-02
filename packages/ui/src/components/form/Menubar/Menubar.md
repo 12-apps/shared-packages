@@ -74,6 +74,15 @@ interface MenubarItem {
 }
 ```
 
+### Colours
+
+Every ink, edge and fill is calculated from the theme, for the theme's own contrast number and for what the bar stands on.
+
+- A filled or gradient bar keeps the colour as it was typed. Its words take whichever ink reads on it, and a gradient keeps both its ends where that ink reads on them.
+- A `transparent` bar, and a `MenubarGroup`, have no ground: their words and lines read on the page, or on the filled `Box` around them.
+- A button under a pointer takes a wash its word still reads on. A keyboard focus and a press each show a ring.
+- A disabled button keeps the theme's disabled ink.
+
 ## Usage Examples
 
 ### Basic Menubar

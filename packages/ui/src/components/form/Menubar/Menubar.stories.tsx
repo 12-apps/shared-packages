@@ -6,7 +6,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { InkedBar, useBarInk } from './__stories__/InkedBar';
-import { Menubar } from './Menubar';
+import { Menubar, MenubarGroup } from './Menubar';
+import { MenubarSeparator } from './Menubar.separator';
 import type { MenubarItem } from './Menubar.types';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
 import { Icon } from '../../../icons/Icon';
@@ -482,6 +483,17 @@ export const Responsive: Story = {
           endContent={<EndContent />}
         />
       </Box>
+    </Box>
+  ),
+};
+
+/** A group stands on whatever is around it, with no bar of its own. */
+export const Groups: Story = {
+  render: () => (
+    <Box sx={{ display: 'flex', alignItems: 'center', p: 2 }}>
+      <MenubarGroup label="File" items={sampleMenuItems[0]?.children ?? []} />
+      <MenubarSeparator orientation="horizontal" />
+      <MenubarGroup label="Edit" items={[]} />
     </Box>
   ),
 };

@@ -13,10 +13,11 @@ import React, { useState } from 'react';
 
 import { withDefaults } from '../../../utils/withDefaults';
 import { asPage } from '../../../platform/as-page';
-import { onPage } from '../../../platform/on-page';
+import { OnPage, onPage } from '../../../platform/on-page';
 
 import { useMenubarMenus } from './Menubar.hooks';
-import { barStyles } from './Menubar.styles';
+import { barPart } from './Menubar.paint';
+import { barButtonStyles, barStyles, glassLayers, innerGlass, webBarPaint, webGroupPaint } from './Menubar.styles';
 import { MenubarToolbar } from './Menubar.toolbar';
 
 import type {
@@ -61,15 +62,15 @@ export const Menubar: React.FC<MenubarProps> = asPage((props: MenubarProps) => {
 
   const isVertical = orientation === 'vertical';
 
-  const barSx = barStyles(theme, {
-    variant, size, color, glow, pulse, glass, gradient, blur, transparent, elevation,
-    vertical: isVertical,
-  });
+  const flags = { variant, size, color, glow, pulse, glass, gradient, blur, transparent, elevation, vertical: isVertical };
+  const paint = webBarPaint(theme, flags);
+  const barSx = barStyles(theme, flags);
 
-  const content = (
+  const toolbar = (
     <MenubarToolbar
       ariaLabel={ariaLabel}
-      barSx={barSx}
+      barSx={isVertical ? barSx : { ...barSx, ...innerGlass(variant, paint) }}
+      wash={paint.wash}
       items={items}
       size={size}
       orientation={orientation}
@@ -87,6 +88,8 @@ export const Menubar: React.FC<MenubarProps> = asPage((props: MenubarProps) => {
       onBlur={onBlur}
     />
   );
+  // What stands on a bar painted in a colour (a Button at its end, the spinner) is calculated on that colour.
+  const content = paint.own ? <OnPage own={paint.own} letsThrough>{toolbar}</OnPage> : toolbar;
 
   // A vertical bar is not an app bar: AppBar's fixed/sticky positioning assumes
   // a horizontal strip at the top of the page.
@@ -118,8 +121,7 @@ export const Menubar: React.FC<MenubarProps> = asPage((props: MenubarProps) => {
       {content}
     </AppBar>
   );
-}, ({ transparent, variant }) => ({ off: transparent || variant === 'glass' }));
-
+}, (props) => barPart(props, glassLayers(props.orientation === 'vertical')));
 
 export const MenubarGroup: React.FC<MenubarGroupProps> = ({
   label,
@@ -132,6 +134,8 @@ export const MenubarGroup: React.FC<MenubarGroupProps> = ({
   className,
   style,
 }) => {
+  const theme = useTheme();
+  const { ink, wash } = webGroupPaint(theme);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const isOpen = open !== undefined ? open : Boolean(anchorEl);
 
@@ -161,7 +165,8 @@ export const MenubarGroup: React.FC<MenubarGroupProps> = ({
         startIcon={icon}
         endIcon={<KeyboardArrowDownIcon />}
         className={className}
-        sx={style}
+        disableFocusRipple
+        sx={{ ...barButtonStyles(theme, ink, wash), ...style }}
       >
         {label}
       </Button>

@@ -295,6 +295,15 @@ describe('Menubar (native), its shape', () => {
     expect(toolbar()).not.toHaveAttribute('aria-busy', 'true');
   });
 
+  it.each(['primary', 'warning'] as const)('draws the spinner of a %s bar in the ink of its words', (color) => {
+    const { unmount } = render(draw({ color }));
+    const ink = inkOf('Help');
+    unmount();
+    render(draw({ loading: true, color }));
+    const strokes = [...screen.getByRole('progressbar').querySelectorAll('circle')].map((circle) => circle.style.stroke);
+    expect(new Set(strokes.map(css))).toEqual(new Set([ink]));
+  });
+
   it('is drawn with no items', () => {
     render(draw({ items: [] }));
     expect(toolbar()).toBeInTheDocument();
@@ -317,7 +326,8 @@ describe('Menubar (native), its paint', () => {
 
   it.each(['primary', 'secondary', 'success', 'warning', 'danger', 'info'] as const)('is filled with %s', (color) => {
     const { fill, ink } = paint({ color });
-    expect([fill, ink]).toEqual([css(palette[color].main), css(palette[color].contrastText)]);
+    expect(fill).toBe(css(palette[color].main));
+    expect(getContrastRatio(ink, fill)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('is transparent when asked, in the ink of the page under it', () => {
@@ -479,7 +489,7 @@ describe('MenubarGroup (native)', () => {
     expect(screen.getByTestId('tools')).toBe(button('Tools'));
     expect(button('Tools')).toHaveStyle({ marginTop: '7px', minHeight: '40px' });
     expect(within(button('Tools')).getByTestId('glyph')).toBeInTheDocument();
-    expect(inkOf('Tools')).toBe(css(palette.primary.main));
+    expect(getContrastRatio(inkOf('Tools'), palette.background.paper)).toBeGreaterThanOrEqual(4.5);
     expect(chevronsIn(button('Tools'))).toBe(2);
   });
 
