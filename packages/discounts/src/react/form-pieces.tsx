@@ -6,6 +6,8 @@ import { Button } from "@12-apps/ui/form/Button";
 import { FormControl, FormLabel } from "@12-apps/ui/form/Form";
 import { Input } from "@12-apps/ui/form/Input";
 import { RadioGroup } from "@12-apps/ui/form/RadioGroup";
+import { Icon } from "@12-apps/ui/icons";
+import Warning from "@12-apps/ui/icons/glyphs/Warning";
 import { Box } from "@12-apps/ui/mui/Box";
 import { Link } from "@12-apps/ui/mui/Link";
 import { List } from "@12-apps/ui/mui/List";
@@ -114,7 +116,15 @@ export function StatusStrip({ copy, chips, onChip }: StatusStripProps): JSX.Elem
   );
 }
 
-/** A line of words that acts as a button: the chrome's "Ver tudo numa página". */
+/** The warning sign beside the pendências' number: it takes the button's ink, hovered too. */
+export function IssuesSign(): JSX.Element {
+  return <Icon glyph={Warning} size="sm" />;
+}
+
+/**
+ * A line of words that acts as a button: the chrome's "Ver tudo numa página".
+ * In a row with no room for the line it breaks into two, the row's own height.
+ */
 export function TextAction({ label, onPress, dataTestId }: TextActionProps): JSX.Element {
   return (
     <Link
@@ -124,7 +134,7 @@ export function TextAction({ label, onPress, dataTestId }: TextActionProps): JSX
       underline="hover"
       onClick={onPress}
       data-testid={dataTestId}
-      sx={{ fontWeight: 600, minHeight: (theme) => theme.spacing(5), whiteSpace: "nowrap" }}
+      sx={{ fontWeight: 600, minHeight: (theme) => theme.spacing(5), textAlign: "left" }}
     >
       {label}
     </Link>

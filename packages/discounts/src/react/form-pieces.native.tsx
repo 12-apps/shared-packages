@@ -4,9 +4,13 @@ import { Button } from "@12-apps/ui/form/Button";
 import { FormControl, FormLabel } from "@12-apps/ui/form/Form";
 import { Input } from "@12-apps/ui/form/Input";
 import { RadioGroup } from "@12-apps/ui/form/RadioGroup";
+import { Icon } from "@12-apps/ui/icons";
+import Warning from "@12-apps/ui/icons/glyphs/Warning";
 import { Box } from "@12-apps/ui/layout/Box";
 import { BoxButton } from "@12-apps/ui/layout/BoxButton";
 import { Stack } from "@12-apps/ui/layout/Stack";
+import { useUiTheme } from "@12-apps/ui/provider";
+import { nearestHeld } from "@12-apps/ui/tokens";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import type { DayInputProps, FieldGridProps, IssuesPanelProps, LabelledRadiosProps, StatusStripProps, TextActionProps } from "./form-pieces.types";
@@ -71,6 +75,19 @@ export function StatusStrip({ copy, chips, onChip }: StatusStripProps): JSX.Elem
       ))}
     </Box>
   );
+}
+
+/** What the native outline Button holds its label at, on the page and the paper. */
+const LABEL_CONTRAST = 4.5;
+
+/**
+ * The warning sign beside the pendências' number, in the number's own ink. An
+ * icon on a device has no ink to inherit, so it is held as the button holds its
+ * label; the test reads both off the drawn button.
+ */
+export function IssuesSign(): JSX.Element {
+  const { background, warning } = useUiTheme().palette;
+  return <Icon glyph={Warning} size="sm" color={nearestHeld(warning.main, [background.default, background.paper], LABEL_CONTRAST)} />;
 }
 
 /**
