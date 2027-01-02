@@ -68,6 +68,14 @@ const underPointer = (container: HTMLElement): Promise<Element> => {
   return nextMark(container, '.recharts-tooltip-cursor');
 };
 
+/** The band is a shadow on the white card, where the default bars make 3. On recharts' own #ccc they made 2.78. */
+it('lays the band of the row under the pointer behind bars that show on it', async () => {
+  const { container } = drawn(4.5, { type: 'bar' });
+  const bar = await nextMark(container, '.recharts-bar-rectangle path');
+  expect((await underPointer(container)).getAttribute('fill')).toBe('rgba(0, 0, 0, 0.16)');
+  expect(exactSeen(bar.getAttribute('fill')!, 'rgb(214, 214, 214)')).toBeGreaterThanOrEqual(3);
+});
+
 pressedRowCases({
   ...WEB_CHART,
   lifts: RAISED_PAPER_LIFT,
