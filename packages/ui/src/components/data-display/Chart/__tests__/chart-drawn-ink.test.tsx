@@ -7,7 +7,7 @@ import { expect, it, vi } from 'vitest';
 
 import { fillOf, wrap } from './chart-ink.web.renderer';
 import { Chart } from '../Chart';
-import { glowOf } from '../Chart.ink';
+import { chartCard, glowOf } from '../Chart.ink';
 import type { ChartProps } from '../Chart.types';
 import { inkOfChart } from '../chart-internals';
 import { renderChartByType } from '../chart-renderers';
@@ -116,7 +116,7 @@ const neonChart = (props: Partial<ChartProps>) => {
       <Chart {...look} data-testid="chart" />
     </ThemeProvider>,
   );
-  return { container, ink: inkOfChart(theme, look) };
+  return { container, ink: inkOfChart(theme, look), card: chartCard(theme, look, { neon: NEON, accent: theme.palette.primary, roles: [theme.palette.primary] }) };
 };
 const strokes = (container: HTMLElement, mark: string): Array<string | null> => {
   const marks = [...container.querySelectorAll(mark)];
@@ -125,11 +125,12 @@ const strokes = (container: HTMLElement, mark: string): Array<string | null> => 
 };
 
 it.each([['line'], ['scatter']] as const)("draws a %s chart's axes, their marks, names and grid in the chart's inks", (type) => {
-  const { container, ink } = neonChart({ type, xAxisLabel: 'Day', yAxisLabel: 'Units' });
+  const { container, ink, card } = neonChart({ type, xAxisLabel: 'Day', yAxisLabel: 'Units' });
   expect(strokes(container, '.recharts-cartesian-axis-line')).toEqual([ink.axis]);
   expect(strokes(container, '.recharts-cartesian-axis-tick-line')).toEqual([ink.axis]);
   expect(strokes(container, '.recharts-cartesian-grid line')).toEqual([ink.grid.stroke]);
   expect(container.querySelector('.recharts-cartesian-grid line')!.getAttribute('stroke-opacity')).toBe(String(ink.grid.opacity));
+  expect(spelled(getComputedStyle(container.querySelector('.recharts-cartesian-grid-horizontal line')!).getPropertyValue('stroke'))).toBe(spelled(card.neonGrid));
   const names = [...container.querySelectorAll('.recharts-label')];
   expect(names.map((name) => name.getAttribute('fill'))).toEqual([ink.axisName, ink.axisName]);
   const ticks = [...container.querySelectorAll('.recharts-cartesian-axis-tick-value')];
