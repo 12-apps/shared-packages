@@ -130,8 +130,8 @@ const [isLoading, setIsLoading] = useState(false);
 | Prop         | Type                                           | Default  | Description                              |
 | ------------ | ---------------------------------------------- | -------- | ---------------------------------------- |
 | `children`   | `React.ReactNode`                              | -        | Icon element to animate (required)       |
-| `variant`    | `'rotate' \| 'pulse' \| 'translate' \| 'none'` | `'none'` | Animation variant to apply               |
-| `size`       | `'sm' \| 'md' \| 'lg' \| 'xl'`                 | `'md'`   | Size of the icon container               |
+| `variant`    | `AnimationVariant`                             | `'none'` | Animation variant to apply               |
+| `size`       | `'xs'` to `'xl'` \| `'content'`                | `'md'`   | Size of the icon container, or none      |
 | `color`      | `string`                                       | -        | Custom color override                    |
 | `duration`   | `number`                                       | `2`      | Animation duration in seconds            |
 | `delay`      | `number`                                       | `0`      | Animation delay in seconds               |
@@ -159,6 +159,10 @@ Scale-based pulsing animation with opacity changes. Ideal for attention-grabbing
 
 Vertical translation movement animation. Great for upload/download indicators, floating effects, and subtle motion.
 
+### Ringing
+
+A bell: still for most of the lap, then four swings that die out. For something that has waited too long.
+
 ### None
 
 No animation applied. The icon remains static but still benefits from the container styling and effects.
@@ -182,12 +186,23 @@ Applies a translucent background with blur effects, creating a modern glass-like
 | `lg` | 48px      | 44px |
 | `xl` | 64px      | 60px |
 
+`content` draws no container: the motion alone, around whatever is inside, which keeps its own size, ink and pointer. It takes `variant`, `duration`, `delay`, `loop` and `aria-label`, no effect, and it has a role only when it is named. Use it to move a glyph together with its words.
+
+```tsx
+<AnimatedIcon variant="ringing" size="content" duration={2.2}>
+  <Box align="center">
+    <Icon name="Warning" />
+    <Text size="px(12)">12 min</Text>
+  </Box>
+</AnimatedIcon>
+```
+
 ## Accessibility
 
 - Proper ARIA roles and labels
 - Keyboard navigation support with `tabIndex`
 - Screen reader compatible
-- Respects `prefers-reduced-motion` preferences
+- `size="content"` stands still under `prefers-reduced-motion`; so does every size on a device
 - Focus management for interactive states
 
 ## Testing

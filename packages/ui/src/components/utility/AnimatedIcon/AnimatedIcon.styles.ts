@@ -12,6 +12,7 @@ import {
   morphAnimation,
   neonFlickerAnimation,
   pulseAnimation,
+  ringingAnimation,
   rippleAnimation,
   rotateAnimation,
   shakeAnimation,
@@ -50,13 +51,14 @@ const ANIMATIONS: Record<string, { keyframes: (theme: Theme) => string; easing: 
   wobble: { keyframes: (theme) => `${wobbleAnimation(theme)}`, easing: 'ease-in-out', scale: 1 },
   morph: { keyframes: () => `${morphAnimation}`, easing: 'ease-in-out', scale: 1 },
   swing: { keyframes: () => `${swingAnimation}`, easing: 'ease-in-out', scale: 1 },
+  ringing: { keyframes: () => `${ringingAnimation}`, easing: 'ease-in-out', scale: 1 },
   jello: { keyframes: () => `${jelloAnimation}`, easing: 'ease-in-out', scale: 1 },
   float: { keyframes: (theme) => `${floatAnimation(theme)}`, easing: 'ease-in-out', scale: 2 },
   neonFlicker: { keyframes: (theme) => `${neonFlickerAnimation(theme)}`, easing: 'ease-in-out', scale: 2 },
   breathe: { keyframes: () => `${breatheAnimation}`, easing: 'ease-in-out', scale: 1.5 },
 };
 
-const animationFor = (
+export const animationFor = (
   theme: Theme,
   variant: AnimationVariant,
   duration: number,

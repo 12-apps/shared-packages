@@ -28,12 +28,14 @@ export type AnimationVariant =
   | 'wobble'
   | 'morph'
   | 'swing'
+  | 'ringing'
   | 'float'
   | 'jello'
   | 'neonFlicker'
   | 'breathe';
 
-export type AnimationSize = SizeValue;
+/** A step of the ring the icon is drawn in, or `content`: the motion alone (see {@link AnimatedIconBaseProps.size}). */
+export type AnimationSize = SizeValue | 'content';
 
 export type ShadowStyle = 'soft' | 'hard' | 'elevated' | 'none';
 
@@ -44,7 +46,14 @@ export interface AnimatedIconBaseProps {
   /** Animation variant to apply */
   variant?: AnimationVariant;
 
-  /** Size of the animated icon container */
+  /**
+   * Size of the animated icon container. `content` draws no container at all:
+   * the motion alone, around whatever is inside, at the size, ink and pointer
+   * it already has, such as a glyph over its words. It takes `variant`,
+   * `duration`, `delay`, `loop` and `aria-label`, and no effect; it is an image
+   * only when it is named, and it stands still, on both renderers, for a person
+   * who asked for less motion.
+   */
   size?: AnimationSize;
 
   /** Custom color override for the icon */

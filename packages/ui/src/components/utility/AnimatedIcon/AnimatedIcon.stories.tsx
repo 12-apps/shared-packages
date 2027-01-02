@@ -38,7 +38,7 @@ const meta: Meta<typeof AnimatedIcon> = {
     docs: {
       description: {
         component:
-          'Advanced animated icon wrapper with 17 animation variants and multiple visual effects including glow, glass morphism, metallic, gradient, neon, and holographic styles.',
+          'Advanced animated icon wrapper with 18 animation variants and multiple visual effects including glow, glass morphism, metallic, gradient, neon, and holographic styles.',
       },
     },
   },
@@ -64,6 +64,7 @@ const meta: Meta<typeof AnimatedIcon> = {
         'wobble',
         'morph',
         'swing',
+        'ringing',
         'float',
         'jello',
         'neonFlicker',
@@ -731,6 +732,21 @@ export const AllSizes: Story = {
       </Grid>
     </Stack>
   ),
+};
+
+/** `size="content"`: no ring, the motion alone, around a glyph and its words together. */
+export const TheMotionAlone: Story = {
+  args: {
+    variant: 'ringing',
+    size: 'content',
+    duration: 2.2,
+    children: (
+      <Stack alignItems="center">
+        <Notifications />
+        <Typography variant="caption">12 min</Typography>
+      </Stack>
+    ),
+  },
 };
 
 // Required AllStates story
