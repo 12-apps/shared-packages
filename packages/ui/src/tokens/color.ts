@@ -17,8 +17,6 @@
  * emits one, and a smaller surface is a smaller thing to keep identical.
  */
 
-import { BLACK } from './absolutes';
-
 export type ColorFormat = 'rgb' | 'rgba' | 'hsl' | 'hsla';
 
 export interface DecomposedColor {
@@ -249,9 +247,3 @@ export function mix(a: string, b: string, t: number): string {
 export function emphasize(color: string, coefficient = 0.15): string {
   return getLuminance(color) > 0.5 ? darken(color, coefficient) : lighten(color, coefficient);
 }
-
-/** How much black {@link deepStep} mixes in, 0 to 1. */
-const DEEP_SHARE = 0.22;
-
-/** A role's `main` with a little black in it: a word deeper than `main` and livelier than `dark`. */
-export const deepStep = (main: string): string => mix(main, BLACK, DEEP_SHARE);
