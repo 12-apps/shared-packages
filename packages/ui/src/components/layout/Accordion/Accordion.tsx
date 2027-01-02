@@ -8,6 +8,7 @@ import React from 'react';
 
 import { OnPage } from '../../../platform/on-page';
 import { rem } from '../../../tokens/relative';
+import { withWord } from '../../navigation/quiet-and-lit';
 
 import {
   ACCORDION_ACTIONS,
@@ -76,7 +77,10 @@ export const AccordionSummary: React.FC<AccordionSummaryProps> = ({
   ...props
 }) => {
   const theme = useTheme();
+  const { primary, text } = theme.palette;
   const { hover, focus, icon, marked } = headerPaint(theme);
+  const grey = (held: string): string => withWord(theme, text.secondary, held);
+  const lit = (held: string): string => withWord(theme, primary.main, held);
 
   // Clone expandIcon to add data-testid if it's a valid React element
   const iconWithTestId = React.isValidElement(expandIcon)
@@ -94,26 +98,27 @@ export const AccordionSummary: React.FC<AccordionSummaryProps> = ({
         minHeight: rem(theme, ACCORDION_SUMMARY.minHeight),
         '& .MuiAccordionSummary-expandIconWrapper': {
           transition: ICON_TRANSITION,
-          color: icon,
+          color: grey(icon),
         },
         '& .MuiAccordionSummary-expandIconWrapper.Mui-expanded': {
           transform: `rotate(${ACCORDION_SUMMARY.iconTurnDeg}deg)`,
-          color: marked,
+          color: lit(marked),
         },
         '&:hover': {
           backgroundColor: hover.ground,
           '& .MuiAccordionSummary-expandIconWrapper': {
-            color: hover.marked,
+            color: lit(hover.marked),
           },
         },
         // MUI states no ink in these two: `:where()` weighs nothing, so a colour a screen writes for a header stays on in both.
         '&:where(:hover)': { color: hover.ink },
         '&:where(.Mui-focusVisible)': { color: focus.ink },
-        '&:where(.Mui-focusVisible) .MuiAccordionSummary-expandIconWrapper, &:where(.Mui-focusVisible):hover .MuiAccordionSummary-expandIconWrapper': {
-          color: focus.icon,
+        '&:where(.Mui-focusVisible) .MuiAccordionSummary-expandIconWrapper': {
+          color: grey(focus.icon),
         },
-        '&:where(.Mui-focusVisible) .MuiAccordionSummary-expandIconWrapper.Mui-expanded': {
-          color: focus.marked,
+        // A pointer marks the icon under the focus too, as an open panel does.
+        '&:where(.Mui-focusVisible):hover .MuiAccordionSummary-expandIconWrapper, &:where(.Mui-focusVisible) .MuiAccordionSummary-expandIconWrapper.Mui-expanded': {
+          color: lit(focus.marked),
         },
         '&.Mui-focusVisible': {
           backgroundColor: focus.ground,

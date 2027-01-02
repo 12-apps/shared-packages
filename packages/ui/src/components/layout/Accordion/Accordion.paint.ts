@@ -3,7 +3,7 @@ import { ACCORDION_ACTIONS, ACCORDION_BORDERED, ACCORDION_GLASS, ACCORDION_HOVER
 import { glassOf } from '../../../tokens/glass';
 import type { InkLayer } from '../../../tokens/ink-for';
 import { hoverOver, paintedBy } from '../../../tokens/page-around';
-import { fillOf, inkOnPaint, type Paints, washOnPaint } from '../../../tokens/painted-ground';
+import { FAINTEST, fillOf, inkOnPaint, type Paints, washOnPaint } from '../../../tokens/painted-ground';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { roleHalo, roleTyped } from '../../../tokens/role-paint';
 import { markBetween } from '../../../tokens/seam-and-slab';
@@ -50,8 +50,17 @@ export const panelInk = (theme: RendererTheme, variant: AccordionVariant, disabl
   const { text, action } = theme.palette;
   if (disabled) return text.primary;
   const inside = paintedBy(theme, accordionPaint(variant, disabled, expanded, action.disabledBackground));
-  return wordUnder(inside, inside.palette.text.primary, headerLayers(inside));
+  const word = wordUnder(inside, inside.palette.text.primary, headerLayers(inside));
+  if (!fillOf(inside)) return word;
+  // On a fill the glass is see-through: the word is held on it again as a screen cuts its colours, a level under the mix.
+  const { rest, hover, expanded: open } = panelPaint(theme).glass;
+  const glass = (expanded ? [open] : [rest, hover, open]).map(({ ground }) => ground);
+  return inkOnPaint(theme, { ink: word, paints: [glass, ...headerLayers(inside)], as: 'text' });
 };
+
+/** `ink` on a `ground` a header lays on a fill. The glass under it is cut to whole levels too: the faintest layer there is, under the ground, takes that level off. */
+const onCut = (theme: RendererTheme, ink: string, ground: string): string =>
+  fillOf(theme) ? inkOnPaint(theme, { ink, paints: [glassOf({ color: ground, share: FAINTEST }), ground], as: 'text' }) : ink;
 
 /** What a header is painted in. `theme` is the one inside the panel. */
 export const headerPaint = (theme: RendererTheme) => {
@@ -64,13 +73,13 @@ export const headerPaint = (theme: RendererTheme) => {
     /** A header under a pointer: its wash, its words and its icon there. */
     hover: {
       ground: wash,
-      ink: fillOf(theme) ? wordOver(theme, [wash]) : statedWord(theme, wordUnder(theme, text.primary, layers), layers),
+      ink: fillOf(theme) ? onCut(theme, wordOver(theme, [wash]), wash) : statedWord(theme, wordUnder(theme, text.primary, layers), layers),
       marked: marked(markHere(theme, primary, layers)),
     },
     /** A header the keyboard is on: its ground, its words and its icons there, and the ring round it, which has the header's ground on one side and what lies around on the other. */
     focus: {
       ground: focused,
-      ink: statedWord(theme, text.primary, [focused]),
+      ink: onCut(theme, statedWord(theme, text.primary, [focused]), focused),
       icon: statedMark(theme, text.secondary, [focused]),
       marked: markHere(theme, primary, [focused]),
       ring: markBeside(theme, primary, focused),

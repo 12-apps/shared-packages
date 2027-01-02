@@ -1,5 +1,6 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
+import { fillAround } from '../../../tokens/page-around';
 import { rem, rems } from '../../../tokens/relative';
 
 import type { AccordionVariant } from './Accordion.base';
@@ -22,6 +23,8 @@ export const accordionVariantStyles = (theme: Theme, variant: AccordionVariant, 
       return {
         backgroundColor: glass.rest.ground,
         backdropFilter: `blur(${rem(theme, ACCORDION_GLASS.blurPx)}) saturate(180%)`,
+        // On the fill of a `Box` the words are held on that fill, so the glass may neither strengthen it nor lay a veil on it.
+        ...(fillAround(theme) ? { backdropFilter: `blur(${rem(theme, ACCORDION_GLASS.blurPx)})`, backgroundImage: 'none' } : {}),
         border: `1px solid ${glass.rest.line}`,
         borderRadius: theme.spacing(ACCORDION_GLASS.radiusUnits),
         transition: BASE_TRANSITION,

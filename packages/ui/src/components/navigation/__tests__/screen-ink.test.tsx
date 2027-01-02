@@ -10,10 +10,11 @@ import type * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { webShell } from '../../../test-utils/__tests__/contrast-shell';
-import { pageIn, type State } from '../../../test-utils/__tests__/painted-words';
+import { pageIn, readingsUnder, type State } from '../../../test-utils/__tests__/painted-words';
 import { createUiTheme } from '../../../tokens/theme';
 import { Stepper } from '../../data-display/Stepper/Stepper';
 import { Accordion, AccordionSummary } from '../../layout/Accordion/Accordion';
+import { Box as FilledBox } from '../../layout/Box/Box';
 import { Breadcrumbs } from '../Breadcrumbs/Breadcrumbs';
 import { Pagination } from '../Pagination/Pagination';
 import type { PaginationVariant } from '../Pagination/Pagination.base';
@@ -63,6 +64,26 @@ describe.each(['default', 'rounded', 'minimal', 'dots'] as const)('a %s list of 
   });
 });
 
+/** The press ripple as MUI lays it in `part`, which mounts it only when it is pressed. */
+const rippleIn = (part: Element): Element[] => {
+  const root = part.appendChild(document.createElement('span'));
+  root.className = 'MuiTouchRipple-root';
+  const wave = root.appendChild(document.createElement('span'));
+  wave.className = 'MuiTouchRipple-ripple';
+  return [root, wave];
+};
+
+describe.each(['default', 'rounded'] as const)('the current page of a %s list a screen paints', (variant) => {
+  it.each([['a mouse', ['hover', 'active', 'held']], ['a finger', ['active', 'held']]] as [string, State[]][])('is held by %s with a ring in its own word, and nothing under it', (_, states) => {
+    const list = <Pagination pageSizeLabel="Per page" page={2} count={3} onChange={() => undefined} variant={variant} />;
+    render(webShell.wrap(createUiTheme(), <Box sx={{ '& .MuiPaginationItem-root.Mui-selected': RULE }}>{list}</Box>));
+    const [root, wave] = rippleIn(document.querySelector('.Mui-selected') as Element) as [Element, Element];
+    const pressed = pageIn(states);
+    expect(pressed.stated(root, 'box-shadow')).toMatch(/^inset 0 0 0 \S+ currentcolor$/iu);
+    expect(pressed.stated(wave, 'color')).toBe('transparent');
+  });
+});
+
 describe('the current page of a minimal list', () => {
   it('is in the colour the screen writes for its hover', () => {
     const list = <Pagination pageSizeLabel="Per page" page={2} count={3} onChange={() => undefined} variant="minimal" />;
@@ -95,6 +116,38 @@ describe('a header of an Accordion', () => {
     );
     const icon = '.MuiAccordionSummary-expandIconWrapper';
     expect(painted(open, `${icon.repeat(2)}.Mui-expanded`, `${icon}.Mui-expanded`, ['focus-visible'])).toBe(WRITTEN);
+  });
+});
+
+const HEADER = '.MuiAccordionSummary-root';
+const ICON = '.MuiAccordionSummary-expandIconWrapper';
+const PANELS = (['default', 'glass', 'bordered', 'separated'] as const).flatMap((variant) => [false, true].map((open) => ({ variant, open })));
+
+describe.each([['a pointer', ['hover']], ['a press', ['hover', 'active', 'held']]] as [string, State[]][])('the icon of a header under the focus and %s', (_, more) => {
+  it.each(PANELS)('goes with the word the screen writes, on the fill of a Box ($variant, open: $open)', ({ variant, open }) => {
+    const panel = (
+      <FilledBox bg="danger">
+        <Accordion variant={variant} defaultExpanded={open}>
+          <AccordionSummary>Header</AccordionSummary>
+        </Accordion>
+      </FilledBox>
+    );
+    render(webShell.wrap(createUiTheme(), <Box sx={{ [`& ${HEADER.repeat(4)}`]: { color: '#212121', backgroundColor: '#ffffff' } }}>{panel}</Box>));
+    const glyph = document.querySelector(ICON) as Element;
+    const [reading] = readingsUnder(glyph, { ground: '#ffffff', ink: '#212121' }, pageIn(['focus-visible', ...more]));
+    expect(reading?.ratio).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(['default', 'glass', 'bordered', 'separated'] as const)('is the mark of an open one, in a closed one too (%s)', (variant) => {
+    const panel = (
+      <Accordion variant={variant}>
+        <AccordionSummary>Header</AccordionSummary>
+      </Accordion>
+    );
+    render(webShell.wrap(createUiTheme(), panel));
+    const glyph = document.querySelector(ICON) as Element;
+    const inks = [['hover'], ['focus-visible', ...more], ['focus-visible']].map((states) => pageIn(states as State[]).stated(glyph, 'color'));
+    expect([inks[1] === inks[0], inks[1] === inks[2]]).toEqual([true, false]);
   });
 });
 
