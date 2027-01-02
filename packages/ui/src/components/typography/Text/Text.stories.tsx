@@ -588,6 +588,16 @@ export const OnFillInk: Story = {
   ),
 };
 
+/** `ink="disabled"`: the words of a control that is off, next to the same words while it is on. */
+export const DisabledInk: Story = {
+  render: () => (
+    <LayoutBox direction="row" gap={2}>
+      <Text dataTestId="ink-on">Hourly</Text>
+      <Text ink="disabled" dataTestId="ink-off">Hourly</Text>
+    </LayoutBox>
+  ),
+};
+
 /** `ink="light"` / `"dark"` / `"deep"`: a role's fixed step, the same in both modes (next to `main` and `onTint`, which follows the mode). */
 export const InkSteps: Story = {
   render: () => (
