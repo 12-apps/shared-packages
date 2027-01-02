@@ -22,7 +22,7 @@ import {
   textStepOf,
 } from './Text.metrics';
 import { inkOf } from './Text.ink';
-import type { TextAlign, TextBelow, TextFamily, TextInk, TextProps, TextSize, TextVariant, TextWeight } from './Text.types.native';
+import type { TextAlign, TextBelow, TextFamily, TextInk, TextProps, TextOwnSize, TextVariant, TextWeight } from './Text.types.native';
 import { useBelowHolds } from '../../layout/Box/box-container.native';
 import type { RowReadable } from '../../layout/Box/row-fill.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -53,7 +53,7 @@ const codeGround = (theme: UiTheme): string => alpha(theme.palette.primary.main,
 const weightOf = (weight: number): TextStyle['fontWeight'] => String(weight) as TextStyle['fontWeight'];
 
 /** Captions and code shrink relative to the body scale, but only at the default size. */
-const sizeOverride = (size: TextSize, atDefault: number): number =>
+const sizeOverride = (size: TextOwnSize, atDefault: number): number =>
   size === 'md' ? atDefault : textStepOf(size).fontSize;
 
 const decoration = (underline: boolean, strikethrough: boolean): TextStyle['textDecorationLine'] => {
@@ -65,7 +65,7 @@ const decoration = (underline: boolean, strikethrough: boolean): TextStyle['text
 interface TextStyleArgs {
   variant: TextVariant;
   color: ColorValue;
-  size: TextSize;
+  size: TextOwnSize;
   weight: TextWeight;
   /** Unset keeps the variant's own font. */
   family?: TextFamily;
@@ -189,14 +189,15 @@ function lineLimit(
 }
 
 /** The font size a text is written at: the caller's `style` first, then its own, then its step's. */
-function writtenSize(style: TextProps['style'], own: TextStyle, size: TextSize): number {
+function writtenSize(style: TextProps['style'], own: TextStyle, size: TextOwnSize): number {
   return StyleSheet.flatten(style)?.fontSize ?? own.fontSize ?? textStepOf(size).fontSize;
 }
 
-/** `below`: the size it names while the container measures under its width, the text's own otherwise. */
-function useSizeBelow(own: TextSize, below: TextBelow | undefined): TextSize {
+/** `below`: the size it names while the container measures under its width; otherwise the text's own, or the one said around it. */
+function useSizeBelow(asked: TextOwnSize | undefined, below: TextBelow | undefined): TextOwnSize {
+  const { size: around = 'md' } = useWordsAround();
   const narrow = useBelowHolds(below);
-  return below !== undefined && narrow ? below.size : own;
+  return below !== undefined && narrow ? below.size : (asked ?? around);
 }
 
 /** The smallest share of its size a fitted line may be drawn at: low enough that no figure is cut before it. */
@@ -217,7 +218,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
       align: _align,
       ink: _ink,
       noWrap: _noWrap,
-      size: ownSize = 'md',
+      size: ownSize,
       below,
       weight = 'normal',
       family,

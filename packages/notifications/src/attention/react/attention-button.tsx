@@ -10,114 +10,32 @@
  *
  * ## Colour is never the only channel
  *
- * Calm is `success`, late `warning`, spent `warning.dark` — and each state has
- * a SHAPE of its own as well: calm is still or barely pulsing, late pulses,
+ * Calm is `success`, late `warning`, spent a darker `warning` — and each state
+ * has a SHAPE of its own as well: calm is still or barely pulsing, late pulses,
  * spent pulses twice as fast, shakes, and wears a second outline, so a reader
- * who cannot tell green from amber still tells the three apart. Under
- * `prefers-reduced-motion` nothing moves; the outline and the minutes stay.
+ * who cannot tell green from amber still tells the three apart. For a reader
+ * who asked for less motion nothing moves; the outline and the minutes stay.
  */
-import type { JSX, MouseEvent, ReactNode } from 'react';
+import type { ComponentProps, JSX, ReactNode } from 'react';
 
-import { Box } from '@12-apps/ui/mui/Box';
-import { alpha, keyframes, type Theme } from '@12-apps/ui/mui/styles';
-import { surfaces } from '@12-apps/ui/tokens';
+import { growingHalo } from '@12-apps/ui/box-extras';
+import { AnimatedIcon } from '@12-apps/ui/utility/AnimatedIcon';
+import { GlyphIcon } from '@12-apps/ui/icons/GlyphIcon';
+import { InkedIcon } from '@12-apps/ui/icons';
+import { Box } from '@12-apps/ui/layout/Box';
+import { BoxButton } from '@12-apps/ui/layout/BoxButton';
+import { Text } from '@12-apps/ui/typography/Text';
 
 import { pulseOf, type AttentionEntry, type AttentionPulse, type AttentionSeverity } from '../core';
 
-/** The fill a severity wears. */
-export function severityFill(theme: Theme, severity: AttentionSeverity): string {
-  if (severity === 'calm') return theme.palette.success.main;
-  if (severity === 'late') return theme.palette.warning.main;
-  // A step darker than late, from the same token: the approved #6B4D06 is the
-  // warning amber at 78% over black, where MUI's `warning.dark` goes further.
-  return `color-mix(in srgb, ${theme.palette.warning.main} 78%, black)`;
-}
+import { fillFor, HALO_PACE, onWhiteFor, roleOf } from './severity-look';
 
-/**
- * The ink of a severity on WHITE — the "+N" ball is white in every theme, so
- * its number cannot take the dark theme's light tones (~2.6:1 there). In the
- * dark theme the fill is mixed toward black until it reads on white (≥4.5:1
- * for 14px bold); the light theme's tones already do and are kept as approved.
- */
-export function inkOnWhite(theme: Theme, severity: AttentionSeverity): string {
-  const fill = severity === 'calm' ? theme.palette.success.main : severityFill(theme, severity);
-  return theme.palette.mode === 'dark' ? `color-mix(in srgb, ${fill} 65%, black)` : fill;
-}
+export { inkOnWhite, severityFill, severityInk } from './severity-colours';
 
-/** The ink on that fill. */
-export function severityInk(theme: Theme, severity: AttentionSeverity): string {
-  return severity === 'calm' ? theme.palette.success.contrastText : theme.palette.warning.contrastText;
-}
+type SeverityRole = ReturnType<typeof roleOf>;
 
-const ringOut = keyframes`
-  from { transform: scale(1); opacity: 0.55; }
-  to { transform: scale(1.9); opacity: 0; }
-`;
-const ringSoft = keyframes`
-  from { transform: scale(1); opacity: 0.3; }
-  to { transform: scale(1.4); opacity: 0; }
-`;
-const shake = keyframes`
-  0%, 78%, 100% { transform: rotate(0deg); }
-  82% { transform: rotate(-12deg); }
-  86% { transform: rotate(12deg); }
-  90% { transform: rotate(-8deg); }
-  94% { transform: rotate(8deg); }
-`;
-
-/** One halo: which animation, how long, and how late it starts. */
-export function halos(pulse: AttentionPulse): readonly { readonly animation: string }[] {
-  switch (pulse) {
-    case 'still':
-      return [];
-    case 'soft':
-      return [{ animation: `${ringSoft} 3s ease-out infinite` }];
-    case 'strong':
-      return [
-        { animation: `${ringOut} 1.8s ease-out infinite` },
-        { animation: `${ringOut} 1.8s ease-out 0.9s infinite` },
-      ];
-    case 'spent':
-      return [
-        { animation: `${ringOut} 1s ease-out infinite` },
-        { animation: `${ringOut} 1s ease-out 0.5s infinite` },
-      ];
-  }
-}
-
-/** The "+N" ball's box: the 40px touch floor, round. */
-const OTHERS_PX = 40;
-
-const SIZE = 64;
-/** The ring hugs the disc's rim (29 of 32), so the age line at 12px has a chord of about 41px at its foot. */
-const RADIUS = 29;
-
-const BUTTON_SX = {
-  position: 'relative',
-  width: SIZE,
-  height: SIZE,
-  p: 0,
-  border: 0,
-  borderRadius: '50%',
-  bgcolor: 'transparent',
-  cursor: 'pointer',
-  flexShrink: 0,
-  touchAction: 'none',
-  '&:focus-visible': {
-    outline: 2,
-    outlineStyle: 'solid',
-    outlineColor: 'primary.main',
-    outlineOffset: 4,
-  },
-} as const;
-
-export const HALO_SX = {
-  position: 'absolute',
-  inset: 0,
-  borderRadius: '50%',
-  pointerEvents: 'none',
-  '@media (prefers-reduced-motion: reduce)': { animation: 'none', opacity: 0 },
-} as const;
+/** The element a press hands over: the `<button>` on the web, the pressed view on a device. */
+type Pressed = Parameters<NonNullable<ComponentProps<typeof BoxButton>['onClick']>>[0]['currentTarget'];
 
 export interface AttentionButtonProps {
   readonly entry: Pick<AttentionEntry, 'severity' | 'progress'>;
@@ -128,106 +46,89 @@ export interface AttentionButtonProps {
   /** The whole thing read aloud. */
   readonly label: string;
   /** Given the button itself, so a host can hang something off it. */
-  readonly onOpen: (button: HTMLElement) => void;
+  readonly onOpen: (button: Pressed) => void;
   readonly dataTestId?: string;
 }
 
-/** The ring: a faint full track, and the share of the lap spent drawn over it. */
-function Ring({ progress }: { readonly progress: number }): JSX.Element {
-  const arc = Math.max(0.03, Math.min(1, progress)) * 100;
-  const centre = SIZE / 2;
+/**
+ * The ring: a faint full track, and the share of the lap spent drawn over it.
+ * It hugs the disc's rim (29 of 32), so the age line at 12px has a chord of
+ * about 41px at its foot.
+ */
+function Ring({ progress, role }: { readonly progress: number; readonly role: SeverityRole }): JSX.Element {
+  const share = Math.max(0.03, Math.min(1, progress));
   return (
-    <Box
-      component="svg"
-      viewBox={`0 0 ${SIZE} ${SIZE}`}
-      sx={{
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        // A square box over a round button: its corners lie outside the disc, over
-        // the page seen through the halo. The tap goes to the round button below.
-        pointerEvents: 'none',
-      }}
-    >
-      <circle
-        cx={centre}
-        cy={centre}
-        r={RADIUS}
-        fill="none"
-        stroke="currentColor"
-        strokeOpacity={0.32}
-        strokeWidth={4}
-      />
-      <circle
-        cx={centre}
-        cy={centre}
-        r={RADIUS}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={4}
-        pathLength={100}
-        strokeDasharray={`${arc} 100`}
-        strokeLinecap="round"
-        transform={`rotate(-90 ${centre} ${centre})`}
-      />
+    <GlyphIcon
+      glyph={{ name: 'Ring', box: 64, paths: [], strokeWidth: 4, circles: [{ r: 29, strength: 0.32 }, { r: 29, share }] }}
+      size="px(64)"
+      color={role}
+      ink="onFill"
+    />
+  );
+}
+
+/** The disc's halos, growing out from under it, and none for one that stays still. */
+function Halos({ pulse, severity }: { readonly pulse: AttentionPulse; readonly severity: AttentionSeverity }): JSX.Element | null {
+  const pace = HALO_PACE[pulse];
+  if (pace === null) return null;
+  const { bg, bgStep } = fillFor(severity);
+  return <Box component="span" aria-hidden position="absolute" inset={0} radius="50%" halo={growingHalo(bg, { pace, from: 'center', step: bgStep })} />;
+}
+
+/** The second outline of a spent one: a band of its fill off the disc, past a gap in the page's raised surface. */
+function DoubleOutline({ severity }: { readonly severity: AttentionSeverity }): JSX.Element {
+  const fill = fillFor(severity);
+  return (
+    <>
+      <Box component="span" aria-hidden position="absolute" inset={-7} radius="50%" {...fill} />
+      <Box component="span" aria-hidden position="absolute" inset={-3} radius="50%" bg="raised" />
+      <Box component="span" aria-hidden position="absolute" inset={0} radius="50%" {...fill} />
+    </>
+  );
+}
+
+/** The glyph over the minutes. */
+function Centre({ icon, waited, role }: { readonly icon: ReactNode; readonly waited: string; readonly role: SeverityRole }): JSX.Element {
+  return (
+    <Box component="span" direction="column" align="center" gap={0.125}>
+      <InkedIcon color={role} ink="onFill" size="px(22)">
+        {icon}
+      </InkedIcon>
+      <Text as="strong" size="px(12)" weight="bold" lineHeight={1} tracking={0} noWrap color={role} ink="onFillAsTyped">
+        {waited}
+      </Text>
     </Box>
   );
 }
 
-const CENTRE_SX = {
-  position: 'relative',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: '1px',
-  lineHeight: 1,
-} as const;
-
-/** The disc itself: the fill, the ring, the glyph and the minutes — and, once spent, the shake and the outline. */
+/** What is drawn on the disc: the ring, the glyph and the minutes, which shake once spent. */
 function Face({
-  severity,
+  role,
   progress,
   spent,
   icon,
   waited,
 }: {
-  readonly severity: AttentionSeverity;
+  readonly role: SeverityRole;
   readonly progress: number;
   readonly spent: boolean;
   readonly icon: ReactNode;
   readonly waited: string;
 }): JSX.Element {
+  const centre = <Centre icon={icon} waited={waited} role={role} />;
   return (
-    <Box
-      component="span"
-      aria-hidden
-      data-outline={spent ? 'double' : 'none'}
-      sx={{
-        position: 'absolute',
-        inset: 0,
-        borderRadius: '50%',
-        // No fill of its own: the button under it draws the disc (and is what a screen's checks read as opaque).
-        color: (theme: Theme) => severityInk(theme, severity),
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        // Flat on the page (owner, 2026-10-04): no drop shadow under the disc.
-        // Once spent it keeps the double outline, its own signal.
-        boxShadow: (theme: Theme) =>
-          spent ? `0 0 0 3px ${surfaces(theme).raised}, 0 0 0 7px ${severityFill(theme, severity)}` : 'none',
-        animation: spent ? `${shake} 2.2s ease-in-out infinite` : 'none',
-        '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
-      }}
-    >
-      <Ring progress={progress} />
-      <Box component="span" sx={CENTRE_SX}>
-        <Box component="span" sx={{ display: 'flex', '& svg': { width: 22, height: 22 } }}>
-          {icon}
-        </Box>
-        <Box component="strong" sx={{ fontSize: 12, whiteSpace: 'nowrap' }}>
-          {waited}
-        </Box>
+    // No fill of its own: the button under it draws the disc (and is what a screen's checks read as opaque).
+    // Flat on the page (owner, 2026-10-04): no drop shadow under the disc.
+    <Box component="span" aria-hidden data-outline={spent ? 'double' : 'none'} position="absolute" inset={0} direction="row" shadow="none">
+      <Ring progress={progress} role={role} />
+      <Box component="span" position="absolute" inset={0} direction="row" align="center" justify="center">
+        {spent ? (
+          <AnimatedIcon variant="ringing" size="content" duration={2.2}>
+            {centre}
+          </AnimatedIcon>
+        ) : (
+          centre
+        )}
       </Box>
     </Box>
   );
@@ -242,41 +143,36 @@ export function AttentionButton({
   dataTestId = 'attention-button',
 }: AttentionButtonProps): JSX.Element {
   const pulse = pulseOf(entry);
+  const role = roleOf(entry.severity);
+  const spent = pulse === 'spent';
   return (
-    <Box
-      component="button"
+    <BoxButton
       type="button"
       aria-haspopup="dialog"
       aria-label={label}
-      onClick={(event: MouseEvent<HTMLElement>) => onOpen(event.currentTarget)}
-      data-testid={dataTestId}
+      onClick={(event) => onOpen(event.currentTarget)}
+      dataTestId={dataTestId}
       data-severity={entry.severity}
       data-pulse={pulse}
       // An overlay that takes no room (ADR 0121): it floats over the page and covers it only with its
       // opaque disc, which the button's own fill draws, so a screen's checks read it as one.
       data-ui-overlay=""
-      sx={{ ...BUTTON_SX, bgcolor: (theme: Theme) => severityFill(theme, entry.severity) }}
+      position="relative"
+      width="px(64)"
+      height="px(64)"
+      shrink={0}
+      p={0}
+      radius="50%"
+      {...fillFor(entry.severity)}
+      bordered
+      borderWidth={0}
+      cursor="pointer"
+      focusRing={{ width: 2, color: 'primary', offset: 4 }}
     >
-      {halos(pulse).map((halo, index) => (
-        <Box
-          key={index}
-          component="span"
-          aria-hidden
-          sx={{
-            ...HALO_SX,
-            bgcolor: (theme: Theme) => severityFill(theme, entry.severity),
-            animation: halo.animation,
-          }}
-        />
-      ))}
-      <Face
-        severity={entry.severity}
-        progress={entry.progress}
-        spent={pulse === 'spent'}
-        icon={icon}
-        waited={waited}
-      />
-    </Box>
+      <Halos pulse={pulse} severity={entry.severity} />
+      {spent && <DoubleOutline severity={entry.severity} />}
+      <Face role={role} progress={entry.progress} spent={spent} icon={icon} waited={waited} />
+    </BoxButton>
   );
 }
 
@@ -286,7 +182,7 @@ export interface AttentionOthersButtonProps {
   readonly severity: AttentionSeverity;
   readonly label: string;
   readonly expanded: boolean;
-  readonly onClick: (anchor: HTMLElement) => void;
+  readonly onClick: (anchor: Pressed) => void;
   readonly dataTestId?: string;
 }
 
@@ -302,45 +198,44 @@ export function AttentionOthersButton({
   onClick,
   dataTestId = 'attention-others',
 }: AttentionOthersButtonProps): JSX.Element {
+  const role = roleOf(severity);
   return (
-    <Box
-      component="button"
+    <BoxButton
       type="button"
       aria-haspopup="dialog"
       aria-expanded={expanded}
       aria-label={label}
-      data-testid={dataTestId}
+      dataTestId={dataTestId}
       data-severity={severity}
       // An opaque overlay (ADR 0121): the white ball covers the page and takes no room.
       data-ui-overlay=""
-      onClick={(event: MouseEvent<HTMLElement>) => onClick(event.currentTarget)}
-      sx={{
-        position: 'relative',
-        zIndex: 1,
-        // The 40px touch floor: "+1" to "+99" fit with room.
-        minWidth: OTHERS_PX,
-        height: OTHERS_PX,
-        px: 1,
-        boxSizing: 'border-box',
-        borderRadius: `${OTHERS_PX / 2}px`,
-        // White, whatever the page's paper: the ball must stand off any ground.
-        bgcolor: 'common.white',
-        color: (theme: Theme) => inkOnWhite(theme, severity),
-        border: '1.5px solid currentColor',
-        boxShadow: (theme: Theme) => `0 2px 6px ${alpha(theme.palette.text.primary, 0.18)}`,
-        font: 'inherit',
-        fontSize: 12,
-        fontWeight: 700,
-        cursor: 'pointer',
-        '&:focus-visible': {
-          outline: 2,
-          outlineStyle: 'solid',
-          outlineColor: 'primary.main',
-          outlineOffset: 2,
-        },
-      }}
+      onClick={(event) => onClick(event.currentTarget)}
+      position="relative"
+      zIndex={1}
+      // The 40px touch floor: "+1" to "+99" fit with room.
+      minWidth="px(40)"
+      height="px(40)"
+      px={1}
+      py={0}
+      align="center"
+      justify="center"
+      radius={20}
+      // White, whatever the page's paper: the ball must stand off any ground.
+      bg="white"
+      bordered
+      borderWidth={1.5}
+      borderColor={role}
+      borderStep={onWhiteFor(severity)}
+      shadow="md-tight"
+      shadowColor="text"
+      cursor="pointer"
+      focusRing={{ width: 2, color: 'primary', offset: 2 }}
+      // The size is the ball's, so a host that sets its own on the ball has the number follow.
+      text={{ size: 'px(12)' }}
     >
-      +{count}
-    </Box>
+      <Text weight="bold" lineHeight={1.5} color={role} ink={onWhiteFor(severity)}>
+        +{count}
+      </Text>
+    </BoxButton>
   );
 }

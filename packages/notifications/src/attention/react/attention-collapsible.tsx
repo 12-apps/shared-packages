@@ -23,14 +23,16 @@
  * Sound, vibration and push do not care whether it is folded: the host keeps
  * listening either way (`./alerts`).
  */
-import { useEffect, useRef, useState, type JSX, type MouseEvent, type ReactNode } from 'react';
+import type { JSX, ReactNode } from 'react';
 
-import { Box } from '@12-apps/ui/mui/Box';
-import { alpha, type Theme } from '@12-apps/ui/mui/styles';
+import { GlyphIcon } from '@12-apps/ui/icons/GlyphIcon';
+import { Box } from '@12-apps/ui/layout/Box';
+import { BoxButton } from '@12-apps/ui/layout/BoxButton';
+import { Text } from '@12-apps/ui/typography/Text';
 
 import type { AttentionSeverity } from '../core';
 
-export { AttentionTab, type AttentionTabProps } from './attention-tab';
+export { EMPTY_NOTE_MS } from './use-collapse';
 
 /** The words of the folded mode — the host's, like every other sentence. */
 export interface AttentionCollapsedMessages {
@@ -42,71 +44,11 @@ export interface AttentionCollapsedMessages {
   readonly empty: string;
 }
 
-/** How long "nothing to see" stays before the button folds itself back. */
-export const EMPTY_NOTE_MS = 4000;
+/** The bar of the "−": nine tenths of its 12px box, its ends round. */
+const MINUS = { name: 'Minus', paths: ['M4.5 12H19.5'], strokeWidth: 3 } as const;
 
-/** Where focus goes once a reader's own tap has folded or opened it. */
-const FOCUS_OPEN = '[data-testid="attention-dock"] [data-testid="attention-button"]';
-const FOCUS_OPEN_EMPTY = '[data-testid="attention-dock"] [data-testid="attention-collapse"]';
-const FOCUS_FOLDED = '[data-testid="attention-tab"]';
-
-/**
- * Folded or open, and when it folds by itself: when what waited is all gone,
- * and a few seconds after "nothing to see".
- *
- * Focus follows only the reader's own taps: opening lands on the button (on the
- * "−" when nothing waits), folding with the "−" lands back on the tab. A fold
- * of its own leaves focus where it is — the reader did not ask for it.
- */
-export function useCollapse(count: number): {
-  readonly open: boolean;
-  readonly expand: () => void;
-  readonly collapse: () => void;
-} {
-  const [open, setOpen] = useState(false);
-  const before = useRef(count);
-  const focusAfter = useRef<'open' | 'folded' | null>(null);
-  useEffect(() => {
-    const had = before.current;
-    before.current = count;
-    // The last one left while it was open: there is nothing left to show.
-    if (open && had > 0 && count === 0) setOpen(false);
-  }, [count, open]);
-  useEffect(() => {
-    if (!open || count > 0) return undefined;
-    const fold = setTimeout(() => setOpen(false), EMPTY_NOTE_MS);
-    return () => clearTimeout(fold);
-  }, [open, count]);
-  useEffect(() => {
-    const target = focusAfter.current;
-    focusAfter.current = null;
-    if (target === null) return;
-    const selector = target === 'folded' ? FOCUS_FOLDED : `${FOCUS_OPEN}, ${FOCUS_OPEN_EMPTY}`;
-    const candidates = Array.from(document.querySelectorAll<HTMLElement>(selector));
-    // The button when there is one, the "−" otherwise.
-    (candidates.find((element) => element.dataset.testid === 'attention-button') ?? candidates[0])?.focus();
-  }, [open]);
-  return {
-    open,
-    expand: () => {
-      focusAfter.current = 'open';
-      setOpen(true);
-    },
-    collapse: () => {
-      focusAfter.current = 'folded';
-      setOpen(false);
-    },
-  };
-}
-
-/**
- * The ink of the white "−" and note. They are white in every theme, like the
- * "+N" ball (`./attention-button`), so their ink cannot take the dark theme's
- * light `text.primary` — it would be white on white.
- */
-function inkOnPaper(theme: Theme, opacity: number): string {
-  return alpha(theme.palette.common.black, opacity);
-}
+/** The edge of what is white in every theme: the day's body ink, as their words are, at a share of its strength. */
+const WHITE_EDGE = { bordered: true, borderColor: 'text', borderStep: 'onWhite' } as const;
 
 export interface AttentionCollapseButtonProps {
   readonly label: string;
@@ -114,50 +56,40 @@ export interface AttentionCollapseButtonProps {
 }
 
 /**
- * The "−" is one opaque disc of the 40px touch floor: the box a thumb hits and the disc the eye sees are the
- * same, so no transparent hit area lies over the page (ADR 0121: an overlay takes no room, and it covers only
- * with its opaque parts).
+ * The small round "−" beside the open button that folds it back into the tab.
+ *
+ * It is one opaque disc of the 40px touch floor: the box a thumb hits and the disc the eye sees are the same, so
+ * no transparent hit area lies over the page (ADR 0121: an overlay takes no room, and it covers only with its
+ * opaque parts).
  */
-const COLLAPSE_PX = 40;
-
-/** The small round "−" beside the open button that folds it back into the tab. */
 export function AttentionCollapseButton({ label, onCollapse }: AttentionCollapseButtonProps): JSX.Element {
   return (
-    <Box
-      component="button"
+    <BoxButton
       type="button"
       aria-label={label}
-      data-testid="attention-collapse"
+      dataTestId="attention-collapse"
       // An opaque overlay (ADR 0121): the white disc is all it draws and all it takes a tap with.
       data-ui-overlay=""
       // A tap, never the start of a drag of the dock it sits in.
-      onPointerDown={(event: MouseEvent<HTMLElement>) => event.stopPropagation()}
+      onPointerDown={(event: { stopPropagation: () => void }) => event.stopPropagation()}
       onClick={onCollapse}
-      sx={{
-        width: COLLAPSE_PX,
-        height: COLLAPSE_PX,
-        flexShrink: 0,
-        p: 0,
-        display: 'grid',
-        placeItems: 'center',
-        borderRadius: '50%',
-        bgcolor: 'common.white',
-        color: (theme: Theme) => inkOnPaper(theme, 0.87),
-        border: (theme: Theme) => `1.5px solid ${inkOnPaper(theme, 0.3)}`,
-        boxShadow: (theme: Theme) => `0 2px 6px ${inkOnPaper(theme, 0.18)}`,
-        cursor: 'pointer',
-        '&:focus-visible': {
-          outline: 2,
-          outlineStyle: 'solid',
-          outlineColor: 'primary.main',
-          outlineOffset: 2,
-        },
-      }}
+      width="px(40)"
+      height="px(40)"
+      shrink={0}
+      p={0}
+      align="center"
+      justify="center"
+      radius="50%"
+      bg="white"
+      {...WHITE_EDGE}
+      borderAlpha={0.3}
+      borderWidth={1.5}
+      shadow="md-tight"
+      cursor="pointer"
+      focusRing={{ width: 2, color: 'primary', offset: 2 }}
     >
-      <Box component="svg" viewBox="0 0 16 16" aria-hidden="true" sx={{ width: 12, height: 12 }}>
-        <line x1="3" y1="8" x2="13" y2="8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </Box>
-    </Box>
+      <GlyphIcon glyph={MINUS} size="px(12)" ink="onWhite" />
+    </BoxButton>
   );
 }
 
@@ -166,23 +98,21 @@ export function AttentionEmptyNote({ text }: { readonly text: string }): JSX.Ele
   return (
     <Box
       role="status"
-      data-testid="attention-empty"
+      dataTestId="attention-empty"
       // An opaque overlay (ADR 0121), like the "−" beside it.
       data-ui-overlay=""
-      sx={{
-        px: 2,
-        py: 1.25,
-        borderRadius: 3,
-        bgcolor: 'common.white',
-        color: (theme: Theme) => inkOnPaper(theme, 0.87),
-        border: (theme: Theme) => `1px solid ${inkOnPaper(theme, 0.12)}`,
-        boxShadow: (theme: Theme) => `0 2px 6px ${inkOnPaper(theme, 0.18)}`,
-        fontSize: 14,
-        fontWeight: 600,
-        whiteSpace: 'nowrap',
-      }}
+      px={2}
+      py={1.25}
+      radius="3x"
+      bg="white"
+      {...WHITE_EDGE}
+      borderAlpha={0.12}
+      shadow="md-tight"
+      text={{ size: 'px(14)' }}
     >
-      {text}
+      <Text ink="onWhite" weight="semibold" lineHeight={1.5} noWrap>
+        {text}
+      </Text>
     </Box>
   );
 }
@@ -204,19 +134,14 @@ interface AttentionCollapseSpotProps {
  */
 export function AttentionCollapseSpot({ label, below, hidden, onCollapse, children }: AttentionCollapseSpotProps): JSX.Element {
   return (
-    <Box sx={{ position: 'relative', display: 'flex' }}>
+    <Box position="relative" direction="row">
       {children}
       {!hidden && (
+        // Clear of the button, never over it, so no tap meant for the button lands on the "−".
         <Box
-          data-testid="attention-collapse-spot"
+          hang={{ side: below ? 'below' : 'above', gap: 6 }}
+          dataTestId="attention-collapse-spot"
           data-place={below ? 'below' : 'above'}
-          sx={{
-            position: 'absolute',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            // The "−" sits clear of the button, never over it, so no tap meant for the button lands on it.
-            [below ? 'top' : 'bottom']: 'calc(100% + 6px)',
-          }}
         >
           <AttentionCollapseButton label={label} onCollapse={onCollapse} />
         </Box>

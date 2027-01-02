@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { Box } from './Box';
-import { breathingHalo } from '../../../box-extras';
+import { breathingHalo, growingHalo } from '../../../box-extras';
 import { Text } from '../../typography/Text';
 
 const meta = {
@@ -30,6 +30,22 @@ export const WaitsForSomeone: Story = {
       <Box p={2} radius="md" bordered>
         <Text>Nada pendente</Text>
       </Box>
+    </Box>
+  ),
+};
+
+/** Discs that grow out of a round control: one slow and faint, then two, then two in a hurry. Each fills an empty box behind what it marks. */
+export const Grows: Story = {
+  render: () => (
+    <Box direction="row" gap={8} p={6}>
+      {(['soft', 'strong', 'urgent'] as const).map((pace) => (
+        <Box key={pace} position="relative" width={64} height={64}>
+          <Box position="absolute" inset={0} radius="50%" halo={growingHalo('warning', { pace })} dataTestId={`halo-${pace}`} />
+          <Box position="absolute" inset={0} radius="50%" bg="warning" align="center" justify="center">
+            <Text size="xs" color="warning" ink="onFill">{pace}</Text>
+          </Box>
+        </Box>
+      ))}
     </Box>
   ),
 };

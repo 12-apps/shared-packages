@@ -6,6 +6,7 @@ import { Box } from './Box.native';
 import type { BoxShadow } from './box-look';
 import { nativeBoxLayout, resolveBoxLayout } from './box-layout';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { RowButton } from '../RowButton/RowButton.native';
 
@@ -17,12 +18,22 @@ describe('Box (native): shadow', () => {
   it.each<[BoxShadow, string]>([
     ['xs', '0 1px 2px rgba(0, 0, 0, 0.05)'],
     ['sm', '0 1px 4px rgba(0, 0, 0, 0.2)'],
+    ['md-tight', '0 2px 6px rgba(0, 0, 0, 0.18)'],
     ['md-faint', '0 2px 8px rgba(0, 0, 0, 0.08)'],
     ['md-soft', '0 2px 8px rgba(0, 0, 0, 0.2)'],
     ['md', '0 2px 8px rgba(0, 0, 0, 0.22)'],
     ['md-strong', '0 2px 8px rgba(0, 0, 0, 0.25)'],
+    ['md-left', '-2px 0 6px rgba(0, 0, 0, 0.22)'],
+    ['md-right', '2px 0 6px rgba(0, 0, 0, 0.22)'],
+    ['lg', '0 12px 18px rgba(0, 0, 0, 0.3)'],
   ])('draws %s with React Native\'s boxShadow', (shadow, drawn) => {
     expect(native({ shadow })).toEqual({ boxShadow: drawn });
+  });
+
+  it('draws in the theme\'s body ink with shadowColor, and nothing with no shadow', () => {
+    expect(native({ shadow: 'lg', shadowColor: 'text' })).toEqual({ boxShadow: `0 12px 18px ${alpha(theme.palette.text.primary, 0.3)}` });
+    expect(native({ shadowColor: 'text' })).toEqual({});
+    expect(native({ shadow: 'none' })).toEqual({});
   });
 
   it('paints on a Box, a scrolling Box and a RowButton, and nothing when unset', () => {

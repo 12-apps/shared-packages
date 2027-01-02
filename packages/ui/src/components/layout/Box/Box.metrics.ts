@@ -25,12 +25,24 @@ export const BOX_TRANSITION = {
 /** `hover.lift`: how far up the box is drawn, in px, and the step of the theme's shadows under it. */
 export const BOX_LIFT = { rise: 3, elevation: 3 } as const;
 
-/** `shadow`: each step's drop, blur and strength of the black, straight down, in px. */
+/** One shadow: how far aside and down it falls, its blur, in px, and the strength of its ink. */
+export interface BoxShadowStep {
+  readonly x?: number;
+  readonly y: number;
+  readonly blur: number;
+  readonly strength: number;
+}
+
+/** `shadow`: every step. */
 export const BOX_SHADOW = {
   xs: { y: 1, blur: 2, strength: 0.05 },
   sm: { y: 1, blur: 4, strength: 0.2 },
+  'md-tight': { y: 2, blur: 6, strength: 0.18 },
   'md-faint': { y: 2, blur: 8, strength: 0.08 },
   'md-soft': { y: 2, blur: 8, strength: 0.2 },
   md: { y: 2, blur: 8, strength: 0.22 },
   'md-strong': { y: 2, blur: 8, strength: 0.25 },
-} as const;
+  'md-left': { x: -2, y: 0, blur: 6, strength: 0.22 },
+  'md-right': { x: 2, y: 0, blur: 6, strength: 0.22 },
+  lg: { y: 12, blur: 18, strength: 0.3 },
+} as const satisfies Record<string, BoxShadowStep>;

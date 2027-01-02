@@ -10,34 +10,29 @@
  */
 import type { JSX } from 'react';
 
-import { Box } from '@12-apps/ui/mui/Box';
-import { alpha, type Theme } from '@12-apps/ui/mui/styles';
+import { growingHalo } from '@12-apps/ui/box-extras';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Text } from '@12-apps/ui/typography/Text';
+import { Draggable, type DraggableDrop, type DraggableLook } from '@12-apps/ui/utility/Draggable';
 
 import type { AttentionPulse, AttentionSeverity } from '../core';
 
-import { HALO_SX, halos, severityFill, severityInk } from './attention-button';
-import { TAB_REST, type DockDrop } from './dock-geometry';
+import { spotOfDrop, TAB_REST } from './dock-geometry';
 import type { AttentionDockPosition } from './preferences';
-import { useDockDrag, type DockFit } from './use-dock-drag';
+import { fillFor, HALO_PACE, roleOf } from './severity-look';
 
 /**
- * How far the half disc reaches into the page: half its height. Wide enough to
- * be seen at a glance and to hold two digits — a thinner tab was missed. 40px
- * is the touch floor: at 28px the tab was a sliver a thumb missed.
+ * The half disc: it reaches into the page half its height. Wide enough to be
+ * seen at a glance and to hold two digits — a thinner tab was missed. 40px is
+ * the touch floor: at 28px the tab was a sliver a thumb missed.
  */
-const TAB_WIDTH_PX = 40;
-const TAB_HEIGHT_PX = TAB_WIDTH_PX * 2;
-
-/** Flush with the edges it is dragged against; its `y` is a share of the screen less its own height. */
-const TAB_FIT: DockFit = { margin: 0, span: TAB_HEIGHT_PX, captureOnPress: true };
+const HALF_DISC = { width: 40, height: 80 };
 
 /** The tab away from an edge: a round bubble, big enough for two digits and a thumb. */
-const BUBBLE_PX = 44;
+const BUBBLE = { width: 44, height: 44 };
 
 /** Let go this close to a side, the tab goes flush with it rather than floating. */
 const SNAP_PX = 24;
-
-const STAY = (): void => undefined;
 
 const clampShare = (value: number): number => Math.min(1, Math.max(0, value));
 
@@ -46,35 +41,27 @@ const clampShare = (value: number): number => Math.min(1, Math.max(0, value));
  * else the bubble's spot, its top-left as a share of the screen less its size.
  * Measured from the bubble's centre, which is what the pointer held.
  */
-function tabSpotFor(edge: AttentionDockPosition, drop: DockDrop): AttentionDockPosition {
-  const left = drop.left + drop.width / 2 - BUBBLE_PX / 2;
-  const top = drop.top + drop.height / 2 - BUBBLE_PX / 2;
-  if (left < SNAP_PX || left + BUBBLE_PX > window.innerWidth - SNAP_PX) {
-    return { side: edge.side, y: clampShare(top / Math.max(1, window.innerHeight - TAB_HEIGHT_PX)) };
+function tabSpotFor(drop: DraggableDrop): AttentionDockPosition {
+  const { side } = spotOfDrop(drop, { margin: 0, span: HALF_DISC.height }, drop.screen);
+  const left = drop.left + (drop.width - BUBBLE.width) / 2;
+  const top = drop.top + (drop.height - BUBBLE.height) / 2;
+  if (left < SNAP_PX || left + BUBBLE.width > drop.screen.width - SNAP_PX) {
+    return { side, y: clampShare(top / Math.max(1, drop.screen.height - HALF_DISC.height)) };
   }
   return {
-    side: edge.side,
-    y: clampShare(top / Math.max(1, window.innerHeight - BUBBLE_PX)),
-    x: clampShare(left / Math.max(1, window.innerWidth - BUBBLE_PX)),
+    side,
+    y: clampShare(top / Math.max(1, drop.screen.height - BUBBLE.height)),
+    x: clampShare(left / Math.max(1, drop.screen.width - BUBBLE.width)),
   };
 }
 
 /** The most the tab prints: two digits; past it, "99+" (the label says the number). */
 const TAB_MAX = 99;
 
-/** What the tab prints: nothing with nothing waiting, the count, or "9+" past it. */
+/** What the tab prints: nothing with nothing waiting, the count, or "99+" past it. */
 function tabCount(count: number): string {
   if (count === 0) return '';
   return count > TAB_MAX ? `${TAB_MAX}+` : String(count);
-}
-
-/** The tab's fill: the worst severity's, or the quiet surface when nothing waits. */
-function tabFill(theme: Theme, worst: AttentionSeverity | null): string {
-  return worst === null ? theme.palette.action.selected : severityFill(theme, worst);
-}
-
-function tabInk(theme: Theme, worst: AttentionSeverity | null): string {
-  return worst === null ? theme.palette.text.secondary : severityInk(theme, worst);
 }
 
 export interface AttentionTabProps {
@@ -89,105 +76,49 @@ export interface AttentionTabProps {
    * down the right edge by default — and, away from an edge, how far across.
    */
   readonly spot?: AttentionDockPosition;
-  /** The host's resting inset over its bottom bar (a CSS length): a spot never sits on that bar. */
-  readonly bottom?: string;
+  /** The host's resting inset over its bottom bar, as the dock's own: a spot never sits on that bar. */
+  readonly bottom?: number | string;
   /** Where a drag let it go. Without it the tab stays put. */
   readonly onMove?: (spot: AttentionDockPosition) => void;
   readonly onExpand: () => void;
 }
 
-/** The half disc's corners: round on the side facing the page. */
-function halfDisc(side: 'left' | 'right'): string {
-  return side === 'right' ? `${TAB_WIDTH_PX}px 0 0 ${TAB_WIDTH_PX}px` : `0 ${TAB_WIDTH_PX}px ${TAB_WIDTH_PX}px 0`;
+type TabShape = Pick<DraggableLook, 'radius' | 'corners'>;
+
+/** Its corners: a bubble's, or the half disc's, round on the side facing the page. */
+function cornersOf(side: 'left' | 'right', round: boolean): TabShape {
+  if (round) return { radius: BUBBLE.width / 2 };
+  const far = HALF_DISC.width;
+  return {
+    radius: 0,
+    corners: side === 'right' ? { topLeft: far, bottomLeft: far } : { topRight: far, bottomRight: far },
+  };
 }
 
-/**
- * Mid-drag it is a bubble centred where the pressed shape's centre is — the
- * centre {@link tabSpotFor} measures — and kept on the screen.
- */
-function liveBubble(
-  live: { readonly left: number; readonly top: number },
-  spot: AttentionDockPosition,
-): { readonly left: number; readonly top: number } {
-  const [width, height] = spot.x === undefined ? [TAB_WIDTH_PX, TAB_HEIGHT_PX] : [BUBBLE_PX, BUBBLE_PX];
-  const fit = (value: number, room: number): number => Math.min(Math.max(0, value), Math.max(0, room - BUBBLE_PX));
+/** Its size and its shadow, and the count set a little off the edge it is flush with. */
+function shapeOf(side: 'left' | 'right', round: boolean, dragging: boolean): DraggableLook {
+  const shape = { ...cornersOf(side, round), shadowColor: 'text', p: 0 } as const;
+  if (round) return { ...shape, width: 'px(44)', height: 'px(44)', shadow: dragging ? 'lg' : 'md-strong' };
   return {
-    left: fit(live.left + (width - BUBBLE_PX) / 2, window.innerWidth),
-    top: fit(live.top + (height - BUBBLE_PX) / 2, window.innerHeight),
+    ...shape,
+    width: 'px(40)',
+    height: 'px(80)',
+    ...(side === 'right' ? { pl: 0.375, shadow: 'md-left' } : { pr: 0.375, shadow: 'md-right' }),
   };
 }
 
 /**
- * Its spot, `y` of the way down (and `x` across, away from an edge) — in the
- * DYNAMIC viewport, which a drag measured (`innerHeight`), with `100vh` for
- * engines without `dvh` — and never lower than the host's inset, so it cannot
- * sit on a bottom bar.
+ * Its fill: the worst severity's, or the quiet surface when nothing waits,
+ * laid over the page's own paper, so nothing under it shows through. A bare
+ * tab is found by its edge, which stops at the screen's edge it is flush with.
  */
-function tabPlacement(
-  live: { readonly left: number; readonly top: number } | null,
-  spot: AttentionDockPosition,
-  bottom: string,
-): Record<string, number | string | Record<string, string>> {
-  if (live !== null) return liveBubble(live, spot);
-  const size = spot.x === undefined ? TAB_HEIGHT_PX : BUBBLE_PX;
-  const top = (vh: string): string =>
-    `max(0px, min(calc((${vh} - ${size}px) * ${spot.y}), calc(${vh} - ${bottom} - ${size}px)))`;
-  const across: Record<string, number | string> =
-    spot.x === undefined ? { [spot.side]: 0 } : { left: `calc((100vw - ${BUBBLE_PX}px) * ${spot.x})` };
-  return { ...across, top: top('100vh'), '@supports (height: 100dvh)': { top: top('100dvh') } };
-}
-
-/** What its side, a drag and floating change: its size, corners, the padding off its edge, its shadow. */
-function tabLook(
-  side: 'left' | 'right',
-  round: boolean,
-  dragging: boolean,
-  quiet: boolean,
-  movable: boolean,
-): Record<string, unknown> {
-  // It moves: the hand says so before the press (the approved prototype's cursor) — only when it can.
-  const rest = movable ? 'grab' : 'pointer';
-  if (round) {
-    return {
-      width: BUBBLE_PX,
-      height: BUBBLE_PX,
-      borderRadius: '50%',
-      boxShadow: (theme: Theme) =>
-        dragging ? `0 12px 18px ${alpha(theme.palette.text.primary, 0.3)}` : `0 2px 8px ${alpha(theme.palette.text.primary, 0.25)}`,
-      cursor: dragging ? 'grabbing' : rest,
-    };
-  }
-  const right = side === 'right';
+function fillOf(worst: AttentionSeverity | null, side: 'left' | 'right', round: boolean): DraggableLook {
+  if (worst !== null) return { ...fillFor(worst), ground: 'default', bordered: true, borderWidth: 0 };
   return {
-    width: TAB_WIDTH_PX,
-    height: TAB_HEIGHT_PX,
-    borderRadius: halfDisc(side),
-    // The count sits a little off the edge it is flush with.
-    [right ? 'pl' : 'pr']: '3px',
-    // A bare tab's edge stops at the screen's edge it is flush with.
-    ...(quiet ? { [right ? 'borderRight' : 'borderLeft']: 0 } : {}),
-    boxShadow: (theme: Theme) => `${right ? -2 : 2}px 0 6px ${alpha(theme.palette.text.primary, 0.22)}`,
-    cursor: rest,
-  };
-}
-
-/** Its fill, ink and type: the worst severity's, or the quiet surface when nothing waits. */
-function tabPaint(worst: AttentionSeverity | null, count: number): Record<string, unknown> {
-  return {
-    // The quiet fill is a see-through token, so it is laid over the page's
-    // own paper: the same colour on that paper, and nothing under it shows.
-    bgcolor: 'background.default',
-    backgroundImage: (theme: Theme) => `linear-gradient(${tabFill(theme, worst)}, ${tabFill(theme, worst)})`,
-    // A bare tab is the quiet surface on the page's own paper: its edge is
-    // what finds it, so it keeps one even with nothing waiting.
-    border: (theme: Theme) => (worst === null ? `1px solid ${theme.palette.text.secondary}` : 0),
-    color: (theme: Theme) => tabInk(theme, worst),
-    font: 'inherit',
-    fontSize: count > TAB_MAX ? 10 : 13,
-    fontWeight: 700,
-    lineHeight: 1,
-    letterSpacing: '-0.04em',
-    whiteSpace: 'nowrap',
+    bg: 'selected',
+    ground: 'default',
+    bordered: round || ['top', 'bottom', side === 'right' ? 'left' : 'right'],
+    borderColor: 'text-secondary',
   };
 }
 
@@ -195,32 +126,44 @@ function tabPaint(worst: AttentionSeverity | null, count: number): Record<string
 function TabHalos({
   pulse,
   worst,
-  corners,
-  origin,
+  side,
+  round,
 }: {
   readonly pulse: AttentionPulse;
   readonly worst: AttentionSeverity;
-  readonly corners: string;
-  /** Where they grow from: the edge it is flush with, or its centre as a bubble. */
-  readonly origin: string;
-}): JSX.Element {
+  readonly side: 'left' | 'right';
+  readonly round: boolean;
+}): JSX.Element | null {
+  const pace = HALO_PACE[pulse];
+  if (pace === null) return null;
+  const { bg, bgStep } = fillFor(worst);
   return (
-    <>
-      {halos(pulse).map((halo, index) => (
-        <Box
-          key={index}
-          component="span"
-          aria-hidden
-          sx={{
-            ...HALO_SX,
-            borderRadius: corners,
-            transformOrigin: origin,
-            bgcolor: (theme: Theme) => severityFill(theme, worst),
-            animation: halo.animation,
-          }}
-        />
-      ))}
-    </>
+    <Box
+      component="span"
+      aria-hidden
+      position="absolute"
+      inset={0}
+      {...cornersOf(side, round)}
+      halo={growingHalo(bg, { pace, from: round ? 'center' : side, step: bgStep })}
+    />
+  );
+}
+
+/** The count, in the ink of the fill. */
+function TabCount({ count, worst }: { readonly count: number; readonly worst: AttentionSeverity | null }): JSX.Element {
+  return (
+    <Box component="span" position="relative">
+      <Text
+        size={count > TAB_MAX ? 'px(10)' : 'px(13)'}
+        weight="bold"
+        lineHeight={1}
+        tracking={-0.04}
+        noWrap
+        {...(worst === null ? { color: 'secondary' } : { color: roleOf(worst), ink: 'onFillAsTyped' })}
+      >
+        {tabCount(count)}
+      </Text>
+    </Box>
   );
 }
 
@@ -235,65 +178,49 @@ export function AttentionTab({
   label,
   zIndex,
   spot = TAB_REST,
-  bottom = '16px',
+  bottom = 16,
   onMove,
   onExpand,
 }: AttentionTabProps): JSX.Element {
-  const { live, handlers } = useDockDrag(
-    (edge, drop) => (onMove ?? STAY)(tabSpotFor(edge, drop)),
-    TAB_FIT,
-  );
-  // Mid-drag, or let go away from an edge, it is a whole bubble, not half of one.
-  const round = live !== null || spot.x !== undefined;
-  const look = tabLook(spot.side, round, live !== null, worst === null, onMove !== undefined);
+  const { side } = spot;
+  const floats = spot.x !== undefined;
   return (
-    <Box
-      component="button"
-      type="button"
+    <Draggable
+      dataTestId="attention-tab"
       aria-label={label}
       aria-expanded={false}
-      data-testid="attention-tab"
       data-severity={worst ?? 'none'}
       data-count={count}
       data-pulse={pulse}
-      data-side={spot.side}
-      // Away from every edge — resting as a bubble, or carried by a drag — it
-      // takes no strip of either side, so a host measuring the edge it covers
-      // does not re-pad its page under the reader's finger.
-      data-free={round ? '' : undefined}
+      data-side={side}
       // It floats over the page by design, flush with an edge: an
       // overlay that takes no room (ADR "an overlay takes no room"), which a
       // screen's checks read through this attribute — so it is drawn OPAQUE.
       data-ui-overlay=""
-      {...(onMove === undefined ? {} : handlers)}
-      onClick={onExpand}
-      sx={{
-        position: 'fixed',
-        ...tabPlacement(live, spot, bottom),
-        zIndex,
-        p: 0,
-        ...tabPaint(worst, count),
-        ...(onMove === undefined ? {} : { touchAction: 'none', userSelect: 'none' }),
-        ...look,
-        '&:focus-visible': {
-          outline: 2,
-          outlineStyle: 'solid',
-          outlineColor: 'primary.main',
-          outlineOffset: 2,
-        },
-      }}
+      spot={{ x: spot.x ?? (side === 'left' ? 0 : 1), y: spot.y }}
+      size={floats ? BUBBLE : HALF_DISC}
+      // Mid-drag it is a whole bubble, not half of one, centred where the pressed shape's centre is.
+      draggedSize={BUBBLE}
+      foot={bottom}
+      zIndex={zIndex}
+      onDrop={onMove && ((drop) => onMove(tabSpotFor(drop)))}
+      onPress={onExpand}
+      look={({ dragging }) => ({
+        ...shapeOf(side, floats || dragging, dragging),
+        ...fillOf(worst, side, floats || dragging),
+        focusRing: { width: 2, color: 'primary', offset: 2 },
+        // Away from every edge — resting as a bubble, or carried by a drag — it
+        // takes no strip of either side, so a host measuring the edge it covers
+        // does not re-pad its page under the reader's finger.
+        'data-free': floats || dragging ? '' : undefined,
+      })}
     >
-      {worst !== null && (
-        <TabHalos
-          pulse={pulse}
-          worst={worst}
-          corners={look.borderRadius as string}
-          origin={round ? 'center' : `${spot.side} center`}
-        />
+      {({ dragging }) => (
+        <>
+          {worst !== null && <TabHalos pulse={pulse} worst={worst} side={side} round={floats || dragging} />}
+          <TabCount count={count} worst={worst} />
+        </>
       )}
-      <Box component="span" sx={{ position: 'relative' }}>
-        {tabCount(count)}
-      </Box>
-    </Box>
+    </Draggable>
   );
 }

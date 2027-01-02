@@ -5,6 +5,7 @@ import type { BoxButtonProps } from './BoxButton.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useInheritedType } from '../../../platform/notice-type.native';
 import { renderTextChildren } from '../../../platform/text-children';
+import { wordsInside } from '../../../platform/words-around';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { sharesLine } from '../Box/box-inline';
 import type { RowReadable } from '../Box/row-fill.native';
@@ -58,7 +59,7 @@ export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, sty
           {children}
         </InheritedWords>
       ) : (
-        renderTextChildren(children, { color: theme.palette.text.primary })
+        wordsInside(props, renderTextChildren(children, { color: theme.palette.text.primary }))
       )}
     </Pressable>
   );

@@ -7,6 +7,7 @@ import { withDefaults } from '../../../utils/withDefaults';
 import { EN_US_ANIMATED_ICON_LABELS } from '../../../copy/en-US.animated-icon';
 
 import { ANIMATED_ICON_DEFAULTS } from './AnimatedIcon.base';
+import { MovingContent } from './AnimatedIcon.content';
 import { ANIMATED_ICON_SIZES as sizeConfigs } from './AnimatedIcon.metrics';
 import { iconSx } from './AnimatedIcon.styles';
 import type { IconStyleFlags } from './AnimatedIcon.styles';
@@ -26,6 +27,14 @@ export const AnimatedIcon: FC<AnimatedIconProps> = (props) => {
     metallic, gradient, shadow, ripple, neon, holographic, className, style,
     'aria-label': ariaLabel, onClick, tabIndex, onFocus, onBlur, dataTestId,
   } = withDefaults(props, DEFAULTS) as ResolvedProps;
+
+  if (size === 'content') {
+    return (
+      <MovingContent variant={variant} duration={duration} delay={delay} loop={loop} aria-label={ariaLabel} className={className} style={style} dataTestId={dataTestId}>
+        {children}
+      </MovingContent>
+    );
+  }
 
   const config = sizeConfigs[size] ?? sizeConfigs.md;
 

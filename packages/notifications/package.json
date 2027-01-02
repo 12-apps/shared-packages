@@ -58,6 +58,10 @@
       "default": "./dist/attention/index.js"
     },
     "./attention/react": {
+      "react-native": {
+        "types": "./dist/attention/react/index.native.d.ts",
+        "default": "./dist/attention/react/index.native.js"
+      },
       "types": "./dist/attention/react/index.d.ts",
       "default": "./dist/attention/react/index.js"
     },

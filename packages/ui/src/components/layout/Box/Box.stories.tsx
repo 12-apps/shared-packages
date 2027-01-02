@@ -603,15 +603,18 @@ function HiddenDemo(): React.JSX.Element {
 /** `hidden`: not drawn and out of reach, and still mounted, so what it holds keeps its state. */
 export const Hidden: Story = { render: () => <HiddenDemo /> };
 
-/** `shadow`: every step, and a box with none. */
+/** `shadow`: every step, and a box stated flat. */
 export const Shadows: Story = {
   render: () => (
     <Box direction="row" wrap gap={3} p={2}>
-      {([undefined, 'xs', 'sm', 'md-faint', 'md-soft', 'md', 'md-strong'] as const).map((shadow) => (
-        <Box key={shadow ?? 'none'} shadow={shadow} bg="paper" radius="md" p={2} width={120} dataTestId={`shadow-${shadow ?? 'none'}`}>
-          <Text>{shadow ?? 'none'}</Text>
+      {(['none', 'xs', 'sm', 'md-tight', 'md-faint', 'md-soft', 'md', 'md-strong', 'md-left', 'md-right', 'lg'] as const).map((shadow) => (
+        <Box key={shadow} shadow={shadow} bg="paper" radius="md" p={2} width={120} dataTestId={`shadow-${shadow}`}>
+          <Text>{shadow}</Text>
         </Box>
       ))}
+      <Box shadow="lg" shadowColor="text" bg="paper" radius="md" p={2} width={120} dataTestId="shadow-in-ink">
+        <Text>lg, in the body ink</Text>
+      </Box>
     </Box>
   ),
 };

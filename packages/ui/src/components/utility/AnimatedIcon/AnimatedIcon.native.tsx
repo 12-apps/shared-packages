@@ -3,6 +3,7 @@ import { Animated, Pressable, StyleSheet, type TextStyle, View, type ViewStyle }
 import Svg from 'react-native-svg';
 
 import { ANIMATED_ICON_DEFAULTS, glyphColor, metallicGreys, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
+import { MovingContent } from './AnimatedIcon.content.native';
 import { Glow, PaperDisc, Ripple, Surface } from './AnimatedIcon.layers.native';
 import {
   ANIMATED_ICON_KEYFRAMES,
@@ -210,10 +211,14 @@ function pressProps(props: AnimatedIconProps, ring: number) {
  */
 export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
   const flags = { ...ANIMATED_ICON_DEFAULTS, ...stripUndefined(props) } as Flags & AnimatedIconProps;
+  return flags.size === 'content' ? <MovingContent {...flags} /> : <RingedIcon flags={flags} props={props} />;
+}
+
+function RingedIcon({ flags, props }: { flags: Flags & AnimatedIconProps; props: AnimatedIconProps }): React.JSX.Element {
   const { children, color: ownColor, glowColor, style } = props;
   const theme = useUiTheme();
   const moving = !useReducedMotion();
-  const { ring, glyph: edge } = ANIMATED_ICON_SIZES[flags.size] ?? ANIMATED_ICON_SIZES.md;
+  const { ring, glyph: edge } = ANIMATED_ICON_SIZES[flags.size as keyof typeof ANIMATED_ICON_SIZES] ?? ANIMATED_ICON_SIZES.md;
   const color = ownColor ? statedMark(theme, ownColor) : markHere(theme, theme.palette.primary);
   const motions = useMotions(flags, moving);
   const durationMs = flags.duration * MS_PER_SECOND;

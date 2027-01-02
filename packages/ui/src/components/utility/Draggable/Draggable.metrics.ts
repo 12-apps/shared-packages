@@ -1,5 +1,5 @@
 import { shadowAt, shadowCss, type UiShadow } from '../../../tokens/shadow';
-import type { DraggableBaseProps, DraggableDrop, DraggableGap, DraggableSize, DraggableSpot } from './Draggable.base';
+import type { DraggableBaseProps, DraggableDrop, DraggableGap, DraggableLook, DraggableSize, DraggableSpot } from './Draggable.base';
 
 /** How far a pointer travels, in px and in a straight line, before its press is a drag (web). */
 export const DRAGGABLE_SLOP = 6;
@@ -87,6 +87,10 @@ export function drawnAt(drop: DraggableDrop, draggedSize: DraggableSize | undefi
   };
   return keptOnScreen(centred, margin, drop.screen);
 }
+
+/** The look of a box that is itself a control, by whether it is being dragged. */
+export const lookOf = (look: DraggableBaseProps['look'], dragging: boolean): DraggableLook =>
+  (typeof look === 'function' ? look({ dragging }) : look) ?? {};
 
 /** The edge that holds a box at rest, if one does. */
 export function heldBy(x: number | 'center'): 'left' | 'right' | null {

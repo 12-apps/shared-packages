@@ -26,9 +26,11 @@ import {
 } from '../core';
 
 import { useAttentionAlerts, type AttentionSounds } from './alerts';
-import { AttentionTab, useCollapse, type AttentionCollapsedMessages } from './attention-collapsible';
-import { type AttentionDockRest } from './attention-dock';
+import { type AttentionCollapsedMessages } from './attention-collapsible';
+import { type AttentionDockRest, type DockNode } from './attention-dock';
 import { OpenedDock } from './attention-opened-dock';
+import { AttentionTab } from './attention-tab';
+import { useCollapse } from './use-collapse';
 import { useDockSpot } from './use-dock-spot';
 import { actionsOf, type AttentionViews } from './views';
 import type { AttentionMessages } from './messages';
@@ -48,8 +50,8 @@ export interface AttentionHostProps {
   readonly messages: AttentionMessages;
   readonly preferences: AttentionPreferencesStore;
   readonly sounds?: AttentionSounds;
-  /** The resting spot's distance from the foot of the screen (a CSS length). */
-  readonly bottom?: string;
+  /** The resting spot's distance from the foot of the screen: a number of px (dp on a device) or, on the web, a CSS length. */
+  readonly bottom?: number | string;
   readonly zIndex?: number;
   /** Where the dock rests until the reader moves it (`./attention-dock`). */
   readonly rest?: AttentionDockRest;
@@ -122,14 +124,14 @@ function useEntries(
 }
 
 /**
- * The element the others' list hangs off. Dropped once nothing else waits, or
+ * The dock the others' list hangs off. Dropped once nothing else waits, or
  * once the button folds — or the next arrival would reopen the list unasked.
  */
 function useListAnchor(
   hasOthers: boolean,
   shown: boolean,
-): readonly [HTMLElement | null, (anchor: HTMLElement | null) => void] {
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+): readonly [DockNode | null, (anchor: DockNode | null) => void] {
+  const [anchor, setAnchor] = useState<DockNode | null>(null);
   useEffect(() => {
     if (!hasOthers || !shown) setAnchor(null);
   }, [hasOthers, shown]);
@@ -231,7 +233,7 @@ function FoldedTab({
   readonly words: AttentionCollapsedMessages;
   readonly zIndex: number;
   readonly spot: AttentionDockPosition;
-  readonly bottom: string | undefined;
+  readonly bottom: number | string | undefined;
   readonly onMove: (spot: AttentionDockPosition) => void;
   readonly onExpand: () => void;
 }): JSX.Element {

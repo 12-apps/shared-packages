@@ -300,7 +300,7 @@ describe('the dock', () => {
     fireEvent.pointerDown(dock, { clientX: 350, clientY: 730, pointerId: 1 });
     fireEvent.pointerMove(dock, { clientX: 60, clientY: 330, pointerId: 1 });
     fireEvent.pointerUp(dock, { clientX: 60, clientY: 330, pointerId: 1 });
-    fireEvent.click(screen.getByTestId('attention-button'));
+    fireEvent.click(screen.getByTestId('attention-button'), { detail: 1 });
     expect(screen.queryAllByRole('dialog', { name: 'Room 12' })).toHaveLength(0);
     expect(store.read().dock?.side).toBe('left');
     expect(screen.getByTestId('attention-dock').getAttribute('data-side')).toBe('left');

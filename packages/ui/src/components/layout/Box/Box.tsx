@@ -13,12 +13,13 @@ import { cornersLayout } from './box-corners';
 import { flowSx, gridBelow, plainReset, plainRole } from './box-flow';
 import { warnOfFlow, type FlowUse } from './box-flow.warning';
 import { contentTheme } from './box-colors';
-import { MOTION, roleSx, shadowCssOf, surfaceOf } from './box-roles';
+import { groundSx, MOTION, roleSx, shadowCssOf, surfaceOf } from './box-roles';
+import { hangSx } from './box-hang-css';
 import { emptyMark, groupSx } from './box-group';
 import { useHover } from './box-hover';
 import { liftSx, ringOverLift } from './box-lift';
 import { lengthCss } from './box-px-css';
-import { inheritedInkSx, wordBreakSx } from './box-words';
+import { inheritedInkSx, wordBreakSx, wordSizeSx } from './box-words';
 import { parsePx } from './box-px';
 import { writePx } from './box-px-write';
 import { isBoxGrid, resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
@@ -202,11 +203,11 @@ function doneRingSx(theme: Theme, shadow?: string) {
 }
 
 /** The ring around the box, over its own `shadow` or its lift's: its `halo`, which draws itself, or its `doneRing`. */
-function ringSx({ halo, doneRing, shadow, hover }: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>, lifted: boolean) {
+function ringSx({ halo, doneRing, hover, ...lit }: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>, lifted: boolean) {
   const haloSx = halo?.sx;
   if (!haloSx && !doneRing) return false;
   const ring = (under?: string) => (haloSx ? haloSx(uiTheme, (px) => rem(theme, px), under) : doneRingSx(theme, under));
-  const own = shadowCssOf(shadow, theme);
+  const own = shadowCssOf(lit, theme);
   return hover?.lift ? ringOverLift(ring, own, lifted, theme) : ring(own);
 }
 
@@ -324,6 +325,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       resolved,
       ...inkSx(props.color, muiTheme, contents),
       ...wordBreakSx(layout.text),
+      ...wordSizeSx(muiTheme, layout.text),
       cornerSx(layout.radius, muiTheme),
       // Again over a spelled corner, whose `borderRadius` resets all four.
       parseCorner(layout.radius) !== null && layoutToSx(cornersLayout(layout.corners, theme), muiTheme),
@@ -332,6 +334,8 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       containerSx(layout),
       ...surfaceSx(layout, muiTheme),
       ...roleSx(layout, muiTheme),
+      groundSx(layout, theme),
+      hangSx(muiTheme, layout.hang),
       actsSx(layout, boxLayout.opacity !== undefined || layout.grayscale === 'faded', muiTheme, theme.spacing),
       controlsMarginSx(layout.controlsScrollMargin, theme),
       ...focusRingSx(layout, muiTheme, theme),

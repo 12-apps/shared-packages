@@ -8,6 +8,7 @@ import type { BoxElement, NativeElementAttributes } from './box-element';
 export type { BoxCorner, BoxRemGap } from './box-corner';
 export type { BoxCorners } from './box-corners';
 export type { BoxLengthExpression } from './box-expression';
+export type { BoxHang } from './box-hang';
 export type { BoxHover } from './box-group-props';
 export type { BoxShadow } from './box-look';
 export type { BoxPx } from './box-px';

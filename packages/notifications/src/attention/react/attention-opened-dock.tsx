@@ -2,13 +2,13 @@
  * The opened attention dock: the button for the next thing to do, the quiet "+N" for the rest, the "−" that folds
  * it, and the others' list the "+N" opens. `AttentionHost` mounts it while the dock is open.
  */
-import type { JSX } from 'react';
+import { useCallback, useRef, type JSX } from 'react';
 
 import { worstSeverity, type AttentionEntry } from '../core';
 
 import { AttentionButton, AttentionOthersButton } from './attention-button';
 import { AttentionCollapseSpot, AttentionFoldedEmpty, type AttentionCollapsedMessages } from './attention-collapsible';
-import { AttentionDock, type AttentionDockRest } from './attention-dock';
+import { AttentionDock, type AttentionDockRest, type DockNode } from './attention-dock';
 import { AttentionOthersList } from './attention-others-list';
 import type { useDockSpot } from './use-dock-spot';
 import { iconOf, minutesOf, type AttentionKindView, type AttentionViews } from './views';
@@ -55,18 +55,23 @@ export function OpenedDock({
   readonly words: AttentionCollapsedMessages | undefined;
   readonly dock: ReturnType<typeof useDockSpot>;
   readonly rest: AttentionDockRest | undefined;
-  readonly bottom: string | undefined;
+  readonly bottom: number | string | undefined;
   readonly zIndex: number;
-  readonly listAnchor: HTMLElement | null;
-  readonly onList: (anchor: HTMLElement | null) => void;
+  readonly listAnchor: DockNode | null;
+  readonly onList: (anchor: DockNode | null) => void;
   readonly listed: readonly AttentionEntry[];
   readonly headInList: boolean;
   readonly onCollapse: () => void;
   readonly onOpen: (entry: AttentionEntry) => void;
 }): JSX.Element {
+  const mounted = useRef<DockNode | null>(null);
+  const keep = useCallback((node: DockNode | null): void => {
+    mounted.current = node;
+  }, []);
   return (
     <>
       <AttentionDock
+        dockRef={keep}
         position={dock.position}
         onMove={dock.onMove}
         // Only a dock that folds is placed off the page's controls: one that cannot fold stays where it was put.
@@ -83,7 +88,8 @@ export function OpenedDock({
           collapseBelow={dock.high}
           listOpen={listAnchor !== null}
           onCollapse={onCollapse}
-          onOthers={onList}
+          // The list hangs off the whole dock, so it never covers the button.
+          onOthers={() => onList(mounted.current)}
           onOpen={onOpen}
           headInList={headInList}
         />
@@ -126,7 +132,7 @@ function DockContents({
   readonly collapseBelow: boolean;
   readonly listOpen: boolean;
   readonly onCollapse: () => void;
-  readonly onOthers: (anchor: HTMLElement) => void;
+  readonly onOthers: () => void;
   readonly onOpen: (entry: AttentionEntry) => void;
   readonly headInList: boolean;
 }): JSX.Element {
@@ -138,7 +144,7 @@ function DockContents({
       others={others.length}
       views={views}
       messages={messages}
-      onOpen={headInList ? (button) => onOthers(button.closest<HTMLElement>('[data-testid="attention-dock"]') ?? button) : () => onOpen(head)}
+      onOpen={headInList ? onOthers : () => onOpen(head)}
     />
   );
   return (
@@ -152,8 +158,7 @@ function DockContents({
           severity={othersSeverity}
           label={messages.others(others.length, othersSeverity)}
           expanded={listOpen}
-          // The list hangs off the whole dock, so it never covers the button.
-          onClick={(ball) => onOthers(ball.closest<HTMLElement>('[data-testid="attention-dock"]') ?? ball)}
+          onClick={onOthers}
         />
       )}
       {words === undefined || button === undefined ? (
@@ -180,7 +185,7 @@ function HeadButton({
   readonly others: number;
   readonly views: AttentionViews;
   readonly messages: AttentionMessages;
-  readonly onOpen: (button: HTMLElement) => void;
+  readonly onOpen: () => void;
 }): JSX.Element {
   const headView = views[head.kind.id] as AttentionKindView;
   const waited = messages.waited(minutesOf(head.waitedMs), head.waitedMs);

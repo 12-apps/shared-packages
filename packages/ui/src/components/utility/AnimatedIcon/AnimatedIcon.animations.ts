@@ -182,6 +182,25 @@ export const swingAnimation = keyframes`
   }
 `;
 
+/** A bell: at rest for most of the lap, then four swings that die out. */
+export const ringingAnimation = keyframes`
+  0%, 78%, 100% {
+    transform: rotate(0deg);
+  }
+  82% {
+    transform: rotate(-12deg);
+  }
+  86% {
+    transform: rotate(12deg);
+  }
+  90% {
+    transform: rotate(-8deg);
+  }
+  94% {
+    transform: rotate(8deg);
+  }
+`;
+
 export const floatAnimation = (theme: Theme) => keyframes`
   0%, 100% {
     transform: translateY(0) translateX(0);

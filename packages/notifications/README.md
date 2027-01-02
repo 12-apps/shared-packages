@@ -421,9 +421,14 @@ settings show it.
 
 ### On a phone: hand in `play` and `storage`
 
-The device services behind the button have React Native twins (`*.native.ts`).
-The entry has no `react-native` export condition yet, so an app cannot resolve
-them through it today. Two things React Native does not have are the host's to
+The entry has a native build (`react-native` condition): the same button, dock,
+folded tab, list and settings, drawn by the native pieces of `@12-apps/ui`, with
+the sound, the vibration and the settings of a phone (`*.native.ts`). Mount it in
+the app's root view, beside the scroller, under `PortalHost`
+(`@12-apps/ui/utility/Portal`), where its list opens. `bottom` is a number of dp
+there. An opened dock stays where it is put: moving off the page's controls is the
+browser's. `unlockAttentionAudio` is the browser's too, and `data-*` attributes
+other than the test ids are not drawn. Two things React Native does not have are the host's to
 give:
 
 - **`sounds.play(severity)`**: the host's own player. **Without it the phone is

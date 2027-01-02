@@ -16,6 +16,7 @@ import { sharesLine } from './box-inline';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import { useColumnEm } from './box-column-em.native';
 import { useMaxHeight } from './box-max-height.native';
+import { hangStyle } from './box-hang';
 import { ringOf } from './box-done-ring.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
 import { boxStates, HIDDEN, hiddenA11y, keptView } from './box-states.native';
@@ -245,7 +246,6 @@ function scrollerCorner(...styles: Array<BoxProps['style']>): ViewStyle | null {
   return corners.length === 0 ? null : (Object.fromEntries(corners) as ViewStyle);
 }
 
-/** The box's own width as the screen reports it, and the handler that keeps it. */
 function useOwnWidth(measures: boolean, onLayout: BoxProps['onLayout']) {
   const outer = useMeasure<View>();
   // A box that was ever measured goes on being measured, so its width is never a kept one.
@@ -313,7 +313,7 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const grid = resolveBoxGrid(layout);
   const emPx = useColumnEm(grid, theme.typography.sizes.md.fontSize);
   const boxLayout = resolveBoxLayout(layout, theme);
-  const base: NativeBoxLayout = { ...nativeBoxLayout(boxLayout), ...remGapStyle(layout.gap), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout), ...useLift(lifted, boxLayout.scale), ...useEndBleed(layout.bleed, belowWritesPr(shown, outer)) };
+  const base: NativeBoxLayout = { ...nativeBoxLayout(boxLayout), ...remGapStyle(layout.gap), ...useMaxHeight(layout.maxHeight, layout.minHeight), ...flowSelf(layout), ...useLift(lifted, boxLayout.scale), ...useEndBleed(layout.bleed, belowWritesPr(shown, outer)), ...hangStyle(layout.hang) };
   const named = layout.container !== undefined;
   const measures = grid !== null || named;
   const { width, queryWidth, layoutHandler, frameLayout, arrangedLayout, probe } = useContentWidth(base, style, Boolean(layout.scroll), named, measures, onLayout);

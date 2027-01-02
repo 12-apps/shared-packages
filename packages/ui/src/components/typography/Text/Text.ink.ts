@@ -12,6 +12,7 @@ import { inkOver } from '../../../tokens/ink-over';
 import { backOnPage, fillAround, isOnOwnFill } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { onWhiteGround } from '../../../tokens/white-ground';
 import { heldOnFill } from '../../../tokens/words-on-fill';
 
 /**
@@ -204,15 +205,26 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
   return neutralPlan(color, ink, source);
 }
 
-/** The two inks drawn as the theme typed them, held nowhere. */
-function typedInk(color: ColorValue, ink: TextInk, { role, text }: InkSource): string | undefined {
-  if (ink === 'disabled') return text.disabled;
-  return ink === 'darkAsTyped' && color !== 'neutral' && color !== 'secondary' ? role?.dark : undefined;
+/** A word on a fixed white: in the role's colour, or its deep step; in the page's black with no role. Undefined for any other ink. */
+function whiteInk(ink: TextInk, { mode, theme, role }: InkSource): string | undefined {
+  const white = { ...theme?.palette, mode };
+  if (ink === 'onWhite') return onWhiteGround(white, role?.main);
+  return ink === 'deepOnWhite' ? onWhiteGround(white, role && deepStep(role.main)) : undefined;
 }
 
-/** The ink for `color` at the step `ink` names, held at the theme's contrast; only a role's `darkAsTyped` and the words of a control that is off (`disabled`) are not. */
+/** The inks no contrast rule moves: a role's `darkAsTyped` and `onFillAsTyped`, the two on white, and the words of a control that is off (`disabled`). Undefined for any other. */
+function asTyped(ink: TextInk, source: InkSource): string | undefined {
+  if (ink === 'disabled') return source.text.disabled;
+  const { role } = source;
+  const white = whiteInk(ink, source);
+  if (white !== undefined) return white;
+  if (ink === 'darkAsTyped') return role?.dark;
+  return ink === 'onFillAsTyped' ? role?.contrastText : undefined;
+}
+
+/** The ink for `color` at the step `ink` names, held at the theme's contrast, but for the ones drawn {@link asTyped}. */
 export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
-  const typed = typedInk(color, ink, source);
+  const typed = asTyped(ink, source);
   if (typed !== undefined) return typed;
   const { ink: start, known, ofRole, on = [] } = planOf(color, ink, source);
   if (ink === 'onPage' || ink === 'onWash') return heldForPage(start, source, { onWash: ink === 'onWash', isRole: start === source.role?.main, known });

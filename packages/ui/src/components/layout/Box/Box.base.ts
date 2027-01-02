@@ -6,6 +6,7 @@ import type { BoxDeviceProps } from './box-device';
 import type { BoxLengthExpression } from './box-expression';
 import type { BoxGroupProps } from './box-group-props';
 import type { BoxHalo } from './box-halo';
+import type { BoxHang } from './box-hang';
 import type { BoxLookProps } from './box-look';
 import type { BoxPx } from './box-px';
 import type { BoxSpacingProps } from './box-spacing';
@@ -97,17 +98,17 @@ export type BoxBorderSide = 'top' | 'right' | 'bottom' | 'left';
  * `on-sunken` is the edge of a `raised` card on the `sunken` ground (the host's `uiSurfaces.borderOnSunken`, else the divider); `text-disabled` the disabled ink.
  */
 export type BoxBorderColor = 'divider' | 'field' | 'on-sunken' | 'text' | 'text-secondary' | 'text-disabled' | 'transparent' | UiPaletteKey;
-/** Which step of a palette slot a border draws: `main`, or the slot's `light` or `dark` step. */
-export type BoxBorderStep = 'main' | 'light' | 'dark';
+/** Which step of a palette slot a border draws: `main`, `light` or `dark`; or `onWhite` / `deepOnWhite`, the colour (or `text`) as `Text`'s ink of that name draws it. */
+export type BoxBorderStep = 'main' | 'light' | 'dark' | 'onWhite' | 'deepOnWhite';
 /**
  * Which fill a palette `bg` paints: `main`, the role's own colour, or `solid`,
  * the fill a native solid `Button` paints at rest (a brand's colour as typed, a
  * signal's stepped until its ink reads), for a badge or a pill whose text takes
- * `Text`'s `ink="onSolid"`.
+ * `Text`'s `ink="onSolid"`, or `deep`, `main` with 22% black, for a state one step past it.
  */
-export type BoxBackgroundStep = 'main' | 'solid';
+export type BoxBackgroundStep = 'main' | 'solid' | 'deep';
 /** How thick `bordered` draws, in px: none (`0`), the hairline, a frame that reads from across a room, or a stripe down one edge. */
-export type BoxBorderWidth = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8;
+export type BoxBorderWidth = 0 | 1 | 1.5 | 2 | 3 | 4 | 5 | 6 | 8;
 /** The point a `scale` grows from: a corner, the middle of an edge, or the centre. */
 export type BoxTransformOrigin =
   | 'center' | 'top' | 'bottom' | 'left' | 'right'
@@ -210,23 +211,19 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
   bgStep?: BoxBackgroundStep;
   /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
   tint?: BoxTint;
-  /**
-   * A step of the theme's radius scale, or a corner in px (`12`) for one that
-   * falls between the steps. A px corner is the host's own px, like the scale's.
-   */
+  /** An opaque surface under a see-through `bg` or `tint`, so what the box stands over never shows through it. Nothing without one of the two. */
+  ground?: 'default' | 'paper';
+  /** A step of the theme's radius scale, or a corner in px (`12`) for one between the steps: the host's own px, like the scale's. */
   radius?: BoxRadius | number;
   /** The corners that differ from `radius`, each a step of the scale or px: `corners={{ bottomLeft: 4 }}` is a speech bubble's. */
   corners?: BoxCorners;
-  /**
-   * A 1px border: all round (`true`), or one edge only (`'top'`, `'right'`,
-   * `'bottom'`, `'left'`) — the line between one row of a list and the next.
-   */
-  bordered?: boolean | BoxBorderSide;
+  /** A 1px border: all round (`true`), one edge only (`'top'`: the line between two rows), or the edges of a list (a tab open on the side it grows from). */
+  bordered?: boolean | BoxBorderSide | readonly BoxBorderSide[];
   /** The colour `bordered` draws in; the theme's divider by default. Nothing without `bordered`. */
   borderColor?: BoxBorderColor;
   /**
    * The step of a palette `borderColor` to draw (`'light'`: a stripe that reads on a dark ground); `main` by default.
-   * Nothing for `divider`, `field`, `on-sunken`, the three inks and `transparent`.
+   * Nothing for `divider`, `field`, `on-sunken`, `transparent` and, but for the two on white on `text`, the three inks.
    */
   borderStep?: BoxBorderStep;
   /** The alpha, 0 to 1, the border's colour (at its `borderStep`) is drawn at. Nothing for `divider`, `field`, `on-sunken` and `transparent`, nor without `bordered`; never on a ring. */
@@ -266,7 +263,7 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
   /**
    * A ring that stays around the box for as long as it is given: something on
    * it waits for a person. Its value comes from `@12-apps/ui/box-extras`
-   * (`halo={breathingHalo('danger')}`), so an app that draws none ships none.
+   * (`halo={breathingHalo('danger')}`, or `growingHalo` for discs that grow out of the box), so an app that draws none ships none.
    * It takes no room and replaces a `doneRing`. With less motion it stands still.
    */
   halo?: BoxHalo;
@@ -312,6 +309,8 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
    * `static` is a box in its own place, for one that is `sticky` only at times.
    */
   position?: BoxPosition;
+  /** Hangs the box outside an edge of the box it stands in, centred across it and `gap` px away. It is placed by this alone: no `position`, offset or `scale`. */
+  hang?: BoxHang;
   /** The four offsets at once; a side set on its own wins over it. */
   inset?: BoxOffset;
   /**
@@ -386,9 +385,9 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'flow', 'plain', 'text', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'corners', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
-  'shadow', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
-  'overflow', 'position', 'takesNoRoom', 'bleed', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'pressLayer', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'scrollMarginBottom', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
+  'flow', 'plain', 'text', 'hover', 'divided', 'share', 'hideWhenEmpty', 'alignSelf', 'bg', 'bgStep', 'tint', 'ground', 'radius', 'corners', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'shadow', 'shadowColor', 'bgFade', 'outline', 'doneRing', 'halo', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
+  'overflow', 'position', 'takesNoRoom', 'bleed', 'hang', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'pressLayer', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'scrollMarginBottom', 'revealKey', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /** An `inert` box's opacity where the theme names none (MUI's default `action.disabledOpacity`); the web reads the host theme's own. */

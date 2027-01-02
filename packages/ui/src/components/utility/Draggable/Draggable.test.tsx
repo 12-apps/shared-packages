@@ -146,6 +146,15 @@ describe('Draggable, a press', () => {
     expect(onDrop.mock.calls[0]?.[0]).toMatchObject({ left: 390 - 64 - 8, top: 844 - 64 - 8 });
   });
 
+  it('is drawn inside the screen and its margin while the finger is past the edge', () => {
+    setup({ margin: 8 });
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [-500, -500]);
+    expect(getComputedStyle(box())).toMatchObject({ left: '8px', top: '8px' });
+    point(button(), 'pointermove', [900, 2000]);
+    expect(getComputedStyle(box())).toMatchObject({ left: `${390 - 64 - 8}px`, top: `${844 - 64 - 8}px` });
+  });
+
   it('with a second finger follows the first alone', () => {
     const { onDrop } = setup();
     point(button(), 'pointerdown', [310, 510], { pointerType: 'touch' });
@@ -499,6 +508,85 @@ describe('Draggable, drawn', () => {
     expect(pressed).toHaveTextContent('Moving');
     point(box(), 'pointerup', [210, 410]);
     expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ left: 200, top: 400, width: 64, height: 64 }));
+  });
+});
+
+describe('Draggable that is itself a control', () => {
+  const own = (): HTMLElement => screen.getByRole('button', { name: 'Show' });
+  function setupControl(props: Partial<DraggableProps> = {}) {
+    const onPress = vi.fn();
+    const given = setup({ onPress, 'aria-label': 'Show', 'aria-expanded': false, children: '3', ...props });
+    return { ...given, onPress };
+  }
+
+  it('is one button, with its name and state, its attributes and its ref', () => {
+    const ref = React.createRef<HTMLElement>();
+    render(
+      <Draggable
+        ref={ref}
+        spot={{ x: 0 }}
+        size={{ width: 64, height: 64 }}
+        onPress={() => undefined}
+        aria-label="Show"
+        aria-expanded={false}
+        data-place="left"
+        look={{ 'data-round': '' }}
+        dataTestId="box"
+      />,
+    );
+    expect(own()).toBe(box());
+    expect(ref.current).toBe(own());
+    expect(own().tagName).toBe('BUTTON');
+    expect(own()).toHaveAttribute('type', 'button');
+    expect(own()).toHaveAttribute('aria-expanded', 'false');
+    expect(own()).toHaveAttribute('data-place', 'left');
+    expect(own()).toHaveAttribute('data-round', '');
+  });
+
+  it('a press that stays presses it, and a drag does not', () => {
+    const { onPress, onDrop } = setupControl();
+    point(own(), 'pointerdown', [310, 510]);
+    point(own(), 'pointerup', [310, 510]);
+    fireEvent.click(own(), { detail: 1 });
+    expect(onPress).toHaveBeenCalledExactlyOnceWith();
+    point(own(), 'pointerdown', [310, 510]);
+    point(own(), 'pointermove', [110, 110]);
+    point(own(), 'pointerup', [110, 110]);
+    fireEvent.click(own(), { detail: 1 });
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onDrop).toHaveBeenCalledTimes(1);
+  });
+
+  it('hears the tap right after a flick that sent no click, and a key', () => {
+    const { onPress } = setupControl();
+    point(own(), 'pointerdown', [310, 510]);
+    point(own(), 'pointermove', [110, 110]);
+    point(own(), 'pointerup', [110, 110]);
+    point(own(), 'pointerdown', [310, 510]);
+    point(own(), 'pointerup', [310, 510]);
+    fireEvent.click(own(), { detail: 1 });
+    expect(onPress).toHaveBeenCalledTimes(1);
+    fireEvent.click(own(), { detail: 0 });
+    expect(onPress).toHaveBeenCalledTimes(2);
+  });
+
+  it('is drawn by its look, and by another while dragged', () => {
+    setupControl({ look: ({ dragging }) => ({ width: dragging ? 'px(44)' : 'px(40)', bg: 'primary', 'data-free': dragging ? '' : undefined }) });
+    expect(getComputedStyle(own())).toMatchObject({ position: 'fixed', width: '40px', cursor: 'grab', justifyContent: 'center' });
+    expect(own()).toHaveTextContent('3');
+    expect(own()).not.toHaveAttribute('data-free');
+    point(own(), 'pointerdown', [310, 510]);
+    point(own(), 'pointermove', [210, 410]);
+    expect(getComputedStyle(own())).toMatchObject({ left: '200px', width: '44px', cursor: 'grabbing' });
+    expect(own()).toHaveAttribute('data-free', '');
+  });
+
+  it('that cannot be dragged shows the hand of a button, and takes the press under pressThrough', () => {
+    const { onPress } = setupControl({ onDrop: undefined, pressThrough: true });
+    expect(getComputedStyle(own())).toMatchObject({ cursor: 'pointer' });
+    expect(getComputedStyle(own()).pointerEvents).not.toBe('none');
+    fireEvent.click(own());
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -16,3 +16,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - A pressable icon smaller than 40px reaches 40px through its press area (`hitSlop`); the ring itself keeps its size.
 - A parent's `text-align: center` does not centre the icon: on React Native it is a box, not inline text, so the parent centres it with `alignItems`.
 - The house `Icon`, a react-native-svg `Svg` and an MUI icon are sized to the glyph edge and drawn in the icon's colour (through their `currentColor`) unless they carry their own; a glyph whose paths set a fixed fill keeps it, as on the web.
+- `size="content"` draws the turn and the fade of a motion; the corner that `morph` rounds is not drawn there, since a box sized by its content has no side to round a share of.

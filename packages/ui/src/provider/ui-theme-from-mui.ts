@@ -1,5 +1,6 @@
 import type { PaletteColor, Theme } from '@mui/material/styles/index.js';
 
+import { BLACK } from '../tokens/absolutes';
 import { accentFor } from '../tokens/accent';
 import type {} from '../tokens/contrast';
 import { cssLengthToPx, cssTrackingToEm } from '../tokens/css-units';
@@ -70,6 +71,9 @@ function headingSteps(theme: Theme): Record<HeadingLevel, UiHeadingStep> {
   ) as Record<HeadingLevel, UiHeadingStep>;
 }
 
+/** The black a host named for itself; MUI's own is left out. */
+const hostBlack = ({ common }: Theme['palette']): Pick<UiTheme, 'hostBlack'> => (common.black === BLACK ? {} : { hostBlack: common.black });
+
 /** The host's MUI theme in the shape the native renderer reads. */
 export function uiThemeFromMui(theme: Theme): UiTheme {
   const { palette } = theme;
@@ -97,6 +101,7 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
       // MUI's own, so they are left out.
       ...(palette.band === undefined ? {} : { ...pick(palette, EXTRAS), grey: { ...palette.grey } }),
     },
+    ...hostBlack(palette),
     spacing: (units: number) => units * unit,
     spacingUnit: unit,
     radius: { sm: md / 2, md, lg: md * 2, xl: md * 4, full: 9999, field: fieldRadius(theme) },

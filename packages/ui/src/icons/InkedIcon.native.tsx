@@ -2,20 +2,20 @@ import * as React from 'react';
 import { View } from 'react-native';
 
 import { iconFill } from './icon-color';
-import { inkedIcon } from './inked-icon.native';
+import { inkedIcon, sizedIcon } from './inked-icon.native';
 import type { InkedIconProps } from './InkedIcon.types';
 import { resolveTestId } from '../platform/test-id';
 import type { InlineLevel } from '../platform/inline-level';
 import { useUiTheme } from '../provider/use-ui-theme.native';
 
-/** The native `InkedIcon`: the house `Icon` handed to it with no colour of its own takes this one. */
-export function InkedIcon({ color, disabled = false, children, ...ids }: InkedIconProps): React.JSX.Element {
+/** The native `InkedIcon`: the house `Icon` handed to it with no colour of its own takes this one, and its `size`. */
+export function InkedIcon({ color, ink: step, size, disabled = false, children, ...ids }: InkedIconProps): React.JSX.Element {
   const theme = useUiTheme();
   const { primary, disabled: off } = theme.palette.text;
-  const ink = disabled ? off : iconFill(theme, color, primary);
+  const ink = disabled ? off : iconFill(theme, color, primary, step);
   return (
     <View testID={resolveTestId(ids)} style={{ flexDirection: 'row', flexShrink: 0 }}>
-      {React.Children.map(children, (icon) => inkedIcon(icon, ink))}
+      {React.Children.map(children, (icon) => inkedIcon(sizedIcon(icon, size), ink))}
     </View>
   );
 }

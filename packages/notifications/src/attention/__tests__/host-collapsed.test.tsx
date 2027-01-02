@@ -233,7 +233,7 @@ function dragTab(x: number, y: number): void {
   fireEvent.pointerDown(tab, { clientX: 380, clientY: 400, pointerId: 1 });
   fireEvent.pointerMove(tab, { clientX: x, clientY: y, pointerId: 1 });
   fireEvent.pointerUp(tab, { clientX: x, clientY: y, pointerId: 1 });
-  fireEvent.click(tab);
+  fireEvent.click(tab, { detail: 1 });
 }
 
 describe('the drag of the tab itself', () => {

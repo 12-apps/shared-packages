@@ -9,7 +9,7 @@ import type { BoxGroupProps } from './box-group-props';
  * the layout itself (`RowButton`, `TargetCard`) takes these, so it never
  * accepts a value it would draw without the host's answer.
  */
-export type BoxPropsWithoutHostRoles = Omit<BoxBaseProps, 'bg' | 'borderColor' | 'transition' | 'shadow' | 'bgFade' | 'flow' | 'plain' | keyof BoxGroupProps> & {
+export type BoxPropsWithoutHostRoles = Omit<BoxBaseProps, 'bg' | 'borderColor' | 'transition' | 'shadow' | 'shadowColor' | 'bgFade' | 'flow' | 'plain' | keyof BoxGroupProps> & {
   /** A `Box`'s `bg`, but for the soft grounds: those are a `Box`'s. */
   bg?: Exclude<BoxBaseProps['bg'], `soft-${string}`>;
   /** A `Box`'s `borderColor`, but for `on-sunken`: that is a `Box`'s. */

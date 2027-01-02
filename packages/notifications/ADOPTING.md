@@ -832,7 +832,12 @@ export const notifications = createWebNotifications({
 - The 40 px floor of `renderActions` is a web rule: nothing on a device can
   restyle your control, so give each its size (`tapSize` or `minTapHeight` on
   ui's `Button`).
-- `@12-apps/notifications/attention/react` has no native build yet.
+- `@12-apps/notifications/attention/react` has a native build too: the same
+  button, dock, folded tab, list and settings. Mount `AttentionHost` in the app's
+  ROOT view, beside the scroller and never inside it, under the `PortalHost` its
+  list opens at. `bottom` is a number of dp there (a CSS length counts as 0), and
+  the bottom safe area is added to it. Hand in `sounds.play` and `storage`
+  (README, "On a phone"). `unlockAttentionAudio` is not exported.
 
 ## What does NOT come with it
 

@@ -11,7 +11,7 @@ import type { UiPalette } from '../../../tokens/theme';
  */
 
 /** Per size: the ring's edge and the glyph's edge (its font size, width and height), in design px. */
-export const ANIMATED_ICON_SIZES: Record<AnimationSize, { ring: number; glyph: number }> = {
+export const ANIMATED_ICON_SIZES: Record<Exclude<AnimationSize, 'content'>, { ring: number; glyph: number }> = {
   xs: { ring: 12, glyph: 10 },
   sm: { ring: 24, glyph: 20 },
   md: { ring: 32, glyph: 28 },
@@ -80,6 +80,8 @@ export const ANIMATED_ICON_KEYFRAMES: Record<Exclude<AnimationVariant, 'none'>, 
     scale: 1,
   },
   swing: { tracks: { rotate: { at: [0, 0.2, 0.4, 0.6, 0.8, 1], values: [0, 15, -10, 5, -5, 0] } }, scale: 1 },
+  /** A bell: at rest for most of the lap, then four swings that die out. */
+  ringing: { tracks: { rotate: { at: [0, 0.78, 0.82, 0.86, 0.9, 0.94, 1], values: [0, 0, -12, 12, -8, 8, 0] } }, scale: 1 },
   float: {
     tracks: { translateY: { at: FLOAT_AT, values: [0, -10, 5, 0] }, translateX: { at: FLOAT_AT, values: [0, -5, 5, 0] } },
     scale: 2,

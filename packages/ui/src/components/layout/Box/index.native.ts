@@ -4,6 +4,7 @@ export type {
   BoxBackground,
   BoxBorderColor,
   BoxBorderStep,
+  BoxHang,
   BoxBorderStyle,
   BoxBorderWidth,
   BoxComponent,

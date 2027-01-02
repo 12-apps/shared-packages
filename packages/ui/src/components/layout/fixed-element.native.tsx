@@ -2,6 +2,7 @@ import { Platform, StyleSheet, type StyleProp, type ViewStyle } from 'react-nati
 
 import { applyBelow } from './Box/box-below';
 import { useContainerWidths } from './Box/box-container.native';
+import { hangStyle } from './Box/box-hang';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from './Box/box-layout';
 import { useMaxHeight } from './Box/box-max-height.native';
 import { cornerStyle, elevationOf, remGapStyle } from './Box/Box.native';
@@ -60,7 +61,7 @@ export function useFixedElement<P extends WithCorner<BoxBaseProps>>(props: P) {
   const { props: own, hidden } = applyBelow(props as P & BoxBaseProps, useContainerWidths());
   const { layout, rest } = splitBoxProps(own);
   const cap = useMaxHeight(layout.maxHeight, layout.minHeight);
-  const resolved = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...remGapStyle(layout.gap) };
+  const resolved = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...remGapStyle(layout.gap), ...hangStyle(layout.hang) };
   const style: StyleProp<ViewStyle> = [
     resolved,
     cap,

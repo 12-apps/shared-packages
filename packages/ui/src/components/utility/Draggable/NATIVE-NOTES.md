@@ -11,3 +11,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - A control inside cannot keep its presses from starting a drag, as stopping `pointerdown` does on the web.
 - In a browser, through react-native-web, a mouse that leaves the box in one jump is not followed; a finger is.
 - In a browser, through react-native-web, a finger's travel of less than about 15px is a tap: Chromium sends no `touchmove` before that. A device hears it from 4dp.
+- With `onPress` the button is a `Pressable` inside the view that is dragged, where the web has one element: the ids, the `data-*` and the ref are the button's.

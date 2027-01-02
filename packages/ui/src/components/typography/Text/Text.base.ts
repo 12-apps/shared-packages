@@ -1,6 +1,7 @@
 import type React from 'react';
 
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { BoxPx } from '../../layout/Box/box-px';
 
 /** The contract both renderers honour; see `Button.base.ts` for why it is its own file. */
 /**
@@ -26,6 +27,13 @@ export type TextWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold' | '
  * unless `lineHeight` says otherwise.
  */
 export type TextSize = SizeValue | number;
+
+/**
+ * A `Text`'s own size: a {@link TextSize}, or `'px(12)'`, which is that very px
+ * on the web at any type scale, as a `Box`'s own lengths spell it: for words
+ * inside a mark that is itself drawn in px. Native draws the plain number.
+ */
+export type TextOwnSize = TextSize | BoxPx;
 
 /**
  * A smaller (or larger) size while the text's CONTAINER is narrower than
@@ -63,6 +71,14 @@ export interface TextBelow {
  * - `darkAsTyped`: `dark` exactly as the theme types it. It SKIPS the contrast
  *   rule above: use it only for a colour already on a screen that must not
  *   change, never in a new one. The text inks draw as `main`, held.
+ * - `onFillAsTyped`: `onFill`, the role's `contrastText`, as the theme types it:
+ *   the ink an `Icon` with `ink="onFill"` draws beside it. It skips the rule as
+ *   `darkAsTyped` does, and with the same warning.
+ * - `onWhite`: on a ground that is white by night too (a `Box` with
+ *   `bg="white"`): the role's `main` by day and that colour toward black by
+ *   night, and for the text inks the day's body ink. Drawn as typed.
+ * - `deepOnWhite`: `onWhite` from the `deep` step, for a number in the colour of
+ *   a `Box` with `bgStep="deep"`.
  * - `inverse` / `inverseDefault`: the page's own colours whatever `color` says,
  *   for text on an ink ground (a `Box` with `bg="inverse"`): `inverse` the
  *   surface (`background.paper`), `inverseDefault` the page ground
@@ -88,7 +104,7 @@ export interface TextBelow {
  *
  *   The text inks (`neutral`, `secondary`) draw as `main` for both.
  */
-export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'deep' | 'disabled' | 'darkAsTyped' | 'inverse' | 'inverseDefault' | 'onFill' | 'onPage' | 'onWash' | 'onSolid';
+export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'deep' | 'disabled' | 'darkAsTyped' | 'onFillAsTyped' | 'onWhite' | 'deepOnWhite' | 'inverse' | 'inverseDefault' | 'onFill' | 'onPage' | 'onWash' | 'onSolid';
 
 /**
  * Where a line of text sits across its box. The same words `Box` uses for
@@ -108,7 +124,7 @@ export const TEXT_ALIGN_VALUES = ['start', 'center', 'end'] as const satisfies r
 export interface TextBaseProps {
   variant?: TextVariant;
   color?: ColorValue;
-  size?: TextSize;
+  size?: TextOwnSize;
   /**
    * Another `size` while a container is narrower than a width (see
    * {@link TextBelow}): a line that shrinks with the narrow card it sits in.

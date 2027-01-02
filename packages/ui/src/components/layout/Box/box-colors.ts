@@ -5,13 +5,14 @@ import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { flatTint } from '../../../tokens/flat-tint';
 import { glassOf, paneOf } from '../../../tokens/glass';
 import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
-import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
+import { deepStep, type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped, onWash, unwashed } from '../../../tokens/page-around';
 import { maybeOver } from '../../../tokens/role-paint';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { onWhiteGround } from '../../../tokens/white-ground';
 import { markHere, numberOn, statedMark } from '../../../tokens/words-on-fill';
 
 /**
@@ -101,6 +102,12 @@ export function contentTheme<T extends InkTheme>(theme: T, { bg, tint, ...look }
 /** What `bgStep="solid"` paints: a brand's colour as typed, a signal's moved until its ink reads. `Text`'s `ink="onSolid"` is calculated on it. */
 export const solidFill = ({ palette }: UiTheme, bg: keyof typeof palette & ColorValue): string => (isBrand(bg) ? typedMain(palette[bg]) : solidLook(palette[bg]).ground);
 
+/** A palette slot as a fill, at the step `bgStep` names. */
+function roleFill(theme: UiTheme, bg: keyof UiTheme['palette'] & ColorValue, step: BoxBaseProps['bgStep']): string {
+  if (step === 'solid') return solidFill(theme, bg);
+  return step === 'deep' ? deepStep(theme.palette[bg].main) : theme.palette[bg].main;
+}
+
 const isOwnGround = (bg: string): bg is 'selected' | 'hover' | 'divider' => bg === 'selected' || bg === 'hover' || bg === 'divider';
 
 export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, step: BoxBaseProps['bgStep'] = 'main'): string {
@@ -114,8 +121,7 @@ export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, 
   // The theme's own action grounds, not a tint that approximates them.
   // Or the colour it draws its lines in, as a ground: what a gap shows of it reads as a line.
   if (isOwnGround(bg)) return bg === 'divider' ? theme.palette.divider : theme.palette.action[bg];
-  if (isPaperGround(bg)) return paperGround(theme, bg);
-  return step === 'solid' ? solidFill(theme, bg) : theme.palette[bg].main;
+  return isPaperGround(bg) ? paperGround(theme, bg) : roleFill(theme, bg, step);
 }
 
 /** What a Box paints inside its border, where the border is read beside it too: a wash, or the page's own paper. A role's fill is its own edge. */
@@ -134,10 +140,30 @@ export function tintOf(theme: UiTheme, tint: BoxTint): string {
   return glassOf(paneOf(isTextInk(tint.color) ? theme.palette.text[TEXT_INK[tint.color]] : theme.palette[tint.color].main, tint.alpha));
 }
 
+type Fill = Pick<BoxBaseProps, 'bg' | 'bgStep' | 'tint' | 'ground'>;
+
+/** What a Box fills itself with: its `tint`, else its `bg`. */
+const fillOf = (theme: UiTheme, { bg, bgStep, tint }: Fill): string | undefined => {
+  if (tint !== undefined) return tintOf(theme, tint);
+  return bg === undefined ? undefined : background(theme, bg, bgStep);
+};
+
+/** That fill as it shows: flattened on the `ground` under it, where there is one. */
+export function paintedOn(theme: UiTheme, props: Fill): string | undefined {
+  const fill = fillOf(theme, props);
+  return fill === undefined || props.ground === undefined ? fill : paintedOver([fill], [background(theme, props.ground)])[0];
+}
+
+/** The two of them as they are, for the web: the fill laid over the ground. Undefined where the Box has not both. */
+export function layersOf(theme: UiTheme, props: Fill): { ground: string; fill: string } | undefined {
+  const fill = fillOf(theme, props);
+  return fill === undefined || props.ground === undefined ? undefined : { fill, ground: background(theme, props.ground) };
+}
+
 /** An edge at the alpha asked for it: drawn faint on purpose, it is as the caller asked, and so is the disabled ink. Undefined for an edge that is calculated. */
-const asAsked = (color: BoxBorderColor, typed: string, borderAlpha: number | undefined): string | undefined => {
+const asAsked = (color: BoxBorderColor, typed: string, { step, alpha: borderAlpha }: LineLook): string | undefined => {
   if (borderAlpha !== undefined && Number.isFinite(borderAlpha)) return glassOf(paneOf(typed, borderAlpha));
-  return color === 'text-disabled' ? typed : undefined;
+  return color === 'text-disabled' || isOnWhite(step) ? typed : undefined;
 };
 
 /** The colours of a line that tell no state: the divider, a field's edge, none. */
@@ -159,6 +185,17 @@ interface LineLook {
   around?: InkTheme;
 }
 
+/** Either of a line's steps on a fixed white, where the colour is drawn as it is typed for that ground. */
+const isOnWhite = (step?: BoxBorderStep): step is 'onWhite' | 'deepOnWhite' => step === 'onWhite' || step === 'deepOnWhite';
+
+/** The colour a line starts from: a theme ink, or a palette slot's step, each as it is drawn on a fixed white where the step says so. */
+function typedLine({ palette, hostBlack }: UiTheme, color: Exclude<BoxBorderColor, PlainLine>, step: BoxBorderStep): string {
+  const white = { hostBlack, ...palette };
+  if (isTextInk(color)) return isOnWhite(step) ? onWhiteGround(white) : palette.text[TEXT_INK[color]];
+  if (!isOnWhite(step)) return palette[color][step];
+  return onWhiteGround(white, step === 'onWhite' ? palette[color].main : deepStep(palette[color].main));
+}
+
 /**
  * A border or ring colour: the divider, a theme ink, none (`transparent`), or
  * a palette slot's step (`main` unless named). `borderAlpha` sets the alpha of
@@ -169,8 +206,8 @@ interface LineLook {
  */
 export function borderColorOf(theme: UiTheme, color: BoxBorderColor, { step = 'main', alpha: borderAlpha, inside, around = theme }: LineLook = {}): string {
   if (isPlainLine(color)) return plainLine(theme, color);
-  const typed = isTextInk(color) ? theme.palette.text[TEXT_INK[color]] : theme.palette[color][step];
-  const asked = asAsked(color, typed, borderAlpha);
+  const typed = typedLine(theme, color, step);
+  const asked = asAsked(color, typed, { step, alpha: borderAlpha });
   if (asked !== undefined) return asked;
   const over = inside === undefined ? [] : [maybeOver(inside)];
   return !isTextInk(color) && step === 'main' ? markHere(around, theme.palette[color], over) : statedMark(around, typed, over);

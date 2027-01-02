@@ -23,14 +23,31 @@ export const ICON_SIZES: Record<SizeValue, number> = {
 export interface IconGlyph {
   /** The MUI name, without `Icon`: `LockOpenOutlined`. One exception: `ForkKnife`, whose MUI name the vocabulary gate refuses. */
   readonly name: string;
-  /** The `d` of every path, in a 0 0 24 24 viewBox. */
+  /** The `d` of every path, in the glyph's box (0 0 24 24 unless `box` says another). */
   readonly paths: readonly string[];
   /**
    * Set, the glyph is a LINE drawing: every path is stroked this wide, in units
-   * of the 24 box, with round caps and joins and no fill. Unset, the paths are
+   * of its box, with round caps and joins and no fill. Unset, the paths are
    * filled. `<Icon strokeWidth>` draws one line glyph at another width.
    */
   readonly strokeWidth?: number;
+  /** The side of the box the glyph is drawn in, when it is not 24: a ring that hugs a 64 px disc is drawn in a box of 64. */
+  readonly box?: number;
+  /**
+   * Circles round the middle of the box, drawn before the paths: a ring (with
+   * `strokeWidth`) or a disc. Such a glyph lies over the control it marks, so
+   * with no `label` its square box takes no press.
+   */
+  readonly circles?: readonly IconCircle[];
+}
+
+/** One circle of a glyph, in units of its box. */
+export interface IconCircle {
+  readonly r: number;
+  /** How strong its line is drawn, 0 to 1: the faint track under a ring. Omit for the full ink. */
+  readonly strength?: number;
+  /** How much of the lap is drawn, 0 to 1, clockwise from the top. Omit for the whole circle. Only a line has a lap. */
+  readonly share?: number;
 }
 
 /** `size="text"`: how much larger than the surrounding text the glyph is drawn. */
@@ -43,7 +60,7 @@ export const ICON_TEXT_DROP = 0.15;
 export const ICON_INLINE_DROP = 0.15;
 
 /** The step of an `Icon`'s house colour that is drawn: see {@link IconSharedProps.ink}. */
-export type IconInk = 'main' | 'onWash';
+export type IconInk = 'main' | 'onWash' | 'onFill' | 'onWhite';
 
 export interface IconSharedProps {
   /**
@@ -75,8 +92,12 @@ export interface IconSharedProps {
    * (WCAG 1.4.11) on the page, the paper and a popover's raised paper, bare
    * and under the hover, selected and pressed washes: the glyph of a row that
    * is checked or pressed (a checked chip's checkbox), solved like
-   * `Text ink="onWash"` and through the same grounds. `neutral`, `inherit`
-   * and a CSS colour string are drawn as they are.
+   * `Text ink="onWash"` and through the same grounds. `onFill` is the ink that
+   * reads on that `main` (the role's `contrastText`): a mark drawn over a
+   * control filled with the role, which a device cannot inherit. `neutral`,
+   * `inherit` and a CSS colour string are drawn as they are. `onWhite` is for a
+   * glyph on `Box bg="white"`, white by night too: the role darkened at night,
+   * or the day's body ink with no role, as `Text ink="onWhite"`.
    */
   ink?: IconInk;
   /**

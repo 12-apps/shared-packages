@@ -66,6 +66,10 @@ const MUST_CONTAIN = [
   ['the toast host of @12-apps/notifications/toast/react', 'toast-viewport-standalone'],
   // The preferences screen, which the entry loads on demand (FUT-7316).
   ['the preferences screen of @12-apps/notifications/react', 'notification-prefs-view'],
+  // The dock of the attention button, and the error of the one queue it shares with
+  // `./attention`: the device's build and its queue were both bundled (FUT-9324).
+  ['the attention button of @12-apps/notifications/attention/react', 'attention-dock'],
+  ['the queue of @12-apps/notifications/attention', 'AttentionWiringError'],
   // What a list with no provider says, which only the native build has, and the
   // line every caught crash prints: both entries of a route were bundled (FUT-7307).
   ['the native @12-apps/app-shell/react/server-data-views', 'no ListSearchProvider above this list'],
@@ -119,6 +123,8 @@ const MUST_NOT_CONTAIN = [
   ['the web install prompt of @12-apps/pwa', 'beforeinstallprompt'],
   ['the web reload of @12-apps/pwa', 'getRegistration'],
   ['the web pull gesture of @12-apps/pwa', 'scrollingElement'],
+  // The browser's sound of the attention button: its web build, if Metro ever falls back to it (FUT-9324).
+  ['the web sound of @12-apps/notifications/attention/react', 'webkitAudioContext'],
 ];
 
 let failed = false;

@@ -613,12 +613,15 @@ export const InkSteps: Story = {
   ),
 };
 
-/** `ink="darkAsTyped"`: the role's dark step with no contrast rule, next to `dark`, which the rule may move. Only for a colour a screen already draws. */
+/** The inks with no contrast rule: `darkAsTyped` next to `dark`, which the rule may move; `onFillAsTyped` on the role's fill; `onWhite` and `deepOnWhite` on a white that stays by night. Only for a colour a screen already draws. */
 export const InkAsTyped: Story = {
   render: () => (
     <LayoutBox gap={0.5}>
       <Text color="warning" ink="dark" size={20} weight="bold">warning · dark</Text>
       <Text color="warning" ink="darkAsTyped" size={20} weight="bold">warning · darkAsTyped</Text>
+      <LayoutBox bg="warning" px={1}><Text color="warning" ink="onFillAsTyped" size={20} weight="bold">warning · onFillAsTyped</Text></LayoutBox>
+      <LayoutBox bg="white" px={1}><Text color="warning" ink="onWhite" size={20} weight="bold">warning · onWhite</Text></LayoutBox>
+      <LayoutBox bg="white" px={1}><Text color="warning" ink="deepOnWhite" size={20} weight="bold">warning · deepOnWhite</Text></LayoutBox>
     </LayoutBox>
   ),
 };
@@ -654,6 +657,16 @@ export const BelowContainer: Story = {
     <LayoutBox direction="row" gap={2} align="start" dataTestId="story-below">
       <MesaCard width={180} />
       <MesaCard width={132} />
+    </LayoutBox>
+  ),
+};
+
+/** `size="px(12)"`: that very px at any type scale, for the words of a mark drawn in px; the box may say it for them. */
+export const PxSize: Story = {
+  render: () => (
+    <LayoutBox direction="row" gap={2} align="center" text={{ size: 'px(12)' }} dataTestId="story-px-size">
+      <Text weight="bold">+3</Text>
+      <Text size="px(20)" weight="bold">3 h</Text>
     </LayoutBox>
   ),
 };

@@ -21,33 +21,41 @@
  * Dependencies and peers are externalised by tsup already, which is what keeps
  * `@12-apps/ui` and `react` single copies rather than bundled second ones.
  */
-import { defineConfig } from 'tsup';
+import { resolve } from 'node:path';
 
-export default defineConfig({
-  entry: {
-    'index': 'src/index.ts',
-    'email/index': 'src/email/index.ts',
-    'email/locales': 'src/email/locales.ts',
-    'email/previews/index': 'src/email/previews/index.ts',
-    'email/previews/hono': 'src/email/previews/hono.ts',
-    'email/previews/react/index': 'src/email/previews/react/index.tsx',
-    'server/index': 'src/server/index.ts',
-    'hono/index': 'src/hono/index.ts',
-    'react/index': 'src/react/index.ts',
-    'react/device': 'src/react/device.ts',
-    'web-push/index': 'src/web-push/index.ts',
-    'attention/index': 'src/attention/index.ts',
-    'attention/react/index': 'src/attention/react/index.ts',
-    'toast/index': 'src/toast/index.ts',
-    'toast/react/index': 'src/toast/react/index.ts',
-    'toast/react/index.native': 'src/toast/react/index.native.ts',
-    'manifest/index': 'src/manifest/index.ts',
-    'manifest/server': 'src/manifest/server.ts',
-    'manifest/web': 'src/manifest/web.ts',
-    'manifest/device': 'src/manifest/device.ts',
-},
+import { defineConfig, type Options } from 'tsup';
+
+const entry = {
+  'index': 'src/index.ts',
+  'email/index': 'src/email/index.ts',
+  'email/locales': 'src/email/locales.ts',
+  'email/previews/index': 'src/email/previews/index.ts',
+  'email/previews/hono': 'src/email/previews/hono.ts',
+  'email/previews/react/index': 'src/email/previews/react/index.tsx',
+  'server/index': 'src/server/index.ts',
+  'hono/index': 'src/hono/index.ts',
+  'react/index': 'src/react/index.ts',
+  'react/device': 'src/react/device.ts',
+  'web-push/index': 'src/web-push/index.ts',
+  'attention/index': 'src/attention/index.ts',
+  'attention/react/index': 'src/attention/react/index.ts',
+  'toast/index': 'src/toast/index.ts',
+  'toast/react/index': 'src/toast/react/index.ts',
+  'toast/react/index.native': 'src/toast/react/index.native.ts',
+  'manifest/index': 'src/manifest/index.ts',
+  'manifest/server': 'src/manifest/server.ts',
+  'manifest/web': 'src/manifest/web.ts',
+  'manifest/device': 'src/manifest/device.ts',
+};
+
+/** The attention button on a device, built by a pass of its own: see below. */
+const ATTENTION_ON_A_DEVICE = { 'attention/react/index.native': 'src/attention/react/index.native.ts' };
+
+const shared = defineConfig({
+  entry,
   format: ['esm'],
-  dts: true,
+  // The declarations of both passes: what the device's entry exports is typed once.
+  dts: { entry: { ...entry, ...ATTENTION_ON_A_DEVICE } },
   splitting: true,
   // esbuild renames a class re-exported across chunks (`class _Foo` plus
   // `export { _Foo as Foo }`), and the rename lands on the class's intrinsic
@@ -60,3 +68,38 @@ export default defineConfig({
   // `clean` races its siblings.
   clean: false,
 });
+
+const CORE = resolve(__dirname, 'src/attention/core.ts');
+
+/** The queue stays the one module of `./attention`, so an error thrown here is the class a host compares with. */
+const oneCore: NonNullable<Options['esbuildPlugins']>[number] = {
+  name: 'notifications-one-attention-core',
+  setup(build) {
+    build.onResolve({ filter: /\/core$/ }, ({ path, resolveDir }) =>
+      `${resolve(resolveDir, path)}.ts` === CORE ? { path: '../index.js', external: true } : null,
+    );
+  },
+};
+
+/**
+ * The attention button draws one set of files everywhere, and what it asks of the device (sound, vibration, the
+ * kept settings) has a `.native.ts` twin beside the browser's file. Metro cannot choose between two files that a
+ * bundle has already joined, so this pass takes the twins itself.
+ */
+const attentionOnADevice = defineConfig({
+  entry: ATTENTION_ON_A_DEVICE,
+  format: ['esm'],
+  platform: 'neutral',
+  dts: false,
+  splitting: false,
+  keepNames: true,
+  sourcemap: true,
+  clean: false,
+  external: ['react-native'],
+  esbuildPlugins: [oneCore],
+  esbuildOptions(options) {
+    options.resolveExtensions = ['.native.ts', '.tsx', '.ts'];
+  },
+});
+
+export default [shared, attentionOnADevice];
