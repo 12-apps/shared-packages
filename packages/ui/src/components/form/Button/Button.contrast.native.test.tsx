@@ -1,8 +1,8 @@
 /** EVERY WORD AND EDGE OF A NATIVE BUTTON READS AT THE NUMBER THE THEME DECLARES (FUT-8231), in every variant, colour, state and place. */
 import { cleanup, render } from '@testing-library/react';
 import * as React from 'react';
-import type { ViewStyle } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
+import { Platform, type ViewStyle } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -80,6 +80,21 @@ describe.each(DECLARED)('a native Button where the theme declares $declared', ({
 
 /** Every theme of every declared number, with that number. */
 const declaredThemes = () => DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme, declared })));
+
+// No ring there: the wash stays under the finger, and the edge is read on it, not on the fill at rest.
+describe('a held native glass button on an Android before version 10, which paints no inset shadow', () => {
+  const own = { OS: Platform.OS, Version: Platform.Version };
+  const run = (device: { OS: string; Version: number | string }): void => {
+    for (const [key, value] of Object.entries(device)) Object.defineProperty(Platform, key, { configurable: true, value });
+  };
+  beforeEach(() => run({ OS: 'android', Version: 28 }));
+  afterEach(() => run(own));
+
+  it.each(declaredThemes().flatMap((each) => PLACES.map((place) => ({ ...each, place }))))('reads on its wash in $name at $declared, $place', ({ name, theme, place }) => {
+    const drawn = drawnBy(themeIn(place, theme), place, 'glass', 'primary').filter(({ state, part }) => state === 'pressed' && part === 'edge');
+    expect(lostIn(`old Android | ${name} | ${place} | glass`, theme, drawn, groundsIn(place, theme, [theme.palette.primary.main]))).toEqual([]);
+  });
+});
 
 describe('a native solid signal whose fill a stricter number moves', () => {
   /** What shows its end at rest and under a finger; a line in the colour of the fill it is laid on is none, the room of one only. */
