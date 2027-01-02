@@ -17,6 +17,8 @@ type Story = StoryObj<typeof meta>;
 
 const ROUND = { width: 64, height: 64 };
 const TAB = { width: 40, height: 80 };
+/** The window both runners open for this story. */
+const WINDOW = { width: 1280, height: 720 };
 
 /**
  * On native this is the view the boxes are held in, so it is as tall as the
@@ -24,7 +26,7 @@ const TAB = { width: 40, height: 80 };
  */
 function Stage(): React.JSX.Element {
   return (
-    <Box position="fixed" inset={0} height={window.innerHeight} dataTestId="stage">
+    <Box position="fixed" inset={0} height={WINDOW.height} dataTestId="stage">
       <Draggable spot={{ x: 1 }} size={ROUND} margin={8} sideGap={24} foot={16} dataTestId="held">
         <Box width="px(64)" height="px(64)" radius="full" bg="primary" />
       </Draggable>
@@ -44,11 +46,12 @@ function Stage(): React.JSX.Element {
 /** Each box where its `spot` says, at the size its children draw. */
 export const RestsWhereItsSpotSays: Story = {
   args: { spot: { x: 1 }, size: ROUND },
+  parameters: { realWindow: WINDOW },
   render: () => <Stage />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const drawn = await canvas.findByTestId('stage');
-    await expect(drawn.getBoundingClientRect()).toMatchObject({ top: 0, height: window.innerHeight });
+    await expect(drawn.getBoundingClientRect()).toMatchObject({ top: 0, height: WINDOW.height });
     /** What is left from a box to each edge of the stage, and its size. */
     const edgesOf = (id: string): Record<string, number> => {
       const stage = canvas.getByTestId('stage').getBoundingClientRect();
