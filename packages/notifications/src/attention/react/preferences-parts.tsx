@@ -175,6 +175,8 @@ export function Action({
         onClick={onClick}
         // The board's 44px controls: a full touch target on a phone.
         minTapHeight="px(44)"
+        labelSize={13}
+        paddingX={solid ? 10 : 9}
         {...(solid ? {} : { borderColor: 'divider' as const })}
       >
         {children}

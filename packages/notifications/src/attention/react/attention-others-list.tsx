@@ -145,7 +145,7 @@ export function AttentionOthersList({
       paperStyle={{ marginTop: LIST_GAP_PX }}
       dataTestId="attention-others-list"
     >
-      {/* 286px is the board's 270px and the padding; on a screen with less room, what the paper has. */}
+      {/* 286px is the board's 270px and the padding; on a narrower screen, what the paper has. */}
       <Box p={1} direction="column" gap={0.5} width="px(286)" maxWidth="100%">
         <Box px={0.75} pt={0.5} pb={0.75} direction="column">
           <Text as="strong" size={14} weight="bold" lineHeight={1.5} tracking={inheritedTracking(14)}>
