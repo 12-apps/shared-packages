@@ -2,14 +2,14 @@
 import { cleanup, render } from '@testing-library/react';
 import * as React from 'react';
 import type { ViewStyle } from 'react-native';
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box.native';
 import { Card } from '../../layout/Card/Card.native';
-import { COLORS, DECLARED, type Drawn, groundsIn, lostIn, type Place, PLACES, VARIANTS, writePairs } from './__tests__/Button.contrast.cases';
+import { COLORS, DECLARED, type Drawn, groundsIn, lostIn, type Place, PLACES, VARIANTS } from './__tests__/Button.contrast.cases';
 import { readingsAcross } from './__tests__/Button.disabled.cases';
 import { buttonPalette } from './Button.metrics';
 import { paintFor } from './Button.native';
@@ -18,7 +18,6 @@ import { paintOnSoftGround } from './Button.native.ground';
 import { heldHere, pressedLook } from './Button.native.press';
 
 afterEach(cleanup);
-afterAll(writePairs);
 
 const IN: Record<Place, (inside: React.ReactElement) => React.ReactElement> = {
   page: (inside) => inside,

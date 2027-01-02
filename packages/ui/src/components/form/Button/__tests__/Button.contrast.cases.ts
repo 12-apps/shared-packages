@@ -1,5 +1,3 @@
-import * as fs from 'node:fs';
-
 import { background } from '../../../layout/Box/box-colors';
 import { resolveContrast, type UiContrastOptions } from '../../../../tokens/contrast.core';
 import { dialogPaper } from '../../../../tokens/dialog-paper';
@@ -95,18 +93,11 @@ const reachable = ({ part, fills }: Drawn, grounds: readonly string[], min: numb
 
 const isLost = (ratio: number, min: number, drawn: Drawn, grounds: readonly string[]): boolean => ratio < min && ratio < reachable(drawn, grounds, min) - ONE_STEP;
 
-/** With `BUTTON_PAIRS` set to a file, each pair is written there too: the table a change is compared with main by. */
-const kept: string[] = [];
-export const writePairs = (): void => {
-  if (process.env.BUTTON_PAIRS) fs.appendFileSync(process.env.BUTTON_PAIRS, kept.splice(0).join(''));
-};
-
 /** The pairs among `drawn` that read under their number where another ink would not, in words. */
 export const lostIn = (name: string, theme: Case['theme'], drawn: readonly Drawn[], grounds: readonly string[]): string[] =>
   drawn.flatMap((each) => {
     const min = numberOf(theme, each);
     const ratio = readingsAcross(each.ink, each.fills, grounds).low;
     const said = `${name} ${each.state} ${each.part}${each.part === 'edge' && each.fills.length > 0 ? ' on its fill' : ''}`;
-    if (process.env.BUTTON_PAIRS) kept.push(`${said}\t${ratio.toFixed(3)}\t${min}\t${each.ink}\n`);
     return isLost(ratio, min, each, grounds) ? [`${said} ${ratio.toFixed(2)} (${each.ink})`] : [];
   });

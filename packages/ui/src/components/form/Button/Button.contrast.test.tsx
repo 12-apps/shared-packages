@@ -2,14 +2,14 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { cleanup, render } from '@testing-library/react';
 import * as React from 'react';
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { createTheme, ThemeProvider, useTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box';
 import { Card } from '../../layout/Card';
-import { COLORS, DECLARED, type Drawn, groundsIn, lostIn, type Place, PLACES, VARIANTS, writePairs } from './__tests__/Button.contrast.cases';
+import { COLORS, DECLARED, type Drawn, groundsIn, lostIn, type Place, PLACES, VARIANTS } from './__tests__/Button.contrast.cases';
 import { readingsAcross } from './__tests__/Button.disabled.cases';
 import { focusRippleFor } from './Button.focus';
 import { buttonGroundStyles } from './Button.ground.styles';
@@ -18,7 +18,6 @@ import { buttonVariantStyles, getColorFromTheme } from './Button.styles';
 import { offStyles } from './Button.variants';
 
 afterEach(cleanup);
-afterAll(writePairs);
 
 const IN: Record<Place, (inside: React.ReactElement) => React.ReactElement> = {
   page: (inside) => inside,
