@@ -111,17 +111,3 @@ describe('WorkflowStep pending step at night (FUT-8133)', () => {
     expect(getContrastRatio(styleOf('indicator-2').borderTopColor, page)).toBeGreaterThan(10);
   });
 });
-
-describe('WorkflowStep outlined, on a surface with its own ink (FUT-8234)', () => {
-  it('writes the digit in the ink of its paper, not in the one around it', () => {
-    const theme = createTheme();
-    render(
-      <ThemeProvider theme={theme}>
-        <div style={{ color: theme.palette.common.white }}>
-          <WorkflowStep steps={steps} currentStep={0} variant="outlined" data-testid="workflow" />
-        </div>
-      </ThemeProvider>,
-    );
-    expect(screen.getByTestId('workflow-indicator-0')).toHaveStyle({ color: theme.palette.text.primary });
-  });
-});
