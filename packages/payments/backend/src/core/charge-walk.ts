@@ -41,6 +41,8 @@ interface ChargeWalkOptions {
   confirmation?: 'AUTOMATIC';
   /** The chain, when the caller already read it (`ChargeOptions.chain`). */
   chain?: readonly ProviderName[];
+  /** Call nobody else for a new charge (`ChargeOptions.only`). */
+  only?: readonly ProviderName[];
 }
 
 /** What earlier attempts under this idempotency key already established. */
@@ -354,7 +356,7 @@ export async function walkChargeChain(
   const tried = pinned ? new Set<ProviderName>() : history.tried;
 
   const cursor: Cursor = { attemptNo: history.lastAttemptNo };
-  const ctxFor = (): AttemptContext => ({ merchant, input, attemptNo: cursor.attemptNo });
+  const ctxFor = (): AttemptContext => ({ merchant, input, attemptNo: cursor.attemptNo, only: options.only });
 
   // A charge we KNOW exists outranks everything else: recover it before any
   // probing or charging, or this walk creates its duplicate.

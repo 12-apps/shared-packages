@@ -147,6 +147,12 @@ export interface ChargeOptions<P extends string = string> {
   confirmation?: 'AUTOMATIC';
   /** Walk THIS chain, read a moment ago, instead of reading the merchant's again. One switched off since is still refused. */
   chain?: readonly ProviderName[];
+  /**
+   * Send a NEW charge to these providers only, whatever the chain or `provider`
+   * says: any other is skipped and reported, and none left is
+   * `NoProviderSucceededError`. A charge an earlier attempt made is still read back.
+   */
+  only?: readonly ProviderName[];
 }
 
 export interface PaymentsGateway<P extends string = string>

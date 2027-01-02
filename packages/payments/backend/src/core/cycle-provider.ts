@@ -11,12 +11,14 @@ export const CURRENCY_UNSUPPORTED = Symbol('currency-unsupported');
 /**
  * The platform's chain for a cycle that will be marked, read ONCE: the same
  * answer then picks a card's provider, names the mark and is walked (FUT-9789).
+ * A copy, so the host changing its own array later changes nothing here.
  * Undefined with no mark, or when `credentials` cannot give the whole chain.
  */
 export async function chainToMark(
   { credentials, cycles, merchant }: Pick<CycleCollectionDeps, 'credentials' | 'cycles' | 'merchant'>,
 ): Promise<readonly ProviderName[] | undefined> {
-  return cycles.calls && credentials.providerChain?.(merchant);
+  const chain = cycles.calls && (await credentials.providerChain?.(merchant));
+  return chain && [...chain];
 }
 
 /**

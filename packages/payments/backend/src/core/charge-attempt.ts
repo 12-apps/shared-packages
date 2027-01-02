@@ -9,6 +9,7 @@ import {
   persist,
   persistCreated,
   recordAttempt,
+  skipOutsideOnly,
 } from './charge-context';
 import { gateCustomerRequirements } from './customer-gate';
 import {
@@ -362,10 +363,10 @@ export async function step(
     return { kind: 'ADVANCE', failure: { provider, message, kind: 'SKIP' } };
   }
 
-  const forProvider = await instrumentFor(
-    deps, ctx, provider, pinned, chainHead, adapter.capabilities,
-  );
+  const forProvider = await instrumentFor(deps, ctx, provider, pinned, chainHead, adapter.capabilities);
   if ('kind' in forProvider) return { kind: 'ADVANCE', failure: forProvider };
+  const outside = await skipOutsideOnly(deps, ctx, provider);
+  if (outside) return { kind: 'ADVANCE', failure: outside };
 
   ctx = { ...ctx, attempted: attemptTimeOf([new Date()]) };
   let snapshot: ChargeSnapshot;
@@ -381,9 +382,7 @@ export async function step(
   // A decline that arrives as a RESULT rather than an exception — the house
   // rule every adapter here follows.
   if (snapshot.status === 'DECLINED') {
-    return handleDecline(
-      deps, ctx, provider, policy, pinned, snapshot, snapshot.declineReason ?? 'declined',
-    );
+    return handleDecline(deps, ctx, provider, policy, pinned, snapshot, snapshot.declineReason ?? 'declined');
   }
 
   // Record BEFORE persisting, not after. The provider has just told us a

@@ -17,6 +17,7 @@ import {
   UnknownProviderError,
   UnsupportedOperationError,
 } from './errors';
+import type { ChargeOptions } from './gateway';
 import type { ChargeSnapshot, ProviderName } from './types';
 
 /** The calls a cycle is marked with: everyone they may have reached, and when. */
@@ -71,8 +72,9 @@ const NOTHING_CHARGED = [
  * charges as it always did, and nobody is asked who would be called. `since` is
  * the moment before the charge.
  *
- * `charge` is given the providers this call was marked with and must reach no
- * other ({@link onlyThrough}): the chain is read once, for the mark and the walk.
+ * `charge` is given the providers this call was marked with and must send a new
+ * charge to no other ({@link onlyThrough}): the chain is read once, for the
+ * mark and the walk.
  */
 export async function chargeMarked<Charged extends { snapshot: ChargeSnapshot }>(
   store: CycleCollectionDeps['cycles'],
@@ -86,7 +88,7 @@ export async function chargeMarked<Charged extends { snapshot: ChargeSnapshot }>
     return { ...(await charge(marked)), since };
   };
   if (!calls) return chargeNow();
-  const providers = await providersOf();
+  const providers = [...(await providersOf())];
   // A mark naming nobody could never be asked about.
   if (providers.length === 0) throw new NoProviderSucceededError([]);
   const mark = await calls.mark(cycleId, providers);
@@ -108,13 +110,14 @@ export async function chargeMarked<Charged extends { snapshot: ChargeSnapshot }>
 }
 
 /**
- * The gateway's options for a charge that reaches only `marked`; none for a
- * cycle with no mark. It walks `chain`, the answer `marked` was picked from, so
- * a member left out of the mark is skipped and REPORTED by the walk as always,
- * an unregistered one too. A host that gives no `chain` walks the marked only.
+ * The gateway's options for a charge that calls only `marked`; none for a cycle
+ * with no mark. It walks `chain`, the answer `marked` was picked from, so a
+ * member left out of the mark is skipped and REPORTED by the walk as always, an
+ * unregistered one too, and `only` stops one that became able since. A host that
+ * gives no `chain` walks the marked only.
  */
-export const onlyThrough = (marked?: readonly ProviderName[], chain = marked): [] | [{ chain: readonly ProviderName[] }] =>
-  (chain ? [{ chain }] : []);
+export const onlyThrough = (marked?: readonly ProviderName[], chain = marked): [] | [Pick<ChargeOptions, 'chain' | 'only'>] =>
+  (chain ? [{ chain, only: marked }] : []);
 
 /** What the charge answered matters more than a mark that stays, so nothing here throws. */
 async function clearOrTell(calls: CycleCalls, cycleId: string, mark: CallMark): Promise<void> {
