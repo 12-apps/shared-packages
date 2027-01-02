@@ -109,7 +109,8 @@ async function world(options: Options = {}) {
   });
   const pay = (method: Method, id = 'cycle-1'): Promise<CollectionResult> =>
     method === 'PIX' ? collector.collectByPush(id) : collector.collectByCard(id);
-  return { pay, called, marked, reads, questions, setChain };
+  const failNextRead = () => { reads.failNext = true; };
+  return { pay, called, marked, reads, questions, setChain, failNextRead };
 }
 
 const METHODS: Method[] = ['PIX', 'CARD'];
@@ -138,8 +139,8 @@ describe.each(METHODS)('a marked charge by %s', (method) => {
   });
 
   it('does not keep a read that failed', async () => {
-    const { pay, reads, called } = await world();
-    reads.failNext = true;
+    const { pay, reads, called, failNextRead } = await world();
+    failNextRead();
     await expect(pay(method)).rejects.toThrow(GONE);
     expect(called).toEqual([]);
     await pay(method);
@@ -154,7 +155,7 @@ describe.each(METHODS)('a marked charge by %s', (method) => {
     await pay(method, 'cycle-2');
     await Promise.all([pay(method, 'cycle-3'), pay(method, 'cycle-4')]);
     expect(reads.count).toBe(4);
-    expect(marked.slice(1)).toEqual(['pagbank', 'pagbank', 'pagbank']);
+    expect(marked).toEqual([expect.stringMatching(/^stripe/), 'pagbank', 'pagbank', 'pagbank']);
     expect(called).toEqual(['stripe', 'pagbank', 'pagbank', 'pagbank']);
   });
 });
