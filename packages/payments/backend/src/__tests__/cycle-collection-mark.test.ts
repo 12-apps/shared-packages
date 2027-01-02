@@ -27,6 +27,8 @@ const CYCLE: CollectableCycle = {
   customer: { name: 'Acme Ltda', email: 'fin@acme.example', taxId: '11222333000181' },
 };
 const CALLED_AT = new Date('2026-12-31T12:00:00Z');
+/** After any moment the tests run at: the charge was raised by this call, not read back. */
+const RAISED_NOW = new Date('2999-01-01T00:00:00Z');
 const LATER = new Date('2026-12-31T12:01:00Z');
 const ALONE = { providers: ['stripe'], firstCallAt: CALLED_AT, lastCallAt: CALLED_AT };
 /** Another call marked the row first: nobody knows whether it still runs. */
@@ -59,7 +61,7 @@ function world(options: Options = {}) {
         const answer = options.charge ?? 'PENDING';
         if (answer instanceof Error) throw answer;
         const snapshot = { provider: 'stripe', providerChargeId: 'pi_1', status: answer, amount: cycle.amount, method: input.method };
-        return { provider: 'stripe', providerChargeId: 'pi_1', snapshot, createdAt: new Date() };
+        return { provider: 'stripe', providerChargeId: 'pi_1', snapshot, createdAt: RAISED_NOW };
       },
       ...(options.chain === false ? {} : {
         async providersFor(_merchant: MerchantRef, question: unknown) {

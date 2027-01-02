@@ -113,10 +113,10 @@ describe('a marked call with no attempt recorded', () => {
 
   it.each<[string, Find, string]>([['does not answer', silent, 'LOOKUP_FAILED'], ['has no lookup', 'NONE', 'LOOKUP_UNSUPPORTED']])(
     'is unknown when one provider %s, whatever the other says', async (_name, find, reason) => {
-      const w = world({ a: nothing, b: find });
+      const oneMute = world({ a: nothing, b: find });
       at(61);
-      await expect(w.ask(calls(['a', 'b']))).resolves.toMatchObject({ answer: 'CANNOT_SAY', reason, provider: 'b' });
-      expect(w.charged).toEqual([]);
+      await expect(oneMute.ask(calls(['a', 'b']))).resolves.toMatchObject({ answer: 'CANNOT_SAY', reason, provider: 'b' });
+      expect(oneMute.charged).toEqual([]);
     });
 
   it('is unknown at a provider that is gone, disconnected, or confirmed by hand', async () => {
@@ -174,10 +174,10 @@ describe('a marked call beside recorded attempts', () => {
 
 describe('a marked call beside a stored charge', () => {
   it.each(['PAID', 'PENDING', 'EXPIRED'] as const)('is not asked about when the stored one is %s', async (status) => {
-    const w = world({ a: has('a', 'PAID', 'a_2') });
-    await w.store(snapshot('a', status));
-    await expect(w.ask(calls(['a']))).resolves.toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'a_1' } });
-    expect(w.lookups).toEqual([]);
+    const stored = world({ a: has('a', 'PAID', 'a_2') });
+    await stored.store(snapshot('a', status));
+    await expect(stored.ask(calls(['a']))).resolves.toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'a_1' } });
+    expect(stored.lookups).toEqual([]);
   });
 
   it('is asked about when the stored one was declined: another charge is for a person', async () => {
@@ -217,14 +217,14 @@ describe('a marked call beside a stored charge', () => {
 });
 
 describe('the two times at Stripe, whose lookup is by date', () => {
-  const stripeWorld = () => { const w = world({}); w.connectStripe(); return w; };
+  const stripeWorld = () => { const made = world({}); made.connectStripe(); return made; };
   const chargeAt = (w: ReturnType<typeof world>, minutes: number) => w.stripe.add(KEY, T0_SECONDS + minutes * 60, KEY);
 
   it.each([-14, 0, 12, 25, 39, 76, 90, 91])('finds a charge made at minute %i', async (minutes) => {
-    const w = stripeWorld();
-    chargeAt(w, minutes);
+    const late = stripeWorld();
+    chargeAt(late, minutes);
     at(90);
-    await expect(w.ask(calls(['stripe'], 0, 25))).resolves.toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'pi_1' } });
+    await expect(late.ask(calls(['stripe'], 0, 25))).resolves.toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'pi_1' } });
   });
 
   it('reads around now and from the first call to the last', async () => {
@@ -235,10 +235,10 @@ describe('the two times at Stripe, whose lookup is by date', () => {
   });
 
   it.each([['around the calls', 10], ['around now', 88]])('never says "no charge" when it could not read all %s', async (_name, minutes) => {
-    const w = stripeWorld();
-    for (let n = 0; n < 1001; n += 1) w.stripe.add(`other-${n}`, T0_SECONDS + minutes * 60, `other-${n}`);
+    const unread = stripeWorld();
+    for (let n = 0; n < 1001; n += 1) unread.stripe.add(`other-${n}`, T0_SECONDS + minutes * 60, `other-${n}`);
     at(90);
-    await expect(w.ask(calls(['stripe'], 0, 25))).resolves.toMatchObject({ answer: 'CANNOT_SAY', reason: 'LOOKUP_FAILED' });
+    await expect(unread.ask(calls(['stripe'], 0, 25))).resolves.toMatchObject({ answer: 'CANNOT_SAY', reason: 'LOOKUP_FAILED' });
   });
 
   it('never says "no charge" for a mark whose times cannot be read', async () => {

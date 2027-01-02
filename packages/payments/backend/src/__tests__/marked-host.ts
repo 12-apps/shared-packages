@@ -58,23 +58,21 @@ const unreachable = () => failed('UND_ERR_HEADERS_TIMEOUT');
 
 /** Carry out the fate of a request: `take` is the provider taking the money. */
 function fates() {
-  let ahead: Fate[] = ['charged'];
-  let asked = '';
-  let parked = () => undefined as void;
+  const turn = { ahead: ['charged'] as Fate[], asked: '', parked: () => undefined as void };
   const waiting: Array<() => void> = [];
-  const park = async (until: Promise<unknown>) => { parked(); await until; };
+  const park = async (until: Promise<unknown>) => { turn.parked(); await until; };
   const gate = () => new Promise<void>((open) => waiting.push(open));
   return {
     waiting,
     /** One for each provider the call reaches (a provider asked again repeats its own); the last one stays. */
-    next(all: Fate[]) { ahead = [...all]; asked = ''; },
+    next(all: Fate[]) { turn.ahead = [...all]; turn.asked = ''; },
     /** Resolves when the running call stops at a provider for good, or until `answer()`. */
-    parking: () => new Promise<'parked'>((resolve) => { parked = () => resolve('parked'); }),
+    parking: () => new Promise<'parked'>((resolve) => { turn.parked = () => resolve('parked'); }),
     async meet<Answer>(provider: string, known: boolean, take: () => Answer | Promise<Answer>, refuse: () => Answer): Promise<Answer> {
       // A provider that knows the key answers what it did the first time.
-      if (asked && asked !== provider && ahead.length > 1) ahead.shift();
-      asked = provider;
-      const mine = ahead[0]!;
+      if (turn.asked && turn.asked !== provider && turn.ahead.length > 1) turn.ahead.shift();
+      turn.asked = provider;
+      const mine = turn.ahead[0]!;
       const declines = (mine === 'declined' || mine === 'slow-decline') && !known;
       if (mine === 'refused') throw failed('ECONNREFUSED');
       if (mine === 'vanished') throw unreachable();
@@ -141,9 +139,8 @@ export function markedHost({ marks = true }: { marks?: boolean } = {}) {
   const ledger = createMemoryAttemptLedger();
   const rows: Row[] = [{ id: 'cycle-1', pending: true, mark: null, providerChargeId: null }];
   const row = () => rows[rows.length - 1]!;
-  let head = 'stripe';
-  /** The owner's rule: after an hour with no answer, a plan change goes through. */
-  let acceptedUnknown = false;
+  /** `acceptedUnknown` is the owner's rule: after an hour with no answer, a plan change goes through. */
+  const host = { head: 'stripe', acceptedUnknown: false };
 
   /** A process of its own: no memory is shared, only the stores. */
   const boot = () => createPaymentsGateway({
@@ -215,29 +212,30 @@ export function markedHost({ marks = true }: { marks?: boolean } = {}) {
     return 'charged';
   }
 
+  /** A mark over an hour old is asked about before a new charge; a word is why there is none. */
+  async function askOldMark(one: Row): Promise<string | null> {
+    if (!one.mark || isLive(one.mark)) return null;
+    const seen = one.mark;
+    const known = await settle(one);
+    if (known === 'unknown' || known === 'charged') return known;
+    return known === 'declined' && !replace(one, seen) ? 'moved' : null;
+  }
+
   async function pay(how: How): Promise<string> {
-    let one = row();
-    if (one.mark && !isLive(one.mark)) {
-      const seen = one.mark;
-      const known = await settle(one);
-      if (known === 'unknown' || known === 'charged') return known;
-      if (known === 'declined' && !replace(one, seen)) return 'moved';
-      one = row();
-    }
+    const stopped = await askOldMark(row());
+    if (stopped) return stopped;
+    const one = row();
     const collector = createCycleCollector({
       gateway: boot(), cycles, merchant: PLATFORM, enabled: async () => true,
-      credentials: { defaultProvider: async () => head },
-      instruments: async () => ({ instrument: { provider: head, providerInstrumentId: `pm_${head}` }, hasAny: true }),
+      credentials: { defaultProvider: async () => host.head },
+      instruments: async () => ({ instrument: { provider: host.head, providerInstrumentId: `pm_${host.head}` }, hasAny: true }),
     });
-    let result: CollectionResult;
-    try {
-      result = await (how === 'PIX' ? collector.collectByPush(one.id) : collector.collectByCard(one.id));
-    } catch (error) {
-      return (error as Error).name;
-    }
+    const collected: CollectionResult | string = await (how === 'PIX' ? collector.collectByPush(one.id) : collector.collectByCard(one.id))
+      .catch((error: Error) => error.name);
+    if (typeof collected === 'string') return collected;
     // A declined card frees the row for a new try, unless another call may still be running.
-    if (result.snapshot?.status === 'DECLINED') return replace(one, null) ? 'declined' : 'declined, kept';
-    return result.skipped ?? 'charged';
+    if (collected.snapshot?.status === 'DECLINED') return replace(one, null) ? 'declined' : 'declined, kept';
+    return collected.skipped ?? 'charged';
   }
 
   async function changePlan(): Promise<string> {
@@ -248,7 +246,7 @@ export function markedHost({ marks = true }: { marks?: boolean } = {}) {
     const known = await settle(one);
     if (known === 'charged') return known;
     if (!replace(one, known === 'free' ? null : seen)) return 'moved';
-    if (known === 'unknown') acceptedUnknown = true;
+    if (known === 'unknown') host.acceptedUnknown = true;
     return `changed (${known})`;
   }
 
@@ -267,11 +265,11 @@ export function markedHost({ marks = true }: { marks?: boolean } = {}) {
       for (let turn = 0; turn < 20; turn += 1) await new Promise((resolve) => setImmediate(resolve));
     },
     isWaiting: () => fate.waiting.length > 0,
-    switchAcquirer() { head = head === 'stripe' ? 'pagbank' : 'stripe'; },
+    switchAcquirer() { host.head = host.head === 'stripe' ? 'pagbank' : 'stripe'; },
     lookupsDown(down: boolean) { stripe.state.listDown = down; },
     /** The keys money was taken under: two are two payments of one debt. */
     chargedKeys: () => [...new Set([...stripe.intents.map((one) => one.key!), ...secondKeys])],
     taken: () => stripe.intents.length + second.length,
-    acceptedUnknown: () => acceptedUnknown,
+    acceptedUnknown: () => host.acceptedUnknown,
   };
 }

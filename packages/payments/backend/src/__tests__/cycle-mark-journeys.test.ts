@@ -168,9 +168,10 @@ describe('a provider that stays silent', () => {
 
 /** The same numbers for a seed, always: a failing journey can be run again. */
 function numbers(seed: number) {
-  let state = seed;
+  const held = { state: seed };
   return () => {
-    state = (state + 0x6d2b79f5) | 0;
+    held.state = (held.state + 0x6d2b79f5) | 0;
+    const { state } = held;
     let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
     mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
     return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
@@ -183,48 +184,46 @@ async function journey(seed: number, marks: boolean) {
   const random = numbers(seed * 7919);
   const pick = <T>(from: readonly T[]): T => from[Math.floor(random() * from.length)]!;
   at(0);
-  const host = markedHost({ marks });
+  const played = markedHost({ marks });
   const how = pick(HOWS);
-  const trail: string[] = [how];
-  let minute = 0;
+  const lines: string[] = [how];
+  const clock = { minute: 0 };
   for (let step = 0; step < 9; step += 1) {
-    minute += pick([0, 0, 1, 20, 50, 61, 90, 400]);
-    at(minute);
-    host.lookupsDown(random() < 0.25);
+    clock.minute += pick([0, 0, 1, 20, 50, 61, 90, 400]);
+    at(clock.minute);
+    played.lookupsDown(random() < 0.25);
     const act = pick(['pay', 'pay', 'pay', 'change', 'change', 'answer', 'switch'] as const);
     if (act === 'pay') {
       const fate = [pick(FATES), pick(FATES)];
-      trail.push(`${minute} ${fate.join('+')}: ${await host.pay(fate, how)}`);
-    } else if (act === 'change') trail.push(`${minute} change: ${await host.changePlan()}`);
-    else if (act === 'answer') await host.answer();
-    else host.switchAcquirer();
+      lines.push(`${clock.minute} ${fate.join('+')}: ${await played.pay(fate, how)}`);
+    } else if (act === 'change') lines.push(`${clock.minute} change: ${await played.changePlan()}`);
+    else if (act === 'answer') await played.answer();
+    else played.switchAcquirer();
   }
-  return { host, trail };
+  return { host: played, trail: lines };
 }
 
 describe('random journeys', () => {
-  const SEEDS = Array.from({ length: 1500 }, (_, index) => index + 1);
-
   it('never pay one debt twice, but for a plan changed after an hour with no answer', async () => {
     const twice: string[] = [];
-    let found = 0;
-    for (const seed of SEEDS) {
+    const found: number[] = [];
+    for (let seed = 1; seed <= 1500; seed += 1) {
       const { host, trail } = await journey(seed, true);
-      if (trail.some((one) => one.endsWith('change: charged'))) found += 1;
+      if (trail.some((one) => one.endsWith('change: charged'))) found.push(seed);
       if (host.acceptedUnknown()) continue;
       if (host.chargedKeys().length > 1 || (trail[0] === 'CARD' && host.taken() > 1)) twice.push(`${seed}: ${trail.join(' | ')}`);
     }
     expect(twice).toEqual([]);
     // The journeys do reach what they are for.
-    expect(found).toBeGreaterThan(50);
+    expect(found.length).toBeGreaterThan(50);
   }, 120_000);
 
   it('CONTROL: without the mark they pay twice', async () => {
-    let twice = 0;
-    for (const seed of SEEDS.slice(0, 300)) {
+    const twice: number[] = [];
+    for (let seed = 1; seed <= 300; seed += 1) {
       const { host } = await journey(seed, false);
-      if (!host.acceptedUnknown() && host.chargedKeys().length > 1) twice += 1;
+      if (!host.acceptedUnknown() && host.chargedKeys().length > 1) twice.push(seed);
     }
-    expect(twice).toBeGreaterThan(10);
+    expect(twice.length).toBeGreaterThan(10);
   }, 120_000);
 });
