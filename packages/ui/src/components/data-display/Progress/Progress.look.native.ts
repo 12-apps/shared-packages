@@ -15,6 +15,7 @@ import {
 import { timedTrack, type TimedFill } from './Progress.timed';
 import { MUI_TYPE } from '../../../tokens/mui-type';
 import { alpha } from '../../../tokens/color';
+import { heldOnTrack } from '../../../tokens/mark-on-track';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { wordHere } from '../../../tokens/words-on-fill';
@@ -25,25 +26,29 @@ const glowShadow = (
   { blur, spread, alpha: a }: { blur: number; spread: number; alpha: number },
 ): string => `0 0 ${blur}px ${spread}px ${alpha(main, a)}`;
 
-const trackPaint = (theme: UiTheme, name: ColorValue | 'divider'): string =>
+/** What a named track is painted in, as the caller's theme states it. */
+export const trackPaint = (theme: UiTheme, name: ColorValue | 'divider'): string =>
   name === 'divider' ? theme.palette.divider : progressPalette(theme, name).main;
+
+/** The ground a linear bar runs on: the named track's, or its own hue at a tenth. */
+const trackGround = (theme: UiTheme, color: ColorValue, { fillMs, track }: TimedFill): string => {
+  const name = fillMs === undefined ? undefined : timedTrack(track);
+  return name ? trackPaint(theme, name) : alpha(progressPalette(theme, color).main, TRACK_ALPHA);
+};
 
 /** The unfilled track a linear bar runs in. */
 export function trackStyle(
   theme: UiTheme,
   size: ProgressSize,
   color: ColorValue,
-  { fillMs, track }: TimedFill = {},
+  timed: TimedFill = {},
 ): ViewStyle {
   const { height } = PROGRESS_SIZES[size];
-  const name = fillMs === undefined ? undefined : timedTrack(track);
   return {
     width: '100%',
     height,
     borderRadius: height / 2,
-    backgroundColor: name
-      ? trackPaint(theme, name)
-      : alpha(progressPalette(theme, color).main, TRACK_ALPHA),
+    backgroundColor: trackGround(theme, color, timed),
     // The bar inherits the track's radius on the web; here it is clipped to it.
     overflow: 'hidden',
   };
@@ -83,11 +88,16 @@ export function barStyle(
   };
 }
 
-/** A bar that fills by itself: a straight moving edge, in the muted ink while it is held. */
-export const timedBarStyle = (theme: UiTheme, paused: boolean | undefined): ViewStyle => ({
-  borderRadius: 0,
-  ...(paused ? { backgroundColor: theme.palette.text.secondary } : {}),
-});
+/** A bar that fills by itself: a straight moving edge, in the muted ink while it is held, each where it shows on the track. */
+export const timedBarStyle = (theme: UiTheme, a: TimedFill & { variant: ProgressVariant; color: ColorValue }): ViewStyle => {
+  const held = heldOnTrack(theme, trackGround(theme, a.color, a));
+  return {
+    borderRadius: 0,
+    // A gradient and a glass bar mix their colours with what lies under them on the web: they keep their own.
+    ...(a.variant === 'linear' ? { backgroundColor: held(progressPalette(theme, a.color).main) } : {}),
+    ...(a.paused ? { backgroundColor: held(theme.palette.text.secondary) } : {}),
+  };
+};
 
 /** One segment of the segmented variant: filled with the hue, or a tenth of it. */
 export function segmentStyle(

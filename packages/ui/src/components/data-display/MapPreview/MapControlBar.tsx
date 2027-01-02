@@ -6,15 +6,17 @@ import ZoomOutIcon from '@mui/icons-material/ZoomOut';
 import Box from '@mui/material/Box/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { styled, useTheme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React from 'react';
 
 import { MAX_ZOOM, MIN_ZOOM } from './MapPreview.constants';
 import { resolveMapCopy } from './MapPreview.helpers';
+import { mapPanes } from './MapPreview.ink';
 import { SHORT_MAP } from './MapPreview.metrics';
 import type { MapType } from './MapPreview.types';
 import type { MapPreviewCopy } from '../../../copy';
+import { inkOf } from './mapSurface';
 import { heldFocusRing } from '../../form/Button/Button.held';
 import { rem } from '../../../tokens/relative';
 
@@ -35,11 +37,14 @@ const MapControls = styled(Box)(({ theme }) => ({
   },
 }));
 
-const ControlButton = styled(IconButton)(({ theme }) => ({
-  background: alpha(theme.palette.background.paper, 0.95),
+const ControlButton = styled(IconButton, {
+  shouldForwardProp: (prop) => prop !== 'glyph',
+})<{ glyph: string }>(({ theme, glyph }) => ({
+  color: glyph,
+  background: mapPanes(theme).solid,
   backdropFilter: `blur(${rem(theme, 10)})`,
   WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
-  border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+  border: `1px solid ${mapPanes(theme).edge}`,
   boxShadow: theme.shadows[2],
   // Kept clickable while disabled so hover tooltips still work at the limits.
   pointerEvents: 'auto',
@@ -88,11 +93,14 @@ export const MapControlBar: FC<MapControlBarProps> = ({
   onToggleFullscreen,
 }) => {
   const text = resolveMapCopy(copy);
+  const { control: glyph, hint: bubble } = inkOf(useTheme(), mapType);
+  const hint = { tooltip: { sx: bubble } };
   return (
   <MapControls data-testid="map-controls">
-    <Tooltip title={copy.zoomIn} placement="left">
+    <Tooltip title={copy.zoomIn} placement="left" slotProps={hint}>
       <ControlButton
         size="small"
+        glyph={glyph}
         {...zoomProps(zoom >= MAX_ZOOM, onZoomIn)}
         aria-label={copy.zoomIn}
         data-testid="zoom-in-button"
@@ -100,9 +108,10 @@ export const MapControlBar: FC<MapControlBarProps> = ({
         <ZoomInIcon fontSize="small" />
       </ControlButton>
     </Tooltip>
-    <Tooltip title={copy.zoomOut} placement="left">
+    <Tooltip title={copy.zoomOut} placement="left" slotProps={hint}>
       <ControlButton
         size="small"
+        glyph={glyph}
         {...zoomProps(zoom <= MIN_ZOOM, onZoomOut)}
         aria-label={copy.zoomOut}
         data-testid="zoom-out-button"
@@ -110,9 +119,10 @@ export const MapControlBar: FC<MapControlBarProps> = ({
         <ZoomOutIcon fontSize="small" />
       </ControlButton>
     </Tooltip>
-    <Tooltip title={copy.center} placement="left">
+    <Tooltip title={copy.center} placement="left" slotProps={hint}>
       <ControlButton
         size="small"
+        glyph={glyph}
         onClick={onCenter}
         aria-label={copy.center}
         data-testid="center-button"
@@ -120,9 +130,10 @@ export const MapControlBar: FC<MapControlBarProps> = ({
         <CenterIcon fontSize="small" />
       </ControlButton>
     </Tooltip>
-    <Tooltip title={text.mapTypeTitle(text.mapTypeNames[mapType])} placement="left">
+    <Tooltip title={text.mapTypeTitle(text.mapTypeNames[mapType])} placement="left" slotProps={hint}>
       <ControlButton
         size="small"
+        glyph={glyph}
         onClick={onToggleMapType}
         aria-label={copy.mapType}
         data-testid="map-type-button"
@@ -130,9 +141,10 @@ export const MapControlBar: FC<MapControlBarProps> = ({
         <LayersIcon fontSize="small" />
       </ControlButton>
     </Tooltip>
-    <Tooltip title={copy.fullscreen} placement="left">
+    <Tooltip title={copy.fullscreen} placement="left" slotProps={hint}>
       <ControlButton
         size="small"
+        glyph={glyph}
         onClick={onToggleFullscreen}
         aria-label={copy.fullscreen}
         data-testid="fullscreen-button"

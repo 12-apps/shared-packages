@@ -13,7 +13,6 @@ export const TILES = {
   labelFontSize: 10,
   /** Tile coordinates are only legible once the grid is reasonably fine. */
   labelMinZoom: 10,
-  labelOpacity: 0.3,
   borderOpacity: { light: 0.1, dark: 0.15 },
 } as const;
 

@@ -54,9 +54,9 @@ export const StaticMapView: FC<StaticMapViewProps> = ({
     >
       <MapTiles origin={tileOrigin} zoom={zoom} mapType={mapType} panOffset={panOffset} />
       <MapRoads />
-      {marker && <MapCentreMarker />}
-      <MapDecorativePins />
-      <MapCompass />
+      {marker && <MapCentreMarker mapType={mapType} />}
+      <MapDecorativePins mapType={mapType} />
+      <MapCompass mapType={mapType} />
     </Box>
   );
 };

@@ -1,12 +1,12 @@
 import * as React from 'react';
 import Svg, { Path } from 'react-native-svg';
 
+import type { ChartInk } from './Chart.ink';
 import { resolveSeries, SCATTER } from './Chart.metrics';
 import { AxisLines, AxisTexts, ChartGrid } from './ChartAxes.native';
 import { ChartFrame, useLegendRoom, type ChartPlotProps } from './ChartFrame.native';
 import { plotFits, type CartesianLayout } from './chart-cartesian';
 import { drawnMargin, useCartesian } from './chart-geometry.native';
-import { chartPalette } from './chart-look.native';
 import { Fade, useChartEntrance } from './chart-motion.native';
 import { circlePath } from './chart-paths';
 import { rowWords, seriesName } from './chart-reading.base';
@@ -19,22 +19,23 @@ interface ScatterLayersProps extends ChartPlotProps {
   layout: CartesianLayout;
   texts: Cartesian['texts'];
   color: string;
+  ink: ChartInk;
 }
 
-function ScatterLayers({ chart, width, height, layout, texts, color }: ScatterLayersProps): React.JSX.Element {
+function ScatterLayers({ chart, width, height, layout, texts, color, ink }: ScatterLayersProps): React.JSX.Element {
   const progress = useChartEntrance(chart);
   const dots = layout.marks.flatMap((mark) => mark.points);
   return (
     <>
-      {chart.showCartesianGrid === false ? null : <ChartGrid layout={layout} variant={chart.variant} width={width} height={height} />}
-      <AxisLines layout={layout} width={width} height={height} />
+      {chart.showCartesianGrid === false ? null : <ChartGrid layout={layout} ink={ink} width={width} height={height} />}
+      <AxisLines layout={layout} ink={ink} width={width} height={height} />
       <Fade progress={progress}>
         <Svg width={width} height={height}>
           {/* One path: a year of days is one view, not hundreds. */}
           <Path d={dots.map((dot) => circlePath(dot, SCATTER.dotRadius)).join('')} fill={color} />
         </Svg>
       </Fade>
-      <AxisTexts layout={layout} xAxisLabel={chart.xAxisLabel} yAxisLabel={chart.yAxisLabel} {...texts} />
+      <AxisTexts layout={layout} nameInk={ink.axisName} xAxisLabel={chart.xAxisLabel} yAxisLabel={chart.yAxisLabel} {...texts} />
     </>
   );
 }
@@ -44,10 +45,10 @@ export function ChartScatter(props: ChartPlotProps): React.JSX.Element {
   const { chart, width, height } = props;
   const text = useChartText(chart);
   const xAxisKey = chart.xAxisKey ?? 'name';
-  const palette = chartPalette(text.theme, chart.variant, chart.colors);
+  const { ink, palette } = text;
   const series = resolveSeries(chart.data, chart.series, xAxisKey, palette).slice(0, 1);
   // The web's dots take the palette's first colour, whatever the series says.
-  const color = palette[0] ?? text.theme.palette.primary.main;
+  const color = palette[0] ?? ink.unset;
   const room = useLegendRoom(chart.showLegend !== false && series.length > 0);
   const { layout, texts, margin } = useCartesian(props, text, {
     kind: 'line',
@@ -69,7 +70,7 @@ export function ChartScatter(props: ChartPlotProps): React.JSX.Element {
       colorOf={() => color}
       heads={[chart.xAxisLabel, chart.yAxisLabel]}
       rows={chart.data.map((row) => rowWords(row, words))}
-      plot={fits ? <ScatterLayers {...props} layout={layout} texts={texts} color={color} /> : null}
+      plot={fits ? <ScatterLayers {...props} layout={layout} texts={texts} color={color} ink={ink} /> : null}
       target={fits ? scatterTarget(layout, layout.marks[0]?.byRow ?? [], { width, height }) : null}
     />
   );

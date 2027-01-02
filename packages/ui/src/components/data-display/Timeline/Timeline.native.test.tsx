@@ -178,7 +178,8 @@ describe('the dot of a timeline entry (native)', () => {
     draw();
     const icon = screen.getByTestId('icon-CheckCircle');
     expect(icon).toHaveAttribute('width', '19.2');
-    expect(icon).toHaveAttribute('fill', '#fff');
+    // White read 2.8 on this green: the nearest shade of it that makes 3.
+    expect(icon).toHaveAttribute('fill', 'rgb(71, 71, 71)');
     // MUI's Circle fills 20 of its 24 units: 10.67 px of the 12.8 px icon.
     const discs = screen.getAllByTestId('item-icon-default').map((disc) => getComputedStyle(disc));
     expect(discs.map(({ width, height }) => [parseFloat(width).toFixed(2), parseFloat(height).toFixed(2)])).toEqual([

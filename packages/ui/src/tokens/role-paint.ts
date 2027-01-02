@@ -1,5 +1,5 @@
 import type { UiSolvedColor } from './brand-palette.types';
-import { alpha, isReadable } from './color';
+import { alpha, isReadable, shareOf } from './color';
 import { resolveContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
 import { inkOn, laidOver, worstRatio } from './hold-contrast';
@@ -135,7 +135,7 @@ export const roleDial = (percent: number, fill: string, rest: string): string =>
 };
 
 /** The role's exact `main` at a `share` of itself, as it was drawn before the tokens existed: a bar painted in it, or what a calculated colour may not read under. */
-export const roleTyped = (role: PaintedRole, share: number): string => alpha(role.main, share);
+export const roleTyped = (role: PaintedRole, share: number): string => shareOf(role.main, share);
 
 /** The role's glow round a control: decoration. It marks no focus on its own, so a focused control draws a {@link roleMark} line too. */
 export const roleHalo = (role: PaintedRole, strength: number): string => alpha(solvedOf(role)?.mark ?? role.main, strength);
