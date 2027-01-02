@@ -17,6 +17,8 @@ const meta: Meta<typeof InkedIcon> = {
   argTypes: {
     color: { control: { type: 'select' }, options: [...COLOR_VALUES], description: 'The house colour the icon takes' },
     disabled: { control: 'boolean', description: 'The disabled ink in place of the colour' },
+    ink: { control: { type: 'select' }, options: ['main', 'onWash', 'onFill', 'onWhite'], description: 'Which step of the colour, as Icon ink' },
+    size: { control: 'text', description: 'The size the icon is held at, px(N)' },
   },
 };
 
@@ -37,6 +39,20 @@ export const Colors: Story = {
       ))}
       <InkedIcon color="primary" disabled>
         <Icon name="Info" />
+      </InkedIcon>
+    </Box>
+  ),
+};
+
+/** On a control filled with the role, each icon held at one size whatever size it came with. */
+export const OnAFill: Story = {
+  render: () => (
+    <Box direction="row" gap={2} bg="success" p={2}>
+      <InkedIcon color="success" ink="onFill" size="px(22)">
+        <Icon name="Info" />
+      </InkedIcon>
+      <InkedIcon color="success" ink="onFill" size="px(22)">
+        <Icon name="Info" size="xl" />
       </InkedIcon>
     </Box>
   ),

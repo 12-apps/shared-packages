@@ -110,7 +110,9 @@ plain `IconName`.
 An icon a component is handed as a node takes its colour from `InkedIcon`:
 `<InkedIcon color="danger">{icon}</InkedIcon>` draws the role's `main` on any
 icon inside that states no colour, and `disabled` the theme's disabled ink. On a
-device it reaches the house `Icon` handed to it directly.
+device it reaches the house `Icon` handed to it directly. `ink` picks the step of
+the colour as `Icon`'s does (`ink="onFill"` on a control filled with the role),
+and `size="px(22)"` holds the icon at that size whatever size it came with.
 
 Inside the package, a ported component draws its own glyphs through this
 component rather than importing `@mui/icons-material` directly, so its native
