@@ -1,5 +1,5 @@
 import type { PendingVerification } from '../config/types';
-import { attemptTimeOf, lookupAt } from '../core/attempt-time';
+import { afterCreate, attemptTimeOf, lookupAt } from '../core/attempt-time';
 import type { PaymentProviderAdapter } from '../core/provider';
 import type { ChargeSnapshot, ResolvedCredentials } from '../core/types';
 
@@ -72,7 +72,7 @@ export async function probeLostCardAttempt(
     snapshot = await adapter.findChargeByReference(
       attempt.reference,
       credentials,
-      lookupAt({ attempted: attemptTimeOf([attempt.startedAt]) }),
+      lookupAt(afterCreate(attemptTimeOf([attempt.startedAt]))),
     );
   } catch (error) {
     return { kind: 'UNANSWERED', error };

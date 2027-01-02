@@ -10,7 +10,7 @@ import type { ChargeLookup } from './settlement-hints';
 export type AttemptTime = { attemptedFrom: Date; attemptedUntil: Date } | 'UNKNOWN';
 
 /** When to look for what earlier attempts left. */
-export interface LookupTimes extends Pick<ChargeLookup, 'alsoAround' | 'askedAt'> {
+export interface LookupTimes extends Pick<ChargeLookup, 'alsoAround' | 'askedAt' | 'aroundNow'> {
   attempted: AttemptTime;
 }
 
@@ -23,6 +23,15 @@ export function attemptTimeOf(moments: readonly (Date | string | null | undefine
   const times = moments.map((moment) => (moment ? new Date(moment).getTime() : Number.NaN));
   if (times.length === 0 || times.some((time) => Number.isNaN(time))) return 'UNKNOWN';
   return { attemptedFrom: new Date(Math.min(...times)), attemptedUntil: new Date(Math.max(...times)) };
+}
+
+/**
+ * The times of a lookup that follows a create whose answer was lost: when the
+ * create began, and around now too, since one that hung may have been charged
+ * at its very end (FUT-9819).
+ */
+export function afterCreate(attempted: AttemptTime = 'UNKNOWN'): LookupTimes {
+  return { attempted, aroundNow: 'ALSO' };
 }
 
 /** The same, as a lookup takes it: an unknown time is given as none. */

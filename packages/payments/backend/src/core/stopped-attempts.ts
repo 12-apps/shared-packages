@@ -41,6 +41,7 @@ export function stoppedTimes(rows: readonly ChargeAttemptRecord[], provider: Pro
     attempted: attemptTimeOf([askedAt]),
     ...(last === 'UNKNOWN' ? {} : { alsoAround: { at: last.attemptedUntil, required: false } }),
     askedAt,
+    aroundNow: 'ONLY',
   };
 }
 
@@ -51,7 +52,7 @@ export function stoppedTimes(rows: readonly ChargeAttemptRecord[], provider: Pro
  */
 function openTimes(stops: readonly ChargeAttemptRecord[]): LookupTimes {
   const askedAt = new Date();
-  return { attempted: timeOf(stops), alsoAround: { at: askedAt, required: true }, askedAt };
+  return { attempted: timeOf(stops), alsoAround: { at: askedAt, required: true }, askedAt, aroundNow: 'ALSO' };
 }
 
 function openRows(rows: readonly ChargeAttemptRecord[]): Map<string, ChargeAttemptRecord[]> {
