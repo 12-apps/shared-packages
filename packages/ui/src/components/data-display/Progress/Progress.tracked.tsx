@@ -4,7 +4,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { CIRCULAR_VIEWBOX, circularRadius } from './Progress.metrics';
-import { getColorFromTheme, getSizeStyles } from './Progress.styles';
+import { getSizeStyles, trackPaint } from './Progress.styles';
 import type { ProgressProps, ProgressSize, ProgressTrackColor } from './Progress.types';
 import { wordHere } from '../../../tokens/words-on-fill';
 
@@ -73,7 +73,7 @@ export const CircularTrack: React.FC<{ color: ProgressTrackColor; thickness: num
         cy={CIRCULAR_VIEWBOX}
         r={circularRadius(thickness)}
         fill="none"
-        stroke={color === 'divider' ? theme.palette.divider : getColorFromTheme(theme, color).main}
+        stroke={trackPaint(theme, color)}
         strokeWidth={thickness}
       />
     </Box>

@@ -18,6 +18,7 @@ import {
   getColorFromTheme,
   getSizeStyles,
   pulseAnimation,
+  trackPaint,
 } from './Progress.styles';
 import type { TimedFill } from './Progress.timed';
 import { timedFillStyles } from './Progress.timed.styles';
@@ -30,6 +31,7 @@ import type {
 } from './Progress.types';
 import { useFillPlace } from './use-fill-place';
 import { rem, rems } from '../../../tokens/relative';
+import { roleOnTrack } from '../../../tokens/mark-on-track';
 
 const StyledLinearProgress = styled(LinearProgress, {
   shouldForwardProp: (prop) =>
@@ -68,24 +70,25 @@ const StyledLinearProgress = styled(LinearProgress, {
         ...barEmphasisStyles(theme, colorPalette, glow, pulse),
       },
     },
-    timedFillStyles(theme, timed),
+    timedFillStyles(theme, { ...timed, variant: customVariant, color: customColor }),
   ];
 });
 
 const StyledCircularProgress = styled(CircularProgress, {
   shouldForwardProp: (prop) =>
-    !['customColor', 'glow', 'pulse', 'lineCap', 'tracked'].includes(prop as string),
+    !['customColor', 'arcColor', 'glow', 'pulse', 'lineCap', 'tracked'].includes(prop as string),
 })<{
   customColor?: string;
+  arcColor: string;
   glow?: boolean;
   pulse?: boolean;
   lineCap?: 'round';
   tracked?: boolean;
-}>(({ theme, customColor = 'primary', glow, pulse, lineCap, tracked }) => {
+}>(({ theme, customColor = 'primary', arcColor, glow, pulse, lineCap, tracked }) => {
   const colorPalette = getColorFromTheme(theme, customColor);
 
   return {
-    color: colorPalette.main,
+    color: arcColor,
     ...circularEmphasisStyles(theme, colorPalette, glow, pulse),
     // The drawing fills its box, as the track does.
     ...(tracked && { '& .MuiCircularProgress-svg': { width: '100%', height: '100%' } }),
@@ -208,15 +211,17 @@ const CircularView = React.forwardRef<HTMLDivElement, ViewProps & CircularProps 
     // not over the wrapper.
     const themed = theme.components?.MuiCircularProgress !== undefined;
     const isStyled = themed || Object.values(root).some(Boolean);
+    const arcColor = roleOnTrack(theme, getColorFromTheme(theme, color), trackColor && trackPaint(theme, trackColor));
     const bar = {
       variant,
       value: displayValue,
       thickness,
       customColor: color,
+      arcColor,
       glow,
       pulse,
       lineCap: circularLineCap(roundCap, value),
-      ref: strokeArc(getColorFromTheme(theme, color).main),
+      ref: strokeArc(arcColor),
       'data-testid': `${dataTestId}-circular`,
     } as const;
     const label = { size, showLabel, displayLabel, value, dataTestId, centerContent };

@@ -18,6 +18,7 @@ import {
   labelStyle,
   segmentStyle,
   timedBarStyle,
+  trackPaint,
   trackStyle,
 } from './Progress.look.native';
 import {
@@ -48,6 +49,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { roleOnTrack } from '../../../tokens/mark-on-track';
 
 type ValueAria = Pick<ViewProps, 'aria-valuenow' | 'aria-valuemin' | 'aria-valuemax'>;
 
@@ -154,7 +156,7 @@ function LinearView({
           style={[
             barStyle(theme, { variant, size, color, glow }),
             timed ?? sweep ?? { width: `${progressFraction(displayValue)}%` },
-            timed ? timedBarStyle(theme, paused) : null,
+            timed ? timedBarStyle(theme, { variant, color, fillMs, paused, track }) : null,
             pulseStyle,
           ]}
         />
@@ -237,7 +239,7 @@ function CircularView({
             <CircularDial
               diameter={diameter}
               thickness={thickness}
-              stroke={progressPalette(theme, color).main}
+              stroke={roleOnTrack(theme, progressPalette(theme, color), trackColor && trackPaint(theme, trackColor))}
               strokeLinecap={circularLineCap(roundCap, value)}
               strokeDasharray={circularCircumference(thickness)}
               strokeDashoffset={
