@@ -588,11 +588,11 @@ export const OnFillInk: Story = {
   ),
 };
 
-/** `ink="light"` / `"dark"`: a role's fixed step, the same in both modes (next to `main` and `onTint`, which follows the mode). */
+/** `ink="light"` / `"dark"` / `"deep"`: a role's fixed step, the same in both modes (next to `main` and `onTint`, which follows the mode). */
 export const InkSteps: Story = {
   render: () => (
     <LayoutBox gap={0.5}>
-      {(['main', 'onTint', 'light', 'dark'] as const).map((ink) => (
+      {(['main', 'onTint', 'light', 'deep', 'dark'] as const).map((ink) => (
         <LayoutBox key={ink} direction="row" gap={2}>
           <Text color="warning" ink={ink} weight="bold" dataTestId={`warning-${ink}`}>warning · {ink}</Text>
           <Text color="info" ink={ink} weight="bold">info · {ink}</Text>

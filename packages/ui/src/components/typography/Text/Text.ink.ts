@@ -2,7 +2,7 @@ import type { TextInk } from './Text.base';
 import { POPOVER_DARK_LIFT } from '../../data-display/Popover/Popover.metrics';
 import { solidLook } from '../../form/Button/Button.hover';
 import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
-import { WHITE } from '../../../tokens/absolutes';
+import { BLACK, WHITE } from '../../../tokens/absolutes';
 import { controlPaint, type FillRole } from '../../../tokens/brand-fill';
 import { isReadable, mix } from '../../../tokens/color';
 import { type ContrastLevel, resolveContrast } from '../../../tokens/contrast.core';
@@ -25,7 +25,8 @@ import { heldOnFill } from '../../../tokens/words-on-fill';
  * `main` is the colour's own ink: a role's `main`, the body ink for `neutral`
  * and the muted ink for `secondary`, held on every plain surface of the theme
  * (the page, the paper, and the raised and sunken ones it states). `light` and
- * `dark` are a role's steps, held on the same surfaces. `onTint` is the same
+ * `dark` are a role's steps and `deep` its `main` with black mixed in
+ * ({@link DEEP_SHARE}), held on the same surfaces. `onTint` is the same
  * colour drawn on a box tinted with it (`Box`'s `tint`, or a soft ground): it
  * starts from the role's dark step by day and its light step by night; the
  * muted ink moves {@link QUIET_INK_SHARE} of the way to the body ink, alpha
@@ -65,6 +66,9 @@ import { heldOnFill } from '../../../tokens/words-on-fill';
 
 /** How far the muted ink moves toward the body ink on a tint, 0 to 1. */
 export const QUIET_INK_SHARE = 0.3;
+
+/** How much black `deep` mixes into a role's `main`, 0 to 1. */
+export const DEEP_SHARE = 0.22;
 
 /** A palette role's three steps and the ink on its fill, as both renderers' palettes name them. */
 export interface InkRole extends FillRole {
@@ -176,6 +180,8 @@ function rolePlan(role: InkRole, named: readonly [ColorValue, TextInk], source: 
     case 'light':
     case 'dark':
       return { ink: role[ink] };
+    case 'deep':
+      return { ink: mix(role.main, BLACK, DEEP_SHARE) };
     default:
       return wordOf(role);
   }
