@@ -32,6 +32,7 @@ wearsItsPaints(webShell, useTheme, {
     bar: navWith({ layout: 'bar', destinations: places(<At as="in bar" />), primary: primaryWith(ICON) }),
     rail: navWith({ layout: 'rail', destinations: places(<At as="in rail" />), primary: { ...MENU, label: 'Create' }, back: { label: 'Back', href: '/' } }),
     alone: <RaisedActionButton label="Alone" icon={ICON} onClick={act} />,
+    off: <RaisedActionButton label="Off" icon={ICON} disabled onClick={act} />,
   }),
   wears: {
     "the lit slot's pill": inBar(`${id('dest-lit')} [data-slot-pill]`, { by: GROUND, is: (theme) => litPill(theme).ground }),
@@ -45,6 +46,7 @@ wearsItsPaints(webShell, useTheme, {
     'the button alone': { on: 'alone', part: 'button', by: GROUND, is: fill },
     "the button alone's line": { on: 'alone', part: 'button', by: BORDER, is: edge },
     "the button alone's ring": { on: 'alone', part: 'button', ...focused, is: (theme) => raisedPaint(theme).ring },
+    'no line round a button that is off': { on: 'off', part: 'button', by: BORDER, is: () => [] },
     'the row of the present place': inRail(id('dest-lit'), { by: GROUND, is: selected }),
     'the row of the present place, under a pointer': inRail(id('dest-lit'), { by: GROUND, state: 'hover', is: selected }),
     'a row under a pointer': inRail(id('dest-idle'), { by: GROUND, state: 'hover', is: hover }),

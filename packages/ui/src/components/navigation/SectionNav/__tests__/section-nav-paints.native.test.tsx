@@ -5,7 +5,10 @@ import { Icon } from '../../../../icons/Icon.native';
 import AddGlyph from '../../../../icons/glyphs/Add';
 import { useUiTheme } from '../../../../provider/use-ui-theme.native';
 import { nativeShell } from '../../../../test-utils/__tests__/contrast-shell.native';
-import { BORDER, GROUND, OUTLINE, wearsItsPaints, type Worn } from '../../../../test-utils/__tests__/worn-paint';
+import { coloursOf } from '../../../../test-utils/__tests__/painted-words';
+import { BORDER, GROUND, OUTLINE, SHADOW, wearsItsPaints, type Worn } from '../../../../test-utils/__tests__/worn-paint';
+import { ELEVATION_SHADOWS } from '../../../../tokens/ink.core';
+import { RAISED_ELEVATION } from '../SectionNav.metrics';
 import { SectionNav } from '../SectionNav.native';
 import { litPill, navRing, quietPill, raisedPaint } from '../SectionNav.paint';
 
@@ -46,6 +49,7 @@ wearsItsPaints(nativeShell, useUiTheme, {
     'the raised button': inBar('primary-disc', { by: GROUND, is: (theme) => theme.palette.primary.main }),
     'the raised button under a finger': inBar('primary-disc', { by: GROUND, state: 'active', is: (theme) => raisedPaint(theme).hover }),
     "the raised button's line": inBar('primary-disc', { by: BORDER, is: (theme) => raisedPaint(theme).edge ?? [] }),
+    "the raised button's shadow": inBar('primary-disc', { by: SHADOW, is: () => coloursOf(ELEVATION_SHADOWS[RAISED_ELEVATION]) }),
     "the raised button's ring": inBar('primary-disc', { ...ringed, is: (theme) => navRing(theme), mark: (theme) => theme.palette.background.paper }),
     "the quiet count's pill": inBar('dest-lit-badge-quiet', { by: GROUND, is: (theme) => quietPill(theme).ground }, ' > *'),
     "the gap round the quiet count's pill": inBar('dest-lit-badge-quiet', { by: BORDER, is: paperOf }),

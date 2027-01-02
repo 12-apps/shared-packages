@@ -90,7 +90,8 @@ export const raisedPaint = (theme: RendererTheme & SurfaceKeys): SolidPaint & { 
   const paint = controlPaint(theme, 'primary', primary);
   return {
     ...paint,
-    edge: solidRole(theme, primary).outline ?? edgeOnFill(theme, paint.ink, paint.fill, false),
+    // The outline the theme solved is the page's: inside a filled Box it may sink into that fill.
+    edge: edgeOnFill(theme, paint.ink, paint.fill, false) ?? solidRole(theme, primary).outline ?? undefined,
     ring: markHere(theme, primary),
   };
 };
