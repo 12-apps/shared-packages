@@ -119,6 +119,20 @@ describe("the pendências button and the chrome's width", () => {
     expect(row?.contains(button())).toBe(true);
   });
 
+  it("lets the link's label break in a row too narrow for its line, and no text shrinks", () => {
+    mountAt(256, { editing: false, dirty: false, seeAll: { all: false, onToggle: vi.fn() } });
+    const label = getComputedStyle(screen.getByTestId("discount-see-all"));
+    expect(label.whiteSpace).not.toBe("nowrap");
+    expect(label.textAlign).toBe("left");
+    expect(label.fontSize).toBe("0.875rem");
+  });
+
+  it("leaves the sign the button's own ink, which follows a hover", () => {
+    mountAt(326);
+    const ink = (element: Element): string => getComputedStyle(element).color;
+    expect(ink(button().querySelector("svg") as SVGElement)).toBe(ink(button()));
+  });
+
   it("reads the chrome and not the window: a narrow chrome in a wide window", () => {
     vi.stubGlobal("innerWidth", 1920);
     mountAt(358);

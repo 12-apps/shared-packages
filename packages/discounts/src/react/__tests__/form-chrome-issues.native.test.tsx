@@ -7,6 +7,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { UiProvider } from "@12-apps/ui/provider";
+
 import { FormChrome } from "../form-chrome";
 import { PT_BR_DISCOUNTS_WEB_COPY } from "../pt-BR";
 import type { Pendencia } from "../step-keys";
@@ -77,5 +79,22 @@ describe("the pendências button on a device", () => {
     fireEvent.click(screen.getByTestId("discount-issue-2"));
     expect(onIssue).toHaveBeenCalledExactlyOnceWith(issuesOf(10)[2]);
     expect(screen.queryAllByTestId("discount-issues-panel")).toHaveLength(0);
+  });
+
+  it.each([
+    ["the light theme", { mode: "light" as const }],
+    ["the dark theme", { mode: "dark" as const }],
+    ["a brand's own orange", { palette: { warning: "#f5a623" } }],
+  ])("draws the sign in the very ink of the number, in %s", async (_name, theme) => {
+    render(
+      <UiProvider theme={theme}>
+        <FormChrome copy={copy} editing={false} dirty={false} issues={issuesOf(10)} strip={[]} seeAll={null} onIssue={vi.fn()} onChip={vi.fn()} />
+      </UiProvider>,
+    );
+    layOut(358);
+    await expectForm("10", 1, "10 pendências");
+    const probe = document.createElement("i");
+    probe.style.color = button().querySelector("svg")?.getAttribute("fill") ?? "";
+    expect(probe.style.color).toBe(getComputedStyle(screen.getByText("10")).color);
   });
 });

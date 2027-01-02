@@ -4,14 +4,12 @@ import { useId, useState, type JSX } from "react";
 
 import { Chip } from "@12-apps/ui/data-display/Chip";
 import { Button } from "@12-apps/ui/form/Button";
-import { Icon } from "@12-apps/ui/icons";
-import Warning from "@12-apps/ui/icons/glyphs/Warning";
 import { Box } from "@12-apps/ui/layout/Box";
 import { Stack } from "@12-apps/ui/layout/Stack";
 import { useMeasure } from "@12-apps/ui/layout/WidthQuery";
 
 import { fill, type CompleteDiscountsWebCopy } from "./copy";
-import { IssuesPanel, StatusStrip, TextAction } from "./form-pieces";
+import { IssuesPanel, IssuesSign, StatusStrip, TextAction } from "./form-pieces";
 import { type FrameNode } from "./scroll-area";
 import type { Pendencia, StripChip } from "./step-keys";
 
@@ -62,7 +60,7 @@ function IssuesButton({ count, words, compact, open, panelId, onPress }: {
       variant="outline"
       size="sm"
       color="warning"
-      icon={compact ? <Icon glyph={Warning} size="sm" color="warning" ink="onWash" /> : undefined}
+      icon={compact ? <IssuesSign /> : undefined}
       aria-label={words}
       aria-expanded={open}
       aria-controls={panelId}
