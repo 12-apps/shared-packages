@@ -98,8 +98,7 @@ function OtherRow({
           <Text size={14} lineHeight={1.5} tracking={0} align="start" wrapAnywhere>
             <Text as="strong" size={14} weight="bold" lineHeight={1.5} tracking={0}>
               {title}
-            </Text>{' '}
-            · {what}
+            </Text> · {what}
           </Text>
         </Box>
         <Box component="span" aria-hidden direction="column">
