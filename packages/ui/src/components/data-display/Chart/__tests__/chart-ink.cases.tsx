@@ -100,15 +100,25 @@ export function chartInkCases({ Chart, inkOf, axisLine, spinnerInk, tooltip, fir
         ] as const,
     );
 
+  const spinners = Object.entries(LOOKS)
+    .filter(([name]) => !AS_DEFAULT.includes(name))
+    .map(
+      ([name, look]) =>
+        [
+          `${name}, loading`,
+          {
+            draw: chart({ ...look, loading: true }),
+            marks: () => [['spinner', spinnerInk(screen.getByTestId('chart-loading-spinner')), screen.getByTestId('chart-loading')]] as const,
+          },
+        ] as const,
+    );
+
   if (parts.includes('lines')) readsOnGrounds('Chart', renderer, Object.fromEntries(lines));
   if (!parts.includes('the rest')) return;
   readsOnGrounds('Chart', renderer, {
     ...Object.fromEntries(pies),
     radar: { draw: chart({ type: 'radar', series: SERIES }), words: () => wordsIn(card(), [...head, 'Mon', 'Series a']) },
-    loading: {
-      draw: chart({ loading: true }),
-      marks: () => [['spinner', spinnerInk(screen.getByTestId('chart-loading-spinner')), screen.getByTestId('chart-loading')]],
-    },
+    ...Object.fromEntries(spinners),
     tooltip: {
       draw: (theme) => <div data-testid="tip">{tooltip(theme)}</div>,
       words: () => wordsIn(screen.getByTestId('tip'), ['Mon', 'Sales', '10']),

@@ -1,11 +1,12 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
-import { chartCard, type ChartInk, chartInk, type ChartLook, type ChartPaints, glowOf } from './Chart.ink';
+import { cardGrounds, chartCard, type ChartInk, chartInk, type ChartLook, type ChartPaints, glowOf } from './Chart.ink';
 import { TOOLTIP } from './Chart.metrics';
 import type { ChartProps } from './Chart.props.native';
 import { glassOf, paneOf } from '../../../tokens/glass';
 import { DATA_VIZ_NEON, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { paintedBy } from '../../../tokens/page-around';
 import { overlayAlpha, raisedEdgeColor } from '../../../tokens/raised-paper.core';
 import { halo, WHITE } from '../../../tokens/shadow';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
@@ -20,6 +21,14 @@ const paintsOf = (theme: UiTheme, color: ChartProps['color']): ChartPaints => {
 
 /** The inks of the chart `look` asks for, inside what lies around it. */
 export const inkOfChart = (theme: UiTheme, look: ChartLook & Pick<ChartProps, 'color'>): ChartInk => chartInk(theme, look, paintsOf(theme, look.color));
+
+/** The theme the spinner is drawn in: its role is the one held on the card, and the card's own colours are what it stands on, so no part holds it again on what the card covers. */
+export const spinnerTheme = (theme: UiTheme, look: ChartLook & Pick<ChartProps, 'color'>): UiTheme => {
+  const paints = paintsOf(theme, look.color);
+  const role = { ...paints.accent, main: chartInk(theme, look, paints).spinner };
+  const onCard = paintedBy(theme, { own: cardGrounds(theme, look, paints) });
+  return { ...onCard, palette: { ...onCard.palette, [look.color ?? 'primary']: role } };
+};
 
 /** The elevations of a chart's `Paper` and of its tooltip's. */
 const ELEVATION = { card: 1, tooltip: 4 } as const;
