@@ -9,18 +9,18 @@ import PaginationItem from '@mui/material/PaginationItem/index.js';
 import { styled } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { itemTestSuffix, PAGINATION_TEST_ID } from './Pagination.base';
+import { itemTestSuffix, PAGINATION_TEST_ID, type PaginationColor, type PaginationVariant } from './Pagination.base';
 import type { ResolvedPaginationProps } from './Pagination.helpers';
 import { makeTestId, muiSizeFor, resolvePaginationProps } from './Pagination.helpers';
 import { PAGINATION_BLOCK_GAP } from './Pagination.metrics';
-import { paginationStyles } from './Pagination.styles';
+import { pageStates, type PaginationLook, paginationStyles } from './Pagination.styles';
 import type { PaginationProps } from './Pagination.types';
 import { ItemsPerPageSelect, PageInfo } from './PaginationParts';
 import { sxRem } from '../../../tokens/relative';
 
 const StyledPagination = styled(MuiPagination, {
-  shouldForwardProp: (prop) => !['customVariant', 'customSize'].includes(prop as string) })<{ customVariant?: string; customSize?: string }>(({ theme, customVariant, customSize }) => ({
-  ...paginationStyles({ theme, customVariant, customSize }) }));
+  shouldForwardProp: (prop) => !['customVariant', 'customSize', 'customColor'].includes(prop as string) })<PaginationLook>(({ theme, customVariant, customSize, customColor }) => ({
+  ...paginationStyles({ theme, customVariant, customSize, customColor }) }));
 
 const PaginationContainer = styled(Box)(({ theme }) => ({
   display: 'flex',
@@ -38,17 +38,20 @@ const paginationItemTestId = (
   return suffix ? `${base ?? PAGINATION_TEST_ID}-${suffix}` : undefined;
 };
 
+/** An item in `look`. A class and not `sx`, which MUI hands to no item that stands for the pages left out. */
+const PageItem = styled(PaginationItem, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: ReturnType<typeof pageStates> }>(({ theme, look }) => ({ ...look(theme) }));
+
 // A dots-variant page renders as a bare dot; everything else uses MUI's item
 // with our own arrow icons.
 const renderPaginationItem = ({
   item,
   variant,
-  size: _size,
+  color,
   dataTestId,
   icons }: {
   item: PaginationRenderItemParams;
-  variant: string;
-  size: string;
+  variant: PaginationVariant;
+  color: PaginationColor;
   dataTestId?: string;
   icons: {
     firstIcon?: React.ReactNode;
@@ -59,6 +62,7 @@ const renderPaginationItem = ({
 }) => {
   const { firstIcon, lastIcon, previousIcon, nextIcon } = icons;
 
+    const states = pageStates(variant, color, item.selected);
     const itemTestId = paginationItemTestId(dataTestId, item);
 
     if (variant === 'dots') {
@@ -67,11 +71,14 @@ const renderPaginationItem = ({
           <PaginationItem
             {...item}
             data-testid={itemTestId}
-            sx={{
-              '&.MuiPaginationItem-page': {
-                fontSize: 0,
-                overflow: 'hidden',
-                textIndent: sxRem(-9999) } }}
+            sx={[
+              {
+                '&.MuiPaginationItem-page': {
+                  fontSize: 0,
+                  overflow: 'hidden',
+                  textIndent: sxRem(-9999) } },
+              states,
+            ]}
           />
         );
       }
@@ -86,9 +93,10 @@ const renderPaginationItem = ({
       next: nextIcon as React.ReactElement };
 
     return (
-      <PaginationItem
+      <PageItem
         {...item}
         data-testid={itemTestId}
+        look={states}
         components={{
           first: () => iconMap.first || <FirstPage />,
           last: () => iconMap.last || <LastPage />,
@@ -120,6 +128,7 @@ const PaginationControl: React.FC<
       onChange={p.onChange}
       customVariant={p.variant}
       customSize={p.size}
+      customColor={p.color}
       variant="outlined"
       size={muiSizeFor(p.size)}
       boundaryCount={isDots ? 0 : p.boundaryCount}
@@ -159,7 +168,7 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
       previousIcon,
       nextIcon,
       disabled,
-      color: _color,
+      color,
       showPageInfo,
       pageInfoFormat,
       showItemsPerPage,
@@ -177,7 +186,7 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
       renderPaginationItem({
         item,
         variant,
-        size,
+        color,
         dataTestId,
         icons: { firstIcon, lastIcon, previousIcon, nextIcon } });
 

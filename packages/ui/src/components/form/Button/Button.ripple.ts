@@ -1,6 +1,6 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
-import { getLuminance } from '../../../tokens/color';
+import { getLuminance, isReadable } from '../../../tokens/color';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { PRESS_RING_WIDTH, pressMark } from './Button.metrics';
@@ -27,6 +27,8 @@ import { PRESS_RING_WIDTH, pressMark } from './Button.metrics';
 const FILLED_VARIANTS: ReadonlySet<string> = new Set(['solid', 'gradient']);
 
 export const oppositeAbsolute = (theme: Theme, ink: string, fill: string): string => {
+  // No light is read from a `var()` or a `color()`: MUI's own ripple then, as an unfilled button has.
+  if (!isReadable(ink) || !isReadable(fill)) return 'currentColor';
   const { black, white } = absoluteInk(theme);
   return getLuminance(fill) >= getLuminance(ink) ? white : black;
 };
@@ -64,6 +66,15 @@ const held = `&${PRESSED}`;
  */
 const heldUnderMouse = (variant: string | undefined): string => `&:where(${PRESSED}${variant === 'text' ? ':not(.active)' : ''}):hover`;
 
+/** The ring a held button draws inside its edge in its own ink, or the `line` under its word, and nothing under the word. */
+const heldMark = (theme: Theme, line: boolean): CSSObject => ({
+  '& .MuiTouchRipple-root': { boxShadow: pressMark(line, rem(theme, PRESS_RING_WIDTH), 'currentColor') },
+  '& .MuiTouchRipple-ripple': { color: 'transparent' },
+});
+
+/** That mark alone, for a control whose press keeps the ink and the ground the pointer shows, whoever states them. */
+export const pressMarkStyles = (theme: Theme, line = false): CSSObject => ({ [QUIET_PRESS]: { [held]: heldMark(theme, line) } });
+
 /**
  * A HELD `outline`, `text`, `ghost` OR `glass` BUTTON READS AS IT DOES AT REST (FUT-8231).
  *
@@ -82,9 +93,6 @@ export const quietPressStyles = (theme: Theme, variant: string | undefined, { ba
     : {
         [QUIET_PRESS]: {
           [heldUnderMouse(variant)]: { backgroundColor, color },
-          [held]: {
-            '& .MuiTouchRipple-root': { boxShadow: pressMark(line, rem(theme, PRESS_RING_WIDTH), 'currentColor') },
-            '& .MuiTouchRipple-ripple': { color: 'transparent' },
-          },
+          [held]: heldMark(theme, line),
         },
       };

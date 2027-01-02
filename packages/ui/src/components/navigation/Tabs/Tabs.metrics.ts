@@ -37,6 +37,9 @@ export const MUI_TAB = {
 /** `density="compact"`: a tab's floor in px, its vertical padding in units. */
 export const COMPACT_TAB = { minHeight: 30, py: 0.25 } as const;
 
+/** The ring inside a focused tab on the web, in px. */
+export const TAB_FOCUS_RING = 2;
+
 /** The bar that says which tab is selected, in px. */
 export const TAB_INDICATOR = {
   default: { height: 3, radius: 3 },
@@ -53,7 +56,8 @@ export const PILL_TAB = {
   shadow: { y: 4, blur: 12, opacity: 0.3 },
 } as const;
 export const UNDERLINE_TAB = { gap: 2, py: 1, px: 0, fontWeight: 500, selectedWeight: 600 } as const;
-export const ENCLOSED_TAB = { radius: 1, mx: 0.5, ground: 0.5, hoverGround: 0.8 } as const;
+/** `slab` and `hoverSlab`: how much of a dark or a light slab lies under a label the fill of a `Box` is too near to. */
+export const ENCLOSED_TAB = { radius: 1, mx: 0.5, slab: 0.5, hoverSlab: 0.8 } as const;
 /** The rule between two tabs: the divider colour at this alpha. */
 export const TAB_DIVIDER_ALPHA = 0.5;
 

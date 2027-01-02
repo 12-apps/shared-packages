@@ -72,12 +72,15 @@ brandInkGroundCases(
       ...BADGE.filter((variant) => !BADGE_WITHOUT.has(variant)).map((variant) =>
         drawn(`Badge ${variant} ${color}`, badgeTextStyle(theme, variant, 'md', color).color, badgeBoxStyle(theme, { variant, color, size: 'md', glow: false }).backgroundColor)),
     ]),
-    ...(['default', 'rounded'] as const).map((variant) => drawn(`Pagination ${variant}`, itemInk(theme, variant, ON_ITEM), itemStyle(theme, { variant, size: 'md', color: 'primary' }, ON_ITEM).backgroundColor)),
+    ...(['default', 'rounded'] as const).map((variant) => {
+      const look = { variant, size: 'md', color: 'primary' } as const;
+      return drawn(`Pagination ${variant}`, itemInk(theme, look, ON_ITEM), itemStyle(theme, look, ON_ITEM).backgroundColor);
+    }),
   ]),
-  ['Command.look.native.ts', 'Menubar.look.native.ts', 'Pagination.look.native.ts', 'Slider.look.native.ts', 'Switch.look.native.ts', 'Toggle.look.native.ts'],
+  ['Command.look.native.ts', 'Menubar.look.native.ts', 'Slider.look.native.ts', 'Switch.look.native.ts', 'Toggle.look.native.ts'],
   {
     ...reads('its own flat colour, never a brand', ['Carousel.paint.native.ts', 'InteractiveTooltip.look.native.ts', 'Tooltip.look.native.ts']),
-    ...reads("the brand's flat colour", ['Avatar.look.native.ts', 'Card.look.native.ts', 'Tabs.paint.native.ts']),
+    ...reads("the brand's flat colour", ['Avatar.look.native.ts', 'Card.look.native.ts']),
     ...reads('the paint under it, calculated in the file', ['Button.native.tsx', 'ScrollToTopButton.native.tsx']),
   },
 );

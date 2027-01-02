@@ -10,7 +10,7 @@
  *     / `uiInk` reaches the component: the same colour, resolved under a theme
  *     that overrides the source, follows it.
  *
- * Switch, Card (`section`), Checkbox (`glow`, `pulse`), Breadcrumbs (`pulse`)
+ * Switch, Card (`section`), Checkbox (`glow`, `pulse`)
  * and the gradient ink of Button / Switch were the places that still painted a
  * token constant. Alert, Avatar and Heading already read the grey ramp; they
  * are in the second table so the claim stays true.
@@ -23,7 +23,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { getColorFromTheme as alertPalette } from '../components/data-display/Alert/Alert.styles';
 import { Avatar } from '../components/data-display/Avatar';
-import { pulse as breadcrumbsPulse } from '../components/navigation/Breadcrumbs/Breadcrumbs.styles';
 import { buttonVariantStyles } from '../components/form/Button/Button.styles';
 import { Checkbox } from '../components/form/Checkbox';
 import { onTrackInk, switchSx } from '../components/form/Switch/Switch.styles';
@@ -124,12 +123,6 @@ describe('a host that passes nothing keeps today\'s look', () => {
     expect(css).toContain('rgba(25, 118, 210, 0.8)');
     expect(css).toContain('rgba(25, 118, 210, 0.5)');
   });
-
-  it('Breadcrumbs pulse: the platform indigo', () => {
-    const css = breadcrumbsPulse(DEFAULT).styles;
-    expect(css).toContain('rgba(99, 102, 241, 0.4)');
-    expect(css).toContain('rgba(99, 102, 241, 0)');
-  });
 });
 
 describe('a host that hands in a theme reaches the component', () => {
@@ -207,12 +200,6 @@ describe('a host that hands in a theme reaches the component', () => {
     expect(css).toContain('rgba(1, 2, 3, 0.7)');
     expect(css).toContain('rgba(1, 2, 3, 0.8)');
     expect(css).toContain('rgba(1, 2, 3, 0.5)');
-  });
-
-  it('Breadcrumbs pulse: uiInk.effectGlow.brandIndigo recolours it', () => {
-    const css = breadcrumbsPulse(GLOWS).styles;
-    expect(css).toContain('rgba(4, 5, 6, 0.4)');
-    expect(css).not.toContain('rgba(99, 102, 241');
   });
 
   it('Alert neutral: palette.grey 500 / 300 / 700 draw it', () => {

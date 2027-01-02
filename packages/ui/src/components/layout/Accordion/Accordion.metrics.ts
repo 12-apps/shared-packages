@@ -78,7 +78,11 @@ export const ACCORDION_MUI = {
   actionsGap: 8,
 } as const;
 
-const GLASS_PAPER: readonly number[] = Object.values(ACCORDION_GLASS.background);
+/** How opaque a glass panel is: one share while it is open, and any of them while it is closed, where its content is still seen as it folds. */
+const GLASS_PAPER: { readonly open: readonly number[]; readonly closed: readonly number[] } = {
+  open: [ACCORDION_GLASS.background.expanded],
+  closed: Object.values(ACCORDION_GLASS.background),
+};
 
 /** How opaque the strip of actions is, as `OnPage` takes it. */
 export const ACTIONS_PAPER: readonly number[] = [ACCORDION_ACTIONS.backgroundAlpha];
@@ -88,8 +92,8 @@ export const ACTIONS_PAPER: readonly number[] = [ACCORDION_ACTIONS.backgroundAlp
  * panel is the page's paper at rest and {@link hoveredPanel} under a pointer, so it says neither. Glass is glass while it is open,
  * disabled or not, and only an open panel shows its content.
  */
-export const accordionPaint = (variant: AccordionVariant, disabled: boolean, grey: string): PartPaint => {
-  if (variant === 'glass') return { veil: true, paper: GLASS_PAPER };
+export const accordionPaint = (variant: AccordionVariant, disabled: boolean, expanded: boolean, grey: string): PartPaint => {
+  if (variant === 'glass') return { veil: true, paper: expanded ? GLASS_PAPER.open : GLASS_PAPER.closed };
   return disabled ? { layers: [[grey]] } : { veil: variant === 'default' };
 };
 

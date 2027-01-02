@@ -18,6 +18,7 @@ import {
   stepIsClickable,
   VERTICAL_CONNECTOR_LENGTH,
 } from './Stepper.metrics';
+import { circlePaint, connectorInk, labelInks } from './Stepper.paint';
 import type { Step, StepperProps } from './Stepper.types.native';
 import type { StepperLabels } from '../../../copy/labels';
 import { EN_US_STEPPER_LABELS } from '../../../copy/en-US.stepper';
@@ -25,7 +26,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { stepDisabledInk, stepFills, stepInkOver } from '../../../tokens/step-tones';
+import { stepDisabledInk, stepFills } from '../../../tokens/step-tones';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import type { UiTheme } from '../../../tokens/theme';
 import { resolveLabels } from '../../../utils/resolve-labels';
@@ -42,13 +43,13 @@ export function circleStyle(theme: UiTheme, size: SizeValue, lit: boolean, disab
     borderRadius: d / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: disabled ? stepFills(theme).disabled : lit ? theme.palette.primary.main : stepFills(theme).idle,
+    backgroundColor: disabled ? stepFills(theme).disabled : circlePaint(theme, lit).rest.backgroundColor,
   };
 }
 
 /** The line between two steps: primary once the step before it is done. */
 export function connectorStyle(theme: UiTheme, orientation: Orientation, done: boolean, size: SizeValue, dense = false): ViewStyle {
-  const color = done ? theme.palette.primary.main : stepFills(theme).idle;
+  const color = connectorInk(theme, done);
   return orientation === 'horizontal'
     ? {
         flex: 1,
@@ -77,7 +78,7 @@ function labelStyle(theme: UiTheme, size: SizeValue, isActive: boolean, dense: b
   return {
     ...stepType(theme, labelVariantFor(size), dense),
     fontWeight: isActive ? 'bold' : 'normal',
-    color: isActive ? theme.palette.primary.main : theme.palette.text.primary,
+    color: labelInks(theme, isActive).title,
     textAlign: 'center',
   };
 }
@@ -97,11 +98,9 @@ interface ItemProps {
   labels: StepperLabels;
 }
 
-/** The circle's ink: contrast text on a lit circle, disabled grey, or the body colour. */
+/** The circle's ink: the one its fill takes, or the disabled grey. */
 function stepInk(theme: UiTheme, lit: boolean, disabled: boolean): string {
-  if (disabled) return stepDisabledInk(theme);
-  if (lit) return theme.palette.primary.contrastText;
-  return stepInkOver(theme, stepFills(theme).idle, theme.palette.text.primary);
+  return disabled ? stepDisabledInk(theme) : circlePaint(theme, lit).rest.color;
 }
 
 /** The step's own box and its circle-plus-label column, per orientation. */
@@ -151,7 +150,7 @@ type LabelProps = Pick<ItemProps, 'step' | 'index' | 'isActive' | 'size' | 'dens
 
 function StepLabel({ step, index, isActive, size, dense, labels, horizontal }: LabelProps): React.JSX.Element {
   const theme = useUiTheme();
-  const caption = { ...stepType(theme, 'caption', dense), color: theme.palette.text.secondary };
+  const caption = { ...stepType(theme, 'caption', dense), color: labelInks(theme, isActive).caption };
   return (
     <View testID={`stepper-step-label-${index}`} style={{ marginTop: horizontal ? labelGap(size) : 0, alignItems: 'center' }}>
       <RNText style={labelStyle(theme, size, isActive, dense)}>

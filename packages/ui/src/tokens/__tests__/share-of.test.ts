@@ -22,13 +22,13 @@ describe('shareOf', () => {
     expect(shareOf(color, 0.4)).toBe(`color-mix(in srgb, ${color} 40%, transparent)`);
   });
 
-  it.each(['color(display-p3 1 0 0 / 0.08)', 'oklch(0.6 0.2 250 / 20%)', 'transparent', 'color-mix(in srgb, transparent 90%, transparent)'])('holds an ink on what shows through %s', (wash) => {
+  it.each(['color(display-p3 1 0 0 / 0.08)', 'oklch(0.6 0.2 250 / 20%)', 'transparent', 'color-mix(in srgb, transparent 90%, transparent)', 'color-mix(in srgb, rgba(20, 40, 200, 0.2) 90%, transparent)'])('holds an ink on what shows through %s', (wash) => {
     const theme = createUiTheme({ mode: 'light' });
     expect(inkFor(theme, { ink: '#888888', on: [wash] })).toBe(inkFor(theme, { ink: '#888888' }));
     expect(inkOnPaint(theme, { ink: '#888888', paints: [wash] })).toBe(inkOnPaint(theme, { ink: '#888888' }));
   });
 
-  it.each(['var(--brand)', 'color(display-p3 1 0 0 / 0.9)', 'oklch(0.6 0.2 250 / 90%)', 'color-mix(in srgb, red 90%, transparent)'])('leaves an ink as asked on %s, until a colour that can be read covers it', (fill) => {
+  it.each(['var(--brand)', 'color(display-p3 1 0 0 / 0.9)', 'oklch(0.6 0.2 250 / 90%)', 'color-mix(in srgb, red 90%, transparent)', 'color-mix(in srgb, red, transparent)'])('leaves an ink as asked on %s, until a colour that can be read covers it', (fill) => {
     const theme = createUiTheme({ mode: 'light' });
     for (const on of [[fill], [[fill, 'color-mix(in srgb, red 10%, transparent)']], [fill, 'rgba(0, 0, 0, 0.1)']]) {
       expect(inkFor(theme, { ink: '#888888', on })).toBe('#888888');

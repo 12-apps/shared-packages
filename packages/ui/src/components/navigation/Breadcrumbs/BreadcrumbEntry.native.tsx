@@ -18,6 +18,7 @@ import {
   pressStateStyle,
   tapReach,
   type CrumbLook,
+  type CrumbState,
 } from './Breadcrumbs.look.native';
 import { crumbTarget, menuPressEvent, MoveScope, pressCrumb } from './Breadcrumbs.move.native';
 import type { BreadcrumbItem } from './Breadcrumbs.types.native';
@@ -31,11 +32,11 @@ import { DropdownMenu } from '../DropdownMenu/DropdownMenu.native';
 
 type TestId = (suffix: string, own?: string) => string;
 
-function CrumbIcon({ item, home, look, active }: { item: BreadcrumbItem; home: boolean; look: CrumbLook; active: boolean }) {
-  if (item.icon) return <View aria-hidden>{renderTextChildren(item.icon, crumbTextStyle(look, active))}</View>;
+function CrumbIcon({ item, home, look, active, state }: { item: BreadcrumbItem; home: boolean; look: CrumbLook; active: boolean; state?: CrumbState }) {
+  if (item.icon) return <View aria-hidden>{renderTextChildren(item.icon, crumbTextStyle(look, active, state))}</View>;
   if (!home) return null;
   const large = look.size === 'lg' || look.size === 'xl';
-  return <Icon name="Home" size={iconSize(large ? 'md' : 'sm')} color={crumbInk(look, active)} />;
+  return <Icon name="Home" size={iconSize(large ? 'md' : 'sm')} color={crumbInk(look, active, state)} />;
 }
 
 interface CrumbProps {
@@ -88,8 +89,12 @@ function LinkCrumb({ item, home, look, testID }: CrumbProps) {
             {...(Platform.OS === 'web' && href !== undefined ? { href } : {})}
             style={({ pressed }) => [crumbBoxStyle(look), pressStateStyle(look, { pressed, focused })]}
           >
-            <CrumbIcon item={item} home={home} look={look} active={false} />
-            <Text style={crumbTextStyle(look, false)}>{item.label}</Text>
+            {({ pressed }) => (
+              <>
+                <CrumbIcon item={item} home={home} look={look} active={false} state={{ pressed, focused }} />
+                <Text style={crumbTextStyle(look, false, { pressed, focused })}>{item.label}</Text>
+              </>
+            )}
           </Pressable>
         );
       }}
@@ -132,7 +137,7 @@ const CollapsedTrigger = React.forwardRef<View, TriggerProps>(function Collapsed
       {...handlers}
       style={({ pressed }) => [crumbBoxStyle(look), pressStateStyle(look, { pressed, focused })]}
     >
-      <Icon name="MoreHoriz" size={glyph} color={look.theme.palette.text.secondary} />
+      {({ pressed }) => <Icon name="MoreHoriz" size={glyph} color={crumbInk(look, false, { pressed, focused })} />}
     </Pressable>
   );
 });

@@ -1,5 +1,5 @@
 export * from './AppHeader';
-export * from './Breadcrumbs/Breadcrumbs';
+export { Breadcrumbs } from './Breadcrumbs/Breadcrumbs';
 export * from './CommandPalette';
 export * from './ContextMenu';
 export * from './DropdownMenu';

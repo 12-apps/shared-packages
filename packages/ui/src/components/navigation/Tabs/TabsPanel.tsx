@@ -7,6 +7,7 @@ import React from 'react';
 import { PANEL_LOADING } from './Tabs.metrics';
 import type { TabPanelProps } from './Tabs.types';
 import { rem } from '../../../tokens/relative';
+import { markHere } from '../../../tokens/words-on-fill';
 
 const TabPanel = styled(Box, {
   shouldForwardProp: (prop) => !['animate', 'persist'].includes(prop as string),
@@ -29,13 +30,12 @@ const LoadingContainer = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   justifyContent: 'center',
   minHeight: rem(theme, PANEL_LOADING.minHeight),
-  color: theme.palette.text.secondary,
 }));
 
 /** The fallback spinner — a component so it can read the theme its size scales with. */
 const PanelSpinner: React.FC = () => {
   const theme = useTheme();
-  return <CircularProgress size={rem(theme, PANEL_LOADING.spinner)} />;
+  return <CircularProgress size={rem(theme, PANEL_LOADING.spinner)} sx={{ color: markHere(theme, theme.palette.primary) }} />;
 };
 
 // A loading panel shows the caller's placeholder, or a spinner if there isn't one.

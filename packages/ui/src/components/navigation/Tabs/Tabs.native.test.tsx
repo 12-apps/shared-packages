@@ -3,9 +3,10 @@ import * as React from 'react';
 import { Animated, Text, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
+import { closeLook, countLook } from './Tabs.inks';
 import { TAB_SIZES } from './Tabs.metrics';
 import { Tabs } from './Tabs.native';
-import { closeLook, countLook, tabsPaint, type TabsPaintArgs } from './Tabs.paint.native';
+import { tabsPaint, type TabsPaintArgs } from './Tabs.paint.native';
 import type { TabItem, TabsProps } from './Tabs.types.native';
 import { revealOffset, useRevealSelected } from './use-reveal-selected.native';
 import { alpha } from '../../../tokens/color';
@@ -300,6 +301,7 @@ describe('tabsPaint', () => {
     });
   const off = { selected: false, disabled: false, pressed: false };
   const on = { ...off, selected: true };
+  const picked = { variant: 'default', selected: true, hot: false } as const;
 
   it.each(['default', 'pills', 'underline', 'enclosed'] as const)('compact %s: 30 tall, 2 above and below, whatever the size', (variant) => {
     expect(paint({ variant, density: 'compact', size: 'lg' }).tab(off)).toMatchObject({ minHeight: 30, paddingVertical: 2 });
@@ -314,10 +316,10 @@ describe('tabsPaint', () => {
   it('inks the label by state and variant', () => {
     const { palette } = theme;
     expect(paint().label(off).color).toBe(palette.text.secondary);
-    expect(paint({ color: 'secondary' }).label(on).color).toBe(palette.secondary.main);
+    expect(paint({ color: 'secondary' }).label(on).color).toBe(palette.secondary.ink);
     expect(paint().label({ ...off, disabled: true }).color).toBe(palette.text.disabled);
     expect(paint({ variant: 'pills' }).label(on).color).toBe(palette.primary.contrastText);
-    expect(paint({ variant: 'underline', color: 'secondary' }).label(on)).toMatchObject({ color: palette.primary.main, fontWeight: 600 });
+    expect(paint({ variant: 'underline', color: 'secondary' }).label(on)).toMatchObject({ color: palette.primary.ink, fontWeight: 600 });
   });
 
   it('grounds the selected pill, and washes a pressed one', () => {
@@ -346,16 +348,16 @@ describe('tabsPaint', () => {
 
   it('tones each count', () => {
     const { palette } = theme;
-    expect(countLook(theme, 'neutral').ink).toBe(palette.text.secondary);
-    expect(countLook(theme, 'neutral').ground).not.toBe(countLook(theme, 'warning').ground);
-    expect(countLook(theme, 'danger')).toEqual({ ground: palette.danger.main, ink: palette.danger.contrastText });
+    expect(countLook(theme, 'neutral', palette.danger, picked, true).ink).toBe(palette.text.secondary);
+    expect(countLook(theme, 'neutral', palette.danger, picked, true).ground).not.toBe(countLook(theme, 'warning', palette.danger, picked, true).ground);
+    expect(countLook(theme, 'danger', palette.danger, picked, true)).toEqual({ ground: palette.danger.main, ink: palette.danger.contrastText });
   });
 
   it('keeps the close glyph grey, red when pressed, and in the ink of a selected pill', () => {
     const { palette } = theme;
-    expect(closeLook(theme, false, false)).toEqual({ ground: 'transparent', ink: palette.action.active });
-    expect(closeLook(theme, false, true)).toEqual({ ground: alpha(palette.danger.main, 0.1), ink: palette.danger.main });
-    expect(closeLook(theme, true, true).ink).toBe(palette.primary.contrastText);
+    expect(closeLook(theme, palette.danger, picked).rest).toEqual({ ground: 'transparent', ink: palette.action.active });
+    expect(closeLook(theme, palette.danger, picked).hot).toEqual({ ground: alpha(palette.danger.main, 0.1), ink: palette.danger.main });
+    expect(closeLook(theme, palette.danger, { ...picked, variant: 'pills' }).hot.ink).toBe(palette.primary.contrastText);
   });
 });
 

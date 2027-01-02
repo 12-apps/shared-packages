@@ -1,26 +1,18 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
-import type { TabCount, TabsBaseProps, TabsVariant } from './Tabs.base';
+import type { TabsBaseProps, TabsVariant } from './Tabs.base';
 import {
   COMPACT_TAB,
-  COUNT_PILL,
   ENCLOSED_TAB,
   MUI_TAB,
   PILL_TAB,
-  TAB_CLOSE,
-  TAB_DIVIDER_ALPHA,
   TAB_INDICATOR,
   TAB_SIZES,
   UNDERLINE_TAB,
   type TabSizeMetrics,
 } from './Tabs.metrics';
-import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
-import { alpha, blend } from '../../../tokens/color';
+import { indicatorPaint, selectedPill, stripLine, tabGround, tabInk, tabRule } from './Tabs.inks';
 import type { UiTheme } from '../../../tokens/theme';
-import { holdContrast, INK_ENDS, inkOn, LABEL_MIN_CONTRAST, solidLook, type Look } from '../../form/Button/Button.hover';
-import { heldOnFill, wordHere } from '../../../tokens/words-on-fill';
-
-export { solidLook, type Look };
 
 /** What one tab is, when it is drawn. */
 export interface TabState {
@@ -36,8 +28,6 @@ export interface TabsPaint {
   label: (state: TabState) => TextStyle;
   /** The selected tab's bar; `null` where the variant marks the tab another way. */
   indicator: ViewStyle | null;
-  /** The selected tab is a solid fill, so what sits on it takes the fill's ink. */
-  solid: boolean;
   /** The rule after a tab that has another after it. */
   divider: ViewStyle | null;
 }
@@ -76,32 +66,19 @@ function tabBox(theme: UiTheme, args: TabsPaintArgs): ViewStyle {
   };
 }
 
-/** The selected pill: the brand as typed, its ink and its hover. */
-const selectedPill = (theme: UiTheme): SolidPaint => controlPaint(theme, 'primary', theme.palette.primary);
-
-function pillTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
-  const { fill, hover } = selectedPill(theme);
-  const { y, blur, opacity } = PILL_TAB.shadow;
-  const frame: ViewStyle = {
+function pillTab(theme: UiTheme, { selected }: TabState): ViewStyle {
+  const { y, blur } = PILL_TAB.shadow;
+  return {
     borderRadius: theme.spacing(PILL_TAB.radius),
     marginHorizontal: theme.spacing(PILL_TAB.mx),
-  };
-  if (!selected) return { ...frame, backgroundColor: pressed ? alpha(theme.palette.primary.main, PILL_TAB.hoverWash) : 'transparent' };
-  return {
-    ...frame,
-    backgroundColor: pressed ? hover : fill,
-    boxShadow: `0px ${y}px ${blur}px ${alpha(fill, opacity)}`,
+    ...(selected ? { boxShadow: `0px ${y}px ${blur}px ${selectedPill(theme).glow}` } : {}),
   };
 }
 
-function enclosedTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
-  const { action, background, divider } = theme.palette;
+function enclosedTab(theme: UiTheme, { selected }: TabState): ViewStyle {
   const radius = theme.spacing(ENCLOSED_TAB.radius);
-  // The tokens as they are: the web resets their alpha to a half, which is a
-  // mid grey in both modes and leaves the label under 4.5:1.
-  const idle = pressed ? action.selected : action.hover;
   return {
-    borderColor: divider,
+    borderColor: stripLine(theme),
     borderWidth: 1,
     borderBottomWidth: 0,
     borderTopLeftRadius: radius,
@@ -110,28 +87,23 @@ function enclosedTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle
     // Over the list's own hairline, so the selected tab reads as open.
     marginBottom: -1,
     zIndex: selected ? 1 : 0,
-    backgroundColor: selected ? background.paper : idle,
   };
 }
 
 function variantTab(theme: UiTheme, variant: TabsVariant, state: TabState): ViewStyle {
-  if (variant === 'pills') return pillTab(theme, state);
-  if (variant === 'enclosed') return enclosedTab(theme, state);
-  if (variant === 'default' && state.pressed) return { backgroundColor: theme.palette.action.hover };
-  return {};
+  const { rest, hot } = tabGround(theme, { variant, selected: state.selected });
+  const ground = { backgroundColor: state.pressed ? hot : rest };
+  if (variant === 'pills') return { ...pillTab(theme, state), ...ground };
+  if (variant === 'enclosed') return { ...enclosedTab(theme, state), ...ground };
+  return variant === 'default' && state.pressed ? ground : {};
 }
 
-function labelInk(theme: UiTheme, { variant, color }: TabsPaintArgs, state: TabState): string {
-  const { palette } = theme;
-  const { selected, disabled, pressed } = state;
+function labelInk(theme: UiTheme, { variant, color }: TabsPaintArgs, { selected, disabled, pressed }: TabState): string {
   // These two name the selected ink themselves on the web, over MUI's disabled one.
-  if (selected && variant === 'pills') return selectedPill(theme).ink;
-  if (selected && variant === 'underline') return heldOnFill(theme, palette.primary.main);
-  if (disabled) return palette.text.disabled;
-  // The open enclosed tab has a paper of its own.
-  if (selected) return variant === 'enclosed' ? palette[color].main : heldOnFill(theme, palette[color].main);
-  if (pressed && variant === 'underline') return heldOnFill(theme, palette.primary.main);
-  return wordHere(theme, 'secondary');
+  const named = selected && (variant === 'pills' || variant === 'underline');
+  if (disabled && !named) return theme.palette.text.disabled;
+  const { rest, hot } = tabInk(theme, { variant, selected }, color);
+  return pressed ? hot : rest;
 }
 
 function indicatorOf(theme: UiTheme, args: TabsPaintArgs): ViewStyle | null {
@@ -142,7 +114,7 @@ function indicatorOf(theme: UiTheme, args: TabsPaintArgs): ViewStyle | null {
     position: 'absolute',
     right: 0,
     bottom: 0,
-    backgroundColor: indicatorColor ?? theme.palette.primary.main,
+    backgroundColor: indicatorPaint(theme, indicatorColor).from,
     borderTopLeftRadius: radius,
     borderTopRightRadius: radius,
     ...(variant === 'underline' ? { borderRadius: radius } : {}),
@@ -156,7 +128,7 @@ function listOf(theme: UiTheme, { variant, orientation, centered, scrollable }: 
     flexDirection: orientation === 'vertical' ? 'column' : 'row',
     ...(centered && !scrollable ? { justifyContent: 'center' } : {}),
     ...(variant === 'underline' ? { gap: theme.spacing(UNDERLINE_TAB.gap) } : {}),
-    ...(variant === 'enclosed' ? { borderBottomWidth: 1, borderBottomColor: theme.palette.divider } : {}),
+    ...(variant === 'enclosed' ? { borderBottomWidth: 1, borderBottomColor: stripLine(theme) } : {}),
   };
 }
 
@@ -180,30 +152,8 @@ export function tabsPaint(theme: UiTheme, args: TabsPaintArgs): TabsPaint {
       color: labelInk(theme, args, state),
     }),
     indicator: indicatorOf(theme, args),
-    solid: variant === 'pills',
     divider: ruled
-      ? { borderRightWidth: 1, borderRightColor: alpha(theme.palette.divider, TAB_DIVIDER_ALPHA) }
+      ? { borderRightWidth: 1, borderRightColor: tabRule(theme) }
       : null,
   };
-}
-
-/**
- * The count pill's ground and ink, by what the count asks for. The two washes
- * are laid on the paper here, so the pill reads the same on every tab: on a
- * selected pill the web's translucent ones let the brand colour through.
- */
-export function countLook(theme: UiTheme, tone: NonNullable<TabCount['tone']>): Look {
-  const { action, background, danger, text, warning } = theme.palette;
-  if (tone === 'danger') return solidLook(danger);
-  const warned = tone === 'warning';
-  const ground = warned ? blend(background.paper, warning.main, COUNT_PILL.warningWash) : inkOn(action.selected, background.paper);
-  return { ground, ink: holdContrast(warned ? warning.dark : text.secondary, [ground], LABEL_MIN_CONTRAST, INK_ENDS) };
-}
-
-/** The close affordance: `onSolid` is on a selected pill, where a grey or a red glyph is lost in the fill. */
-export function closeLook(theme: UiTheme, onSolid: boolean, pressed: boolean): Look {
-  const { action, danger } = theme.palette;
-  const own = pressed ? danger.main : action.active;
-  const ink = onSolid ? selectedPill(theme).ink : own;
-  return { ground: pressed ? alpha(ink, TAB_CLOSE.hoverWash) : 'transparent', ink };
 }

@@ -48,15 +48,9 @@ const kit = {
 
 /** A light, a shadow or a fade of the colour, calculated by `alpha`, which reads only what it can. */
 const ON_MAIN: Thrown = {
-  'AnimatedIcon glow': ['primary.main'],
-  'Avatar glow': [...EVERY_ROLE],
-  'Avatar loading': ['primary.main'],
   'Button ghost': [...EVERY_ROLE],
   'Button outline': [...EVERY_ROLE, 'background.paper'],
   'Button solid': [...EVERY_ROLE],
-  'Card glass': ['background.paper', 'primary.main'],
-  'Card glow': ['primary.main'],
-  'Card gradient': ['primary.main'],
   ErrorState: ['background.paper', 'danger.main'],
   'Progress timed': [...EVERY_ROLE],
   SequenceResolver: ['primary.main', 'warning.main'],

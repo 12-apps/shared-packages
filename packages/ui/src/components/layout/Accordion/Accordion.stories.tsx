@@ -11,7 +11,10 @@ import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 
-import { Accordion, AccordionActions,AccordionDetails, AccordionSummary } from './Accordion';
+import { Accordion, AccordionActions, AccordionDetails, AccordionSummary } from './Accordion';
+import { Avatar } from '../../data-display/Avatar';
+import { Text } from '../../typography/Text';
+import { Box as Well } from '../Box';
 
 // `AccordionSummary` doesn't take `sx` (its own internal `sx` — the hover,
 // focus and icon-rotation rules — is set AFTER spreading the caller's other
@@ -310,22 +313,7 @@ export const ComplexContent: Story = {
               </Typography>
               <Stack direction="row" spacing={1}>
                 {['A', 'B', 'C', 'D'].map((letter) => (
-                  <Box
-                    key={letter}
-                    sx={{
-                      width: 32,
-                      height: 32,
-                      borderRadius: '50%',
-                      backgroundColor: 'primary.main',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'white',
-                      fontSize: '0.875rem',
-                    }}
-                  >
-                    {letter}
-                  </Box>
+                  <Avatar key={letter} size="sm" fallback={letter} />
                 ))}
               </Stack>
             </Box>
@@ -560,7 +548,7 @@ export const AllStates: Story = {
         </AccordionDetails>
       </Accordion>
 
-      <Accordion sx={{ '&:hover': { backgroundColor: 'action.hover' } }}>
+      <Accordion>
         <AccordionSummary expandIcon={<ExpandMore />}>
           <Typography>Hover State (hover to see)</Typography>
         </AccordionSummary>
@@ -569,7 +557,7 @@ export const AllStates: Story = {
         </AccordionDetails>
       </Accordion>
 
-      <Accordion sx={{ '&:focus-within': { outline: '2px solid', outlineColor: 'primary.main' } }}>
+      <Accordion>
         <AccordionSummary expandIcon={<ExpandMore />}>
           <Typography>Focus State (tab to focus)</Typography>
         </AccordionSummary>
@@ -677,25 +665,22 @@ export const Responsive: Story = {
                 gap: 2,
               }}
             >
-              <Box sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 1 }}>
-                <Typography variant="caption">Item 1</Typography>
-              </Box>
-              <Box sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 1 }}>
-                <Typography variant="caption">Item 2</Typography>
-              </Box>
-              <Box sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 1 }}>
-                <Typography variant="caption">Item 3</Typography>
-              </Box>
+              <Well bg="sunken" p={2} radius="md">
+                <Text variant="caption">Item 1</Text>
+              </Well>
+              <Well bg="sunken" p={2} radius="md">
+                <Text variant="caption">Item 2</Text>
+              </Well>
+              <Well bg="sunken" p={2} radius="md">
+                <Text variant="caption">Item 3</Text>
+              </Well>
             </Box>
           </AccordionDetails>
         </Accordion>
 
         <Accordion
           variant="glass"
-          sx={{
-            backdropFilter: { xs: 'blur(8px)', md: 'blur(12px)' },
-            backgroundColor: { xs: 'rgba(255,255,255,0.7)', md: 'rgba(255,255,255,0.9)' },
-          }}
+          sx={{ backdropFilter: { xs: 'blur(8px)', md: 'blur(12px)' } }}
         >
           <AccordionSummary expandIcon={<ExpandMore />}>
             <Typography>Responsive Styling</Typography>

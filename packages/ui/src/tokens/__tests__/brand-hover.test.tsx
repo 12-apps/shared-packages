@@ -25,7 +25,6 @@ describe('a solid under the ink of the theme hovers on the fill the theme states
   it.each<[string, () => unknown]>([
     ['Pagination default', () => paginationStyles({ theme, customVariant: 'default' })],
     ['Pagination rounded', () => paginationStyles({ theme, customVariant: 'rounded' })],
-    ['Pagination dots', () => paginationStyles({ theme, customVariant: 'dots' })],
     ['Tabs pills', () => tabsRootStyles({ theme, customVariant: 'pills' } as Parameters<typeof tabsRootStyles>[0])],
     ['RadioGroup buttons', () => buttonRadioSx(theme, { selected: true, customColor: 'primary' })],
     ['RadioGroup gradient', () => buttonRadioSx(theme, { selected: true, customColor: 'primary', gradient: true })],
@@ -36,6 +35,18 @@ describe('a solid under the ink of the theme hovers on the fill the theme states
     ['Card gradient', () => card(theme, true)['&:hover']],
   ])('%s', (_name, styles) => {
     expect(paintsHover(styles())).toEqual([true, false]);
+  });
+
+  it('Pagination dots, which are marks and no fill, hover on a shade that is seen on the page and told from the dot at rest', () => {
+    const styles = paginationStyles({ theme, customVariant: 'dots' });
+    const dot = 'rgb(11, 94, 231)';
+    expect(JSON.stringify(styles)).toContain(`"backgroundColor":"${dot}","transform":"scale(1.4)"`);
+    expect(paintsHover(styles)).toEqual([false, false]);
+    expect(exactSeen(dot, '#ffffff')).toBeGreaterThanOrEqual(3);
+    expect(exactSeen(HOVERED.hover, '#ffffff')).toBeLessThan(3);
+    // The stated hover held at 3 on the page, `rgb(135, 149, 163)`, is 1.2 away from the dot at rest: nobody sees that change.
+    expect(exactSeen(dot, HOVERED.main)).toBeGreaterThanOrEqual(1.5);
+    expect(exactSeen('rgb(135, 149, 163)', HOVERED.main)).toBeLessThan(1.5);
   });
 
   it('a selected RadioGroup button writes in the ink of its fill', () => {

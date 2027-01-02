@@ -4,7 +4,7 @@ import { styled } from '@mui/material/styles/index.js';
 import React, { forwardRef, useCallback } from 'react';
 
 import type { StepColors } from './WorkflowStep.helpers';
-import { indicatorSizeFor, pendingFill, stepColors, stepPalette, workflowLabels } from './WorkflowStep.helpers';
+import { contentInk, indicatorSizeFor, pendingLine, stepColors, stepMark, stepPalette, workflowLabels } from './WorkflowStep.helpers';
 import { indicatorContent } from './WorkflowStep.logic';
 import type {
   StepConnectorProps,
@@ -13,7 +13,6 @@ import type {
   WorkflowStepProps,
 } from './WorkflowStep.types';
 import { rem } from '../../../tokens/relative';
-import { wordHere } from '../../../tokens/words-on-fill';
 
 // `outlined` shows the surface through a coloured rim; the other three fill it and
 // differ only in what border they keep.
@@ -26,6 +25,7 @@ const indicatorVariantStyles = (
     return {
       border: `${rem(theme, 2)} solid ${borderColor}`,
       backgroundColor: theme.palette.background.paper,
+      color: theme.palette.text.primary,
     };
   }
 
@@ -76,6 +76,7 @@ const StepIndicator = styled(Box, {
     isActive,
     isCompleted,
     isError,
+    isDisabled: disabled,
     variant,
   });
 
@@ -105,7 +106,7 @@ const StepIndicator = styled(Box, {
         boxShadow: theme.shadows[2],
       },
       '&:focus-visible': {
-        outline: `${rem(theme, 2)} solid ${palette.main}`,
+        outline: `${rem(theme, 2)} solid ${stepMark(theme, palette)}`,
         outlineOffset: rem(theme, 2),
       },
     }),
@@ -141,7 +142,7 @@ const StepContent = styled(Box, {
   '& .step-title': {
     fontSize: rem(theme, 14),
     fontWeight: theme.typography.fontWeightMedium,
-    color: wordHere(theme, 'primary'),
+    color: contentInk(theme, 'primary', disabled),
     marginBottom: theme.spacing(0.5),
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -151,7 +152,7 @@ const StepContent = styled(Box, {
 
   '& .step-description': {
     fontSize: rem(theme, 12),
-    color: wordHere(theme, 'secondary'),
+    color: contentInk(theme, 'secondary', disabled),
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -172,7 +173,7 @@ const StepConnector = styled(Box, {
   variant: WorkflowStepProps['variant'];
   animated: boolean;
 }>(({ theme, orientation, isCompleted, color, variant, animated }) => {
-  const connectorColor = isCompleted ? stepPalette(theme, color).main : pendingFill(theme);
+  const connectorColor = (isCompleted ? stepMark : pendingLine)(theme, stepPalette(theme, color));
 
   return {
     flex: 1,

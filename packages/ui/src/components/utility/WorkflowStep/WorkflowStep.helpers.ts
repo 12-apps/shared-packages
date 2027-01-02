@@ -7,7 +7,7 @@ import { inkPair } from '../../../tokens/ink';
 import { paletteKey } from '../../../tokens/scales';
 
 export { indicatorSizeFor } from './WorkflowStep.metrics';
-export { pendingFill } from './WorkflowStep.paint';
+export { contentInk, pendingLine, stepMark } from './WorkflowStep.paint';
 export type { StepColors } from './WorkflowStep.paint';
 export {
   progressValueRange,
@@ -23,8 +23,7 @@ type StepColor = NonNullable<WorkflowStepProps['color']>;
 /**
  * The step's colour pair, keyed through `paletteKey` so `danger` reads MUI's
  * `error` (the palette has no `danger`). `neutral` lands on `grey`, a ramp with
- * no `main`, so its pair is derived from the ramp — with the contrast computed,
- * not assumed.
+ * no `main`, so its pair is derived from the ramp.
  */
 export const stepPalette = (theme: Theme, color?: StepColor): StepPalette => {
   const key = paletteKey(color || 'primary');

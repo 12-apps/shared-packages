@@ -4,78 +4,57 @@ import Box from '@mui/material/Box/index.js';
 import Divider from '@mui/material/Divider/index.js';
 import MuiTab from '@mui/material/Tab/index.js';
 import MuiTabs from '@mui/material/Tabs/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { CustomTabPanel } from './TabsPanel';
 import {
-  COUNT_PILL,
   DISABLED_STRIP_OPACITY,
   drawsPanels,
   PANELS_GAP,
   TAB_BADGE,
-  TAB_CLOSE,
   TAB_LABEL_GAP,
 } from './Tabs.metrics';
-import { tabsRootStyles } from './Tabs.styles';
+import { alarmLook, indicatorPaint, type TabPlace } from './Tabs.inks';
+import { closeStyles, countStyles, tabsRootStyles, tabStyles } from './Tabs.styles';
+import type { TabsVariant } from './Tabs.base';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
 import { OnPage } from '../../../platform/on-page';
 import { rem, sxRem } from '../../../tokens/relative';
 
 const StyledTabs = styled(MuiTabs, {
-  shouldForwardProp: (prop) => !['customVariant', 'size', 'density', 'showDividers', 'sticky'].includes(prop as string) })<{ customVariant?: string; size?: string; density?: string; showDividers?: boolean; sticky?: boolean }>(
-  ({ theme, customVariant, size, density, showDividers, sticky, textColor }) => ({
-    ...tabsRootStyles({ theme, customVariant, size, density, showDividers, sticky, textColor: textColor === 'secondary' ? 'secondary' : 'primary' }) }),
+  shouldForwardProp: (prop) => !['customVariant', 'size', 'density', 'showDividers', 'sticky'].includes(prop as string) })<{ customVariant?: TabsProps['variant']; size?: string; density?: string; showDividers?: boolean; sticky?: boolean }>(
+  ({ theme, customVariant, size, density, showDividers }) => ({
+    ...tabsRootStyles({ theme, customVariant, size, density, showDividers }) }),
 );
 
-const CloseButton = styled(Box)(({ theme }) => ({
-  marginLeft: theme.spacing(TAB_CLOSE.ml),
-  padding: theme.spacing(TAB_CLOSE.p),
-  width: rem(theme, TAB_CLOSE.size),
-  height: rem(theme, TAB_CLOSE.size),
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  cursor: 'pointer',
-  borderRadius: '50%',
-  color: theme.palette.action.active,
-  '&:hover': {
-    backgroundColor: alpha(theme.palette.error.main, TAB_CLOSE.hoverWash),
-    color: theme.palette.error.main } }));
+/** A tab of the strip. MUI's `Tabs` hands each of its children `selected` and `textColor`. */
+const StyledTab = styled(MuiTab, { shouldForwardProp: (prop) => prop !== 'customVariant' })<{ customVariant: TabsVariant; selected?: boolean; textColor?: string }>(
+  ({ theme, customVariant, selected = false, disabled, textColor }) => ({
+    ...tabStyles(theme, { variant: customVariant, selected, off: disabled, textColor: textColor === 'secondary' ? 'secondary' : 'primary' }) }),
+);
 
-const BadgeWrapper = styled(Badge)(({ theme }) => ({
-  '& .MuiBadge-badge': {
-    right: rem(theme, TAB_BADGE.right),
-    top: rem(theme, TAB_BADGE.top),
-    fontSize: rem(theme, TAB_BADGE.fontSize),
-    minWidth: rem(theme, TAB_BADGE.size),
-    height: rem(theme, TAB_BADGE.size),
-    padding: 0 } }));
+/** Which tab a part is drawn in: it is the tab's ground the part reads on. */
+const placed = { shouldForwardProp: (prop: string) => !['place', 'tone', 'picked'].includes(prop) };
+
+const CloseButton = styled(Box, placed)<{ place: TabPlace }>(({ theme, place }) => closeStyles(theme, place));
+
+const BadgeWrapper = styled(Badge)(({ theme }) => {
+  const { ground, ink } = alarmLook(theme, theme.palette.error);
+  return {
+    '& .MuiBadge-badge': {
+      right: rem(theme, TAB_BADGE.right),
+      top: rem(theme, TAB_BADGE.top),
+      fontSize: rem(theme, TAB_BADGE.fontSize),
+      minWidth: rem(theme, TAB_BADGE.size),
+      height: rem(theme, TAB_BADGE.size),
+      padding: 0 },
+    '& :where(.MuiBadge-badge)': { backgroundColor: ground, color: ink } };
+});
 
 /** A tab's inline count pill, toned by what it asks for. */
-const CountPill = styled('span', {
-  shouldForwardProp: (prop) => prop !== 'tone',
-})<{ tone: NonNullable<TabCount['tone']> }>(({ theme, tone }) => {
-  const look = {
-    neutral: { backgroundColor: theme.palette.action.selected, color: theme.palette.text.secondary },
-    warning: { backgroundColor: alpha(theme.palette.warning.main, COUNT_PILL.warningWash), color: theme.palette.warning.dark },
-    danger: { backgroundColor: theme.palette.error.main, color: theme.palette.error.contrastText },
-  }[tone];
-  return {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: rem(theme, COUNT_PILL.height),
-    minWidth: rem(theme, COUNT_PILL.height),
-    padding: theme.spacing(0, COUNT_PILL.px),
-    borderRadius: rem(theme, COUNT_PILL.radius),
-    fontSize: rem(theme, COUNT_PILL.fontSize),
-    fontWeight: COUNT_PILL.fontWeight,
-    lineHeight: 1,
-    ...look,
-  };
-});
+const CountPill = styled('span', placed)<{ tone: NonNullable<TabCount['tone']>; place: TabPlace; picked: TabsProps['color'] }>(({ theme, tone, place, picked }) => countStyles(theme, { tone, place, picked }));
 
 const TABS_DEFAULTS: Partial<TabsProps> = {
   variant: 'default',
@@ -191,26 +170,29 @@ const buildTabsSx = ({
     borderBottom: 1,
     borderColor: 'divider' }),
   ...(indicatorColor && {
-    '& .MuiTabs-indicator': { backgroundColor: indicatorColor } }),
+    '& .MuiTabs-indicator': { background: (theme: Theme) => indicatorPaint(theme, indicatorColor).from } }),
   ...(disabled && { opacity: DISABLED_STRIP_OPACITY, pointerEvents: 'none' }) });
 
 // A tab's label: icon, text, optional close affordance, optionally badged.
 const TabLabel: React.FC<{
   item: TabItem;
+  place: TabPlace;
+  picked: TabsProps['color'];
   closeTabLabel: string;
   onClose: (event: React.MouseEvent | React.KeyboardEvent, tabId: string) => void;
-}> = ({ item, closeTabLabel, onClose }) => {
+}> = ({ item, place, picked, closeTabLabel, onClose }) => {
   const content = (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: TAB_LABEL_GAP }}>
       {item.icon}
       <span>{item.label}</span>
       {item.count !== undefined && (
-        <CountPill tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
+        <CountPill place={place} picked={picked} tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
           {item.count.value}
         </CountPill>
       )}
       {item.closable && (
         <CloseButton
+          place={place}
           onClick={(e) => onClose(e, item.id)}
           role="button"
           tabIndex={0}
@@ -229,7 +211,7 @@ const TabLabel: React.FC<{
   if (item.badge === undefined) return content;
 
   return (
-    <BadgeWrapper badgeContent={item.badge} color="error">
+    <BadgeWrapper badgeContent={item.badge}>
       {content}
     </BadgeWrapper>
   );
@@ -274,11 +256,13 @@ const TabsBar: React.FC<
       disabled: p.disabled })}
   >
     {items.map((item, index) => (
-      <MuiTab
+      <StyledTab
         key={item.id}
+        customVariant={p.variant ?? 'default'}
         value={item.id}
-        label={<TabLabel closeTabLabel={p.closeTabLabel} item={item} onClose={onCloseTab} />}
+        label={<TabLabel closeTabLabel={p.closeTabLabel} item={item} place={{ variant: p.variant ?? 'default', selected: item.id === value }} picked={p.color} onClose={onCloseTab} />}
         disabled={item.disabled || p.disabled}
+        disableFocusRipple
         className={item.className}
         id={`tab-${item.id}`}
         aria-controls={drawsPanels({ items, density: p.density }) ? `tabpanel-${item.id}` : undefined}

@@ -1,5 +1,6 @@
 import { getContrastRatio } from './color';
 import { inkOn } from './hold-contrast';
+import { inkFor, type InkTheme } from './ink-for';
 import { DARK_TEXT_PRIMARY, inkOver, LIGHT_TEXT_PRIMARY, type InkChoices } from './ink-over';
 
 /** The ratio a step's digit is held to in dark mode (WCAG's for body text). */
@@ -50,7 +51,7 @@ function paintedContrast(ink: string, fill: string): number {
  * reads 4.61:1. The scores here are of the composited ink, so the 87% dark ink
  * never wins as if it were solid black.
  */
-export function stepInkOver(theme: StepTonesTheme, fill: string, lightInk: string, inks?: InkChoices): string {
+function stepInkOver(theme: StepTonesTheme, fill: string, lightInk: string, inks?: InkChoices): string {
   if (theme.palette.mode !== 'dark') return lightInk;
   const kept = inkOver([fill], lightInk, inks);
   const { light, dark } = inks ?? { light: LIGHT_TEXT_PRIMARY, dark: DARK_TEXT_PRIMARY };
@@ -64,6 +65,15 @@ export function stepInkOver(theme: StepTonesTheme, fill: string, lightInk: strin
     return kept;
   }
 }
+
+/**
+ * A digit on a step's fill, the strongest of {@link stepInkOver} at the number the theme declares. One that is `off` keeps
+ * that ink as it is: a disabled digit is held to no number.
+ */
+export const stepDigit = (theme: StepTonesTheme & InkTheme, fill: string, ink: string, { inks, off = false }: { inks?: InkChoices; off?: boolean } = {}): string => {
+  const strongest = stepInkOver(theme, fill, ink, inks);
+  return off ? strongest : inkFor(theme, { ink: strongest, on: [fill] });
+};
 
 /**
  * A disabled step's digit ink (FUT-8133). Light mode keeps `text.disabled`, and

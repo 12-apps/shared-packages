@@ -1,6 +1,6 @@
-import { alpha } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 
+import { fillAround } from '../../../tokens/page-around';
 import { rem, rems } from '../../../tokens/relative';
 
 import type { AccordionVariant } from './Accordion.base';
@@ -9,39 +9,42 @@ import {
   ACCORDION_GLASS,
   ACCORDION_SEPARATED,
   ACCORDION_TRANSITION,
-  hoveredPanel,
 } from './Accordion.metrics';
+import { panelPaint } from './Accordion.paint';
 
 const BASE_TRANSITION = `all ${ACCORDION_TRANSITION.ms / 1000}s cubic-bezier(${ACCORDION_TRANSITION.bezier.join(', ')})`;
 
 // Deliberately unannotated: the inferred union of literals assigns to MUI's
 // `sx`, whereas a `CSSObject` return type does not survive being spread into it.
 export const accordionVariantStyles = (theme: Theme, variant: AccordionVariant, disabled = false) => {
+  const { glass, bordered, hovered } = panelPaint(theme);
   switch (variant) {
     case 'glass':
       return {
-        backgroundColor: alpha(theme.palette.background.paper, ACCORDION_GLASS.background.rest),
+        backgroundColor: glass.rest.ground,
         backdropFilter: `blur(${rem(theme, ACCORDION_GLASS.blurPx)}) saturate(180%)`,
-        border: `1px solid ${alpha(theme.palette.primary.main, ACCORDION_GLASS.border.rest)}`,
+        // On the fill of a `Box` the words are held on that fill, so the glass may neither strengthen it nor lay a veil on it.
+        ...(fillAround(theme) ? { backdropFilter: `blur(${rem(theme, ACCORDION_GLASS.blurPx)})`, backgroundImage: 'none' } : {}),
+        border: `1px solid ${glass.rest.line}`,
         borderRadius: theme.spacing(ACCORDION_GLASS.radiusUnits),
         transition: BASE_TRANSITION,
         '&:before': {
           display: 'none',
         },
         '&:hover': {
-          backgroundColor: alpha(theme.palette.background.paper, ACCORDION_GLASS.background.hover),
-          border: `1px solid ${alpha(theme.palette.primary.main, ACCORDION_GLASS.border.hover)}`,
+          backgroundColor: glass.hover.ground,
+          border: `1px solid ${glass.hover.line}`,
           transform: `translateY(${rem(theme, -ACCORDION_GLASS.liftPx)})`,
-          boxShadow: `${rems(theme, 0, ACCORDION_GLASS.shadow.offsetY, ACCORDION_GLASS.shadow.blurRadius)} ${alpha(theme.palette.primary.main, ACCORDION_GLASS.shadow.alpha)}`,
+          boxShadow: `${rems(theme, 0, ACCORDION_GLASS.shadow.offsetY, ACCORDION_GLASS.shadow.blurRadius)} ${glass.shadow}`,
         },
         '&.Mui-expanded': {
-          backgroundColor: alpha(theme.palette.background.paper, ACCORDION_GLASS.background.expanded),
-          border: `1px solid ${alpha(theme.palette.primary.main, ACCORDION_GLASS.border.expanded)}`,
+          backgroundColor: glass.expanded.ground,
+          border: `1px solid ${glass.expanded.line}`,
         },
       };
     case 'bordered':
       return {
-        border: `1px solid ${theme.palette.divider}`,
+        border: `1px solid ${bordered.line}`,
         borderRadius: theme.spacing(ACCORDION_BORDERED.radiusUnits),
         transition: BASE_TRANSITION,
         '&:before': {
@@ -51,11 +54,11 @@ export const accordionVariantStyles = (theme: Theme, variant: AccordionVariant, 
           marginBottom: theme.spacing(ACCORDION_BORDERED.gapUnits),
         },
         '&:hover': {
-          borderColor: theme.palette.primary.main,
-          boxShadow: `${rems(theme, 0, 0, 0, ACCORDION_BORDERED.ring.spread)} ${alpha(theme.palette.primary.main, ACCORDION_BORDERED.ring.alpha)}`,
+          borderColor: bordered.marked,
+          boxShadow: `${rems(theme, 0, 0, 0, ACCORDION_BORDERED.ring.spread)} ${bordered.ring}`,
         },
         '&.Mui-expanded': {
-          borderColor: theme.palette.primary.main,
+          borderColor: bordered.marked,
         },
       };
     case 'separated':
@@ -82,7 +85,7 @@ export const accordionVariantStyles = (theme: Theme, variant: AccordionVariant, 
       return {
         transition: BASE_TRANSITION,
         '&:hover': {
-          backgroundColor: hoveredPanel(theme, disabled),
+          backgroundColor: hovered(disabled),
         },
       };
   }

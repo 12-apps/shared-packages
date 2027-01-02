@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { blend, decomposeColor, getContrastRatio } from '../color';
 import { inkOver } from '../ink-over';
-import { stepDisabledInk, stepFills, stepInkOver } from '../step-tones';
+import { stepDigit, stepDisabledInk, stepFills } from '../step-tones';
 
 import { ANY_SEED } from './any-seed';
 
@@ -35,13 +35,13 @@ const inksFor = (index: number): string[] => {
 describe('the step tones ask the token and answer as before', () => {
   it('the ink over any fill, by night', () => {
     const moved = ANY_SEED.flatMap((fill, index) =>
-      inksFor(index).filter((ink) => stepInkOver(night, fill, ink, BODY) !== formerInk(fill, ink)).map((ink) => `${ink} on ${fill}`),
+      inksFor(index).filter((ink) => stepDigit(night, fill, ink, { inks: BODY, off: true }) !== formerInk(fill, ink)).map((ink) => `${ink} on ${fill}`),
     );
     expect(moved).toEqual([]);
   });
 
   it('the ink over any fill, by day', () => {
-    const moved = ANY_SEED.flatMap((fill, index) => inksFor(index).filter((ink) => stepInkOver(day, fill, ink, BODY) !== ink));
+    const moved = ANY_SEED.flatMap((fill, index) => inksFor(index).filter((ink) => stepDigit(day, fill, ink, { inks: BODY, off: true }) !== ink));
     expect(moved).toEqual([]);
   });
 

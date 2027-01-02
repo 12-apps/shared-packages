@@ -60,6 +60,17 @@ describe('WorkflowStep colours', () => {
     });
   });
 
+  it('keeps the ink the theme carries on a done step that is off', () => {
+    const own = createTheme({ palette: { primary: { main: '#6366F1' } } });
+    render(
+      <ThemeProvider theme={own}>
+        <WorkflowStep steps={steps} currentStep={1} disabled data-testid="workflow" />
+      </ThemeProvider>,
+    );
+    expect(own.palette.primary.contrastText).toBe('#fff');
+    expect(screen.getByTestId('workflow-indicator-0')).toHaveStyle({ color: 'rgb(255, 255, 255)' });
+  });
+
   it('maps danger onto the palette error entry', () => {
     expect(stepPalette(theme, 'danger').main).toBe(theme.palette.error.main);
     expect(stepPalette(theme, 'danger').contrastText).toBe(theme.palette.error.contrastText);

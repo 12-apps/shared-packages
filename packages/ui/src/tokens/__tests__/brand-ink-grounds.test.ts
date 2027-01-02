@@ -99,11 +99,11 @@ brandInkGroundCases(
     // A Command is a dialog: it stands over the page, never on the Box it is opened from.
     return [...menubar(theme), ...(fill ? [] : command(theme)), ...toggle(theme), ...others(theme)];
   },
-  ['Command.styles.ts', 'Menubar.ink.ts', 'Menubar.styles.ts', 'Pagination.styles.ts', 'RadioGroup.styles.ts', 'Slider.styles.ts', 'Toggle.styles.ts'],
+  ['Command.styles.ts', 'Menubar.ink.ts', 'Menubar.styles.ts', 'RadioGroup.styles.ts', 'Slider.styles.ts', 'Toggle.styles.ts'],
   {
-    ...reads('the signals and the neutral only', ['Tabs.tsx', 'schedule-tones.base.ts']),
+    ...reads('the signals and the neutral only', ['Tabs.inks.ts', 'schedule-tones.base.ts']),
     ...reads('its own flat colour, never a brand', ['Progress.metrics.ts']),
-    ...reads("the brand's flat colour", ['Avatar.metrics.ts', 'Avatar.view.tsx', 'Button.progress.colors.ts', 'Carousel.parts.tsx', 'CategorySelect.styles.ts', 'Tabs.styles.ts']),
+    ...reads("the brand's flat colour", ['Avatar.metrics.ts', 'Avatar.view.tsx', 'Button.progress.colors.ts', 'Carousel.parts.tsx', 'CategorySelect.styles.ts']),
     ...reads('the paint under it, calculated in the file', ['AnimatedIcon.base.ts', 'Button.hover.ts', 'Button.styles.ts', 'Button.variants.ts', 'Calendar.band.ts', 'Card.styles.ts', 'Switch.styles.ts']),
     ...reads('nothing: the ink is carried in the palette and no text is written in it', ['InputOTP.styles.ts', 'Textarea.styles.ts']),
     ...reads('both stops, the second one the fill the ink is held on', ['ToggleGroup.chosen.ts', 'ToggleGroup.tsx']),
@@ -151,7 +151,7 @@ describe('the screens the review measured (FUT-8028)', () => {
     for (const stop of fillsOf(chosen) ?? []) expect(exactSeen(String(chosen.color), stop)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(['default', 'rounded'])('the chosen page takes the ink of a Button on a bare MUI theme, %s', (customVariant) => {
+  it.each(['default', 'rounded'] as const)('the chosen page takes the ink of a Button on a bare MUI theme, %s', (customVariant) => {
     const bare = createTheme({ palette: { primary: { main: '#6366f1' } } });
     const item = (paginationStyles({ theme: bare, customVariant }) as Rule)['& .MuiPaginationItem-root'] as Rule;
     const chosen = item['&.Mui-selected'] as Rule;

@@ -8,6 +8,7 @@ import type { FC } from 'react';
 import React from 'react';
 
 import { ITEMS_PER_PAGE_FONT, ITEMS_PER_PAGE_MIN_WIDTH, PAGE_INFO_FONT, scaleFor } from './Pagination.metrics';
+import { asideInk } from './Pagination.paint';
 import { asFieldSize, fieldTextFieldStyles } from '../../../tokens/field-height';
 import { rem, sxRem } from '../../../tokens/relative';
 import { RAISED_POPUP } from '../../../utils/raised-paper';
@@ -25,6 +26,9 @@ const PageInfoContainer = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   gap: theme.spacing(1),
 }));
+
+/** A word beside the pages, read on whatever the control stands on. */
+const AsideWord = styled(Typography)(({ theme }) => ({ color: asideInk(theme) }));
 
 export interface ItemsPerPageSelectProps {
   /** The label in front of the select. REQUIRED — it was `"Show:"`. */
@@ -47,9 +51,7 @@ export const ItemsPerPageSelect: FC<ItemsPerPageSelectProps> = ({
   onChange,
 }) => (
   <ItemsPerPageContainer>
-    <Typography variant="body2" color="text.secondary">
-      {pageSizeLabel}
-    </Typography>
+    <AsideWord variant="body2">{pageSizeLabel}</AsideWord>
     <FormControl size="small" sx={(theme) => ({ minWidth: rem(theme, ITEMS_PER_PAGE_MIN_WIDTH), ...fieldTextFieldStyles(theme, asFieldSize(size)) })}>
       <Select
         value={value}
@@ -79,13 +81,12 @@ export const PageInfo: FC<{ size: string; testId: string; children: React.ReactN
   children,
 }) => (
   <PageInfoContainer>
-    <Typography
+    <AsideWord
       variant="body2"
-      color="text.secondary"
       sx={{ fontSize: sxRem(scaleFor(size, PAGE_INFO_FONT)) }}
       data-testid={testId}
     >
       {children}
-    </Typography>
+    </AsideWord>
   </PageInfoContainer>
 );

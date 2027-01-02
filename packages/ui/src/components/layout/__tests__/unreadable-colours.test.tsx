@@ -53,23 +53,15 @@ const webOnly = {
 
 /** A light, a shadow or a fade of the colour, calculated by `alpha`, which reads only what it can. */
 const ON_COLOR: Thrown = {
-  'AnimatedIcon glow': ['primary.main'],
-  'Avatar glow': [...EVERY_ROLE],
-  'Avatar interactive': [...EVERY_ROLE],
-  'Avatar loading': [...EVERY_ROLE],
   'Button ghost': [...EVERY_ROLE, 'background.paper'],
   'Button outline': [...EVERY_ROLE, 'background.paper'],
-  'Button solid': [...EVERY_ROLE],
-  'Card glass': ['background.paper', 'primary.main'],
-  'Card glow': ['primary.main'],
-  InstallPrompt: ['primary.main'],
-  SequenceResolver: ['primary.main'],
   'SequenceResolver step': ['background.paper', 'divider'],
 };
 
 /** What MUI cannot read either, where it mixes a colour itself. */
 const ON_WORDS: Thrown = {
   ...ON_COLOR,
+  'Button solid': [...EVERY_ROLE],
   'Card gradient': ['primary.main'],
   Dashboard: [...EVERY_ROLE, 'action.active'],
   'Dashboard filters': [...EVERY_ROLE, 'action.active'],
@@ -90,7 +82,7 @@ const ON_WORDS_AS_VARIABLES: Thrown = {
   'Progress held': ['info.main'],
   'Progress timed': [...EVERY_ROLE],
   'Progress timed on a role': ['info.main'],
-  SequenceResolver: ['primary.main', 'warning.main'],
+  SequenceResolver: ['warning.main'],
   'SequenceResolver step': ['background.paper', 'divider', 'warning.main'],
 };
 

@@ -16,15 +16,19 @@ const renderTabs = (props: Partial<TabsProps> = {}): void => {
   render(<Tabs closeTabLabel="Fechar" value="a" onChange={vi.fn()} items={bare} dataTestId="t" {...props} />);
 };
 
+const VARIANTS = ['default', 'pills', 'underline', 'enclosed'] as const;
+
 describe('Tabs density', () => {
   // jsdom applies rules in insertion order and ignores specificity: MUI's own
-  // `Tab` rules have to be on the page before the strip's, as they are not on a first render.
+  // `Tab` rules have to be on the page before the strip's, as they are not on a first render. Each variant's tab has its own.
   beforeAll(() => {
-    renderTabs();
-    cleanup();
+    for (const variant of VARIANTS) {
+      renderTabs({ variant });
+      cleanup();
+    }
   });
 
-  it.each(['default', 'pills', 'underline', 'enclosed'] as const)('compact: a %s tab is 30px with 2px above and below', (variant) => {
+  it.each(VARIANTS)('compact: a %s tab is 30px with 2px above and below', (variant) => {
     renderTabs({ variant, density: 'compact' });
     const style = getComputedStyle(screen.getByRole('tab', { name: 'Bebidas' }));
     expect(style.minHeight).toBe('1.875rem');

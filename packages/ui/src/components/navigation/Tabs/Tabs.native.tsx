@@ -2,7 +2,8 @@ import * as React from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 
 import { TabLabel } from './TabLabel.native';
-import type { TabItem } from './Tabs.base';
+import type { TabItem, TabsVariant } from './Tabs.base';
+import { stripLine } from './Tabs.inks';
 import { DISABLED_STRIP_OPACITY, drawsPanels, PANELS_GAP } from './Tabs.metrics';
 import { tabsPaint, type TabsPaint, type TabsPaintArgs } from './Tabs.paint.native';
 import type { TabsProps } from './Tabs.types.native';
@@ -84,6 +85,7 @@ interface TabProps {
   disabled: boolean;
   /** Not the last one, so a ruled strip draws its rule after it. */
   ruled: boolean;
+  variant: TabsVariant;
   paint: TabsPaint;
   testID: string;
   controls: string | undefined;
@@ -94,7 +96,7 @@ interface TabProps {
   focusProps: ReturnType<ReturnType<typeof useTabKeys>['tabProps']>;
 }
 
-function Tab({ item, selected, disabled, ruled, paint, testID, controls, closeTabLabel, onSelect, onClose, onLayout, focusProps }: TabProps): React.JSX.Element {
+function Tab({ item, selected, disabled, ruled, variant, paint, testID, controls, closeTabLabel, onSelect, onClose, onLayout, focusProps }: TabProps): React.JSX.Element {
   // A screen reader stops at the tab and cannot reach the button inside it, so
   // closing is also one of the tab's own actions there.
   const closing = item.closable === true && !disabled;
@@ -122,7 +124,7 @@ function Tab({ item, selected, disabled, ruled, paint, testID, controls, closeTa
             item={item}
             disabled={disabled}
             closeTabLabel={closeTabLabel}
-            onSolid={selected && paint.solid}
+            place={{ variant, selected, hot: pressed }}
             onClose={onClose}
             textStyle={paint.label({ selected, disabled, pressed })}
           />
@@ -195,6 +197,7 @@ function TabsBar({ testID, ...props }: TabsProps & { testID: string }): React.JS
             selected={item.id === value}
             disabled={disabled || item.disabled === true}
             ruled={index < items.length - 1}
+            variant={props.variant ?? 'default'}
             paint={paint}
             testID={`${testID}-tab-${index}`}
             controls={panels ? `tabpanel-${item.id}` : undefined}
@@ -223,7 +226,7 @@ export const Tabs = React.forwardRef<View, TabsProps>(function Tabs(props, ref) 
   return (
     <View ref={ref} testID={testId} style={style}>
       <TabsBar {...props} testID={testId} />
-      {showDividers && variant !== 'enclosed' ? <View style={{ height: 1, backgroundColor: theme.palette.divider }} /> : null}
+      {showDividers && variant !== 'enclosed' ? <View style={{ height: 1, backgroundColor: stripLine(theme) }} /> : null}
       {drawsPanels({ items, density }) ? (
         <View style={{ marginTop: variant === 'enclosed' ? 0 : theme.spacing(PANELS_GAP) }}>
           {items.map((item, index) => (
