@@ -5,9 +5,10 @@
  * snaps to the nearer side, as a phone's floating bubbles do, at the height it
  * was let go, and the device remembers the spot (`./preferences.ts`).
  *
- * A press that travels under six pixels is a tap and reaches the button
- * untouched; anything further is a drag, and the click that follows it is
- * swallowed, so moving the button never opens what it points at.
+ * The drag is `Draggable`'s. A press that travels under six pixels (4dp on a
+ * device) is a tap and reaches the button untouched; anything further is a
+ * drag, and the click that follows it is swallowed, so moving the button never
+ * opens what it points at.
  *
  * `bottom` is a CSS length the host owns — usually its own inset over a bottom
  * bar — so the resting spot clears whatever the host docks at the foot.
@@ -17,12 +18,11 @@
  * same `{ side, y }` a drag stores) — for a host whose own controls live in
  * the foot. A drag still snaps it to the nearer side; the rest is only the start.
  */
-import { useRef, type JSX, type ReactNode } from 'react';
+import type { JSX, ReactNode } from 'react';
 
-import { Box } from '@12-apps/ui/mui/Box';
+import { Draggable, type DraggableSpot } from '@12-apps/ui/utility/Draggable';
 
-import { EDGE_GAP_PX, RESTING_SPAN_PX, type AttentionDockRest } from './dock-geometry';
-import { useDockDrag } from './use-dock-drag';
+import { EDGE_GAP_PX, RESTING_SPAN_PX, spotOfDrop, type AttentionDockRest } from './dock-geometry';
 import type { AttentionDockPosition } from './preferences';
 import { useClearOfControls } from './use-clear-of-controls';
 
@@ -45,46 +45,17 @@ export interface AttentionDockProps {
   readonly children: ReactNode;
 }
 
+/** The round button the dock is placed by: its sums are the button's, whatever else the dock holds. */
+const BUTTON = { width: RESTING_SPAN_PX - EDGE_GAP_PX, height: RESTING_SPAN_PX - EDGE_GAP_PX };
+
+/** The least room between the dock and the screen's edges, and what a kept height is counted from. */
+const MARGIN = EDGE_GAP_PX / 2;
+
 /**
- * Its distance from the side it rests on: 12px on a phone, 24px from `sm` up —
+ * Its distance from the side it rests on: 12px on a phone, 24px from `sm` up,
  * the approved boards' own pads, the screen's edge being closer on a phone.
  */
-const SIDE_GAP = { xs: '12px', sm: '24px' } as const;
-
-/** The foot's centre: half the screen in, less half its own width. */
-const CENTRE = { left: '50%', transform: 'translateX(-50%)' } as const;
-
-function placement(
-  live: { readonly left: number; readonly top: number } | null,
-  position: AttentionDockPosition | null,
-  bottom: string,
-  rest: AttentionDockRest,
-): Record<string, number | string | Record<string, string>> {
-  if (live !== null) return { left: live.left, top: live.top };
-  if (position === null) {
-    if (rest === 'center') return { ...CENTRE, bottom };
-    if (rest === 'right') return { right: SIDE_GAP, bottom };
-    return onEdge(rest, bottom);
-  }
-  return onEdge(position, bottom);
-}
-
-/** A spot on a side's edge, `y` of the way down: where a drag left it, or a host's rest. */
-function onEdge(position: AttentionDockPosition, bottom: string): Record<string, string | Record<string, string>> {
-  const restore = (vh: string): string =>
-    `min(calc((${vh} - ${RESTING_SPAN_PX}px) * ${position.y} + ${EDGE_GAP_PX / 2}px), calc(${vh} - ${bottom} - ${RESTING_SPAN_PX - EDGE_GAP_PX}px))`;
-  return {
-    [position.side]: SIDE_GAP,
-    // Stored against `innerHeight`, which is the DYNAMIC viewport — `100vh` is
-    // the large one on a phone and would land it behind the browser's own bar.
-    // `100vh` stays as the fallback for engines without `dvh` (older WebViews),
-    // where the `dvh` declaration would otherwise drop the whole `top`. Never
-    // below the host's resting inset either, so a stored spot cannot sit on
-    // the host's bottom bar.
-    top: restore('100vh'),
-    '@supports (height: 100dvh)': { top: restore('100dvh') },
-  };
-}
+const SIDE_GAP = { xs: 12, sm: 24 };
 
 /** The position it is at: the reader's, or else a host's resting spot when that is one. */
 function spotOf(position: AttentionDockPosition | null, rest: AttentionDockRest): AttentionDockPosition | null {
@@ -97,11 +68,11 @@ function namedSide(position: AttentionDockPosition | null, rest: AttentionDockRe
   return spotOf(position, rest)?.side ?? 'right';
 }
 
-/** The hand's look: a grabbing cursor and a lifted shadow while it is dragged. */
-function dragLook(dragging: boolean): { cursor: string; filter: string } {
-  return dragging
-    ? { cursor: 'grabbing', filter: 'drop-shadow(0 12px 18px rgba(0,0,0,0.3))' }
-    : { cursor: 'grab', filter: 'none' };
+/** Where it is drawn: on the foot until it is moved, or at its height on a side's edge. */
+function placeOf(position: AttentionDockPosition | null, rest: AttentionDockRest): DraggableSpot {
+  const spot = spotOf(position, rest);
+  if (spot === null) return { x: rest === 'center' ? 'center' : 1 };
+  return { x: spot.side === 'left' ? 0 : 1, y: spot.y };
 }
 
 export function AttentionDock({
@@ -113,35 +84,29 @@ export function AttentionDock({
   onClear,
   children,
 }: AttentionDockProps): JSX.Element {
-  const { live, handlers } = useDockDrag(onMove);
   const side = spotOf(position, rest)?.side ?? 'right';
-  const box = useRef<HTMLElement | null>(null);
-  useClearOfControls(box, side, onClear);
+  const box = useClearOfControls(side, onClear);
   return (
-    <Box
+    <Draggable
       ref={box}
-      data-testid="attention-dock"
+      dataTestId="attention-dock"
       data-side={namedSide(position, rest)}
-      {...handlers}
-      sx={{
-        position: 'fixed',
-        ...placement(live, position, bottom, rest),
-        zIndex,
-        display: 'flex',
-        // The small things sit on the INNER side, so nothing hangs off the screen.
-        flexDirection: side === 'left' ? 'row-reverse' : 'row',
-        alignItems: 'center',
-        gap: '12px',
-        touchAction: 'none',
-        userSelect: 'none',
-        // The box between and around its drawn parts takes no tap (ADR 0121: an overlay covers only with its
-        // opaque parts): a press lands on a button or the note, and bubbles up to the drag handlers here.
-        pointerEvents: 'none',
-        '& button, & [data-testid="attention-empty"]': { pointerEvents: 'auto' },
-        ...dragLook(live !== null),
-      }}
+      spot={placeOf(position, rest)}
+      size={BUTTON}
+      margin={MARGIN}
+      sideGap={SIDE_GAP}
+      foot={bottom}
+      zIndex={zIndex}
+      // The small things sit on the INNER side, so nothing hangs off the screen.
+      direction={side === 'left' ? 'row-reverse' : 'row'}
+      gap={12}
+      lifted
+      // The box between and around its drawn parts takes no tap (ADR 0121: an overlay covers only with its
+      // opaque parts): a press lands on a button or the note, and drags the dock from there.
+      pressThrough
+      onDrop={(drop) => onMove(spotOfDrop(drop, { margin: MARGIN, span: RESTING_SPAN_PX }, drop.screen))}
     >
       {children}
-    </Box>
+    </Draggable>
   );
 }

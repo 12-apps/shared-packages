@@ -8,7 +8,7 @@
  * none of its drawn parts has a control under it. The reader can still drag it anywhere; the nudge is for this
  * opening only, as a drag of the opened dock is (`use-dock-spot.ts`).
  */
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { EDGE_GAP_PX, RESTING_SPAN_PX } from './dock-geometry';
 import type { AttentionDockPosition } from './preferences';
@@ -187,12 +187,14 @@ function clearShift(dock: HTMLElement): number {
  * Places the opened dock off the page's controls, as it mounts and again whenever the page changes under it:
  * a route (rows replaced), a resize, rows arriving late. Not while the reader holds it, and not at all after
  * they have: a drag is theirs for this opening.
+ *
+ * Give the ref it answers to the dock. `use-clear-of-controls.native.ts` is the phone's.
  */
 export function useClearOfControls(
-  ref: RefObject<HTMLElement | null>,
   side: 'left' | 'right',
   onClear: ((position: AttentionDockPosition) => void) | undefined,
-): void {
+): (dock: unknown) => void {
+  const ref = useRef<HTMLElement | null>(null);
   // The latest handler and side, read when a placement runs rather than when the effect was set up.
   const latest = useRef({ side, onClear });
   latest.current = { side, onClear };
@@ -262,5 +264,8 @@ export function useClearOfControls(
       window.removeEventListener('resize', settle);
       window.removeEventListener('popstate', settle);
     };
+  }, []);
+  return useCallback((dock: unknown) => {
+    ref.current = dock instanceof HTMLElement ? dock : null;
   }, []);
 }
