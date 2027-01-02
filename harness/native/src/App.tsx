@@ -16,6 +16,8 @@ import { EdgePairs } from './ChoiceRowPieces';
 import { CreatableSelectSections } from './CreatableSelectSections';
 import { DataViewsSection } from './DataViewsSection';
 import { DialogPlacementSection } from './DialogPlacementSection';
+import { DiscountsView } from './DiscountsView';
+import { DraggableSection } from './DraggableSection';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { EntitlementsView } from './EntitlementsView';
 import { FeatureFlagsSection } from './FeatureFlagsSection';
@@ -53,6 +55,7 @@ const PLAIN_VIEWS: Record<string, (mode: 'light' | 'dark') => React.JSX.Element>
   'select-list': () => <SelectListSections />,
   'email-previews': () => <EmailPreviewsSection />,
   entitlements: () => <EntitlementsView screen={queryParam('screen') ?? 'page'} state={queryParam('state')} />,
+  discounts: () => <DiscountsView state={queryParam('state')} locale={queryParam('locale')} />,
   'feature-flags': () => <FeatureFlagsSection />,
   'integration-log': () => <IntegrationLogView />,
   'audit-trail': () => <AuditTrailView fontScale={Number(queryParam('fontScale')) || undefined} />,
@@ -79,6 +82,14 @@ PORTAL_VIEWS.add('product-research');
 PORTAL_VIEWS.add('tenant-lifecycle').add('tenant-domains');
 // The question before an assistant is disconnected does too.
 PORTAL_VIEWS.add('ai-connect');
+// The discount form, its pickers and the bulk dialog do too.
+PORTAL_VIEWS.add('discounts');
+
+/** The views drawn in the root itself, with no `Screen` around them. */
+const ROOT_VIEWS: Record<string, () => React.JSX.Element> = {
+  'select-list-document': () => <SelectListDocument />,
+  draggable: () => <DraggableSection />,
+};
 
 /** What the `Screen` holds: the sections of one view, or the whole gallery. */
 function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' }): React.JSX.Element {
@@ -120,6 +131,7 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * `&form=long` one with long texts and `&form=steps` one in steps.
  * `?view=data-views` is the whole DataViews table alone, in server mode.
  * `?view=dialog-placement` is a `Dialog` placed by the window's width.
+ * `?view=draggable` is a round button and an edge tab that can be dragged.
  * `?view=route` is a route that crashes and a list with no address bar
  * (`@12-apps/observability-frontend/react`, `@12-apps/app-shell/react/server-data-views`).
  * `?view=shell` is the shell of an app (`@12-apps/app-shell/react`), whose
@@ -140,6 +152,8 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * `&screen=network` its network overview.
  * `?view=entitlements` renders the plan page of `@12-apps/entitlements`,
  * `&screen=summary` its summary, `&screen=locked` a page the plan locks.
+ * `?view=discounts` is the discounts admin of `@12-apps/discounts`,
+ * `&state=empty`, `fails` or `refused` what its server answers.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`, and `?view=toast-host` the
  * toast host of `@12-apps/notifications/toast/react`, under a `PortalHost`
@@ -157,18 +171,20 @@ export function App(): React.JSX.Element {
   const asked = queryParam('mode');
   const mode = asked === 'dark' || asked === 'light' ? asked : system;
   const theme = React.useMemo(() => ({ mode }) as const, [mode]);
-  const Root = PORTAL_VIEWS.has(queryParam('view') ?? '') ? PortalHost : React.Fragment;
+  const view = queryParam('view');
+  const Root = PORTAL_VIEWS.has(view ?? '') ? PortalHost : React.Fragment;
+  const RootView = view !== null && Object.hasOwn(ROOT_VIEWS, view) ? ROOT_VIEWS[view] : undefined;
   return (
     <UiProvider theme={theme}>
       <ToastProvider>
         <Root>
           <View style={{ flex: 1 }}>
             <SonnerProvider dismissLabel="Fechar aviso" hiddenCountLabel={(count) => `Mais ${count}`}>
-              {queryParam('view') === 'select-list-document' ? (
-                <SelectListDocument />
+              {RootView ? (
+                <RootView />
               ) : (
                 <Screen dataTestId="app-root" p={2} gap={3}>
-                  <Sections view={queryParam('view')} mode={mode} />
+                  <Sections view={view} mode={mode} />
                 </Screen>
               )}
             </SonnerProvider>

@@ -1,4 +1,4 @@
-import type { ChartDataPoint, ChartProps } from './Chart.types.native';
+import type { ChartDataPoint, ChartProps } from './Chart.props.native';
 import type { ChartSpec } from './ChartSpec.types';
 import { specToChartProps as toProps } from './chart-spec';
 import { registerChartSpecRenderer as register, type ChartSpecRenderContext } from './chart-spec-registry';

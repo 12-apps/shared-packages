@@ -8,7 +8,7 @@ import type {
   TableFilterMainProps,
   TableFilterPanelProps,
   TableFilterProps,
-} from './TableFilter.types.native';
+} from './TableFilter.props.native';
 import { TableFilterContext, useTableFilterContext } from './TableFilterContext';
 import { ClearCountContext } from './TableFilterDraft.native';
 import {

@@ -2,7 +2,7 @@ import * as React from 'react';
 import Svg, { G, Path } from 'react-native-svg';
 
 import { chartAnimationMs, resolveSeries, TOOLTIP } from './Chart.metrics';
-import type { ChartProps, ChartSeries } from './Chart.types.native';
+import type { ChartProps, ChartSeries } from './Chart.props.native';
 import { AxisLines, AxisTexts, ChartGrid } from './ChartAxes.native';
 import { ChartFrame, useLegendRoom, type ChartPlotProps } from './ChartFrame.native';
 import { plotFits, seriesKind, type CartesianKind, type CartesianLayout, type CartesianMark, type SeriesKind } from './chart-cartesian';

@@ -8,7 +8,7 @@ import { focusOn, layStage } from './__tests__/native-stage';
 import { REGION_MAP_AREAS, REGION_MAP_CENTER, REGION_MAP_COPY, REGION_MAP_WITH_CONTEXT, REGION_MAP_WITH_EXCLUSIONS } from './RegionMap.fixtures';
 import { RegionMap } from './RegionMap.native';
 import { capOf, squareOf } from './RegionMap.size.native';
-import type { RegionMapProps } from './RegionMap.types.native';
+import type { RegionMapProps } from './RegionMap.props.native';
 import { createUiTheme } from '../../../tokens/theme';
 
 const { palette } = createUiTheme();

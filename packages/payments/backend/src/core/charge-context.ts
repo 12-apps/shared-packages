@@ -1,3 +1,4 @@
+import type { AttemptTime } from './attempt-time';
 import { ChargeNotPersistedError, PaymentsError } from './errors';
 import type { AttemptOutcome, FailureBucket, ProbeResult } from './failover';
 import type { AttemptLedger, ChargeStore, CredentialStore, StoredCharge } from './ports';
@@ -54,6 +55,8 @@ export interface AttemptRecordContext {
 
 export interface AttemptContext extends AttemptRecordContext {
   input: ChargeInput;
+  /** When this turn's `createCharge` was sent, for the lookup after a lost answer. */
+  attempted?: AttemptTime;
 }
 
 /**

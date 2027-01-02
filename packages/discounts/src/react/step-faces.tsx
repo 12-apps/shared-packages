@@ -75,6 +75,8 @@ export interface FaceWorld {
   onRowMin: (px: number) => void;
   /** What a block a strip chip goes to carries, from the scroll service; nothing when no chip goes anywhere. */
   revealBlock?: (name: RevealBlockName) => RevealBlockProps;
+  /** What "Regras" itself carries, for a chip whose block is not drawn. */
+  revealStep?: { revealKey?: number };
 }
 
 function IdentityFace({ world }: { world: FaceWorld }): JSX.Element {
@@ -137,7 +139,7 @@ function RulesFace({ world }: { world: FaceWorld }): JSX.Element {
   const { copy, extra } = world;
   const block = (name: RevealBlockName): RevealBlockProps => world.revealBlock?.(name) ?? {};
   return (
-    <Stack gap={2}>
+    <Stack gap={2} {...world.revealStep}>
       <Text variant="caption">{copy.steps.rulesIntro}</Text>
       <Box {...block("activation")}>
         <TriggerFields copy={copy} />

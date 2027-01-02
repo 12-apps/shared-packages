@@ -255,7 +255,7 @@ async function cureLostCardAttempt(
   if (!stored) return false;
 
   const credentials = resolvedFrom(stored, ctx.allowStubMode ?? false);
-  const outcome = await probeLostCardAttempt(adapter, stranded.reference, credentials);
+  const outcome = await probeLostCardAttempt(adapter, pending, credentials);
   return applyCardCure(ctx, stranded, adapter, credentials, outcome);
 }
 

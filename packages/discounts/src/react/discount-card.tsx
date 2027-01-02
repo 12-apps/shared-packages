@@ -2,12 +2,12 @@
 
 import type { JSX } from "react";
 
-import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
-
 import type { KindCardProps } from "@12-apps/ui/data-display/CardKit";
 import { BaseCard } from "@12-apps/ui/data-display/DataViews";
 import { Chip } from "@12-apps/ui/data-display/Chip";
-import { Box } from "@12-apps/ui/mui/Box";
+import { Icon } from "@12-apps/ui/icons";
+import LocalOfferOutlined from "@12-apps/ui/icons/glyphs/LocalOfferOutlined";
+import { Box } from "@12-apps/ui/layout/Box";
 
 import type { DiscountsWebCopy } from "./copy";
 import { DiscountActionsMenu, type DiscountActionsMenuProps } from "./discount-actions-menu";
@@ -58,10 +58,14 @@ export function DiscountCard({
       testId={`discount-card-${row.id}`}
       title={row.name}
       subtitle={`${row.valueLabel} · ${row.windowLabel}`}
-      imageFallback={<LocalOfferOutlinedIcon sx={{ fontSize: 40, opacity: 0.35 }} />}
+      imageFallback={
+        <Box direction="row" opacity={0.35}>
+          <Icon glyph={LocalOfferOutlined} size="px(40)" />
+        </Box>
+      }
       menu={<DiscountActionsMenu row={row} copy={copy} {...menu} />}
     >
-      <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
+      <Box direction="row" gap={0.5} wrap>
         <Chip
           label={scopeLabel}
           size="sm"

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { RADAR, resolveSeries, TOOLTIP } from './Chart.metrics';
-import type { ChartSeries } from './Chart.types.native';
+import type { ChartSeries } from './Chart.props.native';
 import { SideText } from './ChartAxes.native';
 import { ChartFrame, useLegendRoom, type ChartPlotProps } from './ChartFrame.native';
 import { axisFormat, drawnMargin } from './chart-geometry.native';

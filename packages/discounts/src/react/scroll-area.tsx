@@ -250,6 +250,7 @@ export function useFormReveal({
     },
     listProps: { reveal: insets, revealWatch: [chrome.current, bar.current] },
     barProps: {},
+    stepProps: {},
     blockProps: (name): RevealBlockProps => ({ "data-reveal": name }),
   };
 }

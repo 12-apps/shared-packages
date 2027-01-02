@@ -19,10 +19,10 @@ import { rowKeyOf } from './DataGrid.row-key';
 import { GridBodyRow } from './DataGrid.row.native';
 import { useGridState, type GridState } from './DataGrid.state';
 import { GridEmpty, GridError, GridLoading, type PlaceholderChrome } from './DataGrid.states.native';
-import type { DataGridProps } from './DataGrid.types.native';
+import type { DataGridProps } from './DataGrid.props.native';
 import { ownWords } from '../../../platform/words-around';
 
-export type { DataGridProps } from './DataGrid.types.native';
+export type { DataGridProps } from './DataGrid.props.native';
 
 /** The grid's measured box: its width lays the columns out, its height sizes a virtual body. */
 const useMeasured = () => {

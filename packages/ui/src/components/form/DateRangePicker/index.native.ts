@@ -22,4 +22,4 @@ export type {
   QuickRangeContext,
   ResolvedQuickRange,
   WeekStart,
-} from './DateRangePicker.types.native';
+} from './DateRangePicker.props.native';
