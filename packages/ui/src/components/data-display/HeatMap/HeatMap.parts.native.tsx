@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Text, View } from 'react-native';
 
-import { heatMapToneColors } from './heat-map-colors';
+import { heatMapToneColors, legendRing, unmeasuredRing } from './heat-map-colors';
 import { EM_DASH } from './heat-map-layout.base';
 import { estimateText } from './heat-map-measure.base';
 import type { HeatMapFit } from './heat-map-model';
@@ -12,6 +12,7 @@ import type { HeatMapCell, HeatMapLabels, HeatMapProps } from './HeatMap.types.n
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { statedWord } from '../../../tokens/words-on-fill';
 
 /** How the grid is drawn, as every part of it reads it. */
 export interface HeatMapDraw {
@@ -108,7 +109,7 @@ export function ValueCell({ cell, place, figures, draw, testId }: ValueCellProps
       <Text numberOfLines={1} ellipsizeMode="clip" style={figureStyle(theme, fit, color, above)}>
         {drawn}
       </Text>
-      {unmeasured ? <View style={ringStyle(theme, RING_INSET, scale(M.radius) - RING_INSET)} /> : null}
+      {unmeasured ? <View style={ringStyle(unmeasuredRing(theme), RING_INSET, scale(M.radius) - RING_INSET)} /> : null}
     </View>
   );
 }
@@ -132,14 +133,14 @@ function LegendItem({ text, swatch, bold = false, ring = false, scale, testId }:
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(0.75), maxWidth: '100%' }}>
       {swatch ? (
         <View style={{ width: side, height: side, borderRadius: radius, backgroundColor: swatch }}>
-          {ring ? <View style={ringStyle(theme, -M.unmeasuredRing, radius + M.unmeasuredRing)} /> : null}
+          {ring ? <View style={ringStyle(legendRing(theme), -M.unmeasuredRing, radius + M.unmeasuredRing)} /> : null}
         </View>
       ) : null}
       <Text
         testID={testId}
         style={[
           caption,
-          { color: theme.palette.text.secondary, flexShrink: 1 },
+          { color: statedWord(theme, theme.palette.text.secondary), flexShrink: 1 },
           bold ? { fontWeight: weightOf(theme.typography.weights.bold) } : null,
         ]}
       >

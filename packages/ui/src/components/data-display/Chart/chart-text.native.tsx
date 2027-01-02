@@ -3,7 +3,7 @@ import { StyleSheet, Text, useWindowDimensions, View, type TextStyle } from 'rea
 
 import { presetOf } from './Chart.metrics';
 import type { ChartProps } from './Chart.props.native';
-import { TICK_LINE, tickStyle } from './chart-look.native';
+import { inkOfChart, TICK_LINE, tickStyle } from './chart-look.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { estimateText } from '../HeatMap/heat-map-measure.base';
 
@@ -26,13 +26,14 @@ export interface TextWidths {
 }
 
 /** The chart's type in px as drawn, which is design px at the reader's font scale, and what measures its texts. */
-export function useChartText({ size, variant }: Pick<ChartProps, 'size' | 'variant'>) {
+export function useChartText(chart: ChartProps) {
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
-  const { fontPx, tickMarginPx } = presetOf(size);
+  const { fontPx, tickMarginPx } = presetOf(chart.size);
   const em = fontPx * fontScale;
-  const style = tickStyle(theme, variant, fontPx);
-  return { theme, fontScale, fontPx, em, line: em * TICK_LINE, tickMargin: tickMarginPx * fontScale, style, ...useTextWidths(style, { fontPx, em }) };
+  const ink = inkOfChart(theme, chart);
+  const style = tickStyle(theme, ink, fontPx);
+  return { theme, ink, /** The colours series take in turn. */ palette: chart.colors ?? ink.series, fontScale, fontPx, em, line: em * TICK_LINE, tickMargin: tickMarginPx * fontScale, style, ...useTextWidths(style, { fontPx, em }) };
 }
 
 export type ChartText = ReturnType<typeof useChartText>;

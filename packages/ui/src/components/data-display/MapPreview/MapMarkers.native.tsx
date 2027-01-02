@@ -3,8 +3,9 @@ import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
 import { MARKER_PIXELS_PER_DEGREE } from './MapPreview.constants';
 import { MARKER } from './MapPreview.metrics';
-import type { LatLng, MapMarker } from './MapPreview.types';
+import type { LatLng, MapMarker, MapType } from './MapPreview.types';
 import { degreesEast } from './mapPosition.native';
+import { inkOf } from './mapType.native';
 import type { MapPreviewCopy } from '../../../copy/data-display';
 import { Icon } from '../../../icons/Icon.native';
 import LocationOn from '../../../icons/glyphs/LocationOn';
@@ -30,19 +31,19 @@ export function useBounce(enabled: boolean): Bounce {
   return enabled ? lift : 0;
 }
 
-const Pin = ({ size, bounce }: { size: number; bounce: Bounce }): React.JSX.Element => {
+const Pin = ({ size, bounce, mapType }: { size: number; bounce: Bounce; mapType: MapType }): React.JSX.Element => {
   const theme = useUiTheme();
   return (
     <Animated.View style={{ transform: [{ translateY: bounce }] }}>
-      <Icon glyph={LocationOn} size={size} color={theme.palette.danger.main} />
+      <Icon glyph={LocationOn} size={size} color={inkOf(theme, mapType).marker} />
     </Animated.View>
   );
 };
 
 /** The map's own marker, its foot on the centre. The map's name already says where it is. */
-export const CentreMarker = ({ bounce }: { bounce: Bounce }): React.JSX.Element => (
+export const CentreMarker = ({ bounce, mapType }: { bounce: Bounce; mapType: MapType }): React.JSX.Element => (
   <View testID="map-marker" style={styles.centre}>
-    <Pin size={MARKER.centreSize} bounce={bounce} />
+    <Pin size={MARKER.centreSize} bounce={bounce} mapType={mapType} />
   </View>
 );
 
@@ -50,6 +51,7 @@ interface MarkerProps {
   marker: MapMarker;
   centre: LatLng;
   bounce: Bounce;
+  mapType: MapType;
   copy: Required<MapPreviewCopy>;
   testID: string;
 }
@@ -59,7 +61,7 @@ const markerName = ({ title, description, position }: MapMarker, copy: Required<
   [title, description].filter(Boolean).join(', ') ||
   copy.coordinates(position.lat.toFixed(6), position.lng.toFixed(6));
 
-function Marker({ marker, centre, bounce, copy, testID }: MarkerProps): React.JSX.Element {
+function Marker({ marker, centre, bounce, mapType, copy, testID }: MarkerProps): React.JSX.Element {
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
   const { position, onClick } = marker;
@@ -70,7 +72,7 @@ function Marker({ marker, centre, bounce, copy, testID }: MarkerProps): React.JS
     ],
   };
   const shared = { testID, 'aria-label': markerName(marker, copy) };
-  const pin = <Pin size={MARKER.size} bounce={bounce} />;
+  const pin = <Pin size={MARKER.size} bounce={bounce} mapType={mapType} />;
   if (!onClick) {
     return (
       <View {...shared} accessible role="img" style={[styles.marker, styles.still, place]}>
@@ -78,7 +80,7 @@ function Marker({ marker, centre, bounce, copy, testID }: MarkerProps): React.JS
       </View>
     );
   }
-  const ring = focused ? { outlineColor: theme.palette.primary.main, outlineWidth: 2 } : { outlineWidth: 0 };
+  const ring = focused ? { outlineColor: inkOf(theme, mapType).ring, outlineWidth: 2 } : { outlineWidth: 0 };
   return (
     <Pressable {...shared} {...handlers} role="button" onPress={() => onClick()} style={[styles.marker, styles.ring, place, ring]}>
       {pin}
@@ -90,6 +92,7 @@ export interface MapMarkersProps {
   markers: MapMarker[];
   centre: LatLng;
   bounce: Bounce;
+  mapType: MapType;
   copy: Required<MapPreviewCopy>;
 }
 

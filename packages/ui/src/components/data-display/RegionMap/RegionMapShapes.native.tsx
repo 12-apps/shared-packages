@@ -3,13 +3,13 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import { Circle, G, Line } from 'react-native-svg';
 
 import type { PlaneBox, PlanePoint, Projection } from './RegionMap.helpers';
+import { drawingInk } from './RegionMap.ink';
 import { REGION_MAP_METRICS as M } from './RegionMap.metrics';
 import type { RegionModel } from './RegionMap.model';
 import { scaleMetres, type Moving } from './RegionMap.pin';
 import type { RegionMapDot, RegionMapGhost } from './RegionMap.types';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
 
 const FIXED_STROKE = { vectorEffect: 'non-scaling-stroke' } as const;
@@ -45,10 +45,11 @@ export function PinShapes({
 }
 
 /** Round the pin: solid in the primary colour, faintly filled. Round the centre: dashed. */
-function Circles({ at, radii, theme: { palette } }: { at: PlanePoint | null; radii: readonly number[]; theme: UiTheme }): React.JSX.Element {
+function Circles({ at, radii, theme }: { at: PlanePoint | null; radii: readonly number[]; theme: UiTheme }): React.JSX.Element {
+  const ink = drawingInk(theme);
   const look = at
-    ? { stroke: palette.primary.main, strokeWidth: M.pinCircle.stroke, fill: alpha(palette.primary.main, M.pinCircle.fillAlpha) }
-    : { stroke: palette.info.main, strokeWidth: M.circle.stroke, fill: 'none', strokeDasharray: M.circle.dash };
+    ? { stroke: ink.pin, strokeWidth: M.pinCircle.stroke, fill: ink.pinCircle }
+    : { stroke: ink.circle, strokeWidth: M.circle.stroke, fill: 'none', strokeDasharray: M.circle.dash };
   return (
     <>
       {radii.map((radius) => (
@@ -59,9 +60,9 @@ function Circles({ at, radii, theme: { palette } }: { at: PlanePoint | null; rad
 }
 
 /** Where the circles stood: a dashed ring and dot, and a dashed line from it to the pin. */
-function Ghost({ ghost, pinAt, projection, view, testId, theme: { palette } }: LayerProps & { ghost: RegionMapGhost; pinAt: PlanePoint }): React.JSX.Element {
+function Ghost({ ghost, pinAt, projection, view, testId, theme }: LayerProps & { ghost: RegionMapGhost; pinAt: PlanePoint }): React.JSX.Element {
   const { x, y } = projection.project([ghost.at.latitude, ghost.at.longitude]);
-  const line = { ...FIXED_STROKE, stroke: palette.text.secondary, strokeWidth: M.ghost.stroke, fill: 'none' };
+  const line = { ...FIXED_STROKE, stroke: theme.palette.text.secondary, strokeWidth: M.ghost.stroke, fill: 'none' };
   return (
     <G testID={`${testId}-ghost`}>
       <Circle cx={x} cy={y} r={ghost.radiusMetres} {...line} strokeDasharray={M.ghost.ringDash} />
@@ -73,7 +74,7 @@ function Ghost({ ghost, pinAt, projection, view, testId, theme: { palette } }: L
         {...line}
         strokeWidth={M.ghost.dotStroke}
         strokeDasharray={M.ghost.dotDash}
-        fill={alpha(palette.background.paper, M.ghost.dotAlpha)}
+        fill={drawingInk(theme).ghostDot}
       />
     </G>
   );

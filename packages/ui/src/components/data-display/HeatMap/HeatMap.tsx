@@ -14,7 +14,7 @@ import React from 'react';
 
 import { sxRem } from '../../../tokens/relative';
 import { useMeasuredWidth } from '../../utility/Overflow/overflow';
-import { heatMapToneColors } from './heat-map-colors';
+import { heatMapToneColors, legendRing } from './heat-map-colors';
 import { useHeatMapLayout } from './heat-map-layout';
 import { EM_DASH, labelColumnWidth } from './heat-map-layout.base';
 import { heatMapGrid, type HeatMapFit } from './heat-map-model';
@@ -22,6 +22,7 @@ import { heatMapCellTestId, isUnmeasured, readHeatMapCell } from './heat-map-rea
 import {
   denseLabelSx,
   headerCellSx,
+  quiet,
   rowHeaderSx,
   SR_ONLY_SX,
   swatchSx,
@@ -132,13 +133,13 @@ function Legend({
           <Box component="span" sx={[swatchSx, { backgroundColor: item.swatch.backgroundColor }]} />
           <Typography
             variant="caption"
-            sx={{ color: 'text.secondary', fontWeight: item.bold ? 'fontWeightBold' : undefined }}
+            sx={{ color: quiet, fontWeight: item.bold ? 'fontWeightBold' : undefined }}
           >
             {item.text}
           </Typography>
         </Box>
       ))}
-      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+      <Typography variant="caption" sx={{ color: quiet }}>
         {`${labels.emptyValue ?? EM_DASH} ${labels.empty}`}
       </Typography>
       {unmeasured && labels.unmeasured ? (
@@ -148,10 +149,10 @@ function Legend({
             sx={[
               swatchSx,
               unmeasuredRingSx,
-              { outlineOffset: 0, backgroundColor: heatMapToneColors('empty', theme).backgroundColor },
+              { outlineOffset: 0, outlineColor: legendRing, backgroundColor: heatMapToneColors('empty', theme).backgroundColor },
             ]}
           />
-          <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid={`${testId}-legend-unmeasured`}>
+          <Typography variant="caption" sx={{ color: quiet }} data-testid={`${testId}-legend-unmeasured`}>
             {`${labels.emptyValue ?? EM_DASH} ${labels.unmeasured}`}
           </Typography>
         </Box>

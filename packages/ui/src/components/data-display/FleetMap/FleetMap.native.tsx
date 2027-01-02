@@ -15,6 +15,7 @@ import { webAria, webRole } from '../../../platform/aria';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { statedWord } from '../../../tokens/words-on-fill';
 
 /**
  * The reload announcement, and nothing else.
@@ -120,7 +121,7 @@ export const FleetMap: React.FC<FleetMapProps> = React.memo(
           testID={`${testId}-title`}
           style={[
             muiTypeStyle(theme, 'body1'),
-            { color: theme.palette.text.primary, fontWeight: `${MUI_FONT_WEIGHT_MEDIUM}` },
+            { color: statedWord(theme, theme.palette.text.primary), fontWeight: `${MUI_FONT_WEIGHT_MEDIUM}` },
           ]}
         >
           {copy.title}

@@ -4,6 +4,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { usePinDrag } from './RegionMap.drag.native';
 import type { PlaneBox, Projection } from './RegionMap.helpers';
+import { drawingInk } from './RegionMap.ink';
 import { PIN_HOLE, PIN_PATH, PIN_VIEW_BOX, REGION_MAP_METRICS } from './RegionMap.metrics';
 import { ARROWS, fractionOf, nudged } from './RegionMap.pin';
 import type { BoxSize } from './RegionMap.size.native';
@@ -26,13 +27,13 @@ const CHIP_ROOM = 2000;
 
 /** The teardrop, its tip at the bottom. */
 function PinMark(): React.JSX.Element {
-  const { palette } = useUiTheme();
+  const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
   return (
     <View style={{ pointerEvents: 'none' }}>
       <Svg width={M.markWidth * fontScale} height={M.markHeight * fontScale} viewBox={PIN_VIEW_BOX}>
-        <Path d={PIN_PATH} fill={palette.primary.main} stroke={palette.background.paper} strokeWidth={M.stroke} />
-        <Circle {...PIN_HOLE} r={M.hole} fill={palette.background.paper} />
+        <Path d={PIN_PATH} fill={drawingInk(theme).pin} stroke={theme.palette.background.paper} strokeWidth={M.stroke} />
+        <Circle {...PIN_HOLE} r={M.hole} fill={theme.palette.background.paper} />
       </Svg>
     </View>
   );
@@ -123,7 +124,7 @@ export function PinMarker({
           borderRadius: theme.radius.md,
         },
         HOLDS_TOUCH,
-        ring.focused && { outlineStyle: 'solid', outlineWidth: M.ring, outlineOffset: M.ring, outlineColor: theme.palette.primary.main },
+        ring.focused && { outlineStyle: 'solid', outlineWidth: M.ring, outlineOffset: M.ring, outlineColor: drawingInk(theme).pin },
       ]}
     >
       <PinMark />

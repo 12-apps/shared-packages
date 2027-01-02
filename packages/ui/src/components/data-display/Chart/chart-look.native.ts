@@ -1,57 +1,48 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
+import { chartCard, type ChartInk, chartInk, type ChartLook, type ChartPaints, glowOf } from './Chart.ink';
 import { TOOLTIP } from './Chart.metrics';
 import type { ChartProps } from './Chart.props.native';
-import { headerInk, type HeaderLook } from './Chart.words';
-import { alpha, blend } from '../../../tokens/color';
+import { glassOf, paneOf } from '../../../tokens/glass';
 import { DATA_VIZ_NEON, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { overlayAlpha, raisedEdgeColor } from '../../../tokens/raised-paper.core';
 import { halo, WHITE } from '../../../tokens/shadow';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
-/** recharts' own inks, which the web chart leaves as they are. */
-export const RECHARTS_INK = { axis: '#666', axisName: '#808080', dot: '#fff', slice: '#fff', cursor: '#ccc' } as const;
-
-/** What MUI washes a dark `Paper` with at elevation 1, and at elevation 4. */
-const DARK_PAPER_WASH = 0.051;
-const DARK_RAISED_WASH = 0.092;
-
 export const accentOf = (theme: UiTheme, color: ChartProps['color']): UiPaletteColor => theme.palette[color ?? 'primary'];
 
-/** The colours series take in turn. */
-export function chartPalette(theme: UiTheme, variant: ChartProps['variant'], colors?: string[]): string[] {
-  if (colors) return colors;
-  if (variant === 'neon') return [...DATA_VIZ_NEON.series];
+/** What this theme names for a chart: the accent of `color` and the roles in turn. */
+const paintsOf = (theme: UiTheme, color: ChartProps['color']): ChartPaints => {
   const { primary, secondary, success, warning, danger, info } = theme.palette;
-  return [primary, secondary, success, warning, danger, info].map((color) => color.main);
-}
+  return { neon: DATA_VIZ_NEON, accent: accentOf(theme, color), roles: [primary, secondary, success, warning, danger, info] };
+};
+
+/** The inks of the chart `look` asks for, inside what lies around it. */
+export const inkOfChart = (theme: UiTheme, look: ChartLook & Pick<ChartProps, 'color'>): ChartInk => chartInk(theme, look, paintsOf(theme, look.color));
+
+/** The elevations of a chart's `Paper` and of its tooltip's. */
+const ELEVATION = { card: 1, tooltip: 4 } as const;
 
 /** A `Paper`'s colour: a dark one is a step lighter than the palette's. */
-const paper = (theme: UiTheme, ground: string, wash = DARK_PAPER_WASH): string =>
-  theme.mode === 'dark' ? blend(ground, WHITE, wash) : ground;
+const paper = (theme: UiTheme, ground: string, elevation: number = ELEVATION.card): string =>
+  theme.mode === 'dark' ? raisedEdgeColor(ground, elevation) : ground;
 
 function variantSurface(theme: UiTheme, props: ChartProps): ViewStyle {
   const ground = theme.palette.background.paper;
+  const card = chartCard(theme, props, paintsOf(theme, props.color));
   switch (props.variant) {
     case 'glass':
-      return {
-        backgroundColor: alpha(paper(theme, ground), props.glass ? 0.1 : 0.9),
-        borderWidth: 1,
-        borderColor: alpha(theme.palette.divider, 0.1),
-      };
+      return { backgroundColor: card.glass, borderWidth: 1, borderColor: card.glassBorder };
     case 'gradient':
       // React Native core has no gradient fill: the 135° run takes its first stop.
-      return { backgroundColor: props.gradient ? alpha(accentOf(theme, props.color).light, 0.05) : ground };
+      return { backgroundColor: card.stops?.[0] ?? ground };
     case 'elevated':
       return { backgroundColor: paper(theme, ground), boxShadow: ELEVATION_SHADOWS[4] };
     case 'minimal':
-      return { backgroundColor: theme.mode === 'dark' ? alpha(WHITE, DARK_PAPER_WASH) : 'transparent' };
+      return { backgroundColor: theme.mode === 'dark' ? glassOf(paneOf(WHITE, overlayAlpha(ELEVATION.card))) : 'transparent' };
     case 'neon':
-      return {
-        backgroundColor: paper(theme, DATA_VIZ_NEON.ground),
-        borderWidth: 1,
-        borderColor: alpha(DATA_VIZ_NEON.accent, 0.3),
-      };
+      return { backgroundColor: paper(theme, card.neon), borderWidth: 1, borderColor: card.neonBorder };
     default:
       return { backgroundColor: paper(theme, ground) };
   }
@@ -59,7 +50,7 @@ function variantSurface(theme: UiTheme, props: ChartProps): ViewStyle {
 
 /** The card the chart stands on. */
 export function surfaceStyle(theme: UiTheme, props: ChartProps): ViewStyle {
-  const glow = props.glow ? { boxShadow: halo(30, alpha(accentOf(theme, props.color).main, 0.4)) } : {};
+  const glow = props.glow ? { boxShadow: halo(30, glowOf(accentOf(theme, props.color)).lit) } : {};
   return {
     borderRadius: theme.spacing(1),
     boxShadow: ELEVATION_SHADOWS[1],
@@ -73,7 +64,7 @@ export function surfaceStyle(theme: UiTheme, props: ChartProps): ViewStyle {
 
 /** The tooltip's own card, over the chart's. */
 export const tooltipSurface = (theme: UiTheme): ViewStyle => ({
-  backgroundColor: paper(theme, theme.palette.background.paper, DARK_RAISED_WASH),
+  backgroundColor: paper(theme, theme.palette.background.paper, ELEVATION.tooltip),
   borderRadius: theme.radius.md,
   borderWidth: 1,
   borderColor: theme.palette.divider,
@@ -82,35 +73,22 @@ export const tooltipSurface = (theme: UiTheme): ViewStyle => ({
   paddingVertical: theme.spacing(TOOLTIP.downUnits),
 });
 
-export function titleStyle(theme: UiTheme, look: HeaderLook): TextStyle {
-  const color = look.variant === 'neon' ? DATA_VIZ_NEON.accent : headerInk(theme, 'primary', look, paper(theme, theme.palette.background.paper));
-  return { ...muiTypeStyle(theme, 'h6'), fontWeight: '600', color };
-}
+export const titleStyle = (theme: UiTheme, look: ChartLook): TextStyle => ({
+  ...muiTypeStyle(theme, 'h6'),
+  fontWeight: '600',
+  color: inkOfChart(theme, look).title,
+});
 
-export function subtitleStyle(theme: UiTheme, look: HeaderLook): TextStyle {
-  const color = look.variant === 'neon' ? alpha(DATA_VIZ_NEON.accent, 0.7) : headerInk(theme, 'secondary', look, paper(theme, theme.palette.background.paper));
-  return { ...muiTypeStyle(theme, 'body2'), color };
-}
-
-export interface GridInk {
-  stroke: string;
-  opacity: number;
-}
-
-/** Half the card's border, as on the web; the neon grid is faint enough already. */
-export const gridInk = (theme: UiTheme, variant: ChartProps['variant']): GridInk =>
-  variant === 'neon'
-    ? { stroke: alpha(DATA_VIZ_NEON.accent, 0.1), opacity: 1 }
-    : { stroke: theme.palette.divider, opacity: 0.5 };
+export const subtitleStyle = (theme: UiTheme, look: ChartLook): TextStyle => ({ ...muiTypeStyle(theme, 'body2'), color: inkOfChart(theme, look).subtitle });
 
 /** Height of an axis label's line, over its type size. */
 export const TICK_LINE = 1.5;
 
 /** Axis labels: figures of one width, so they line up between rows. */
-export const tickStyle = (theme: UiTheme, variant: ChartProps['variant'], fontPx: number): TextStyle => ({
+export const tickStyle = (theme: UiTheme, ink: ChartInk, fontPx: number): TextStyle => ({
   fontFamily: theme.typography.fontFamily,
   fontSize: fontPx,
   lineHeight: fontPx * TICK_LINE,
   fontVariant: ['tabular-nums'],
-  color: variant === 'neon' ? DATA_VIZ_NEON.accent : theme.palette.text.secondary,
+  color: ink.tick,
 });

@@ -1,7 +1,12 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 
 import { sxRem } from '../../../tokens/relative';
+import { statedWord } from '../../../tokens/words-on-fill';
+import { unmeasuredRing } from './heat-map-colors';
 import { HEAT_MAP_METRICS as M } from './HeatMap.metrics';
+
+/** The axis labels' ink and the legend's: they stand on what lies around the map, which paints no ground of its own. */
+export const quiet = (theme: Theme): string => statedWord(theme, theme.palette.text.secondary);
 
 /**
  * `table-layout: fixed` over the full width is what keeps the grid INSIDE its
@@ -36,7 +41,7 @@ export function headerCellSx(step: FigureStep) {
     p: 0,
     fontSize: figureSize(step),
     fontWeight: 'fontWeightMedium',
-    color: 'text.secondary',
+    color: quiet,
     textAlign: 'center',
     whiteSpace: 'nowrap',
     // A dense label is centred on its column and may reach over the columns
@@ -61,7 +66,7 @@ export function rowHeaderSx(step: FigureStep) {
     pr: sxRem(step.dense ? 2 : 4),
     fontSize: figureSize(step),
     fontWeight: 'fontWeightMedium',
-    color: 'text.secondary',
+    color: quiet,
     textAlign: 'left',
     whiteSpace: 'nowrap',
     overflow: 'hidden',
@@ -90,7 +95,7 @@ export const unmeasuredRingSx = {
   outlineStyle: 'dashed',
   outlineWidth: sxRem(M.unmeasuredRing),
   outlineOffset: sxRem(M.unmeasuredRingInset),
-  outlineColor: (theme: Theme) => theme.palette.text.secondary,
+  outlineColor: unmeasuredRing,
 } satisfies SxProps<Theme>;
 
 export const SR_ONLY_SX = {

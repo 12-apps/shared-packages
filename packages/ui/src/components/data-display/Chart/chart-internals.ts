@@ -1,6 +1,7 @@
-import { alpha, type Theme } from '@mui/material/styles/index.js';
+import type { Theme } from '@mui/material/styles/index.js';
 import type { CSSProperties } from 'react';
 
+import { chartCard, type ChartInk, chartInk, type ChartLook, type ChartPaints, glowOf, gradientOf } from './Chart.ink';
 import { plotHeightPx, presetOf } from './Chart.metrics';
 import type { ChartProps } from './Chart.types';
 import { uiInk } from '../../../tokens/ui-ink';
@@ -38,18 +39,14 @@ export function getSizeStyles(theme: Theme, size: ChartProps['size'], height?: n
   };
 }
 
-export function getDefaultColors(theme: Theme, variant: ChartProps['variant'], colors?: string[]): string[] {
-  if (colors) return colors;
-  if (variant === 'neon') return [...uiInk(theme).dataVizNeon.series];
-  return [
-    theme.palette.primary.main,
-    theme.palette.secondary.main,
-    theme.palette.success.main,
-    theme.palette.warning.main,
-    theme.palette.error.main,
-    theme.palette.info.main,
-  ];
-}
+/** What this theme names for a chart: the neon card it may state itself, the accent of `color` and the roles in turn. */
+const paintsOf = (theme: Theme, color: ChartProps['color'] = 'primary'): ChartPaints => {
+  const { primary, secondary, success, warning, error, info } = theme.palette;
+  return { neon: uiInk(theme).dataVizNeon, accent: accentFor(theme, color), roles: [primary, secondary, success, warning, error, info] };
+};
+
+/** The inks of the chart `look` asks for, inside what lies around it. */
+export const inkOfChart = (theme: Theme, look: ChartLook & Pick<ChartProps, 'color'>): ChartInk => chartInk(theme, look, paintsOf(theme, look.color));
 
 type SxStyles = Record<string, unknown>;
 
@@ -64,15 +61,15 @@ interface VariantOptions {
 }
 
 function effectStyles(theme: Theme, options: VariantOptions): SxStyles {
-  const accent = accentFor(theme, options.color).main;
-  const glow = options.glow ? { boxShadow: `0 0 ${rem(theme, 30)} ${alpha(accent, 0.4)}` } : {};
+  const { lit, out } = glowOf(accentFor(theme, options.color));
+  const glow = options.glow ? { boxShadow: `0 0 ${rem(theme, 30)} ${lit}` } : {};
   const pulse = options.pulse
     ? {
         animation: 'pulse 2s infinite',
         '@keyframes pulse': {
-          '0%': { boxShadow: `0 0 0 0 ${alpha(accent, 0.4)}` },
-          '70%': { boxShadow: `0 0 0 ${rem(theme, 20)} ${alpha(accent, 0)}` },
-          '100%': { boxShadow: `0 0 0 0 ${alpha(accent, 0)}` },
+          '0%': { boxShadow: `0 0 0 0 ${lit}` },
+          '70%': { boxShadow: `0 0 0 ${rem(theme, 20)} ${out}` },
+          '100%': { boxShadow: `0 0 0 0 ${out}` },
         },
       }
     : {};
@@ -80,33 +77,28 @@ function effectStyles(theme: Theme, options: VariantOptions): SxStyles {
 }
 
 function variantSurface(theme: Theme, options: VariantOptions): SxStyles {
+  const card = chartCard(theme, options, paintsOf(theme, options.color));
   switch (options.variant) {
     case 'glass':
       return {
-        backgroundColor: alpha(theme.palette.background.paper, options.glass ? 0.1 : 0.9),
+        backgroundColor: card.glass,
         backdropFilter: `blur(${rem(theme, 20)})`,
-        border: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
+        border: `1px solid ${card.glassBorder}`,
       };
     case 'gradient':
-      return {
-        background: options.gradient
-          ? `linear-gradient(135deg, ${alpha(accentFor(theme, options.color).light, 0.05)}, ${alpha(accentFor(theme, options.color).dark, 0.05)})`
-          : theme.palette.background.paper,
-      };
+      return { background: card.stops ? gradientOf(card.stops) : theme.palette.background.paper };
     case 'elevated':
       return { boxShadow: theme.shadows[4] };
     case 'minimal':
       return { border: 'none', backgroundColor: 'transparent' };
-    case 'neon': {
-      const neon = uiInk(theme).dataVizNeon;
+    case 'neon':
       return {
-        backgroundColor: neon.ground,
-        border: `1px solid ${alpha(neon.accent, 0.3)}`,
+        backgroundColor: card.neon,
+        border: `1px solid ${card.neonBorder}`,
         '& .recharts-cartesian-grid-horizontal line, & .recharts-cartesian-grid-vertical line': {
-          stroke: alpha(neon.accent, 0.1),
+          stroke: card.neonGrid,
         },
       };
-    }
     default:
       return { backgroundColor: theme.palette.background.paper };
   }
@@ -125,32 +117,10 @@ export function getVariantStyles(theme: Theme, options: VariantOptions): SxStyle
   };
 }
 
-interface AxisTextStyles {
-  axisStyle: CSSProperties;
-  gridStroke: string;
-  /**
-   * Multiplier applied to `gridStroke`'s own alpha. Gridlines must read one
-   * step BELOW the card border — the border is `divider`, so half of it —
-   * without being dashed at data weight. Expressing the step as an opacity
-   * rather than a second colour keeps it derived from the theme's divider
-   * whatever form that takes (rgba, hex, or a CSS variable, which the colour
-   * helpers cannot decompose).
-   */
-  gridOpacity: number;
-}
-
-export function getAxisStyles(theme: Theme, variant: ChartProps['variant'], fontSize: string): AxisTextStyles {
-  const neon = variant === 'neon';
-  const neonAccent = uiInk(theme).dataVizNeon.accent;
-  return {
-    axisStyle: {
-      fontSize,
-      fill: neon ? neonAccent : theme.palette.text.secondary,
-      // Ticks are columns of digits: they have to line up between rows.
-      fontVariantNumeric: 'tabular-nums',
-    },
-    gridStroke: neon ? alpha(neonAccent, 0.1) : theme.palette.divider,
-    // The neon grid is already a 10%-alpha cyan; halving it again would erase it.
-    gridOpacity: neon ? 1 : 0.5,
-  };
-}
+/** An axis' labels. */
+export const axisTextStyle = (ink: ChartInk, fontSize: string): CSSProperties => ({
+  fontSize,
+  fill: ink.tick,
+  // Ticks are columns of digits: they have to line up between rows.
+  fontVariantNumeric: 'tabular-nums',
+});

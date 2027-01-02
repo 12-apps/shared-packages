@@ -3,7 +3,7 @@ import NavigationIcon from '@mui/icons-material/Navigation';
 import PlaceIcon from '@mui/icons-material/Place';
 import Box from '@mui/material/Box/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, useTheme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React from 'react';
 
@@ -15,7 +15,9 @@ import {
   ROADS,
   SCALE_BAR,
 } from './MapPreview.metrics';
-import { bounceKeyframes } from './mapSurface';
+import { mapPanes } from './MapPreview.ink';
+import type { MapType } from './MapPreview.types';
+import { bounceKeyframes, inkOf } from './mapSurface';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -35,25 +37,25 @@ export const MapRoads: FC = () => {
   );
 };
 
-const DecorativePin: FC<{ top: string; left: string }> = ({ top, left }) => {
+const DecorativePin: FC<{ top: string; left: string; mapType: MapType }> = ({ top, left, mapType }) => {
   const theme = useTheme();
 
   return (
     <Box sx={{ position: 'absolute', top, left, opacity: DECORATIVE_PINS.opacity }}>
-      <PlaceIcon sx={{ fontSize: rem(theme, DECORATIVE_PINS.size), color: theme.palette.primary.main }} />
+      <PlaceIcon sx={{ fontSize: rem(theme, DECORATIVE_PINS.size), color: inkOf(theme, mapType).pin }} />
     </Box>
   );
 };
 
-export const MapDecorativePins: FC = () => (
+export const MapDecorativePins: FC<{ mapType: MapType }> = ({ mapType }) => (
   <>
     {DECORATIVE_PINS.places.map((place) => (
-      <DecorativePin key={place.top} {...place} />
+      <DecorativePin key={place.top} mapType={mapType} {...place} />
     ))}
   </>
 );
 
-export const MapCentreMarker: FC = () => {
+export const MapCentreMarker: FC<{ mapType: MapType }> = ({ mapType }) => {
   const theme = useTheme();
 
   return (
@@ -71,7 +73,7 @@ export const MapCentreMarker: FC = () => {
       <LocationIcon
         sx={{
           fontSize: rem(theme, MARKER.centreSize),
-          color: theme.palette.error.main,
+          color: inkOf(theme, mapType).marker,
           animation: 'bounce 2s infinite',
           '@keyframes bounce': bounceKeyframes(theme),
         }}
@@ -80,8 +82,9 @@ export const MapCentreMarker: FC = () => {
   );
 };
 
-export const MapScaleBar: FC<{ zoom: number }> = ({ zoom }) => {
+export const MapScaleBar: FC<{ zoom: number; mapType: MapType }> = ({ zoom, mapType }) => {
   const theme = useTheme();
+  const ink = inkOf(theme, mapType).scale;
 
   return (
     <Box
@@ -91,17 +94,17 @@ export const MapScaleBar: FC<{ zoom: number }> = ({ zoom }) => {
         alignItems: 'center',
         gap: 0.5,
         padding: theme.spacing(0.5, 1),
-        background: alpha(theme.palette.background.paper, 0.9),
+        background: mapPanes(theme).quiet,
         borderRadius: theme.shape.borderRadius,
         fontSize: rem(theme, 12),
-        color: theme.palette.text.secondary,
+        color: ink,
       }}
     >
       <Box
         sx={{
           width: rem(theme, SCALE_BAR.width),
           height: rem(theme, SCALE_BAR.thickness),
-          background: theme.palette.text.secondary,
+          background: ink,
           position: 'relative',
           // The end caps that make the bar read as a measurement.
           '&::before, &::after': {
@@ -109,7 +112,7 @@ export const MapScaleBar: FC<{ zoom: number }> = ({ zoom }) => {
             position: 'absolute',
             width: rem(theme, SCALE_BAR.cap.width),
             height: rem(theme, SCALE_BAR.cap.height),
-            background: theme.palette.text.secondary,
+            background: ink,
           },
           '&::before': { left: 0, top: rem(theme, SCALE_BAR.cap.top) },
           '&::after': { right: 0, top: rem(theme, SCALE_BAR.cap.top) },
@@ -120,7 +123,7 @@ export const MapScaleBar: FC<{ zoom: number }> = ({ zoom }) => {
   );
 };
 
-export const MapCompass: FC = () => {
+export const MapCompass: FC<{ mapType: MapType }> = ({ mapType }) => {
   const theme = useTheme();
 
   return (
@@ -135,13 +138,13 @@ export const MapCompass: FC = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: alpha(theme.palette.background.paper, 0.9),
+        background: mapPanes(theme).quiet,
         borderRadius: '50%',
         boxShadow: theme.shadows[2],
       }}
     >
       <NavigationIcon
-        sx={{ fontSize: rem(theme, COMPASS.glyph), color: theme.palette.primary.main, transform: `rotate(${COMPASS.turn})` }}
+        sx={{ fontSize: rem(theme, COMPASS.glyph), color: inkOf(theme, mapType).compass, transform: `rotate(${COMPASS.turn})` }}
       />
     </Box>
   );

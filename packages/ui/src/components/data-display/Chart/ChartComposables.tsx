@@ -1,10 +1,12 @@
 import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 import { Legend, ResponsiveContainer, Tooltip } from 'recharts';
 
+import { legendWord, tooltipWord } from './Chart.ink';
+import { type ChartLegendContentProps, LegendNames } from './chart-legend';
 import { rem, remPx, sxRem } from '../../../tokens/relative';
 import { PLAIN_PAPER } from '../../../utils/raised-paper';
 
@@ -38,6 +40,8 @@ export interface ChartContainerProps {
   children: React.ReactElement;
   'data-testid'?: string;
 }
+
+export type { ChartLegendContentProps };
 
 /** Responsive wrapper for a Recharts chart element. */
 export const ChartContainer: React.FC<ChartContainerProps> = ({
@@ -91,6 +95,7 @@ export const ChartTooltipContent: React.FC<ChartTooltipContentProps> = ({
 }) => {
   const theme = useTheme();
   if (!active || !payload || payload.length === 0) return null;
+  const quiet = { color: tooltipWord(theme) };
   const formatValue = (value: TooltipEntry['value']): string | number => {
     if (typeof value === 'number' && valueFormatter) return valueFormatter(value);
     return value ?? '';
@@ -98,7 +103,7 @@ export const ChartTooltipContent: React.FC<ChartTooltipContentProps> = ({
   return (
     <Paper elevation={4} sx={{ ...PLAIN_PAPER, px: 1.5, py: 1, border: `1px solid ${theme.palette.divider}` }}>
       {label !== undefined && label !== '' && (
-        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
+        <Typography variant="caption" sx={{ ...quiet, display: 'block', mb: 0.5 }}>
           {label}
         </Typography>
       )}
@@ -108,7 +113,7 @@ export const ChartTooltipContent: React.FC<ChartTooltipContentProps> = ({
             component="span"
             sx={{ width: sxRem(10), height: sxRem(10), borderRadius: sxRem(2), backgroundColor: entry.color, flexShrink: 0 }}
           />
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          <Typography variant="body2" sx={quiet}>
             {entry.name}
           </Typography>
           <Typography variant="body2" sx={{ ml: 'auto', fontWeight: 600 }}>
@@ -120,40 +125,8 @@ export const ChartTooltipContent: React.FC<ChartTooltipContentProps> = ({
   );
 };
 
-export interface ChartLegendContentProps {
-  payload?: Array<{ value?: string | number; color?: string; payload?: { strokeDasharray?: string | number } }>;
-}
-
-/**
- * A legend entry's mark: the colour square, or — for a series drawn DASHED
- * (FUT-145, a comparison period) — a short dashed rule, so the legend tells the
- * two lines apart by more than their colour.
- */
-function legendSwatchSx(color: string | undefined, dashed: boolean): SxProps<Theme> {
-  const ink = color ?? 'currentColor';
-  if (dashed) {
-    return { width: sxRem(16), height: 0, borderTopWidth: sxRem(2), borderTopStyle: 'dashed', borderTopColor: ink, flexShrink: 0 };
-  }
-  return { width: sxRem(10), height: sxRem(10), borderRadius: sxRem(2), backgroundColor: color, flexShrink: 0 };
-}
-
 /** Theme-aware legend content matching the tooltip's swatch styling. */
 export const ChartLegendContent: React.FC<ChartLegendContentProps> = ({ payload }) => {
-  if (!payload || payload.length === 0) return null;
-  return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2, pt: 1 }}>
-      {payload.map((entry, index) => (
-        <Box key={index} sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-          <Box
-            component="span"
-            data-legend-dashed={entry.payload?.strokeDasharray ? 'true' : undefined}
-            sx={legendSwatchSx(entry.color, Boolean(entry.payload?.strokeDasharray))}
-          />
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            {entry.value}
-          </Typography>
-        </Box>
-      ))}
-    </Box>
-  );
+  const theme = useTheme();
+  return <LegendNames payload={payload} word={legendWord(theme)} />;
 };

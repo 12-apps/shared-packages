@@ -4,6 +4,7 @@ import type { HeatMapFit } from './heat-map-model';
 import { HEAT_MAP_METRICS as M } from './HeatMap.metrics';
 import { MUI_TYPE } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
+import { statedWord } from '../../../tokens/words-on-fill';
 
 /** React Native wants the weight as a string. */
 export const weightOf = (weight: number): TextStyle['fontWeight'] => String(weight) as TextStyle['fontWeight'];
@@ -29,7 +30,7 @@ export function axisTextStyle(theme: UiTheme, fit: HeatMapFit): TextStyle {
     // The ratio the web's table inherits: it is what gives the header row its height.
     lineHeight: figureSize(fit) * MUI_TYPE.body1.lineHeight,
     fontWeight: weightOf(theme.typography.weights.medium),
-    color: theme.palette.text.secondary,
+    color: statedWord(theme, theme.palette.text.secondary),
   };
 }
 
@@ -66,8 +67,8 @@ export function figureStyle(theme: UiTheme, fit: HeatMapFit, color: string, abov
   };
 }
 
-/** An unmeasured cell's dashed ring, `inset` px inside the box it marks. */
-export function ringStyle(theme: UiTheme, inset: number, radius: number): ViewStyle {
+/** An unmeasured cell's dashed ring in `color`, `inset` px inside the box it marks. */
+export function ringStyle(color: string, inset: number, radius: number): ViewStyle {
   return {
     position: 'absolute',
     top: inset,
@@ -76,7 +77,7 @@ export function ringStyle(theme: UiTheme, inset: number, radius: number): ViewSt
     left: inset,
     borderWidth: M.unmeasuredRing,
     borderStyle: 'dashed',
-    borderColor: theme.palette.text.secondary,
+    borderColor: color,
     borderRadius: radius,
   };
 }

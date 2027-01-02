@@ -31,7 +31,7 @@ function Swatch({ color, dashed }: Omit<LegendEntry, 'name'>): React.JSX.Element
 }
 
 /** What each colour is, in the web's order: by name. */
-export function ChartLegendRow({ entries, testID }: { entries: readonly LegendEntry[]; testID: string }): React.JSX.Element {
+export function ChartLegendRow({ entries, word, testID }: { entries: readonly LegendEntry[]; /** The names' colour. */ word: string; testID: string }): React.JSX.Element {
   const theme = useUiTheme();
   const sorted = [...entries].sort((a, b) => Number(a.name > b.name) - Number(a.name < b.name));
   return (
@@ -48,7 +48,7 @@ export function ChartLegendRow({ entries, testID }: { entries: readonly LegendEn
       {sorted.map((entry, index) => (
         <View key={index} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(LEGEND.itemGapUnits), flexShrink: 1 }}>
           <Swatch color={entry.color} dashed={entry.dashed} />
-          <Text style={{ ...muiTypeStyle(theme, 'caption'), color: theme.palette.text.secondary, flexShrink: 1 }}>{entry.name}</Text>
+          <Text style={{ ...muiTypeStyle(theme, 'caption'), color: word, flexShrink: 1 }}>{entry.name}</Text>
         </View>
       ))}
     </View>
