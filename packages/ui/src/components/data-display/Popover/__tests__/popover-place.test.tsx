@@ -126,6 +126,11 @@ describe('Popover fit', () => {
     expect(content().overflowY).not.toBe('auto');
   });
 
+  it('keeps 16px from the edge where no gap is asked', () => {
+    open({ fit: true });
+    expect(maxHeight()).toContain(`${600 - 16 - 130 + 2}px`);
+  });
+
   it('draws no border to add to a bare paper', () => {
     open({ fit: true, edgeGap: 8, variant: 'bare' });
     expect(maxHeight()).toContain(`${600 - 8 - 130}px`);
@@ -148,6 +153,22 @@ describe('Popover anchorX', () => {
   it('falls back to the edge of the anchor on null', () => {
     open({ anchorX: () => null, anchorOrigin: { vertical: 'bottom', horizontal: 'right' } });
     expect(place()).toEqual(['90px', '130px']);
+  });
+});
+
+describe('a placed Popover keeps what every Popover has', () => {
+  it('its cap, the lengths and the corner of `paperStyle`, and a column for what scrolls in it', () => {
+    open({ fit: true, edgeGap: 8, maxWidth: 320, paperStyle: { ...DOWN.paperStyle, maxWidth: '50%', maxHeight: 120, borderRadius: 20 } });
+    const style = getComputedStyle(paper());
+    expect(style.maxWidth).toBe('min(calc(100% - 1rem), 20rem, 50%)');
+    expect(style.maxHeight).toBe(`min(calc(100% - 2rem), 7.5rem, ${600 - 8 - 130 + 2}px)`);
+    expect([style.borderRadius, style.flexDirection]).toEqual(['1.25rem', 'column']);
+  });
+
+  it('its ref and its test id', () => {
+    const ref = React.createRef<HTMLDivElement>();
+    open({ fit: true, dataTestId: 'placed', ref } as Partial<PopoverProps>);
+    expect(screen.getByTestId('placed')).toBe(ref.current);
   });
 });
 
@@ -174,6 +195,20 @@ describe('a placed Popover follows', () => {
     expect(anchorX).not.toHaveBeenCalled();
   });
 
+  it('nothing before it opens, and lets go of all it listened to when it closes', () => {
+    const heard = vi.spyOn(window, 'addEventListener');
+    const left = vi.spyOn(window, 'removeEventListener');
+    const resizes = (spy: typeof heard | typeof left): unknown[] => spy.mock.calls.filter(([type]) => type === 'resize').map(([, tell]) => tell);
+    const again = open({ open: false, fit: true });
+    expect([resizes(heard), observed]).toEqual([[], []]);
+    again({ open: true });
+    const taken = resizes(heard);
+    expect(taken).not.toEqual([]);
+    again({ open: false });
+    expect(taken.filter((tell) => !resizes(left).includes(tell))).toEqual([]);
+    expect(observed).toEqual([]);
+  });
+
   it('nothing once closed: it fades where it was', () => {
     const again = open({ fit: true, edgeGap: 8 });
     const before = maxHeight();
@@ -191,5 +226,13 @@ describe('a nonModal Popover', () => {
     expect(anchorX).not.toHaveBeenCalled();
     expect(maxHeight()).toBe('calc(100vh - 2rem)');
     expect(said).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['bare', 'none'],
+    ['raised', '10px'],
+  ] as const)('wears the %s look', (variant, shadow) => {
+    open({ nonModal: true, variant });
+    expect(getComputedStyle(paper()).boxShadow).toContain(shadow === 'none' ? 'none' : '1.75rem');
   });
 });

@@ -28,7 +28,8 @@ describe.each(['light', 'dark'] as const)('Popover raised (native), %s', (mode) 
   it('draws the whole divider, a round corner and a long shadow', () => {
     const style = paper('raised');
     expect(style.borderTopColor).toBe(asRead(theme.palette.divider));
-    expect(style.borderTopLeftRadius).toBe('12px');
+    expect([style.borderTopLeftRadius, style.borderTopWidth]).toEqual(['12px', '1px']);
+    expect(style.backgroundColor).toBe(asRead(theme.palette.background.paper));
     expect(style.boxShadow).toContain('10px 28px');
   });
 

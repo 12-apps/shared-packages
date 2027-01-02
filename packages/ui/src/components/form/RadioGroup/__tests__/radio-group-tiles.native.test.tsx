@@ -19,8 +19,14 @@ const asRead = (colour: string): string => {
   return probe.style.color;
 };
 
+/** Of `style`, the keys `said` names: a plain object, so a mismatch prints. */
+const same = (style: CSSStyleDeclaration, said: Partial<CSSStyleDeclaration>): void => {
+  const read = Object.fromEntries(Object.keys(said).map((key) => [key, style[key as keyof CSSStyleDeclaration]]));
+  expect(read).toEqual(said);
+};
+
 describe.each(['light', 'dark'] as const)('RadioGroup tiles (native), %s', (mode) => {
-  const theme = createUiTheme({ mode });
+  const theme = createUiTheme({ mode, typography: { fontFamily: 'Lato' } });
   const draw = (props: Partial<React.ComponentProps<typeof RadioGroup>> = {}) =>
     render(
       <UiProvider theme={theme}>
@@ -36,6 +42,41 @@ describe.each(['light', 'dark'] as const)('RadioGroup tiles (native), %s', (mode
     expect([tile.minHeight, tile.opacity]).toEqual(['48px', '1']);
     expect(css('tiles-option-2').opacity).toBe('0.45');
     expect(css('tiles-radio-0').width).toBe('26px');
+  });
+
+  it('spaces the tiles, and writes the note under the label', () => {
+    draw();
+    expect(getComputedStyle(screen.getByTestId('tiles-group')).gap).toBe('8px');
+    same(css('tiles-option-1'), {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingLeft: '8px',
+      paddingTop: '4px',
+      borderTopLeftRadius: '8px',
+    });
+    // The inline style: under jsdom the computed type is react-native-web's class default, whatever was asked.
+    const words = (text: string): CSSStyleDeclaration => screen.getByText(text).style;
+    same(words('Late'), { fontSize: '14px', fontFamily: theme.typography.fontFamily, color: asRead(theme.palette.text.primary), marginLeft: '4px' });
+    same(words('one sound'), { fontSize: '12px', marginLeft: '4px' });
+    expect([Number.parseFloat(words('Late').lineHeight), Number.parseFloat(words('one sound').lineHeight)]).toEqual([
+      expect.closeTo(18.2),
+      expect.closeTo(15.6),
+    ]);
+    expect(words('one sound').color).not.toBe(words('Late').color);
+    expect(words('every sound').color).toBe(words('All').color);
+    const tight = screen.getByText('Late').parentElement as HTMLElement;
+    expect(getComputedStyle(tight).flexDirection).not.toBe('row');
+  });
+
+  it.each([
+    ['default', '8px'],
+    ['rows', '10px'],
+  ] as const)('leaves the %s look its 42px target, its colour and its room', (variant, gap) => {
+    draw({ variant, color: 'success' });
+    const radio = screen.getByTestId('tiles-radio-0');
+    expect([css('tiles-radio-0').width, css('tiles-radio-0').height]).toEqual(['42px', '42px']);
+    expect(getComputedStyle(radio.firstElementChild as HTMLElement).borderTopColor).toBe(asRead(theme.palette.success.main));
+    expect(getComputedStyle(screen.getByTestId('tiles-group')).gap).toBe(gap);
   });
 
   it.each(['neutral', 'success'] as const)('draws the chosen radio in %s', (color) => {
