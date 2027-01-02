@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View, type GestureResponder
 import Svg, { Path } from 'react-native-svg';
 
 import { TOOLTIP } from './Chart.metrics';
-import type { ChartProps } from './Chart.types.native';
+import type { ChartProps } from './Chart.props.native';
 import { ChartLegendRow, legendRowPx, type LegendEntry } from './ChartLegendRow.native';
 import { ChartTooltip } from './ChartTooltip.native';
 import { RECHARTS_INK } from './chart-look.native';

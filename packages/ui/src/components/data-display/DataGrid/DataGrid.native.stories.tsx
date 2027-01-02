@@ -7,7 +7,7 @@ import { Box } from '../../layout/Box/Box.native';
 import { Text } from '../../typography/Text/Text.native';
 
 import { DataGrid } from './DataGrid.native';
-import type { DataGridProps, GridColumn } from './DataGrid.types.native';
+import type { DataGridProps, GridColumn } from './DataGrid.props.native';
 
 /**
  * The native grid (FUT-7813): a pt-BR order list with sorting, selection and

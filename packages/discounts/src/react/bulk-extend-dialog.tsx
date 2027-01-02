@@ -7,13 +7,14 @@ import { Input } from "@12-apps/ui/form/Input";
 import { NumberField } from "@12-apps/ui/form/NumberField";
 import { ToggleGroup } from "@12-apps/ui/form/ToggleGroup";
 import { UsableModal } from "@12-apps/ui/feedback/UsableModal";
-import { Box } from "@12-apps/ui/mui/Box";
+import { Box } from "@12-apps/ui/layout/Box";
 import { Text } from "@12-apps/ui/typography/Text";
 
 import type { DiscountsBulkRequest } from "./use-discounts-bulk";
 import { fill } from "./copy";
 import type { DiscountsBulkCopy } from "./copy-bulk";
 import { maskDate, maskedToIso } from "./date-field";
+import { enterConfirms } from "./enter-confirms";
 
 /**
  * "Estender validade…" (FUT-4420, contract C3, C5-C7, L1): the one thing the
@@ -90,31 +91,23 @@ function ExtendFields({
   copy: DiscountsBulkCopy;
   onSubmit: () => void;
 }): JSX.Element {
+  // Enter in either field confirms, like the button: one tap less (UX3).
+  const { boxProps, fieldProps } = enterConfirms(onSubmit);
   return (
-    <Box
-      sx={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}
-      // Enter in a field confirms, like the button: one tap less (UX3).
-      onKeyDown={(event) => {
-        if (event.key === "Enter" && (event.target as HTMLElement).tagName === "INPUT") {
-          event.preventDefault();
-          onSubmit();
-        }
-      }}
-    >
+    <Box direction="column" gap={2} minWidth={0} {...boxProps}>
       <ToggleGroup
         variant="exclusive"
         fullWidth
         aria-label={copy.modeLabel}
         dataTestId="bulk-extend-mode"
         value={form.mode}
-        onChange={(_event, next: Mode | null) => {
-          if (next !== null) form.pickMode(next);
+        onChange={(_event, next: string | string[] | null) => {
+          if (next === "days" || next === "date") form.pickMode(next);
         }}
         options={[
           { value: "days", label: copy.modeDays },
           { value: "date", label: copy.modeDate },
         ]}
-        sx={{ "& .MuiToggleButton-root": { flex: 1, minWidth: 0, whiteSpace: "nowrap" } }}
       />
       {form.mode === "days" ? (
         <NumberField
@@ -126,6 +119,7 @@ function ExtendFields({
           suffix={copy.daysSuffix}
           error={form.tried && form.daysMessage !== undefined}
           helperText={form.tried ? form.daysMessage : undefined}
+          {...fieldProps}
           data-testid="bulk-extend-days"
           autoFocus
         />
@@ -137,7 +131,11 @@ function ExtendFields({
           onChange={(event) => form.setTyped(maskDate(event.target.value, form.typed))}
           error={form.tried && form.dayMessage !== undefined}
           helperText={form.tried ? form.dayMessage : undefined}
-          inputProps={{ inputMode: "numeric", maxLength: 10, autoComplete: "off", "data-testid": "bulk-extend-date" }}
+          {...fieldProps}
+          inputMode="numeric"
+          maxLength={10}
+          autoComplete="off"
+          data-testid="bulk-extend-date"
           autoFocus
         />
       )}
@@ -181,7 +179,7 @@ export function BulkExtendDialog({
       backLabel={copy.back}
       dataTestId="discount-bulk-extend-dialog"
       footer={
-        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", width: "100%" }}>
+        <Box direction="row" gap={1} wrap width="100%">
           <Button onClick={confirm} dataTestId="discount-bulk-extend-confirm">
             {fill(copy.extendConfirm, { count })}
           </Button>

@@ -15,16 +15,18 @@ use Fiscal\Sidecar\ServiceError;
 use Fiscal\Sidecar\Tests\Support\Fixtures;
 use Fiscal\Sidecar\Tests\Support\RecordedTransport;
 use Fiscal\Sidecar\Tests\Support\ThrowawayCertificate;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The neutral shape → sped-nfe's Make → the XML, signed with a throwaway
  * certificate and validated against the schema package's own XSD
- * (`nfe_v4.00.xsd` of PL_010_V1.30, Pacote de Liberação 010f).
+ * (`nfe_v4.00.xsd` of PL_010i, Pacote de Liberação 010i).
  */
 final class DocumentMapperTest extends TestCase
 {
     private const XSD = __DIR__ . '/../../vendor/nfephp-org/sped-nfe/schemes/' . NfeModule::SCHEMES . '/nfe_v4.00.xsd';
+    private const PREVIOUS_XSD = __DIR__ . '/../../vendor/nfephp-org/sped-nfe/schemes/PL_010_V1.30/nfe_v4.00.xsd';
 
     private static ThrowawayCertificate $certificate;
 
@@ -73,9 +75,18 @@ final class DocumentMapperTest extends TestCase
         self::assertNotSame('', $x('//n:infNFeSupl/n:qrCode'), 'an NFC-e carries its QR code');
     }
 
-    public function testAPaymentStartedBeforeTheDocumentIsLinkedInGPgtoVinc(): void
+    /** @return iterable<string, array{string}> */
+    public static function issueDates(): iterable
     {
-        $document = Fixtures::document('nfce-simples');
+        yield 'November 2026' => ['2026-11-20T12:00:00-03:00'];
+        yield 'January 2027' => ['2027-01-15T12:00:00-03:00'];
+        yield 'March 2027' => ['2027-03-01T12:00:00-03:00'];
+    }
+
+    #[DataProvider('issueDates')]
+    public function testAPaymentStartedBeforeTheDocumentIsLinkedInGPgtoVinc(string $issuedAt): void
+    {
+        $document = ['issuedAt' => $issuedAt] + Fixtures::document('nfce-simples');
         $document['payments'][0] = [
             'method' => 'PIX_DYNAMIC', 'amountCents' => 4000, 'card' => null, 'description' => null,
             'linkedTransaction' => [
@@ -94,6 +105,124 @@ final class DocumentMapperTest extends TestCase
         self::assertSame('08561701', $x('//n:gPgtoVinc/n:gPgto/n:CNPJBasePSP'));
         self::assertSame('', $x('//n:gPgtoVinc/n:gPgto[@nPag="2"]/@nPag'), 'the unlinked cash payment is not in the group');
         self::assertSame('infAdic', self::nextSibling($xml), 'the group sits where the layout puts it, before infAdic');
+    }
+
+    /** @return iterable<string, array{string, Model}> */
+    public static function everyDocument(): iterable
+    {
+        yield 'NFC-e' => ['nfce-simples', Model::NFCE];
+        yield 'NFC-e with the tax inside the price' => ['nfce-2027-tax-inside', Model::NFCE];
+        yield 'NF-e' => ['nfe-normal-company-buyer', Model::NFE];
+        yield 'return' => ['nfe-return-of-nfce', Model::NFE];
+    }
+
+    /** PL_010i has fields the package before it did not (`tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`): a note not given them carries none. */
+    #[DataProvider('everyDocument')]
+    public function testANoteUsesNoFieldThePackageBeforePl010iLacked(string $fixture, Model $model): void
+    {
+        $xml = $this->signed($fixture, $model);
+
+        self::assertXsdValid($xml);
+        self::assertTrue(self::xsdValid($xml, self::PREVIOUS_XSD), 'the note is valid against PL_010_V1.30 too');
+    }
+
+    /** NT 2026.005 v1.01, the table of fields per issuer: a CRT 1 that did not opt for the regular IBS/CBS. */
+    public function testASimplesIssuerNotOptedWritesGTribSnAndNoGIbsCbs(): void
+    {
+        $xml = $this->assertGolden('nfce-simples-2027-not-opted');
+        $x = self::xpath($xml);
+
+        self::assertSame('1', $x('//n:emit/n:CRT'));
+        self::assertSame('', $x('//n:emit/n:tpRegimeIBSCBS'));
+        self::assertSame('01', $x('//n:det[@nItem="1"]/n:prod/n:cAtivSN'));
+        self::assertSame('90', $x('//n:det[@nItem="2"]/n:prod/n:cAtivSN'));
+        self::assertStringNotContainsString('<gIBSCBS>', $xml);
+        self::assertSame('0.0400', $x('//n:det[@nItem="1"]//n:gTribSN/n:gIBSSN/n:pIBSSN'));
+        self::assertSame('0.02', $x('//n:det[@nItem="1"]//n:gTribSN/n:gIBSSN/n:vIBSSN'));
+        self::assertSame('0.3600', $x('//n:det[@nItem="1"]//n:gTribSN/n:gCBSSN/n:pCBSSN'));
+        self::assertSame('0.14', $x('//n:det[@nItem="1"]//n:gTribSN/n:gCBSSN/n:vCBSSN'));
+        self::assertSame('0.00', $x('//n:det[@nItem="2"]//n:gTribSN/n:gIBSSN/n:vIBSSN'), 'a zero is written');
+        self::assertSame('0.02', $x('//n:IBSCBSTot/n:gTribSN/n:vIBSSN'));
+        self::assertSame('0.18', $x('//n:IBSCBSTot/n:gTribSN/n:vCBSSN'));
+    }
+
+    /** The same table: a CRT 1 that opted. The segregated service charge (CST 410) has its class and no figures. */
+    public function testASimplesIssuerOptedForTheRegularRegimeWritesGIbsCbsAndNoGTribSn(): void
+    {
+        $xml = $this->assertGolden('nfce-simples-2027-opted');
+        $x = self::xpath($xml);
+
+        self::assertSame('1', $x('//n:emit/n:CRT'));
+        self::assertSame('1', $x('//n:emit/n:tpRegimeIBSCBS'));
+        self::assertSame('01', $x('//n:det[@nItem="1"]/n:prod/n:cAtivSN'));
+        self::assertSame('0.36', $x('//n:det[@nItem="1"]//n:gIBSCBS/n:gCBS/n:vCBS'));
+        self::assertSame('410', $x('//n:det[@nItem="3"]//n:IBSCBS/n:CST'));
+        self::assertSame('', $x('//n:det[@nItem="3"]//n:gIBSCBS'));
+        self::assertStringNotContainsString('gTribSN', $xml);
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function ibsCbsRegimes(): iterable
+    {
+        yield 'CRT 2 opted' => ['SIMPLES_EXCESS', 'REGULAR', '1'];
+        yield 'CRT 3 pending CRT 1' => ['NORMAL', 'PENDING_SIMPLES', '2'];
+        yield 'CRT 3 pending CRT 2' => ['NORMAL', 'PENDING_SIMPLES_EXCESS', '3'];
+        yield 'CRT 3 pending, regular' => ['NORMAL', 'PENDING_SIMPLES_REGULAR', '4'];
+    }
+
+    #[DataProvider('ibsCbsRegimes')]
+    public function testEveryIbsCbsRegimeIsWrittenAsItsCode(string $taxRegime, string $regime, string $code): void
+    {
+        $document = Fixtures::document('nfce-simples');
+        $document['issuer'] = ['taxRegime' => $taxRegime, 'ibsCbsRegime' => $regime] + $document['issuer'];
+        $xml = $this->signedDocument($document, Model::NFCE);
+
+        self::assertXsdValid($xml);
+        self::assertSame($code, self::xpath($xml)('//n:emit/n:tpRegimeIBSCBS'));
+    }
+
+    /** Only a CRT 1 chooses between the two groups: a CRT 2 writes both, and its `gTribSN` has the CBS alone. */
+    public function testASimplesExcessIssuerWritesBothGroupsWithTheCbsAlone(): void
+    {
+        $document = Fixtures::document('nfce-simples');
+        $document['issuer']['taxRegime'] = 'SIMPLES_EXCESS';
+        $document['lines'][0]['ibsCbs']['simples'] = ['ibs' => null, 'cbs' => ['rateBp' => 36, 'cents' => 14]];
+        $xml = $this->signedDocument($document, Model::NFCE);
+        $x = self::xpath($xml);
+
+        self::assertXsdValid($xml);
+        self::assertSame('0.36', $x('//n:det[@nItem="1"]//n:gIBSCBS/n:gCBS/n:vCBS'));
+        self::assertSame('0.14', $x('//n:det[@nItem="1"]//n:gTribSN/n:gCBSSN/n:vCBSSN'));
+        self::assertStringNotContainsString('gIBSSN', $xml);
+    }
+
+    public function testSimplesFiguresBesideTheRegularOnesAreRefusedOnACrt1(): void
+    {
+        $document = Fixtures::document('nfce-simples');
+        $document['lines'][1]['ibsCbs']['simples'] = ['ibs' => null, 'cbs' => ['rateBp' => 0, 'cents' => 0]];
+
+        $error = self::refusal($document, Model::NFCE);
+
+        self::assertSame('INVALID', $error->class->value);
+        self::assertSame([
+            'lines[1].ibsCbs.simples: not beside figures when the issuer is SIMPLES '
+            . '(CRT 1 writes gTribSN, or gIBSCBS once opted for the regular regime, never both; NT 2026.005)',
+        ], $error->details);
+    }
+
+    public function testNullSimplesFieldsWriteNothing(): void
+    {
+        $document = Fixtures::document('nfce-simples');
+        $document['issuer']['ibsCbsRegime'] = null;
+        foreach (array_keys($document['lines']) as $index) {
+            $document['lines'][$index]['simplesActivity'] = null;
+            $document['lines'][$index]['ibsCbs']['simples'] = null;
+        }
+
+        self::assertSame(
+            (string) file_get_contents(__DIR__ . '/../fixtures/golden/nfce-simples.xml'),
+            (new DocumentMapper())->build($document, Model::NFCE, 2)['xml'],
+        );
     }
 
     public function testADocumentWithNoLinkedPaymentHasNoGPgtoVinc(): void
@@ -251,7 +380,7 @@ final class DocumentMapperTest extends TestCase
     }
 
     /** @param array{since: string, reason: string}|null $contingency */
-    #[\PHPUnit\Framework\Attributes\DataProvider('documentsBuiltBeforeTheReturn')]
+    #[DataProvider('documentsBuiltBeforeTheReturn')]
     public function testADocumentWithoutTheReturnFieldsIsUnchangedByteForByte(
         string $fixture,
         Model $model,
@@ -391,6 +520,18 @@ final class DocumentMapperTest extends TestCase
         (new DocumentMapper())->build(['lines' => []] + Fixtures::document('nfce-simples'), Model::NFCE, 2);
     }
 
+    /** The fixture's XML is its golden file, and the signed one is valid against the XSD. Answers the signed XML. */
+    private function assertGolden(string $fixture): string
+    {
+        self::assertSame(
+            (string) file_get_contents(__DIR__ . "/../fixtures/golden/$fixture.xml"),
+            (new DocumentMapper())->build(Fixtures::document($fixture), Model::NFCE, 2)['xml'],
+        );
+        $xml = $this->signed($fixture, Model::NFCE);
+        self::assertXsdValid($xml);
+        return $xml;
+    }
+
     /** @param array<string, mixed> $document */
     private static function refusal(array $document, Model $model): ServiceError
     {
@@ -456,12 +597,12 @@ final class DocumentMapperTest extends TestCase
         self::assertTrue(self::xsdValid($xml), 'the signed XML is valid against ' . NfeModule::SCHEMES);
     }
 
-    private static function xsdValid(string $xml): bool
+    private static function xsdValid(string $xml, string $schema = self::XSD): bool
     {
         $dom = new DOMDocument();
         $dom->loadXML($xml);
         $previous = libxml_use_internal_errors(true);
-        $valid = $dom->schemaValidate(self::XSD);
+        $valid = $dom->schemaValidate($schema);
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
         return $valid;

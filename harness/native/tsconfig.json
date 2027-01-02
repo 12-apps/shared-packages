@@ -6,6 +6,9 @@
     // TypeScript follows the same export condition Metro does, so `ButtonProps`
     // here is the native one (`style`, `onPress`), not the MUI one (`sx`).
     "customConditions": ["react-native"],
+    // It follows Metro's file lookup too: a package that ships its source
+    // (`@12-apps/discounts`) has a `.native` twin of a service beside the web one.
+    "moduleSuffixes": [".native", ""],
     "jsx": "react-jsx",
     "noEmit": true
   },

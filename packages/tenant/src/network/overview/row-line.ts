@@ -2,6 +2,7 @@
  * The overview table row's sizing: its cells' widths and the width under which
  * a row's line wraps so a long name keeps a readable cell (FUT-9280).
  */
+import type { FigureColumns } from './figure-columns.types';
 import { TEXT_OUTGROWS_PX } from './platform';
 
 /**
@@ -25,16 +26,20 @@ export const FIGURE_CELL = 123;
  */
 export const columnCell = (width: number): { width: number; shrink: 0 | 1; minWidth?: 0 } =>
   TEXT_OUTGROWS_PX ? { width, shrink: 0 } : { width, shrink: 1, minWidth: 0 };
+/** A cell that grows with its figure up to the line, the figure at its end. */
+const GROWING_CELL = { shrink: 0, maxWidth: '100%', direction: 'column', align: 'end' } as const;
 /**
  * A figure's cell in a row: the column's. Where a text can outgrow it, that
  * width is its floor, so a figure stays whole at the reader's largest font
- * size.
+ * size, and its text is only as wide as its figure, which is what the column
+ * is measured from (`figure-columns.native.ts`).
  */
-export const figureCell = (width: number): { minWidth: number; shrink: 0 } | ReturnType<typeof columnCell> =>
-  TEXT_OUTGROWS_PX ? { minWidth: width, shrink: 0 } : columnCell(width);
+export const figureCell = (width: number): typeof GROWING_CELL & { minWidth: number } | ReturnType<typeof columnCell> =>
+  TEXT_OUTGROWS_PX ? { ...GROWING_CELL, minWidth: width } : columnCell(width);
 /**
  * The line of the cells, never wider than the card. Where figures can grow, one
- * with no room beside the others goes under them.
+ * with no room beside the others goes under them: for the frame before the
+ * columns are measured, which then stand side by side or stacked for the whole table.
  */
 export const FIGURES_LINE = TEXT_OUTGROWS_PX ? ({ wrap: true, justify: 'end', maxWidth: '100%' } as const) : ({ maxWidth: '100%' } as const);
 /**
@@ -56,15 +61,20 @@ const NAME_CELL_MIN = 152;
 /** A row's `gap={1}` in px, at the theme's default spacing unit. */
 const ROW_GAP = 8;
 
+/** The line the columns take side by side, with the gaps between them. */
+export const columnsLine = (widths: readonly number[]): number =>
+  widths.reduce((sum, width) => sum + width, 0) + Math.max(widths.length - 1, 0) * ROW_GAP;
+
 /** A level's step in px: {@link DEPTH_STEP} at the theme's default spacing unit. */
 export const depthIndent = (depth: number, size: keyof typeof DEPTH_STEP): number => depth * DEPTH_STEP[size] * ROW_GAP;
 
 /**
  * The row width (design px) under which a name's cell would fall below
  * {@link NAME_CELL_MIN} beside its figures: the step of the row's depth, the
- * toggle's place, the name's floor and every figure cell, with the gaps
+ * toggle's place, the name's floor and the figures' box, with the gaps
  * between them. The header's line has no step and no toggle.
  */
-export function rowLine(toggle: boolean, cells: number, cell: number, indent = 0): number {
-  return indent + (toggle ? TOGGLE_CELL + ROW_GAP : 0) + NAME_CELL_MIN + ROW_GAP + cells * cell + Math.max(cells - 1, 0) * ROW_GAP;
+export function rowLine(toggle: boolean, { widths, stacked }: Pick<FigureColumns, 'widths' | 'stacked'>, indent = 0): number {
+  const figures = stacked ? Math.max(...widths) : columnsLine(widths);
+  return indent + (toggle ? TOGGLE_CELL + ROW_GAP : 0) + NAME_CELL_MIN + ROW_GAP + figures;
 }

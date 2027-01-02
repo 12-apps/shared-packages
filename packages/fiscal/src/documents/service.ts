@@ -150,7 +150,7 @@ async function resendContingency(deps: Deps, input: { ownerId: string; documentI
       `the correction changes document ${document.id}'s total or buyer, which its DANFE prints: issue a new note.`,
     );
   }
-  const sale = { ...draft, series: document.series, number: document.number, keyCode: document.keyCode, issuedAt: document.issuedAt, issuer: issuerOf(profile) };
+  const sale = { ...draft, series: document.series, number: document.number, keyCode: document.keyCode, issuedAt: document.issuedAt, issuer: issuerOf(profile, document.issuedAt) };
   const outcome = await deps.config.issuer.signContingency({
     environment: document.environment,
     signing: await deps.ctx.material(profile),

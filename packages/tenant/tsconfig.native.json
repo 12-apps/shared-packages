@@ -12,6 +12,7 @@
     "src/lifecycle/react/index.native.ts",
     "src/manifest/web.native.ts",
     "src/network/overview/react.tsx",
+    "src/network/overview/figure-columns.native.ts",
     "src/network/overview/platform.native.ts",
     "src/network/react.native.tsx"
   ]

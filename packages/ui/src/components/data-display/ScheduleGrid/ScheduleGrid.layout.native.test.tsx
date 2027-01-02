@@ -2,7 +2,7 @@ import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { at, draw, LayoutObserver, layOut, resized, WEEK, windowOf } from './__tests__/native-grid.native';
-import type { ScheduleGridProps } from './ScheduleGrid.types.native';
+import type { ScheduleGridProps } from './ScheduleGrid.props.native';
 
 const widthOf = (element: Element | null | undefined): string => (element as HTMLElement).style.width;
 const nameWidth = (): string => widthOf(screen.getAllByRole('rowheader')[0]);

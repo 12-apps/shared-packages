@@ -42,6 +42,7 @@ import {
   shippedFiles,
   targetPath,
 } from "./lib/export-map.mjs";
+import { foreignDeepImport } from "./lib/foreign-deep-import.mjs";
 import {
   assertMatchesPublishList,
   installConsumerFixture,
@@ -213,19 +214,8 @@ function missingPackageOf(error) {
  * dependency. An import from our OWN built output still fails — which is what
  * caught the four `@mui/material/styles` imports fixed alongside this — as does
  * every other error. Skips are PRINTED, like the optional-peer skip above.
+ * `scripts/lib/foreign-deep-import.mjs` decides it, from the path Node names.
  */
-const IMPORTED_FROM = /imported from\s+(\S*[/\\]node_modules[/\\](?:@[^/\\]+[/\\])?[^/\\]+)[/\\]/;
-
-function foreignDeepImport(error) {
-  if (error?.code !== "ERR_UNSUPPORTED_DIR_IMPORT") return null;
-  const importer = IMPORTED_FROM.exec(error.message ?? "")?.[1];
-  if (!importer) return null;
-  // The packages under test are installed into the fixture's node_modules too,
-  // so "inside node_modules" alone would excuse our own deep imports.
-  if (/[/\\]node_modules[/\\]@12-apps[/\\]/.test(importer)) return null;
-  return importer.split(/node_modules[/\\]/).pop();
-}
-
 async function importOrExplain(path, target, manifest, name) {
   try {
     await import(pathToFileURL(path).href);

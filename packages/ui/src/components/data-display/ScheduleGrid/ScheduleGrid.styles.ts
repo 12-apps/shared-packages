@@ -1,12 +1,12 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import type { CSSObject } from '@mui/material/styles/index.js';
 
-import { markOnPage } from '../../../tokens/mark-on-page';
+import { markOnPage, readsOnHatch } from '../../../tokens/mark-on-page';
 import { rem, sxRem } from '../../../tokens/relative';
 import { layoutBounds, trackCount } from './schedule-grid-layout';
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
-import { blockToneStyles, breakHatch } from './schedule-tones';
-import type { ScheduleBlockTone } from './ScheduleGrid.types';
+import { blockGround, blockToneStyles, breakHatch } from './schedule-tones';
+import type { ScheduleBlockBreak, ScheduleBlockTone } from './ScheduleGrid.types';
 import { ownPaper } from '../../../tokens/own-paper';
 
 /**
@@ -333,17 +333,27 @@ export function blockSx(tone: ScheduleBlockTone, opts: { selected: boolean; mova
   });
 }
 
-/** A break inside a block: a hatched band across its height, under its text. */
-export function breakSx(span: { start: number; end: number }): SxProps<Theme> {
-  return (theme: Theme) => ({
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: `${span.start * 100}%`,
-    width: `${(span.end - span.start) * 100}%`,
-    background: breakHatch(theme, rem(theme, M.breakStripe.ink), rem(theme, M.breakStripe.ink + M.breakStripe.gap), markOnPage(theme)),
-    pointerEvents: 'none',
-  });
+/**
+ * A break inside a block: a hatched band across its height, under its text. Where the hatch would leave the words
+ * under the declared `text` and lower than the block's own fill does, only the block's top and bottom padding are
+ * hatched, and the words lie on that fill (FUT-8238).
+ */
+export function breakSx(span: ScheduleBlockBreak, tone: ScheduleBlockTone): SxProps<Theme> {
+  return (theme: Theme): CSSObject => {
+    const background = breakHatch(theme, rem(theme, M.breakStripe.ink), rem(theme, M.breakStripe.ink + M.breakStripe.gap), markOnPage(theme));
+    const band: CSSObject = {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      left: `${span.start * 100}%`,
+      width: `${(span.end - span.start) * 100}%`,
+      pointerEvents: 'none',
+    };
+    const { color, backgroundColor } = blockToneStyles(theme, tone);
+    if (readsOnHatch(theme, String(color), blockGround(theme, String(backgroundColor)))) return { ...band, background };
+    const strip: CSSObject = { content: '""', position: 'absolute', left: 0, right: 0, height: rem(theme, M.blockPadding.y), background };
+    return { ...band, '&::before': { ...strip, top: 0 }, '&::after': { ...strip, bottom: 0 } };
+  };
 }
 
 export function gripSx(side: 'l' | 'r'): SxProps<Theme> {

@@ -1,3 +1,4 @@
+import { pagePath, type PageTutorialClient, type PageProgress } from './page-tutorial';
 import type { OnboardingApiStoreConfig } from './api-store';
 import { journeyPath, type JourneyAction, type JourneyProgress } from './journey';
 
@@ -6,11 +7,11 @@ export interface JourneyClient {
   apply(state: JourneyProgress, op: JourneyAction): Promise<JourneyProgress>;
 }
 
-export function createJourneyClient({
+function transport<T>(path: string, {
   apiBase, fetchImpl = fetch,
-}: Pick<OnboardingApiStoreConfig, 'apiBase' | 'fetchImpl'>): JourneyClient {
-  async function request(id: string, body?: object): Promise<JourneyProgress> {
-    const url = apiBase + journeyPath + '/' + encodeURIComponent(id);
+}: Pick<OnboardingApiStoreConfig, 'apiBase' | 'fetchImpl'>) {
+  return async (id: string, body?: object): Promise<T> => {
+    const url = apiBase + path + '/' + encodeURIComponent(id);
     const response = await fetchImpl(url, body ? {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -18,7 +19,22 @@ export function createJourneyClient({
     } : { cache: 'no-store' });
     if (!response.ok) throw new Error('Journey request failed: ' + response.status);
     return (await response.json()).data;
-  }
+  };
+}
+
+type ClientConfig = Pick<OnboardingApiStoreConfig, 'apiBase' | 'fetchImpl'>;
+
+export function createPageTutorialClient(config: ClientConfig): PageTutorialClient {
+  const request = transport<PageProgress>(pagePath, config);
+  return {
+    read: id => request(id),
+    apply: ({ id, version, revision, current }, op, step = current) =>
+      request(id, { version, revision, step, op }),
+  };
+}
+
+export function createJourneyClient(config: ClientConfig): JourneyClient {
+  const request = transport<JourneyProgress>(journeyPath, config);
 
   return {
     read: id => request(id),

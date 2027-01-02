@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { Issuer, IssuerOutcome } from "../../issuer/port";
+import type { SaleForDocument } from "../../sale/types";
 import type { SaleDraft } from "../ports";
 import type { EmitterProfileInput } from "../profile-input";
-import { draftOf } from "../context";
+import { computeAccessKey, draftOf, issuerOf } from "../context";
 import { createMemoryFiscalStore } from "../memory";
 import { LATE_CANCEL_CODES, createFiscalDocuments } from "../service";
 import { createSigningIdentities } from "../signing";
@@ -140,6 +141,17 @@ const ISSUE = { ownerId: "owner-1", subjectId: "order-77", issuingPointId: "regi
 const NFCE_KEY = "35261111222333000181650010000012011482139076";
 const RETURNS_POINT = { id: "returns", model: "NFE", onlineSeries: 5, contingencySeries: null, firstOnlineNumber: 1, firstContingencyNumber: 1 } as const;
 
+/** The recorded offline NFC-e, moved to register-1's contingency series and its first number. */
+function stationNote(): string {
+  const { signedXml, accessKey } = RECORDED_ANSWERS["nfce-sign-contingency"]!.body as { signedXml: string; accessKey: string };
+  const sale = { issuer: SALE.issuer, issuedAt: "2026-11-20T12:30:00-03:00", series: 2, number: 1, keyCode: "48213907" };
+  const key = computeAccessKey({ sale, model: "NFCE", seriesKind: "CONTINGENCY" });
+  return signedXml.split(accessKey).join(key)
+    .replace("<serie>1</serie>", "<serie>2</serie>")
+    .replace("<nNF>1201</nNF>", "<nNF>1</nNF>")
+    .replace(/<cDV>\d<\/cDV>/, `<cDV>${key.slice(43)}</cDV>`);
+}
+
 describe("the document service", () => {
   it("stores only ciphertext, and answers the issuer the decrypted A1 and CSC for the call", async () => {
     const { service, store, calls } = await setup({ issue: ["nfce-issue-authorized"] });
@@ -157,6 +169,60 @@ describe("the document service", () => {
     });
     expect(JSON.stringify(store.events)).not.toContain(PASSWORD);
     expect(store.events.map((event) => event.kind)).toEqual(["SUBMIT", "AUTHORIZE"]);
+  });
+
+  it.each([
+    ["SIMPLES_IBS_CBS_REGULAR", "2026-11-20", "REGULAR"],
+    ["SIMPLES_IBS_CBS_REGULAR", "2026-11-21", undefined],
+    ["SIMPLES", "2026-01-01", undefined],
+    ["REGIME_REGULAR", "2026-01-01", undefined],
+    ["MEI", "2026-01-01", undefined],
+    ["NAO_CONTRIBUINTE", "2026-01-01", undefined],
+  ] as const)("a %s store since %s, on a note of 2026-11-20, sends ibsCbsRegime %s", async (regime, regimeEffectiveFrom, expected) => {
+    const { service, calls } = await setup({ issue: ["nfce-issue-authorized"] }, { regime, regimeEffectiveFrom });
+    await service.issue(ISSUE);
+    const { issuer } = (calls[0]!.call as { document: SaleForDocument }).document;
+    expect(issuer.ibsCbsRegime).toBe(expected);
+    expect("ibsCbsRegime" in issuer).toBe(expected !== undefined);
+  });
+
+  /** The store saves its option two days after an offline note of 2026-11-20, so the day the service runs is never the note's. */
+  const OPTED_LATER = [["2026-11-20", "REGULAR"], ["2026-11-21", undefined]] as const;
+  const TWO_DAYS = 2 * 24 * 60 * 60_000;
+  const OPTED = { ...PROFILE, regime: "SIMPLES_IBS_CBS_REGULAR" } as const;
+
+  it.each(OPTED_LATER)("signs a rejected offline note again by the note's own day: since %s, ibsCbsRegime %s", async (regimeEffectiveFrom, expected) => {
+    const { service, calls, later } = await setup({
+      signContingency: ["nfce-sign-contingency", "nfce-sign-contingency"],
+      transmit: ["nfce-issue-rejected"],
+    });
+    const signed = await service.issueOffline({ ownerId: "owner-1", subjectId: "order-77", issuingPointId: "register-1" });
+    expect(signed.sale.issuer).not.toHaveProperty("ibsCbsRegime");
+    later(TWO_DAYS);
+    await service.transmitContingency(10);
+    await service.saveProfile("owner-1", { ...OPTED, regimeEffectiveFrom });
+    const resent = await service.resendContingency({ ownerId: "owner-1", documentId: signed.id });
+    expect(resent).toMatchObject({ status: "CONTINGENCY", issuedAt: signed.issuedAt });
+    expect(resent.sale.issuer.ibsCbsRegime).toBe(expected);
+    expect((calls.at(-1)!.call as { document: SaleForDocument }).document.issuer.ibsCbsRegime).toBe(expected);
+  });
+
+  it.each(OPTED_LATER)("records a station's offline note by the note's own day: since %s, ibsCbsRegime %s", async (regimeEffectiveFrom, expected) => {
+    const { service, later } = await setup({});
+    await service.reserveBlock({ ownerId: "owner-1", issuingPointId: "register-1", holder: "station-a", size: 10 });
+    later(TWO_DAYS);
+    await service.saveProfile("owner-1", { ...OPTED, regimeEffectiveFrom });
+    const note = await service.recordSigned({ ownerId: "owner-1", subjectId: "order-77", signedXml: stationNote(), holder: "station-a" });
+    expect(note).toMatchObject({ status: "CONTINGENCY", number: 1, issuedAt: "2026-11-20T12:30:00-03:00" });
+    expect(note.sale.issuer.ibsCbsRegime).toBe(expected);
+  });
+
+  it("reads the note's day on Brasilia's clock, whatever offset the note is written in", async () => {
+    const { store } = await setup({}, { regime: "SIMPLES_IBS_CBS_REGULAR", regimeEffectiveFrom: "2027-01-01" });
+    const profile = (await store.getProfile("owner-1"))!;
+    expect(issuerOf(profile, "2026-12-31T23:59:59-03:00")).not.toHaveProperty("ibsCbsRegime");
+    expect(issuerOf(profile, "2027-01-01T00:00:00-03:00")).toMatchObject({ ibsCbsRegime: "REGULAR" });
+    expect(issuerOf(profile, "2026-12-31T22:00:00-05:00")).toMatchObject({ ibsCbsRegime: "REGULAR" });
   });
 
   it("is idempotent per subject: a second issue answers the live document and draws no number", async () => {
