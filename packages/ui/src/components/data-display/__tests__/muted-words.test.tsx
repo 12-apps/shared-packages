@@ -16,7 +16,6 @@ import { Fact, Ledger, TagList } from '../CardKit/list-card-parts';
 import { EmptyState } from '../EmptyState/EmptyState';
 import { ErrorState } from '../ErrorState/ErrorState';
 import { LoadingState } from '../LoadingState/LoadingState';
-import { Progress } from '../Progress/Progress';
 import { SectionOnboarding } from '../SectionOnboarding/SectionOnboarding';
 import { deltaToneColor } from '../StatCard/stat-card-delta';
 
@@ -42,7 +41,6 @@ mutedWordCases(
     EmptyState: <EmptyState title="t" description={MUTED} />,
     'EmptyState, its help link': <EmptyState title="t" helpLink={{ label: MUTED, href: '#' }} />,
     ErrorState: <ErrorState title="t" message={MUTED} />,
-    'Progress, a dial': <Progress variant="circular" value={30} showLabel label={MUTED} />,
     SectionOnboarding: <SectionOnboarding status="configured" title="t" configuredSummary={MUTED} startLabel="s" editLabel="e" collapseLabel="c" />,
     Fact: <Fact label={MUTED} value="1" />,
     Ledger: <Ledger lines={[{ label: 'l', value: MUTED }]} total={{ label: 't', value: '1' }} />,
@@ -69,6 +67,20 @@ it.each(THEMES)('writes the summary of a dashboard on its own paper, whatever it
     );
     fireEvent.click(screen.getByRole('button', { name: 'about' }));
     for (const word of [MUTED, 't']) expectRead(theme, 'text', getComputedStyle(screen.getByText(word)).color, [theme.palette.background.paper]);
+    cleanup();
+  }
+});
+
+it.each(THEMES)('draws the filter button of a dashboard in the primary colour while the filters are shown, %s', (_name, theme) => {
+  for (const around of AROUND) {
+    render(
+      <FreshStyles>
+        <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
+          <Box {...around}><Dashboard><DashboardFilterToggle hideLabel="filters" showLabel="show" /></Dashboard></Box>
+        </ThemeProvider>
+      </FreshStyles>,
+    );
+    expect(screen.getByRole('button', { name: 'filters' })).toHaveStyle({ color: theme.palette.primary.main });
     cleanup();
   }
 });

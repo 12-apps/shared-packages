@@ -32,7 +32,6 @@ import type {
   DashboardSettingsProps,
 } from './Dashboard.types';
 import { sxRem } from '../../../tokens/relative';
-import { roleSelectedMark } from '../../../tokens/role-paint';
 import { mutedHere, statedMark } from '../../../tokens/words-on-fill';
 import { onPage } from '../../../platform/on-page';
 import { DIALOG_ELEVATION, RAISED_POPUP, raisedPaper } from '../../../utils/raised-paper';
@@ -101,7 +100,7 @@ export const DashboardFilterToggle = ({
         onClick={toggleFilters}
         data-testid={`${testIdPrefix}-filter-toggle`}
         sx={{
-          color: (theme) => (filtersVisible ? roleSelectedMark(theme, theme.palette.primary) : triggerInk(theme)),
+          color: filtersVisible ? 'primary.main' : triggerInk,
           bgcolor: filtersVisible ? 'action.selected' : 'transparent',
         }}
       >
