@@ -22,7 +22,7 @@ import React, { useState } from 'react';
 
 import { HeaderActions } from '../../form/HeaderActions';
 import { HeaderButton } from '../../form/HeaderButton';
-import { triggerMark } from './Dashboard.ink';
+import { pointedMark, triggerMark } from './Dashboard.ink';
 import { useDashboardContext } from './DashboardContext';
 import type {
   DashboardActionProps,
@@ -33,22 +33,27 @@ import type {
   DashboardInfoProps,
   DashboardSettingsProps,
 } from './Dashboard.types';
-import { glassOf } from '../../../tokens/glass';
+import { glassLayer } from '../../../tokens/glass';
 import { sxRem } from '../../../tokens/relative';
 import { markHere, mutedHere, statedMark } from '../../../tokens/words-on-fill';
 import { onPage } from '../../../platform/on-page';
 import { DIALOG_ELEVATION, RAISED_POPUP, raisedPaper } from '../../../utils/raised-paper';
 
 /** The wash MUI lays on an icon button under the pointer, in place of the button's own ground. */
-const pointed = ({ palette: { action } }: Theme): string => glassOf({ color: action.active, share: action.hoverOpacity });
+const pointed = ({ palette: { action } }: Theme): string => glassLayer({ color: action.active, share: action.hoverOpacity });
 
-/** The muted ink of a button that is only its icon: a mark, held on what the dashboard stands on, pointed at or not. */
-const triggerInk = (theme: Theme): string =>
-  triggerMark(theme, (over) => statedMark(theme, theme.palette.text.secondary, over), pointed(theme));
+/** The ink of a button that is only its icon, at rest and under the pointer, pressed included. */
+const inksOf = (theme: Theme, mark: Parameters<typeof triggerMark>[1], rest?: string): { color: string; '&:hover': { color: string } } => ({
+  color: triggerMark(theme, mark, pointed(theme), rest),
+  '&:hover': { color: pointedMark(theme, mark, pointed(theme), rest) },
+});
 
-/** The primary of a button whose panel is shown: a mark, held on its selected ground and on the pointer's. */
-const shownInk = (theme: Theme): string =>
-  triggerMark(theme, (over) => markHere(theme, theme.palette.primary, over), pointed(theme), theme.palette.action.selected);
+/** The muted ink, held as a mark on what the dashboard stands on. */
+const triggerInk = (theme: Theme): ReturnType<typeof inksOf> => inksOf(theme, (over) => statedMark(theme, theme.palette.text.secondary, over));
+
+/** The primary of a button whose panel is shown, held as a mark on its selected ground. */
+const shownInk = (theme: Theme): ReturnType<typeof inksOf> =>
+  inksOf(theme, (over) => markHere(theme, theme.palette.primary, over), theme.palette.action.selected);
 
 /** Flexible spacer — everything composed after it is pushed to the right. */
 export const DashboardSpacer = (): React.JSX.Element => <Box sx={{ flex: 1 }} aria-hidden />;
@@ -71,7 +76,7 @@ export const DashboardInfo = ({
           aria-haspopup="dialog"
           onClick={(e) => setAnchorEl(e.currentTarget)}
           data-testid={`${testIdPrefix}-info-trigger`}
-          sx={{ color: triggerInk }}
+          sx={triggerInk}
         >
           <InfoIcon fontSize="small" />
         </IconButton>
@@ -110,10 +115,7 @@ export const DashboardFilterToggle = ({
         aria-pressed={filtersVisible}
         onClick={toggleFilters}
         data-testid={`${testIdPrefix}-filter-toggle`}
-        sx={{
-          color: filtersVisible ? shownInk : triggerInk,
-          bgcolor: filtersVisible ? 'action.selected' : 'transparent',
-        }}
+        sx={[{ bgcolor: filtersVisible ? 'action.selected' : 'transparent' }, filtersVisible ? shownInk : triggerInk]}
       >
         <Badge badgeContent={activeFilterCount} color="primary" overlap="circular">
           <FilterIcon fontSize="small" />
@@ -147,7 +149,7 @@ export const DashboardSettings = ({
           component={LinkComponent}
           href={href}
           data-testid={`${testIdPrefix}-settings-trigger`}
-          sx={{ color: triggerInk }}
+          sx={triggerInk}
         >
           <SettingsIcon fontSize="small" />
         </IconButton>
@@ -164,7 +166,7 @@ export const DashboardSettings = ({
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
           data-testid={`${testIdPrefix}-settings-trigger`}
-          sx={{ color: triggerInk }}
+          sx={triggerInk}
         >
           <SettingsIcon fontSize="small" />
         </IconButton>

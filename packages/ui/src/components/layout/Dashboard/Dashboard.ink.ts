@@ -13,3 +13,13 @@ export const triggerMark = (theme: InkTheme, mark: (over: Layers) => string, poi
   const both = mark([rest === undefined ? maybeOver(pointed) : [rest, pointed]]);
   return statedMark(theme, both, still) === both ? both : mark(still);
 };
+
+/**
+ * The ink of the same button under the pointer: {@link triggerMark} where it shows there too, else one of its own, held on
+ * the `pointed` ground and, for a touch screen that paints none, without it.
+ */
+export const pointedMark = (theme: InkTheme, mark: (over: Layers) => string, pointed: string, rest?: string): string => {
+  const ink = triggerMark(theme, mark, pointed, rest);
+  const there = [maybeOver(pointed)];
+  return statedMark(theme, ink, there) === ink ? ink : mark(there);
+};
