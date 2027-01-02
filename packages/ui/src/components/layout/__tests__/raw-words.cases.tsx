@@ -70,9 +70,8 @@ export function rawWordsCases(renderer: string, kit: Kit, box: (around: Partial<
   const parts = partsOf(kit);
   /** The page writes in the body ink, as the baseline of a host makes it. */
   const draw = (theme: UiTheme, drawn: React.ReactElement): void => {
-    document.body.style.color = theme.palette.text.primary;
-    document.body.style.backgroundColor = theme.palette.background.default;
-    render(themed(theme, drawn));
+    const { text, background } = theme.palette;
+    render(themed(theme, <><style>{`body { color: ${text.primary}; background-color: ${background.default}; }`}</style>{drawn}</>));
   };
 
   const faultsIn = (root: Element, theme: UiTheme, where: string, isBrand = false): string[] => {
