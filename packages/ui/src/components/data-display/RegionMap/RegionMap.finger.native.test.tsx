@@ -8,7 +8,7 @@ import { REGION_MAP_CENTER, REGION_MAP_COPY } from './RegionMap.fixtures';
 import { RegionMap } from './RegionMap.native';
 import { latLngAt } from './RegionMap.pin';
 import type { RegionMapCenter, RegionMapPin, RegionMapRegion } from './RegionMap.types';
-import type { RegionMapProps } from './RegionMap.types.native';
+import type { RegionMapProps } from './RegionMap.props.native';
 import { Finger, Hand } from '../../../__tests__/finger';
 import { createUiTheme } from '../../../tokens/theme';
 

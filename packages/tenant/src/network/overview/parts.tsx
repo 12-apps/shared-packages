@@ -18,7 +18,8 @@ import { Fragment, type JSX } from 'react';
 import { isContainer, opensRow, rowUnitCount, type TenantNetworkNode } from '../tree-model';
 import type { TenantOverviewCopy } from './copy';
 import { rowFigure, sumUnder, type TenantOverviewValues } from './model';
-import { useFigureColumns, type FigureColumns } from './figure-columns';
+import { useFigureColumns } from './figure-columns';
+import type { FigureColumns } from './figure-columns.types';
 import { columnCell, DEPTH_STEP, depthIndent, FIGURE_ONE_LINE, figureCell, rowLine, TOGGLE_CELL } from './row-line';
 import { TableLine } from './table-line';
 

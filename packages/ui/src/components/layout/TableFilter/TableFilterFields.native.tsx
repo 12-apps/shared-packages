@@ -10,7 +10,7 @@ import type {
   TableFilterKeywordProps,
   TableFilterRangeFieldProps,
   TableFilterSectionProps,
-} from './TableFilter.types.native';
+} from './TableFilter.props.native';
 import { useTableFilterContext } from './TableFilterContext';
 import { useBlurOnClose, useDraft } from './TableFilterDraft.native';
 import { EN_US_TABLE_FILTER_LABELS } from '../../../copy/en-US.table-filter';

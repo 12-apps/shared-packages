@@ -19,7 +19,7 @@ import { createUiTheme } from '../../../tokens/theme';
 import { GRID_HEADER_HEIGHT, GRID_ROW_HEIGHT } from './DataGrid.metrics';
 import { DataGrid } from './DataGrid.native';
 import type { DataGridCopy } from '../../../copy';
-import type { DataGridProps, GridColumn } from './DataGrid.types.native';
+import type { DataGridProps, GridColumn } from './DataGrid.props.native';
 
 type Pressed = { style?: unknown; hitSlop?: unknown };
 const pressables: Record<string, Pressed> = {};

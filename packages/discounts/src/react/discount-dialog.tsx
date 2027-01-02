@@ -6,6 +6,7 @@ import { AlertDialog } from "@12-apps/ui/data-display/AlertDialog";
 import { UsableModal } from "@12-apps/ui/feedback/UsableModal";
 
 import type { CompleteDiscountsWebCopy } from "./copy";
+import { useHeldEnter } from "./held-enter";
 import { ClipAcross } from "./scroll-area";
 
 /**
@@ -32,6 +33,16 @@ import { ClipAcross } from "./scroll-area";
  * veil, Esc and the sheet's back — asks "Sair sem salvar?" while it is; clean,
  * it closes at once. Discounts keep no draft (owner, 2026-11-06), so the
  * question is the whole guard. A discard closes silently.
+ *
+ * The question is written INSIDE the modal (FUT-9322). A phone stacks its
+ * windows in the order they are built, and iOS opens a window only from the one
+ * on top: written beside the modal, the question came up under the sheet. In a
+ * browser both are drawn on the page's body and look the same, but the question
+ * now leaves with the form: a discard gives the focus back to the button that
+ * opened it, and a save that lands while the question is open closes both. The
+ * modal also takes a key pressed in the question for its own, so
+ * `useHeldEnter` keeps an Enter that answered it, still held, from pressing
+ * that button or, after "stay", from saving the form.
  */
 export function DiscountDialog({
   open,
@@ -49,6 +60,7 @@ export function DiscountDialog({
   const [opening, setOpening] = useState(open ? 1 : 0);
   const dirty = useRef(false);
   const [asking, setAsking] = useState(false);
+  const ignoreHeldEnter = useHeldEnter(asking);
   const close = (): void => {
     if (dirty.current) setAsking(true);
     else onClose();
@@ -59,6 +71,8 @@ export function DiscountDialog({
     setWasOpen(open);
     if (open) setOpening(opening + 1);
     dirty.current = false;
+    // A save can land, and close the form, while the question is still open.
+    setAsking(false);
   }
   return (
     <DirtyReportContext.Provider value={(next) => (dirty.current = next)}>
@@ -74,25 +88,29 @@ export function DiscountDialog({
       <ClipAcross>
         <Fragment key={opening}>{children}</Fragment>
       </ClipAcross>
+      <AlertDialog
+        open={asking}
+        title={chrome.leaveTitle}
+        description={chrome.leaveBody}
+        confirmText={chrome.leaveStay}
+        cancelText={chrome.leaveDiscard}
+        closeLabel={copy.form.dialog.close}
+        initialFocus="confirm"
+        emphasis="confirm"
+        onConfirm={() => {
+          setAsking(false);
+          ignoreHeldEnter();
+        }}
+        onCancel={() => {
+          setAsking(false);
+          dirty.current = false;
+          ignoreHeldEnter();
+          onClose();
+        }}
+        onClose={() => setAsking(false)}
+        data-testid="discount-leave-confirm"
+      />
     </UsableModal>
-    <AlertDialog
-      open={asking}
-      title={chrome.leaveTitle}
-      description={chrome.leaveBody}
-      confirmText={chrome.leaveStay}
-      cancelText={chrome.leaveDiscard}
-      closeLabel={copy.form.dialog.close}
-      initialFocus="confirm"
-      emphasis="confirm"
-      onConfirm={() => setAsking(false)}
-      onCancel={() => {
-        setAsking(false);
-        dirty.current = false;
-        onClose();
-      }}
-      onClose={() => setAsking(false)}
-      data-testid="discount-leave-confirm"
-    />
     </DirtyReportContext.Provider>
   );
 }

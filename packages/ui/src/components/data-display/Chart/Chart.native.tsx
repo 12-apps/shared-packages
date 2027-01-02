@@ -2,7 +2,7 @@ import * as React from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { plotHeightPx } from './Chart.metrics';
-import type { ChartProps, ChartType } from './Chart.types.native';
+import type { ChartProps, ChartType } from './Chart.props.native';
 import { ChartCartesian } from './ChartCartesian.native';
 import type { ChartPlotProps } from './ChartFrame.native';
 import { ChartPie } from './ChartPie.native';

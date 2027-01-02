@@ -4,7 +4,7 @@ import type * as ReactNative from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { DayRuler } from './DayRuler.native';
-import type { DayRulerProps } from './DayRuler.types.native';
+import type { DayRulerProps } from './DayRuler.props.native';
 import { DAY_RULER_LABELS } from './day-ruler-words.native';
 import { touch } from '../../../platform/__tests__/touch.fixture';
 import { LONG_PRESS_MS } from '../../../platform/long-press-drag.native';

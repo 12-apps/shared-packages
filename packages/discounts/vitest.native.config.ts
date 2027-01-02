@@ -5,9 +5,8 @@ import { defineConfig } from "vitest/config";
  * The native lane, in a browser-shaped DOM — `@12-apps/ui`'s own approach:
  * `react-native` aliases to `react-native-web`, and the `react-native` export
  * condition makes `@12-apps/ui` resolve to its NATIVE primitives, so the
- * form frame renders through the components a React Native app would get. The
- * package has no `react-native` condition yet (FUT-9322 adds it): a test here
- * imports the file it draws by its path.
+ * screens render through the components a React Native app would get, and the
+ * `.native` extensions first make the package's own twins the ones read.
  */
 export default defineConfig({
   plugins: [react()],

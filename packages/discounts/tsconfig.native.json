@@ -10,6 +10,10 @@
     ]
   },
   "include": [
+    "src/manifest/web.ts",
+    "src/react/index.ts",
+    "src/react/pt-BR.ts",
+    "src/react/en-US.ts",
     "src/react/form-chrome.tsx",
     "src/react/form-pieces.native.tsx",
     "src/react/form-pieces.types.ts",
@@ -37,7 +41,12 @@
     "src/react/__tests__/rule-builders.native.test.tsx",
     "src/react/__tests__/form-frame.native.test.tsx",
     "src/react/__tests__/step-form.native.test.tsx",
-    "src/react/__tests__/step-form-reveal.native.test.tsx"
+    "src/react/__tests__/step-form-reveal.native.test.tsx",
+    "src/react/__tests__/chip-fallback.native.test.tsx",
+    "src/react/__tests__/device-bulk.native.test.tsx",
+    "src/react/__tests__/device-cards.native.test.tsx",
+    "src/react/__tests__/device-fixture.native.tsx",
+    "src/react/__tests__/device-surface.native.test.tsx"
   ],
   "exclude": [
     "node_modules",

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DRAGS, heardOf, LIVE_WEEK, LOST, NEW_HOURS, type Drag } from './__tests__/gone.fixture';
 import { givePointers, host, middleOf, pressAndMove, standRows, targetIn } from './__tests__/native-drag.fixture';
 import { at, draw, LayoutObserver, windowOf } from './__tests__/native-grid.native';
-import type { ScheduleGridProps } from './ScheduleGrid.types.native';
+import type { ScheduleGridProps } from './ScheduleGrid.props.native';
 import { Hand } from '../../../__tests__/finger';
 import { LONG_PRESS_MS } from '../../../platform/long-press-drag.native';
 

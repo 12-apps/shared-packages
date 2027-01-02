@@ -4,7 +4,7 @@ import { BackHandler, Modal } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { Calendar } from './Calendar.native';
-import type { CalendarProps } from './Calendar.types.native';
+import type { CalendarProps } from './Calendar.props.native';
 import { must } from '../../../test-utils/must';
 
 /** Whose key it is: the days', an open grid's, or a control's in the header, the caption or the footer. */

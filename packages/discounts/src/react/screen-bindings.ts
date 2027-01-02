@@ -1,6 +1,6 @@
 "use client";
 
-import { useServerDataViews } from "@12-apps/app-shell/react";
+import { useServerDataViews } from "@12-apps/app-shell/react/server-data-views";
 
 import type { DiscountsPagination, WireTargetGroup } from "./api";
 import type { MenuBinding, DiscountsScreenProps } from "./discounts-screen";

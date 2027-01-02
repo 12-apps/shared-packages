@@ -4,7 +4,7 @@ import * as ReactNative from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Chart } from './Chart.native';
-import type { ChartProps } from './Chart.types.native';
+import type { ChartProps } from './Chart.props.native';
 import { nearestRow } from './chart-target.base';
 import { UiProvider } from '../../../provider/UiProvider.native';
 

@@ -17,7 +17,7 @@ import {
 } from './DateRangePicker.look.native';
 import { chooseLayout, type FieldsPlacement } from './DateRangePicker.metrics';
 import { DEFAULT_QUICK_RANGES } from './DateRangePicker.quick';
-import type { DateRangePickerProps, DateRangePickerState } from './DateRangePicker.types.native';
+import type { DateRangePickerProps, DateRangePickerState } from './DateRangePicker.props.native';
 import { DateRangeFields } from './DateRangePickerFields.native';
 import { DateRangeQuickList } from './DateRangePickerQuickList.native';
 import type { InlineLevel } from '../../../platform/inline-level';

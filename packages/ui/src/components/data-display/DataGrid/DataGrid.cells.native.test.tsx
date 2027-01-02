@@ -22,7 +22,7 @@ import { cellTextStyle } from '../Table/TableParts.native';
 import { GRID_CELL_PADDING } from './DataGrid.metrics';
 import { DataGrid } from './DataGrid.native';
 import { VIRTUALIZATION_THRESHOLD } from './DataGrid.state';
-import type { DataGridProps, GridColumn } from './DataGrid.types.native';
+import type { DataGridProps, GridColumn } from './DataGrid.props.native';
 
 type Layout = (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
 const recorded = vi.hoisted(() => ({ onLayout: undefined as unknown }));

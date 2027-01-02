@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 import { at, BASE } from './native-grid.native';
 import { touch } from '../../../../platform/__tests__/touch.fixture';
 import { LONG_PRESS_MS } from '../../../../platform/long-press-drag.native';
-import type { ScheduleGridCell, ScheduleGridProps } from '../ScheduleGrid.types.native';
+import type { ScheduleGridCell, ScheduleGridProps } from '../ScheduleGrid.props.native';
 
 /** One block that moves and copies, and a week with an open, a blocked, a closed and a taken day around it. */
 export const SHIFT = { id: 's1', label: '08:00–14:00', tone: 'plan', movable: true, copyable: true } as const;

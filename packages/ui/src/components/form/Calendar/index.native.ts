@@ -10,4 +10,4 @@ export type {
   MonthMatrix,
   MonthMatrixDay,
   SelectionMode,
-} from './Calendar.types.native';
+} from './Calendar.props.native';

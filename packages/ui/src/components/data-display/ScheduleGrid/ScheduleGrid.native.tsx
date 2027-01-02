@@ -9,7 +9,7 @@ import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
 import { GridPanes, type GridLines } from './ScheduleGrid.panes.native';
 import { MessageRow, type GridDraw } from './ScheduleGrid.parts.native';
 import type { GridLook } from './ScheduleGrid.styles.native';
-import type { ScheduleGridProps } from './ScheduleGrid.types.native';
+import type { ScheduleGridProps } from './ScheduleGrid.props.native';
 import { scheduleGridLayout, trackCount } from './schedule-grid-layout';
 import { useAnnouncer } from './useAnnouncer';
 import { useGridFocus } from './useGridFocus.native';

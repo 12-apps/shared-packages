@@ -34,7 +34,7 @@ import { gridCellContent, gridCellLines, gridScaleCap } from './DataGrid.cell.na
 import { cellValue } from './DataGrid.rows';
 import { sortWordsOf } from './DataGrid.sort-words';
 import type { GridState } from './DataGrid.state';
-import type { DataGridProps, GridColumn, GridDensity, GridSort } from './DataGrid.types.native';
+import type { DataGridProps, GridColumn, GridDensity, GridSort } from './DataGrid.props.native';
 
 const dp = (theme: UiTheme, design: number): number => design * theme.density.factor;
 

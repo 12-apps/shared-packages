@@ -2,8 +2,6 @@
 
 import type { JSX } from "react";
 
-import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
-
 import {
   BodyHeading,
   DetailColumns,
@@ -12,11 +10,14 @@ import {
   type KindListCardProps,
 } from "@12-apps/ui/data-display/CardKit";
 import { Chip } from "@12-apps/ui/data-display/Chip";
-import { Stack } from "@12-apps/ui/mui/Stack";
 import {
   BaseListCard,
   type ListCardCellConfig,
 } from "@12-apps/ui/data-display/DataViews";
+import { Icon } from "@12-apps/ui/icons";
+import LocalOfferOutlined from "@12-apps/ui/icons/glyphs/LocalOfferOutlined";
+import { Box } from "@12-apps/ui/layout/Box";
+import { InlineText } from "@12-apps/ui/typography/InlineText";
 
 import type { WireTarget, WireTargetGroup } from "./api";
 import { fill, type DiscountsWebCopy } from "./copy";
@@ -127,15 +128,15 @@ function RuleFacts({
         value={
           // The state AND its dates: a phone-width row hides the window cell
           // (FUT-3184), so "Sem prazo" or the period has to be readable here.
-          <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
+          <Box direction="row" gap={1} align="center" wrap>
             <Chip
               label={copy.labels.window[row.windowState] ?? row.windowState}
               size="sm"
               variant={row.windowState === "RUNNING" ? "filled" : "outlined"}
               color={WINDOW_COLOR[row.windowState] ?? "neutral"}
             />
-            <span>{row.windowLabel}</span>
-          </Stack>
+            <InlineText>{row.windowLabel}</InlineText>
+          </Box>
         }
       />
       <Fact label={copy.card.usage} value={`${row.usageCount} / ${cap}`} />
@@ -193,7 +194,11 @@ export function DiscountListCard({
       onToggleSelect={selection.onToggleSelect}
       cells={discountCells(copy) as readonly ListCardCellConfig<never>[]}
       row={row}
-      leading={<LocalOfferOutlinedIcon sx={{ fontSize: 22, opacity: 0.5 }} />}
+      leading={
+        <Box direction="row" opacity={0.5}>
+          <Icon glyph={LocalOfferOutlined} size="px(22)" />
+        </Box>
+      }
       menu={<DiscountActionsMenu row={row} copy={copy} {...menu} />}
     >
       <DetailColumns

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DateRangePicker } from './DateRangePicker.native';
 import { createQuickRanges } from './DateRangePicker.quick';
-import type { DateRangeChangeMeta, DateRangeDraft, DateRangePickerProps } from './DateRangePicker.types.native';
+import type { DateRangeChangeMeta, DateRangeDraft, DateRangePickerProps } from './DateRangePicker.props.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
 

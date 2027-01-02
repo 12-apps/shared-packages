@@ -7,7 +7,7 @@ import { isSameDay } from './Calendar.dates';
 import { colorFor, dayName, isEndpoint, isFaded, type DayInk } from './Calendar.look';
 import { DAY_SIZE, TOUCH_TARGET, WEEK_COLUMNS } from './Calendar.metrics';
 import { buildDayArgs } from './Calendar.selection';
-import type { DayCellContext, DayRenderArgs, MonthMatrixDay } from './Calendar.types.native';
+import type { DayCellContext, DayRenderArgs, MonthMatrixDay } from './Calendar.props.native';
 import { webAria, webRole } from '../../../platform/aria';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
