@@ -13,7 +13,9 @@ import { EN_US_SECTION_NAV_COPY } from '../../../../en-US.navigation';
 import { webShell } from '../../../../test-utils/__tests__/contrast-shell';
 import { pageIn, type State } from '../../../../test-utils/__tests__/painted-words';
 import { createUiTheme } from '../../../../tokens/theme';
+import { Box as FilledBox } from '../../../layout/Box/Box';
 import { SectionNav } from '../SectionNav';
+import { RaisedActionButton } from '../SectionNav.primary';
 
 const INK = 'rgb(1, 2, 3)';
 const GROUND = 'rgb(4, 5, 6)';
@@ -74,5 +76,41 @@ describe('an entry of the create menu', () => {
     fireEvent.click(screen.getByTestId('section-nav-primary'));
     const painted = pageIn(states);
     expect(['on', 'off'].map((entry) => painted.stated(screen.getByTestId(`section-nav-primary-entry-${entry}`), 'color'))).toEqual([INK, INK]);
+  });
+});
+
+/** What lies on a filled button is in the ink of its word, which the screen may write with the ground. */
+describe('a filled button a screen paints', () => {
+  const PAINT = { color: INK, backgroundColor: GROUND };
+
+  /** The press ripple as MUI lays it in `part`, which mounts it only when it is pressed. */
+  const rippleIn = (part: Element): [Element, Element] => {
+    const root = part.appendChild(document.createElement('span'));
+    root.className = 'MuiTouchRipple-root';
+    const wave = root.appendChild(document.createElement('span'));
+    wave.className = 'MuiTouchRipple-ripple';
+    return [root, wave];
+  };
+
+  it.each([['a mouse', ['hover', 'active', 'held']], ['a finger', ['active', 'held']]] as [string, State[]][])('is held by %s with a ring in its own word, and nothing under it', (_, states) => {
+    drawn('rail', { '& [data-testid][data-testid]': PAINT });
+    const button = screen.getByTestId('section-nav-primary');
+    const [root, wave] = rippleIn(button);
+    const pressed = pageIn(states);
+    expect(pressed.stated(root, 'box-shadow')).toMatch(/^inset 0 0 0 \S+ currentcolor$/iu);
+    expect(pressed.stated(wave, 'color')).toBe('transparent');
+    expect(pressed.stated(button, 'color')).toBe(INK);
+  });
+
+  it('has its icon in its own word', () => {
+    drawn('bar', { '& [data-testid][data-testid]': PAINT });
+    const glyph = screen.getByTestId('section-nav-primary').querySelector('svg') as SVGElement;
+    expect(pageIn([]).inherited(glyph, 'color')).toBe(INK);
+  });
+
+  it('has the line round it in its own word, on a fill that swallows it', () => {
+    const button = <RaisedActionButton label="Alone" icon={icon} onClick={act} />;
+    render(webShell.wrap(createUiTheme(), <Box sx={{ '& button[type]': PAINT }}><FilledBox bg="primary">{button}</FilledBox></Box>));
+    expect(pageIn([]).stated(screen.getByRole('button'), 'border')).toMatch(/^1px solid currentcolor$/iu);
   });
 });

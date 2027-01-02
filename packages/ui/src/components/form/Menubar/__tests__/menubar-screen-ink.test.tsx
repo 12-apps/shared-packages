@@ -29,7 +29,7 @@ const drawn = (variant: (typeof VARIANTS)[number], rules: Record<string, object>
     webShell.wrap(
       createUiTheme(),
       <Box sx={rules}>
-        <Menubar ariaLabel="Main" color="primary" items={[{ id: 'help', label: 'Help' }]} variant={variant} />
+        <Menubar ariaLabel="Main" color="primary" items={[{ id: 'help', label: 'Help', icon: <svg /> }]} variant={variant} />
       </Box>,
     ),
   );
@@ -51,5 +51,14 @@ describe.each(VARIANTS)('a button of a %s bar', (variant) => {
     });
     expect(pageIn(['hover', 'active', 'held']).stated(button, 'background-color', 'background')).toBe(GROUND);
     expect(pageIn(['focus-visible']).stated(button, 'outline')).toBe(`3px solid ${GROUND}`);
+  });
+
+  it('is held with a ring in the colour the screen writes, and has its icon in it', () => {
+    const button = drawn(variant, { '& .MuiButton-root.MuiButton-root': { color: INK, backgroundColor: GROUND } });
+    const ripple = button.appendChild(document.createElement('span'));
+    ripple.className = 'MuiTouchRipple-root';
+    const pressed = pageIn(['hover', 'active', 'held']);
+    expect(pressed.stated(ripple, 'box-shadow')).toMatch(/^inset 0 0 0 \S+ currentcolor$/iu);
+    expect(pressed.inherited(button.querySelector('svg') as SVGElement, 'color')).toBe(INK);
   });
 });

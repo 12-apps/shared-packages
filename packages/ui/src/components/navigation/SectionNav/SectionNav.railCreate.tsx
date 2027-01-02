@@ -12,7 +12,6 @@ import { rem } from '../../../tokens/scales';
 import { onPage } from '../../../platform/on-page';
 import { RAISED_POPUP } from '../../../utils/raised-paper';
 import { pressMarkStyles } from '../../form/Button/Button.ripple';
-import { plainButtonPress } from '../../form/Button/Button.styles';
 
 import { quietNamer } from './SectionNav.helpers';
 import { FOCUS_RING_WIDTH } from './SectionNav.metrics';
@@ -41,7 +40,7 @@ const createButtonPaint = (theme: Theme): CSSObject => {
     backgroundColor: fill,
     color: ink,
     '&:hover': { backgroundColor: hover },
-    ...plainButtonPress(theme, 'solid', { backgroundColor: fill, color: ink }),
+    ...pressMarkStyles(theme),
     '&.Mui-focusVisible': { outline: `${rem(theme, 2)} solid ${navRing(theme)}`, outlineOffset: rem(theme, 2) },
   };
 };

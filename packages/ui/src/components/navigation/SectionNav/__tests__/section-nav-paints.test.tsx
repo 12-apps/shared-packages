@@ -56,7 +56,7 @@ wearsItsPaints(webShell, useTheme, {
     "the way back's ring": inRail(id('back'), { ...focused, is: (theme) => navRing(theme, hover(theme)) }),
     'the create button': inRail(id('primary'), { by: GROUND, is: fill }),
     'the create button under a pointer': inRail(id('primary'), { by: GROUND, state: 'hover', is: (theme) => raisedPaint(theme).hover }),
-    // The press is a ripple under the word, over the pointer's fill.
+    // The press is a ring inside its edge, over the pointer's fill.
     'the create button, pressed': inRail(id('primary'), { by: GROUND, state: 'active', is: (theme) => raisedPaint(theme).hover }),
     "the create button's ring": inRail(id('primary'), { ...focused, is: (theme) => navRing(theme) }),
   },

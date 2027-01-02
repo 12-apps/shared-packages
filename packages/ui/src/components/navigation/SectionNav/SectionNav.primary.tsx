@@ -237,7 +237,8 @@ function raisedSx(theme: Theme, expanded: boolean, compact: boolean): SxProps<Th
     justifyContent: 'center',
     bgcolor: fill,
     color: ink,
-    ...(edge ? { border: `1px solid ${edge}` } : {}),
+    // In its own word where the two are one colour, so it goes with the ink a screen writes.
+    ...(edge ? { border: `1px solid ${edge === ink ? 'currentColor' : edge}` } : {}),
     boxShadow: theme.shadows[RAISED_ELEVATION],
     [NOT_LIVE]: {
       cursor: 'default',
