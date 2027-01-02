@@ -20,7 +20,7 @@ export const REGION_MAP_METRICS = {
   pin: { width: 44, height: 48, markWidth: 32, markHeight: 42, stroke: 2, hole: 5, chipLeft: 0.88, chipFontSize: 12, ring: 2 },
   scale: { inset: 10, fontSize: 12, bar: 4, border: 1.5 },
   legend: { swatch: 14, line: 2, linePitch: 5, dot: 10 },
-  row: { detailFontSize: 11, detailOpacity: 0.75, ring: 2 },
+  row: { detailFontSize: 11, ring: 2 },
 } as const;
 
 /** The pin's drop, on a `0 0 32 42` box with its tip at the bottom centre, and its hole. */

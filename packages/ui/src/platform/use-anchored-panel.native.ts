@@ -3,6 +3,7 @@ import { PixelRatio, useWindowDimensions, type LayoutChangeEvent, type ViewStyle
 
 import { keyboardOverlap, useKeyboardTop } from './keyboard-overlap.native';
 import { placeByAnchor, type AnchorOrigin, type AnchorRect, type BoxSize, type Hold } from './anchor-placement';
+import { standBySide, type AnchorStand, type PanelFit } from './anchor-side';
 import { placeOnSide, type Align, type Side, type SidePlace } from './side-placement';
 
 /** What an anchor answers: a mounted host view measures itself in window coordinates. */
@@ -79,8 +80,18 @@ export interface AnchoredPanelOptions {
   anchorOrigin: AnchorOrigin;
   transformOrigin: AnchorOrigin;
   edgeGap: number;
+  /** What the window keeps over and under the panel at its tallest; `edgeGap` when left out. */
+  capGap?: number | undefined;
   offsetY?: number | undefined;
   flip?: { vertical?: boolean; horizontal?: boolean } | undefined;
+  /**
+   * The side by the half of the window the anchor is in, and the panel kept to
+   * the room there, answered in `maxHeight` (`anchor-side.ts`). `border` is what
+   * the panel's own border adds to its content.
+   */
+  bySide?: { flip?: boolean | undefined; fit?: PanelFit | undefined; border?: number | undefined } | undefined;
+  /** The window's x the panel's corner is held to, read on every render; `null` is the anchor's edge. */
+  anchorX?: (() => number | null) | undefined;
   /**
    * Draw the panel at its anchor before its own size is known, instead of
    * holding it out of sight: for one that grows down and right from its anchor,
@@ -91,8 +102,8 @@ export interface AnchoredPanelOptions {
    * Place the panel in the window the soft keyboard leaves, and answer that
    * room in `covered`, for a panel that holds fields in the shared field
    * scroller. Off for one that lifts itself over the keyboard. Such a panel
-   * caps its height to the window's height less `covered` and an `edgeGap`
-   * at each end: a size under that cap is kept across covers.
+   * caps its height to the window's height less `covered` and a `capGap`
+   * at each end, answered in `maxHeight`: a size under that cap is kept across covers.
    */
   aboveKeyboard?: boolean | undefined;
   /**
@@ -117,6 +128,8 @@ export interface AnchoredPanel {
    * focused field into it.
    */
   covered: number;
+  /** How tall the window above the keyboard and `bySide` let the panel be: the cap its last size is compared with. */
+  maxHeight: number;
 }
 
 /** Past any window: a panel waits here, laid out but not seen, until its place is known. */
@@ -194,6 +207,18 @@ function useCoveredPanelSize(
   return { panel: kept ? panel : null, sized: panel !== null, onLayout };
 }
 
+/** The anchor's box, narrowed to the point `anchorX` names. */
+function heldAt(rect: AnchorRect | null, anchorX: AnchoredPanelOptions['anchorX']): AnchorRect | null {
+  const x = rect === null ? null : (anchorX?.() ?? null);
+  return rect === null || x === null ? rect : { ...rect, x, width: 0 };
+}
+
+/** The side the panel stands on with so much of the window's foot covered. */
+function standOf(options: AnchoredPanelOptions, anchor: AnchorRect, window: BoxSize): AnchorStand {
+  const { anchorOrigin, transformOrigin, edgeGap, offsetY, bySide } = options;
+  return standBySide({ anchor, window, anchorOrigin, transformOrigin, edgeGap, offsetY, ...bySide });
+}
+
 /** Laid out at the window's corner and moved to its place. */
 function movedTo(at: { x: Hold; y: Hold }): ViewStyle {
   return {
@@ -220,33 +245,33 @@ function movedTo(at: { x: Hold; y: Hold }): ViewStyle {
  * hidden while the panel is open leaves the panel where it is.
  */
 export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
-  const { open, anchor, anchorOrigin, transformOrigin, edgeGap, offsetY, flip, eager, aboveKeyboard, keepMounted } = options;
+  const { open, anchor, edgeGap, capGap = edgeGap, flip, eager, aboveKeyboard, keepMounted } = options;
   const { width, height } = useWindowDimensions();
   // The modal the panel is drawn in fills the window, which the keyboard does not resize (`keyboard-overlap.native.ts`).
   // Only an open panel that asks listens: one that lifts itself reads the keyboard on its own.
   const covered = keyboardOverlap(height, useKeyboardTop(aboveKeyboard === true && open));
-  const rect = useMeasuredRect(open, anchor, isNoBox);
-  const { panel, sized, onLayout } = useCoveredPanelSize(
-    open,
-    covered,
-    (under) => height - under - 2 * edgeGap,
-    keepMounted === true,
-  );
+  const rect = heldAt(useMeasuredRect(open, anchor, isNoBox), options.anchorX);
+  const standUnder = (under: number): AnchorStand | null =>
+    rect === null ? null : standOf(options, rect, { width, height: height - under });
+  const stand = standUnder(covered);
+  const room = (under: number): number =>
+    Math.min(height - under - 2 * capGap, standUnder(under)?.maxHeight ?? Infinity);
+  const { panel, sized, onLayout } = useCoveredPanelSize(open, covered, room, keepMounted === true);
   // An eager panel is drawn at its anchor before its size is known only on its first open with no keyboard over
   // the window: a 0-high panel always fits under its anchor, so one that the keyboard would flip or push would be
   // drawn first under it. Otherwise it waits out of sight for its size, as any other panel does.
   const size = panel ?? (eager === true && !sized && covered === 0 ? NO_SIZE : null);
   const at =
-    rect === null || size === null
+    rect === null || stand === null || size === null
       ? OUT_OF_SIGHT
       : placeByAnchor({
           anchor: rect,
           panel: size,
           window: { width, height: height - covered },
-          anchorOrigin,
-          transformOrigin,
+          anchorOrigin: stand.anchorOrigin,
+          transformOrigin: stand.transformOrigin,
           edgeGap,
-          offsetY,
+          offsetY: stand.offsetY,
           flip,
         });
   return {
@@ -254,6 +279,7 @@ export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
     style: movedTo(at),
     onLayout,
     covered,
+    maxHeight: room(covered),
   };
 }
 

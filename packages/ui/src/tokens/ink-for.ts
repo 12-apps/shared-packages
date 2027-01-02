@@ -1,7 +1,8 @@
-import { alpha, isReadable } from './color';
+import { BLACK } from './absolutes';
+import { alpha, isReadable, mix } from './color';
 import { type ContrastLevel, resolveContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
-import { absoluteOver, paintedOver, rgbaValues, stepUntilHeld, worstRatio } from './hold-contrast';
+import { absoluteOver, groundsOver, paintedOver, rgbaValues, stepUntilHeld, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './absolute-ink.core';
 import { type Surfaced, type SurfaceKeys, wordGrounds } from './page-around';
 import { flatGrounds, type GroundedTheme } from './page-grounds.core';
@@ -63,6 +64,12 @@ const quietShare = (share: number): number => Math.ceil(Number((share * QUIET_SH
 /** `ink` at the share a quiet word keeps. */
 export const quieter = (ink: string): string => alpha(ink, quietShare(rgbaValues(ink)[3] ?? 1));
 
+/** How much black {@link deepStep} mixes in, 0 to 1. */
+const DEEP_SHARE = 0.22;
+
+/** A role's `main` with a little black in it: a word deeper than `main` and livelier than `dark`. */
+export const deepStep = (main: string): string => mix(main, BLACK, DEEP_SHARE);
+
 const reported = new Set<string>();
 
 /** Says once, in development, that no ratio can be read from `color`. */
@@ -88,12 +95,9 @@ export const plainSurfaces = (theme: InkTheme): readonly string[] => {
   return [...flat, ...paintedOver([raised, sunken].filter(isReadable), flat).filter((surface) => absoluteOver([surface], ABSOLUTE_INK) === side)];
 };
 
-/** Every colour that may lie right under the ink. A layer no ratio can be read from is left out. */
+/** Every colour that may lie right under the ink; none where a layer no ratio can be read from covers them ({@link groundsOver}). */
 export const groundsUnder = (theme: InkTheme, on: readonly InkLayer[]): string[] => [
-  ...new Set(on.reduce<readonly string[]>((grounds, layer) => {
-    const colours = [layer].flat().filter(isReadable);
-    return colours.length > 0 ? paintedOver(colours, grounds) : grounds;
-  }, plainSurfaces(theme))),
+  ...new Set(on.reduce<readonly string[]>((grounds, layer) => groundsOver(layer, grounds, paintedOver), plainSurfaces(theme))),
 ];
 
 /** `color` at more and more of its own opacity, up to all of it; nothing for an opaque one. */

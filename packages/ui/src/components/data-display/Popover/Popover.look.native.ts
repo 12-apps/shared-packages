@@ -6,17 +6,30 @@ import {
   POPOVER_EDGE_GAP,
   POPOVER_ELEVATION,
   POPOVER_MAX_WIDTH,
+  POPOVER_RAISED_RADIUS,
+  POPOVER_RAISED_SHADOW,
 } from './Popover.metrics';
 import type { BoxSize } from '../../../platform/anchor-placement';
 import { widthCap } from '../../../platform/width-cap';
 import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
+import { inkShadow } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 
-/** The paper's ground, edge and shadow. The three named looks paint alike, as they do on the web. */
+/** The paper's ground, edge and shadow. `default`, `glass` and `arrow` paint alike, as they do on the web. */
 function surface(theme: UiTheme, variant: PopoverVariant): ViewStyle {
   if (variant === 'bare') return {};
   const { background, divider } = theme.palette;
+  if (variant === 'raised') {
+    const { y, blur, alpha: share } = POPOVER_RAISED_SHADOW;
+    return {
+      backgroundColor: background.paper,
+      borderWidth: POPOVER_BORDER.width,
+      borderColor: divider,
+      borderRadius: POPOVER_RAISED_RADIUS,
+      boxShadow: `0 ${y}px ${blur}px ${inkShadow(theme, share)}`,
+    };
+  }
   return {
     backgroundColor: background.paper,
     borderWidth: POPOVER_BORDER.width,
@@ -36,8 +49,8 @@ function lengthOf(value: PopoverPaperLength, whole: number, window: BoxSize): nu
 }
 
 /** Every cap that was asked for, and the window's own: the narrowest wins. */
-function caps(paper: PopoverPaperStyle, maxWidth: number | undefined, window: BoxSize, covered: number): ViewStyle {
-  const room = { width: window.width - 2 * POPOVER_EDGE_GAP, height: window.height - covered - 2 * POPOVER_EDGE_GAP };
+function caps({ paperStyle: paper, maxWidth, window, edgeGap = POPOVER_EDGE_GAP, room: tallest }: PopoverLookArgs): ViewStyle {
+  const room = { width: window.width - 2 * edgeGap, height: tallest };
   const width = paper.maxWidth === undefined ? room.width : lengthOf(paper.maxWidth, window.width, window);
   const height = paper.maxHeight === undefined ? room.height : lengthOf(paper.maxHeight, window.height, window);
   return {
@@ -52,8 +65,10 @@ export interface PopoverLookArgs {
   variant: PopoverVariant;
   maxWidth: number | undefined;
   paperStyle: PopoverPaperStyle;
-  /** How much of the window's foot the soft keyboard covers: the paper is no taller than the room above it. */
-  covered?: number | undefined;
+  /** The least distance to the window's edges. */
+  edgeGap?: number | undefined;
+  /** How tall the paper may be where it stands: the `maxHeight` of `useAnchoredPanel`. */
+  room: number;
 }
 
 /** Whether a child may draw outside the paper. */
@@ -61,8 +76,12 @@ export function spillsOver(variant: PopoverVariant, paperStyle: PopoverPaperStyl
   return (paperStyle.overflow ?? (variant === 'bare' ? 'visible' : 'hidden')) === 'visible';
 }
 
+/** What the paper's border adds to its content, top and bottom together. */
+export const borderOf = (variant: PopoverVariant): number => (variant === 'bare' ? 0 : 2 * POPOVER_BORDER.width);
+
 /** All the paper paints. Each key of `paperStyle` is read by name, so no other style reaches the view. */
-export function popoverPaper({ theme, window, variant, maxWidth, paperStyle, covered = 0 }: PopoverLookArgs): ViewStyle[] {
+export function popoverPaper(args: PopoverLookArgs): ViewStyle[] {
+  const { theme, variant, paperStyle } = args;
   const corners: ViewStyle = {};
   for (const key of CORNERS) {
     const radius = paperStyle[key];
@@ -71,7 +90,7 @@ export function popoverPaper({ theme, window, variant, maxWidth, paperStyle, cov
   return [
     surface(theme, variant),
     corners,
-    caps(paperStyle, maxWidth, window, covered),
+    caps(args),
     { overflow: spillsOver(variant, paperStyle) ? 'visible' : 'hidden' },
   ];
 }

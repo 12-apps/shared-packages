@@ -1,12 +1,13 @@
 import type { PaperProps } from '@mui/material/Paper/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import MuiPopover from '@mui/material/Popover/index.js';
-import { alpha, keyframes, styled, type Theme } from '@mui/material/styles/index.js';
+import { alpha, keyframes, styled, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { POPOVER_ELEVATION, POPOVER_TEST_ID } from './Popover.metrics';
 import { PopoverNotice } from './Popover.notice';
 import { modalPaperSx, noticePaperSx } from './Popover.paper';
+import { asksForAPlace, PlacedPopover } from './Popover.placed';
 import type { PopoverProps } from './Popover.types';
 import { onPage } from '../../../platform/on-page';
 import { shadowInk } from '../../../tokens/ink';
@@ -125,33 +126,45 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
     dataTestId,
     children,
     PaperProps: callerPaper,
+    edgeGap,
+    flip,
+    fit,
+    anchorX,
     ...props
   }, ref) => {
-    const paperOf = nonModal ? noticePaperSx : modalPaperSx;
+    const place = { edge: edgeGap, flip, fit, anchorX };
+    const look = { variant, cap: maxWidth, paperStyle };
     // After the caller's props, and merged rather than replaced: a caller's
     // `PaperProps` used to land last and drop the styled paper, its variant
     // and the width cap; and its `sx` now adds to the cap instead.
-    const paper = {
+    const paperWith = (said: SxProps<Theme>[]) => ({
       ...callerPaper,
       component: StyledPaper as React.ComponentType<PaperProps>,
       customVariant: variant,
       glow,
       pulse,
-      sx: [PLAIN_PAPER, namedEdge, ...paperOf({ variant, cap: maxWidth, paperStyle }), ...sxList(callerPaper?.sx)],
-    } as PaperProps & { customVariant?: string; glow?: boolean; pulse?: boolean };
+      sx: [PLAIN_PAPER, namedEdge, ...said, ...sxList(callerPaper?.sx)],
+    }) as PaperProps & { customVariant?: string; glow?: boolean; pulse?: boolean };
     const testId = dataTestId || POPOVER_TEST_ID;
 
     if (nonModal) {
       return onPage(
         <PopoverNotice ref={ref} testId={testId} paperStyle={paperStyle} {...props}>
-          <Paper elevation={POPOVER_ELEVATION} {...paper}>
+          <Paper elevation={POPOVER_ELEVATION} {...paperWith(noticePaperSx(look))}>
             {children}
           </Paper>
         </PopoverNotice>,
       );
     }
+    if (asksForAPlace(place) && props.anchorReference !== 'none') {
+      return onPage(
+        <PlacedPopover ref={ref} testId={testId} {...props} place={place} look={look} paperWith={paperWith}>
+          {children}
+        </PlacedPopover>,
+      );
+    }
     return onPage(
-      <MuiPopover ref={ref} data-testid={testId} {...props} PaperProps={paper}>
+      <MuiPopover ref={ref} data-testid={testId} {...props} PaperProps={paperWith(modalPaperSx(look))}>
         {children}
       </MuiPopover>,
     );

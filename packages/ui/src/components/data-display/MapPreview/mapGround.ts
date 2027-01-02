@@ -15,13 +15,16 @@ export interface GroundStop {
 
 export type Ground = readonly [GroundStop, GroundStop];
 
-type GroundInk = Record<keyof typeof MAP_SURFACE, string>;
+export type GroundInk = Record<keyof typeof MAP_SURFACE, string>;
 type GroundTheme = GreyTheme & { palette: { mode: 'light' | 'dark' } };
 
 const ground = (from: string, to: string, fromOpacity = 1, toOpacity = fromOpacity): Ground => [
   { color: from, opacity: fromOpacity },
   { color: to, opacity: toOpacity },
 ];
+
+/** The card under the map: the theme's paper, which lets a little of the page through, and more as glass. */
+export const cardGround = (paper: string, glass: boolean): Ground => (glass ? ground(paper, paper, 0.7) : ground(paper, paper, 0.9, 0.8));
 
 // The backdrop behind the tiles: dark for satellite, green for terrain, and
 // grey for road maps, following the theme's own light/dark choice.

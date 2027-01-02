@@ -12,7 +12,8 @@
  *  - a cart checkout keeps the cart's lines, whatever `lines` says;
  *  - the gap between lines and Total (a taxa de serviço) is the host's, through
  *    `cart.discountLines`, drawn beside the ready total;
- *  - a phone draws no column, so nothing there changes.
+ *  - a phone draws no column, so nothing there changes;
+ *  - a long name wraps inside its line and never pushes or splits the price (FUT-9826).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,6 +21,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import type { JSX } from "react";
 
 import { SAVED_VISA, onPageStore, renderList, stubClient } from "./list-harness";
+import type { CheckoutTextProps } from "../ui";
 
 // A conta of R$ 48,00 in items plus R$ 4,80 of taxa de serviço, which the host shows
 // through `cart.discountLines`: the lines add to 48,00, the Total is the READY 52,80.
@@ -100,6 +102,39 @@ describe("the column beside a ready total", () => {
     const body = await columnBody();
 
     expect(drawnLines(body)).toEqual(["1× Pastel na ChapaR$ 19,20", "2× Suco de laranjaR$ 28,80"]);
+  });
+});
+
+describe("a dish whose name is one very long word", () => {
+  beforeEach(() => frameWidth(1280));
+
+  const name = "W".repeat(60);
+  const lines = [{ key: "l-long", quantity: 2, name, totalLabel: "R$ 12,00" }, ...CONTA_LINES];
+  const wraps = (element: HTMLElement) => {
+    const { overflowWrap, whiteSpace, flexShrink } = getComputedStyle(element);
+    return { overflowWrap, whiteSpace, flexShrink };
+  };
+  /** The name alone may break, the price alone keeps its line. */
+  const expectOneRuleEach = (body: HTMLElement) => {
+    const priceKeepsItsLine = { whiteSpace: "nowrap", flexShrink: "0" };
+    const [drawnName, price] = [within(body).getByText(`2× ${name}`), within(body).getByText("R$ 12,00")];
+    expect(wraps(drawnName)).toMatchObject({ overflowWrap: "anywhere" });
+    expect(wraps(drawnName)).not.toMatchObject(priceKeepsItsLine);
+    expect(wraps(price)).toMatchObject(priceKeepsItsLine);
+    expect(wraps(price).overflowWrap).not.toBe("anywhere");
+  };
+
+  it("breaks the name inside its line and keeps the price whole", async () => {
+    renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), settlement: CONTA, list: { lines } });
+
+    expectOneRuleEach(await columnBody());
+  });
+
+  it("does the same for a host whose Text draws the two with different tags", async () => {
+    const Text = ({ children, style }: CheckoutTextProps) => (String(children).startsWith("R$") ? <strong style={style}>{children}</strong> : <span style={style}>{children}</span>);
+    renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), settlement: CONTA, list: { lines }, components: { Text } });
+
+    expectOneRuleEach(await columnBody());
   });
 });
 

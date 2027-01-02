@@ -6,6 +6,7 @@ import type { ProviderHealth } from './provider-health';
 import { type ProviderFailureReporter, type ProviderFailureSilence, reportProviderFailure } from './provider-failure';
 import type { ProviderRegistry } from './registry';
 import type { ChargeInput, ChargeSnapshot, MerchantRef, PaymentEnvironment, ProviderName } from './types';
+import type { WalkFailure } from './walk-failure';
 
 /**
  * The context a failover walk carries, and the storage operations every step
@@ -57,6 +58,8 @@ export interface AttemptContext extends AttemptRecordContext {
   input: ChargeInput;
   /** When this turn's `createCharge` was sent, for the lookup after a lost answer. */
   attempted?: AttemptTime;
+  /** The only providers this charge may call; absent, any (`ChargeOptions.only`). */
+  only?: readonly ProviderName[];
 }
 
 /**
@@ -182,6 +185,18 @@ export async function breakerAllows(
     // quo ante, and the walk's own proof rules still govern the result.
     return true;
   }
+}
+
+/**
+ * The LAST question before a provider is sent a new charge (FUT-9789): may this
+ * charge call it at all? It is asked after the walk's own rules, so a member
+ * they skip keeps its own reason, and a rule that let one through cannot pass.
+ */
+export async function skipOutsideOnly(deps: ChargeWalkDeps, ctx: AttemptContext, provider: ProviderName): Promise<WalkFailure | null> {
+  if (!ctx.only || ctx.only.includes(provider)) return null;
+  const message = `provider ${provider} skipped: not one of the providers this charge may call`;
+  await recordAttempt(deps, ctx, provider, { outcome: 'SKIPPED', failureBucket: 'DEFINITELY_NOT_CHARGED', error: message });
+  return { provider, message, kind: 'SKIP' };
 }
 
 /** Persist a snapshot the walk has decided to keep. */

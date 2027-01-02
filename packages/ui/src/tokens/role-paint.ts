@@ -1,5 +1,5 @@
 import type { UiSolvedColor } from './brand-palette.types';
-import { alpha, shareOf, isReadable } from './color';
+import { alpha, isReadable, shareOf } from './color';
 import { resolveContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
 import { inkOn, laidOver, worstRatio } from './hold-contrast';

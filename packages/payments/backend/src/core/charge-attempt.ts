@@ -9,6 +9,7 @@ import {
   persist,
   persistCreated,
   recordAttempt,
+  skipOutsideOnly,
 } from './charge-context';
 import { gateCustomerRequirements } from './customer-gate';
 import {
@@ -300,6 +301,7 @@ async function stepFailed(
  * chain must not read this as a provider outage — see `walk-failure.ts`. The
  * ADAPTER decides whether an instrument was asked for at all: a hosted page
  * takes the card on its own site and must be attempted, not refused.
+ * Last, whether the charge may call this provider at all (`skipOutsideOnly`).
  */
 async function instrumentFor(
   deps: ChargeWalkDeps,
@@ -310,7 +312,7 @@ async function instrumentFor(
   capabilities: Pick<ProviderCapabilities, 'tokenization' | 'wallets' | 'debit'>,
 ): Promise<ChargeInput | WalkFailure> {
   const forProvider = chargeInputFor(ctx.input, provider, chainHead, capabilities);
-  if (hasInstrument(forProvider)) return forProvider;
+  if (hasInstrument(forProvider)) return (await skipOutsideOnly(deps, ctx, provider)) ?? forProvider;
   await recordAttempt(deps, ctx, provider, {
     outcome: 'SKIPPED',
     failureBucket: 'DEFINITELY_NOT_CHARGED',
@@ -362,9 +364,7 @@ export async function step(
     return { kind: 'ADVANCE', failure: { provider, message, kind: 'SKIP' } };
   }
 
-  const forProvider = await instrumentFor(
-    deps, ctx, provider, pinned, chainHead, adapter.capabilities,
-  );
+  const forProvider = await instrumentFor(deps, ctx, provider, pinned, chainHead, adapter.capabilities);
   if ('kind' in forProvider) return { kind: 'ADVANCE', failure: forProvider };
 
   ctx = { ...ctx, attempted: attemptTimeOf([new Date()]) };
@@ -381,9 +381,7 @@ export async function step(
   // A decline that arrives as a RESULT rather than an exception — the house
   // rule every adapter here follows.
   if (snapshot.status === 'DECLINED') {
-    return handleDecline(
-      deps, ctx, provider, policy, pinned, snapshot, snapshot.declineReason ?? 'declined',
-    );
+    return handleDecline(deps, ctx, provider, policy, pinned, snapshot, snapshot.declineReason ?? 'declined');
   }
 
   // Record BEFORE persisting, not after. The provider has just told us a

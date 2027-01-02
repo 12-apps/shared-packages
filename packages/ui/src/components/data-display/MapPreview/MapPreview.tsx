@@ -1,17 +1,18 @@
 import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
-import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
+import { styled, useTheme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React from 'react';
 
 import { glassStyles, resolveMapCopy, resolveMapPreviewProps } from './MapPreview.helpers';
+import { mapPanes } from './MapPreview.ink';
 import { DEFAULT_MAP_HEIGHT, SHORT_MAP, TIGHT_MAP } from './MapPreview.metrics';
 import type { MapPreviewProps } from './MapPreview.types';
 import { MapScaleBar } from './MapDecorations';
 import { MapLayers } from './MapLayers';
 import { MapCoordinates, MapMarkers } from './MapMarkers';
-import { clearOfControls } from './mapSurface';
+import { cardBackground, clearOfControls } from './mapSurface';
 import { StaticMapView } from './StaticMapView';
 import { useMapPreview } from './useMapPreview';
 import { rem } from '../../../tokens/relative';
@@ -23,8 +24,8 @@ const MapContainer = styled(Paper)(({ theme }) => ({
   width: '100%',
   borderRadius: theme.shape.borderRadius * 2,
   overflow: 'hidden',
-  background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.9)} 0%, ${alpha(theme.palette.background.paper, 0.8)} 100%)`,
-  border: `1px solid ${alpha(theme.palette.divider, 0.18)}`,
+  background: cardBackground(theme),
+  border: `1px solid ${mapPanes(theme).cardEdge(false)}`,
 }));
 
 const MapWrapper = styled(Box)<{ height: string }>(({ height }) => ({
@@ -118,7 +119,7 @@ export const MapPreview: FC<MapPreviewProps> = (componentProps) => {
           panOffset={view.panOffset}
         />
 
-        <MapMarkers markers={props.markers} centre={view.markerPosition} animated={props.animated} />
+        <MapMarkers markers={props.markers} centre={view.markerPosition} animated={props.animated} mapType={view.mapType} />
 
         <MapLayers
           settings={props}
@@ -129,8 +130,8 @@ export const MapPreview: FC<MapPreviewProps> = (componentProps) => {
         />
 
         <BottomRow besideControls={props.showControls}>
-          <MapCoordinates position={view.markerPosition} zoom={view.zoom} copy={props.copy} />
-          <MapScaleBar zoom={view.zoom} />
+          <MapCoordinates position={view.markerPosition} zoom={view.zoom} mapType={view.mapType} copy={props.copy} />
+          <MapScaleBar zoom={view.zoom} mapType={view.mapType} />
         </BottomRow>
       </MapWrapper>
     </MapContainer>

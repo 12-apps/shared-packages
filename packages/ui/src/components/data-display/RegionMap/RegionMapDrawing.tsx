@@ -1,12 +1,13 @@
 import Box from '@mui/material/Box/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, type Theme } from '@mui/material/styles/index.js';
+import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { rem, remPx } from '../../../tokens/relative';
 
 import type { AreaGeometry, DrawnRegion, PlaneBox } from './RegionMap.helpers';
 import type { RegionMapModel } from './RegionMap.hooks';
+import { drawingInk } from './RegionMap.ink';
 import { mapLabels, placeLabels } from './RegionMap.labels';
 import { REGION_MAP_METRICS as M } from './RegionMap.metrics';
 import type { RegionMapLayer, RegionMapProps } from './RegionMap.types';
@@ -96,7 +97,7 @@ export function RegionMapDrawing(props: RegionMapDrawingProps): React.JSX.Elemen
             cx={0}
             cy={0}
             r={view.spanX * M.center.share}
-            fill={theme.palette.primary.main}
+            fill={drawingInk(theme).pin}
             stroke={theme.palette.background.paper}
             strokeWidth={M.center.stroke}
             vectorEffect="non-scaling-stroke"
@@ -131,8 +132,8 @@ function Highlights({
           d={d.geometry.path}
           fillRule="evenodd"
           vectorEffect="non-scaling-stroke"
-          fill={alpha(theme.palette.primary.main, M.highlight.fillAlpha)}
-          stroke={theme.palette.primary.main}
+          fill={drawingInk(theme).highlight}
+          stroke={drawingInk(theme).pin}
           strokeWidth={M.highlight.stroke}
           pointerEvents="none"
           data-testid={`${testId}-highlight-${d.id}`}
@@ -147,7 +148,7 @@ function Hatch({ id, pitch, theme }: { id: string; pitch: number; theme: Theme }
   return (
     <defs>
       <pattern id={id} width={pitch} height={pitch} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <rect width={pitch} height={pitch} fill={alpha(theme.palette.text.primary, M.hatch.groundAlpha)} />
+        <rect width={pitch} height={pitch} fill={drawingInk(theme).hatch} />
         <rect width={pitch * M.hatch.lineShare} height={pitch} fill={theme.palette.text.secondary} />
       </pattern>
     </defs>
@@ -249,7 +250,7 @@ function Circles({ radii, theme }: { radii: readonly number[]; theme: Theme }): 
           cy={0}
           r={radius}
           fill="none"
-          stroke={theme.palette.info.main}
+          stroke={drawingInk(theme).circle}
           strokeWidth={M.circle.stroke}
           strokeDasharray={M.circle.dash}
           vectorEffect="non-scaling-stroke"

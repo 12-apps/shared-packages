@@ -5,10 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import { TimingDiagram } from './TimingDiagram.native';
+import { phaseColor } from './TimingDiagram.styles.native';
 import type { TimingData, TimingDiagramProps } from './TimingDiagram.types.native';
 import { PT_BR_TIMING_DIAGRAM_COPY } from '../../../pt-BR.data-display';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { TIMING_PHASES } from '../../../tokens/ink.core';
+import { createUiTheme } from '../../../tokens/theme';
 
 /** What each bar's `Pressable` was last given: react-native-web drops the press area. */
 const pressables = vi.hoisted(() => new Map<string, Record<string, unknown>>());
@@ -81,7 +83,7 @@ describe('TimingDiagram (native)', () => {
     draw();
     const legend = within(screen.getByTestId('timing-legend'));
     [copy.dns, copy.connect, copy.ssl, copy.request, copy.response].forEach((label) => expect(legend.getByText(label)).toBeInTheDocument());
-    expect(legend.getByTestId('timing-swatch-ssl')).toHaveStyle({ backgroundColor: TIMING_PHASES.tls });
+    expect(legend.getByTestId('timing-swatch-ssl')).toHaveStyle({ backgroundColor: phaseColor(createUiTheme(), 'ssl') });
     cleanup();
     draw({ showLabels: false });
     expect(screen.queryAllByTestId('timing-legend')).toHaveLength(0);
@@ -175,8 +177,8 @@ describe('waterfall (native)', () => {
 
   it('fills each bar with its phase colour', () => {
     draw();
-    expect(segment('ssl')).toHaveStyle({ backgroundColor: TIMING_PHASES.tls });
-    expect(segment('response')).toHaveStyle({ backgroundColor: TIMING_PHASES.response });
+    expect(segment('ssl')).toHaveStyle({ backgroundColor: phaseColor(createUiTheme(), 'ssl') });
+    expect(segment('response')).toHaveStyle({ backgroundColor: phaseColor(createUiTheme(), 'response') });
   });
 
   it('writes the time only in a bar past a tenth of the total', () => {

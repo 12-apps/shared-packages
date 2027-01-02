@@ -119,7 +119,7 @@ export function NamedRadar({ ctx, children }: { ctx: ChartRenderContext; childre
         axisLine={{ style: { fill: 'none' } }}
         tick={nameTick}
       />
-      <PolarRadiusAxis style={ctx.axisStyle} tick={valueTick} />
+      <PolarRadiusAxis style={ctx.axisStyle} axisLine={{ stroke: ctx.ink.cursor }} tick={valueTick} />
       {children}
       <NameRoom ctx={ctx} onFit={setFit} />
     </RadarChart>

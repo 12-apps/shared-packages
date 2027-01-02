@@ -7,6 +7,7 @@ import { resolveMapCopy, type ResolvedMapPreviewProps } from './MapPreview.helpe
 import type { MapType } from './MapPreview.types';
 import { MapControlBar } from './MapControlBar';
 import { HeatmapOverlay, RouteOverlay } from './MapOverlays';
+import { inkOf } from './mapSurface';
 import { MapSearchBar } from './MapSearchBar';
 
 export interface MapLayersProps {
@@ -41,7 +42,7 @@ export const MapLayers: FC<MapLayersProps> = ({ settings, zoom, mapType, search,
         />
       )}
 
-      {settings.showRoute && <RouteOverlay color={settings.routeColor || theme.palette.primary.main} />}
+      {settings.showRoute && <RouteOverlay color={settings.routeColor || inkOf(theme, mapType).route} />}
 
       {settings.showSearch && (
         <MapSearchBar

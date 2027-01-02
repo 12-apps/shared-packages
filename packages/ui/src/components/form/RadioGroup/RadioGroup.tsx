@@ -9,6 +9,7 @@ import { CardRadios } from './RadioGroup.cards';
 import { hasLongLabel } from './RadioGroup.metrics';
 import { COLUMNS_CONTAINER } from './RadioGroup.styles';
 import { RowRadios } from './RadioGroup.rows';
+import { TileRadios } from './RadioGroup.tiles';
 import {
   ButtonRadios,
   DefaultRadios,
@@ -39,6 +40,7 @@ const VARIANTS: Record<string, React.FC<VariantProps>> = {
   buttons: ButtonRadios,
   segments: SegmentRadios,
   rows: RowRadios,
+  tiles: TileRadios,
   default: DefaultRadios,
 };
 

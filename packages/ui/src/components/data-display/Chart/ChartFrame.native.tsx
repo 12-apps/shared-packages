@@ -2,11 +2,11 @@ import * as React from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import type { ChartInk } from './Chart.ink';
 import { TOOLTIP } from './Chart.metrics';
 import type { ChartProps } from './Chart.props.native';
 import { ChartLegendRow, legendRowPx, type LegendEntry } from './ChartLegendRow.native';
 import { ChartTooltip } from './ChartTooltip.native';
-import { RECHARTS_INK } from './chart-look.native';
 import { Still } from './chart-motion.native';
 import { circlePath, type ChartPoint } from './chart-paths';
 import { chartReading, type RowWords } from './chart-reading.base';
@@ -106,38 +106,38 @@ function openRow({ row, point }: Picked, rows: ReadonlyArray<RowWords | null>, t
 }
 
 /** What marks the pressed row over the plot: its line, then its points. */
-function RowMarks({ target, row, width, height, testID }: { target: ChartTarget; row: number; width: number; height: number; testID: string }): React.JSX.Element {
+function RowMarks({ target, row, ink, width, height, testID }: { target: ChartTarget; row: number; ink: ChartInk; width: number; height: number; testID: string }): React.JSX.Element {
   const cursor = target.cursorOf(row);
   return (
     <Still>
       <Svg width={width} height={height} testID={testID}>
-        {cursor && !cursor.filled ? <Path d={cursor.d} stroke={RECHARTS_INK.cursor} fill="none" /> : null}
+        {cursor && !cursor.filled ? <Path d={cursor.d} stroke={ink.cursor} fill="none" /> : null}
         {target.dotsOf(row).map(({ x, y, r, color }, index) => (
-          <Path key={index} d={circlePath({ x, y }, r)} fill={color} stroke={RECHARTS_INK.dot} strokeWidth={TOOLTIP.dotRing} />
+          <Path key={index} d={circlePath({ x, y }, r)} fill={color} stroke={ink.gap} strokeWidth={TOOLTIP.dotRing} />
         ))}
       </Svg>
     </Still>
   );
 }
 
-/** A pressed category's band, under its bars. */
-function RowBand({ target, row, width, height, testID }: React.ComponentProps<typeof RowMarks>): React.JSX.Element | null {
+/** A pressed category's band, or its outline, under its bars. */
+function RowBand({ target, row, ink, width, height, testID }: React.ComponentProps<typeof RowMarks>): React.JSX.Element | null {
   const cursor = target.cursorOf(row);
   if (!cursor?.filled) return null;
   return (
     <Still>
       <Svg width={width} height={height} testID={testID}>
-        <Path d={cursor.d} fill={RECHARTS_INK.cursor} />
+        <Path d={cursor.d} {...ink.band} />
       </Svg>
     </Still>
   );
 }
 
-function LegendUnder({ room, margin, entries, testID }: Pick<ChartFrameProps, 'room' | 'margin' | 'entries' | 'testID'>): React.JSX.Element | null {
+function LegendUnder({ room, margin, entries, text, testID }: Pick<ChartFrameProps, 'room' | 'margin' | 'entries' | 'text' | 'testID'>): React.JSX.Element | null {
   if (!room.shown) return null;
   return (
     <View style={[styles.placed, margin]} onLayout={room.onLayout}>
-      <ChartLegendRow entries={entries} testID={testID} />
+      <ChartLegendRow entries={entries} word={text.ink.quiet} testID={testID} />
     </View>
   );
 }
@@ -176,13 +176,13 @@ export function ChartFrame({ chart, width, height, testID, plot, target, rows, h
 
   return (
     <>
-      {open ? <RowBand {...open.marks} {...box} testID={`${testID}-band`} /> : null}
+      {open ? <RowBand {...open.marks} {...box} ink={text.ink} testID={`${testID}-band`} /> : null}
       <View testID={`${testID}-plot`} style={[styles.fill, settled.shown ? null : styles.unseen]} {...imageProps(chartReading(heads, rows))}>
         {drawing}
       </View>
       {text.ruler()}
-      <LegendUnder room={room} margin={margin} entries={entries} testID={`${testID}-legend`} />
-      {open ? <RowMarks {...open.marks} {...box} testID={`${testID}-cursor`} /> : null}
+      <LegendUnder room={room} margin={margin} entries={entries} text={text} testID={`${testID}-legend`} />
+      {open ? <RowMarks {...open.marks} {...box} ink={text.ink} testID={`${testID}-cursor`} /> : null}
       {live && chart.data.length > 0 && (tooltip || chart.onClick) ? <PlotPress target={live} onPoint={onPoint} onLeave={close} testID={`${testID}-press`} /> : null}
       {open ? (
         <ChartTooltip

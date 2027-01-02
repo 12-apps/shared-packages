@@ -4,6 +4,7 @@ import React from 'react';
 
 import { FleetMap } from './FleetMap';
 import { FLEET, FLEET_COPY } from './FleetMap.fixtures';
+import { FleetRoster } from './FleetRoster';
 
 const meta: Meta<typeof FleetMap> = {
   title: 'Data Display/FleetMap',
@@ -134,4 +135,28 @@ export const Selectable: Story = {
 export const Short: Story = {
   name: 'Compact height',
   args: { height: '240px' },
+};
+
+export const RosterAlone: Story = {
+  name: 'The roster alone',
+  render: () => (
+    <FleetRoster
+      units={FLEET}
+      copy={FLEET_COPY}
+      selectedId="ana"
+      onSelect={() => {}}
+      laggingAfterSeconds={90}
+      staleAfterSeconds={300}
+      loading={false}
+      testId="roster-alone"
+      onKeyDown={() => {}}
+    />
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: 'A live, a lagging and a stale unit, the first selected. Every word and every dot reads on what lies around the list and on the wash of its row.',
+      },
+    },
+  },
 };

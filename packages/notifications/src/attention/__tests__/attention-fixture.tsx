@@ -4,7 +4,8 @@
  * made-up clinic's, so nothing in a suite leans on any adopter's words.
  */
 import { attentionKind, defineAttention, type AttentionItem } from '../core';
-import { attentionView, type AttentionMessages } from '../react';
+import type { AttentionMessages } from '../react/messages';
+import { attentionView } from '../react/views';
 
 const MIN = 60_000;
 export const NOW = Date.parse('2026-10-02T20:00:00.000Z');

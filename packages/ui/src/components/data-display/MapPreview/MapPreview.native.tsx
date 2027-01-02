@@ -10,12 +10,15 @@ import {
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { MapChrome } from './MapChrome.native';
-import type { Ground } from './mapGround';
+import { cardGround } from './mapGround';
+import { mapPanes } from './MapPreview.ink';
 import { GroundFill } from './GroundFill.native';
 import { CentreMarker, MapMarkers, useBounce } from './MapMarkers.native';
 import { HeatmapOverlay, RouteOverlay } from './MapOverlays.native';
 import { mapHeight } from './mapPosition.native';
+import type { MapType } from './MapPreview.types';
 import type { MapPreviewProps } from './MapPreview.props.native';
+import { inkOf } from './mapType.native';
 import { resolveMapCopy, resolveMapPreviewProps, type ResolvedMapPreviewProps } from './mapProps';
 import { MapSurface } from './MapSurface.native';
 import { useDrawnHeight } from './useDrawnHeight.native';
@@ -30,7 +33,6 @@ import { HostlessModal } from '../../../platform/hostless-modal.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 
 type MapParts = ReturnType<typeof useMapPreview>;
@@ -57,9 +59,9 @@ function useMoved(label: string, still: boolean): void {
 }
 
 /** The last thing drawn on the map: under the ground it is not seen. Its corners are the card's, or the window's. */
-function MapFocusRing({ square }: { square: boolean }): React.JSX.Element {
+function MapFocusRing({ square, mapType }: { square: boolean; mapType: MapType }): React.JSX.Element {
   const theme = useUiTheme();
-  const edge = { borderColor: theme.palette.primary.main, borderRadius: square ? 0 : clipRadius(theme) };
+  const edge = { borderColor: inkOf(theme, mapType).ring, borderRadius: square ? 0 : clipRadius(theme) };
   return <View testID="map-focus-ring" style={[StyleSheet.absoluteFill, styles.ring, edge]} />;
 }
 
@@ -91,16 +93,16 @@ function MapField({ settings, copy, parts, moving, fullscreen }: MapFieldProps):
         style={StyleSheet.absoluteFill}
       >
         <MapSurface zoom={zoom} mapType={mapType} position={position} panOffset={panOffset} />
-        {settings.marker && markers.length === 0 ? <CentreMarker bounce={bounce} /> : null}
+        {settings.marker && markers.length === 0 ? <CentreMarker bounce={bounce} mapType={mapType} /> : null}
       </View>
       {settings.showHeatmap && settings.heatmapData.length > 0 ? (
         <HeatmapOverlay points={settings.heatmapData} />
       ) : null}
       {settings.showRoute ? (
-        <RouteOverlay color={settings.routeColor || theme.palette.primary.main} moving={moving} />
+        <RouteOverlay color={settings.routeColor || inkOf(theme, mapType).route} moving={moving} />
       ) : null}
-      <MapMarkers markers={markers} centre={position} bounce={bounce} copy={copy} />
-      {focused ? <MapFocusRing square={fullscreen} /> : null}
+      <MapMarkers markers={markers} centre={position} bounce={bounce} mapType={mapType} copy={copy} />
+      {focused ? <MapFocusRing square={fullscreen} mapType={mapType} /> : null}
     </View>
   );
 }
@@ -181,19 +183,14 @@ function MapCard({
   children: React.ReactNode;
 }): React.JSX.Element {
   const theme = useUiTheme();
-  const { background, divider } = theme.palette;
   const inDp = typeof height === 'number';
-  const paper: Ground = [
-    { color: background.paper, opacity: glass ? 0.7 : 0.9 },
-    { color: background.paper, opacity: glass ? 0.7 : 0.8 },
-  ];
   return (
     <View
       style={[
         styles.frame,
         {
           borderRadius: theme.radius.md * 2,
-          borderColor: alpha(divider, glass ? 0.1 : 0.18),
+          borderColor: mapPanes(theme).cardEdge(glass),
           boxShadow: glass ? undefined : ELEVATION_SHADOWS[2],
         },
         inDp ? null : { height },
@@ -201,7 +198,7 @@ function MapCard({
       ]}
     >
       <View style={[styles.clip, { borderRadius: clipRadius(theme) }, inDp ? { height } : styles.fill]}>
-        <GroundFill ground={paper} style={StyleSheet.absoluteFill} />
+        <GroundFill ground={cardGround(theme.palette.background.paper, glass)} style={StyleSheet.absoluteFill} />
         {children}
       </View>
     </View>

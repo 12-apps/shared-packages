@@ -1,9 +1,9 @@
 import * as React from 'react';
 import { StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
 
-import type { PopoverCorner } from './Popover.base';
-import { popoverPaper, spillsOver } from './Popover.look.native';
-import { POPOVER_EDGE_GAP, POPOVER_TEST_ID } from './Popover.metrics';
+import type { PopoverCorner, PopoverPlaceProps } from './Popover.base';
+import { borderOf, popoverPaper, spillsOver } from './Popover.look.native';
+import { POPOVER_EDGE_GAP, POPOVER_TEST_ID, tallestGap } from './Popover.metrics';
 import type { PopoverProps } from './Popover.types.native';
 import { Backdrop, KEEPS_ITS_CLICK } from '../../../platform/backdrop.native';
 import { isInView, partInView } from '../../../platform/box-in-view.native';
@@ -25,13 +25,22 @@ const noop = (): void => undefined;
 
 type PartProps = PopoverProps & { paperRef: React.ForwardedRef<View> };
 
+/** A notice is held to its anchor as it is: none of the four moves it. */
+function placeOf(props: PopoverProps): PopoverPlaceProps {
+  return props.nonModal === true ? {} : props;
+}
+
 function usePlace(props: PopoverProps): AnchoredPanel {
+  const { edgeGap = POPOVER_EDGE_GAP, flip, fit, anchorX } = placeOf(props);
   return useAnchoredPanel({
     open: props.open,
     anchor: props.anchorEl,
     anchorOrigin: props.anchorOrigin ?? TOP_LEFT,
     transformOrigin: props.transformOrigin ?? TOP_LEFT,
-    edgeGap: POPOVER_EDGE_GAP,
+    edgeGap,
+    capGap: tallestGap(edgeGap),
+    bySide: { flip, fit, border: borderOf(props.variant ?? 'default') },
+    anchorX,
     offsetY: props.paperStyle?.marginTop,
     aboveKeyboard: true,
     keepMounted: props.nonModal === true && props.keepMounted === true,
@@ -43,6 +52,8 @@ function Paper({ panel, ...props }: PartProps & { panel: AnchoredPanel }): React
   const { variant = 'default', maxWidth, paperStyle = {}, paperRef, nonModal = false } = props;
   const theme = useUiTheme();
   const window = useWindowDimensions();
+  const { edgeGap } = placeOf(props);
+  const look = { theme, window, variant, maxWidth, paperStyle, edgeGap, room: panel.maxHeight };
   const content = <OnPage>{renderTextChildren(props.children, { color: theme.palette.text.primary })}</OnPage>;
   return (
     <View
@@ -51,7 +62,7 @@ function Paper({ panel, ...props }: PartProps & { panel: AnchoredPanel }): React
       aria-label={props['aria-label']}
       onLayout={panel.onLayout}
       {...(nonModal ? null : KEEPS_ITS_CLICK)}
-      style={[...popoverPaper({ theme, window, variant, maxWidth, paperStyle, covered: panel.covered }), panel.style]}
+      style={[...popoverPaper(look), panel.style]}
     >
       {nonModal || spillsOver(variant, paperStyle) ? (
         content

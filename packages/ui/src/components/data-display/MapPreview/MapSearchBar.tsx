@@ -2,12 +2,14 @@ import SearchIcon from '@mui/icons-material/Search';
 import Box from '@mui/material/Box/index.js';
 import InputAdornment from '@mui/material/InputAdornment/index.js';
 import TextField from '@mui/material/TextField/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { styled } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React from 'react';
 
+import { mapPanes } from './MapPreview.ink';
 import { COMPASS, SEARCH_MAX_WIDTH } from './MapPreview.metrics';
 import { clearOfControls } from './mapSurface';
+import { OnPage } from '../../../platform/on-page';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { fieldControlStyles } from '../../../tokens/field-height';
 import { rem } from '../../../tokens/relative';
@@ -36,12 +38,12 @@ const SearchBar = styled(Box, {
 const SearchField = styled(TextField)(({ theme }) => ({
   ...fieldControlStyles(theme),
   '& .MuiOutlinedInput-root': {
-    background: alpha(theme.palette.background.paper, 0.95),
+    background: mapPanes(theme).solid,
     backdropFilter: `blur(${rem(theme, 10)})`,
     WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
     borderRadius: fieldRadius(theme),
     '& fieldset': {
-      borderColor: alpha(theme.palette.divider, 0.2),
+      borderColor: mapPanes(theme).edge,
     },
   },
 }));
@@ -69,31 +71,33 @@ export const MapSearchBar: FC<MapSearchBarProps> = ({
   onChange,
   onSubmit,
 }) => (
-  <SearchBar data-testid="map-search" besideControls={besideControls}>
-    <SearchField
-      fullWidth
-      size="small"
-      placeholder={placeholder}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      onKeyPress={onSubmit}
-      // Not `disabled` while it looks: a browser takes the focus from a disabled
-      // field. MUI's class gives it that look.
-      inputProps={{
-        readOnly: isSearching,
-        'aria-busy': isSearching,
-        'aria-disabled': isSearching || undefined,
-        className: offClass(isSearching),
-      }}
-      InputProps={{
-        className: offClass(isSearching),
-        startAdornment: (
-          <InputAdornment position="start">
-            <SearchIcon fontSize="small" sx={{ opacity: isSearching ? 0.5 : 1 }} />
-          </InputAdornment>
-        ),
-      }}
-      aria-label={label}
-    />
-  </SearchBar>
+  <OnPage>
+    <SearchBar data-testid="map-search" besideControls={besideControls}>
+      <SearchField
+        fullWidth
+        size="small"
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyPress={onSubmit}
+        // Not `disabled` while it looks: a browser takes the focus from a disabled
+        // field. MUI's class gives it that look.
+        inputProps={{
+          readOnly: isSearching,
+          'aria-busy': isSearching,
+          'aria-disabled': isSearching || undefined,
+          className: offClass(isSearching),
+        }}
+        InputProps={{
+          className: offClass(isSearching),
+          startAdornment: (
+            <InputAdornment position="start">
+              <SearchIcon fontSize="small" sx={{ opacity: isSearching ? 0.5 : 1 }} />
+            </InputAdornment>
+          ),
+        }}
+        aria-label={label}
+      />
+    </SearchBar>
+  </OnPage>
 );

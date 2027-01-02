@@ -234,12 +234,6 @@ export const KeepFocus: Story = {
   ),
 };
 
-/**
- * `underline` (FUT-6094): a text action ("Desfazer") underlined in the
- * button's own label type — weight, letter-spacing, line-height and ink — with
- * the label left a plain string. Disabled greys the line with the label; busy
- * puts the spinner over it as on any button.
- */
 /** `shape="pill"` rounds the ends whole; `borderStyle="dashed"` draws an outline's line dashed. */
 export const PillAndDashed: Story = {
   render: () => (
@@ -257,6 +251,22 @@ export const PillAndDashed: Story = {
   ),
 };
 
+/** `borderColor="divider"`: an outline as quiet as the rules around it, next to the field border a neutral one rests on. */
+export const QuietBorder: Story = {
+  render: () => (
+    <Box direction="row" gap={1}>
+      <Button variant="outline" color="neutral" dataTestId="border-field">Play a test</Button>
+      <Button variant="outline" color="neutral" borderColor="divider" dataTestId="border-divider">Play a test</Button>
+    </Box>
+  ),
+};
+
+/**
+ * `underline` (FUT-6094): a text action ("Desfazer") underlined in the
+ * button's own label type — weight, letter-spacing, line-height and ink — with
+ * the label left a plain string. Disabled greys the line with the label; busy
+ * puts the spinner over it as on any button.
+ */
 export const Underline: Story = {
   render: () => (
     <Box direction="row" gap={2} align="center">
