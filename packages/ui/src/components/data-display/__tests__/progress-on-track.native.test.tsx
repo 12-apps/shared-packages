@@ -5,6 +5,7 @@ import { progressOnTrackCases } from './progress-on-track.cases';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Progress } from '../Progress/index.native';
+import { progressPalette } from '../Progress/Progress.metrics';
 
 afterEach(cleanup);
 
@@ -14,7 +15,7 @@ const strokeIn = (id: string): string | undefined => {
   return ring ? ring.style.stroke || (ring.getAttribute('stroke') ?? undefined) : undefined;
 };
 
-progressOnTrackCases('native', (theme, around, props) => {
+progressOnTrackCases('native', progressPalette, (theme, around, props) => {
   render(<UiProvider theme={theme}><Box {...around} testID="around"><Progress {...props} testID="p" /></Box></UiProvider>);
   const groundOf = (part: Element): string => getComputedStyle(part).backgroundColor;
   const lies = { around: groundOf(screen.getByTestId('around')) };

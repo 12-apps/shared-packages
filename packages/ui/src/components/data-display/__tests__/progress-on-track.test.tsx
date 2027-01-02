@@ -2,11 +2,13 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
 import { progressOnTrackCases } from './progress-on-track.cases';
-import { createTheme, ThemeProvider } from '../../../mui/styles';
+import { createTheme, type Theme, ThemeProvider } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import type { UiTheme } from '../../../tokens/theme';
 import { clearStyles, FreshStyles } from '../../layout/Box/__tests__/FreshStyles';
 import { Box } from '../../layout/Box/Box';
 import { Progress } from '../Progress';
+import { getColorFromTheme } from '../Progress/Progress.styles';
 
 afterEach(() => {
   cleanup();
@@ -24,10 +26,12 @@ const barColours = (root: HTMLElement): readonly string[] => {
   return painted.at(-1)?.match(COLOUR) ?? [];
 };
 
-progressOnTrackCases('web', (theme, around, props) => {
+const muiOf = (theme: UiTheme): Theme => createTheme(muiThemeOptionsFrom(theme));
+
+progressOnTrackCases('web', (theme, color) => getColorFromTheme(muiOf(theme), color), (theme, around, props) => {
   render(
     <FreshStyles>
-      <ThemeProvider theme={createTheme(muiThemeOptionsFrom(theme))}>
+      <ThemeProvider theme={muiOf(theme)}>
         <Box {...around} dataTestId="around"><Progress {...props} dataTestId="p" /></Box>
       </ThemeProvider>
     </FreshStyles>,
