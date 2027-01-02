@@ -1,4 +1,5 @@
-import { firstInCurrency } from './currency';
+import { mayChargeCardOf } from './card-instrument';
+import { allInCurrency, firstInCurrency } from './currency';
 import { CredentialsError, UnsupportedOperationError } from './errors';
 import type { PaymentsGateway } from './gateway';
 import { isPermanentProviderRefusal } from './error-readers';
@@ -181,7 +182,7 @@ export async function forgetVaultPointers(
  */
 export function vaultMethods(
   config: VaultConfig,
-): Pick<PaymentsGateway, 'beginVault' | 'completeVault' | 'forgetVault' | 'providerFor'> {
+): Pick<PaymentsGateway, 'beginVault' | 'completeVault' | 'forgetVault' | 'providerFor' | 'providersFor'> {
   return {
     async beginVault(merchant, input, provider) {
       const { adapter, creds } = await activeVault(config, merchant, provider);
@@ -196,5 +197,10 @@ export function vaultMethods(
     },
     providerFor: async (merchant, currency, method) =>
       firstInCurrency(config.providers, await config.credentials.providerChain(merchant), method, currency),
+    async providersFor(merchant, { method, currency, cardOwner }) {
+      const able = allInCurrency(config.providers, await config.credentials.providerChain(merchant), method, currency);
+      if (method !== 'CARD' || !cardOwner) return able;
+      return able.filter((name) => mayChargeCardOf(cardOwner, name, config.providers.get(name).capabilities));
+    },
   };
 }

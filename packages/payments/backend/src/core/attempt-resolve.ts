@@ -8,13 +8,14 @@ import {
   recordNoCharge,
 } from './charge-context';
 import { probe } from './charge-probe';
+import type { CallMark } from './cycle-mark';
 import { withExchangeContext } from './exchange-log';
 import { describeFailure } from './failover';
 import type { ChargeAttemptRecord, StoredCharge } from './ports';
 import type { PaymentProviderAdapter } from './provider';
 import { withoutFloor } from './refund-parts';
 import { isTerminal } from './status';
-import { type OpenStop, openStops } from './stopped-attempts';
+import { openCalls, type OpenLookup, openStops } from './stopped-attempts';
 import type { ChargeSnapshot, ChargeStatus, MerchantRef, ProviderName, ResolvedCredentials } from './types';
 
 /**
@@ -37,6 +38,13 @@ export interface AttemptQuestion {
   idempotencyKey: string;
   /** The reference the charge was made with: what the provider is asked for. */
   reference: string;
+  /**
+   * The calls the host marked before making them (`core/cycle-mark.ts`). Each
+   * provider is then asked from the first call to the last, whatever is
+   * recorded: a call whose process died left no record. Only a stored charge
+   * that was not declined makes that needless. Absent: as before.
+   */
+  calls?: CallMark;
 }
 
 /** Why nobody can say whether the attempt took the money. */
@@ -58,14 +66,14 @@ export type CannotSayReason =
   | 'REFERENCE_MISMATCH'
   /** An attempt is recorded that neither proves a charge nor the lack of one. */
   | 'ATTEMPT_UNPROVEN'
-  /** Two providers each hold a charge that has, or can still take, the money. */
+  /** Two charges have, or can still take, the money; or one does beside the stored one, which was declined. */
   | 'MORE_THAN_ONE_CHARGE'
   /** The charge exists and our own store refused it; `error` names it. */
   | 'CHARGE_NOT_SAVED';
 
 export type AttemptAnswer =
   /**
-   * Nothing is recorded under the key. NOT proof that nothing was charged: an
+   * Nothing is recorded under the key and no call was marked. NOT proof that nothing was charged: an
    * attempt is recorded only once the provider answers, so another process may
    * be mid-charge. The host decides by the age of its own row.
    */
@@ -133,10 +141,14 @@ export function resolveAttemptAt(
 async function answerAttempt(ask: Ask): Promise<AttemptAnswer> {
   const { deps, merchant, question } = ask;
   const stored = await deps.charges.findByIdempotencyKey(merchant, question.idempotencyKey);
-  if (stored) return { answer: 'CHARGE', charge: stored };
+  const { calls } = question;
+  // A decline speaks for its own call alone: a marked one beside it may have
+  // taken the money, and the store answers it with the declined row.
+  if (stored && !(calls && stored.snapshot.status === 'DECLINED')) return { answer: 'CHARGE', charge: stored };
   // Not caught: unread attempts are not "no attempt" (see `loadHistory`).
   const rows = await deps.attempts.listByIdempotencyKey(merchant, question.idempotencyKey);
-  if (rows.length === 0) return { answer: 'NO_ATTEMPT' };
+  if (calls?.providers.length === 0) return cannotSay('ATTEMPT_UNPROVEN', 'none', 'a call was marked with no provider to ask');
+  if (rows.length === 0 && !calls) return { answer: 'NO_ATTEMPT' };
 
   for (const row of rows) {
     if (row.providerChargeId && (await isAnothersCharge(ask, row.provider, row.providerChargeId))) {
@@ -148,26 +160,72 @@ async function answerAttempt(ask: Ask): Promise<AttemptAnswer> {
   if (unnamed) {
     return cannotSay('NO_CHARGE_ID', unnamed.provider, `a ${unnamed.outcome} attempt on ${unnamed.provider} recorded no charge id`);
   }
+  if (calls) return answerMarked(ask, { rows, created, calls, stored });
   const last = created.at(-1);
-  return last?.providerChargeId ? fetchCreated(ask, last, last.providerChargeId) : answerUncreated(ask, rows);
+  if (!last) return answerFrom(ask, rows, await askAll(ask, rows, openStops(rows)));
+  const read = await readCreated(ask, last);
+  return 'answer' in read ? read : adopt(ask, read);
+}
+
+/** What the providers said: the charges they hold, and those nobody could ask about. */
+interface Said {
+  found: FoundCharge[];
+  unsaid: CannotSay[];
+}
+
+async function askAll(ask: Ask, rows: ChargeAttemptRecord[], lookups: OpenLookup[]): Promise<Said> {
+  const all: Said = { found: [], unsaid: [] };
+  let attemptNo = Math.max(0, ...rows.map((row) => row.attemptNo));
+  for (const lookup of lookups) {
+    attemptNo += 1;
+    const said = await askProvider(ask, lookup, attemptNo);
+    if (said === null) continue;
+    if ('answer' in said) all.unsaid.push(said);
+    else all.found.push(said);
+  }
+  return all;
 }
 
 /**
- * No attempt created a charge that we know of: every stop nobody has answered
- * is asked about, and only then does the absence of a charge count as proof.
+ * The host marked calls: no record speaks for a call whose process died, so a
+ * charge we do know of is one of the findings, never the end of the asking.
  */
-async function answerUncreated(ask: Ask, rows: ChargeAttemptRecord[]): Promise<AttemptAnswer> {
-  const found: FoundCharge[] = [];
-  const unsaid: CannotSay[] = [];
-  let attemptNo = Math.max(...rows.map((row) => row.attemptNo));
-  for (const stopped of openStops(rows)) {
-    attemptNo += 1;
-    const said = await askAboutStopped(ask, stopped, attemptNo);
-    if (said === null) continue;
-    if ('answer' in said) unsaid.push(said);
-    else found.push(said);
+async function answerMarked(ask: Ask, known: {
+  rows: ChargeAttemptRecord[];
+  created: ChargeAttemptRecord[];
+  calls: CallMark;
+  stored: StoredCharge | null;
+}): Promise<AttemptAnswer> {
+  const { rows, stored } = known;
+  const { found, unsaid } = await askAll(ask, rows, openCalls(rows, ask.question.reference, known.calls));
+  for (const row of known.created) {
+    const same = found.find((one) => one.provider === row.provider && one.snapshot.providerChargeId === row.providerChargeId);
+    if (same) same.recorded = true;
+    if (same || (stored?.provider === row.provider && stored.providerChargeId === row.providerChargeId)) continue;
+    const read = await readCreated(ask, row);
+    if ('answer' in read) unsaid.push(read);
+    else found.push(read);
   }
+  // A created row was read just now; the others still have to prove themselves.
+  const others = rows.filter((row) => !known.created.includes(row));
+  if (!stored) return answerFrom(ask, others, { found, unsaid });
 
+  const holding = found.find(({ snapshot }) => mayHoldMoney(snapshot.status));
+  if (holding) return besideDecline(stored, holding);
+  const said = await answerFrom(ask, others, { found: [], unsaid });
+  return said.answer === 'NO_CHARGE' ? { answer: 'CHARGE', charge: stored } : said;
+}
+
+/** The stored charge was declined, and money may be held all the same: for a person, with nothing stored. */
+function besideDecline(stored: StoredCharge, { provider, snapshot }: FoundCharge): CannotSay {
+  const { providerChargeId: id, status } = snapshot;
+  return stored.provider === provider && stored.providerChargeId === id
+    ? cannotSay('ATTEMPT_UNPROVEN', provider, `charge ${id} on ${provider} is stored as declined and the provider says ${status}`)
+    : cannotSay('MORE_THAN_ONE_CHARGE', provider, `charge ${id} on ${provider} is ${status} beside the stored ${stored.providerChargeId} on ${stored.provider}, which was declined`);
+}
+
+/** Only when every provider asked has answered does the absence of a charge count as proof. */
+async function answerFrom(ask: Ask, rows: ChargeAttemptRecord[], { found, unsaid }: Said): Promise<AttemptAnswer> {
   const holding = found.filter(({ snapshot }) => mayHoldMoney(snapshot.status));
   const [first, second] = holding;
   if (first && second) return moreThanOne(first, holding);
@@ -185,9 +243,11 @@ interface FoundCharge {
   provider: ProviderName;
   attemptNo: number;
   snapshot: ChargeSnapshot;
+  /** Its attempt is already recorded as having created it. */
+  recorded?: true;
 }
 
-/** An attempt that, by its own record, left no charge. A stop is not judged here: `openStops` has it. */
+/** An attempt that, by its own record, left no charge. A stop is not judged here: its lookup has it. */
 function provesNoCharge(row: ChargeAttemptRecord): boolean {
   if (row.outcome === 'SKIPPED' || row.outcome === 'DECLINED' || row.outcome === 'STOPPED') return true;
   return row.failureBucket === 'DEFINITELY_NOT_CHARGED' || row.probeResult === 'NOT_CHARGED';
@@ -204,15 +264,18 @@ function moreThanOne(first: FoundCharge, all: FoundCharge[]): CannotSay {
   return cannotSay('MORE_THAN_ONE_CHARGE', first.provider, `more than one provider holds a charge for this attempt: ${names}`);
 }
 
-function adopt(ask: Ask, { provider, attemptNo, snapshot }: FoundCharge): Promise<AttemptAnswer> {
-  return saved(ask, provider, () => adoptFound(ask.deps, contextOf(ask, attemptNo), provider, snapshot));
+function adopt(ask: Ask, { provider, attemptNo, snapshot, recorded }: FoundCharge): Promise<AttemptAnswer> {
+  const context = contextOf(ask, attemptNo);
+  return saved(ask, provider, () => recorded
+    ? persistCreated(ask.deps, context, provider, snapshot, true)
+    : adoptFound(ask.deps, context, provider, snapshot));
 }
 
-/** The provider may hold a charge: ask it by reference. `null` is its proof, recorded, that it holds none. */
-async function askAboutStopped(ask: Ask, { row, ...times }: OpenStop, attemptNo: number): Promise<FoundCharge | CannotSay | null> {
+/** The provider may hold a charge: ask it by reference. `null` is its proof that it holds none, recorded when it answers a stop. */
+async function askProvider(ask: Ask, lookup: OpenLookup, attemptNo: number): Promise<FoundCharge | CannotSay | null> {
   const { deps, question } = ask;
-  const { provider } = row;
-  const able = await providerToAsk(ask, row);
+  const { provider, reference, stopped, ...times } = lookup;
+  const able = await providerToAsk(ask, { provider, reference });
   if ('answer' in able) return able;
 
   const found = await withExchangeContext({ attempt: attemptNo }, () => probe(able.adapter, question.reference, able.creds, times));
@@ -221,7 +284,9 @@ async function askAboutStopped(ask: Ask, { row, ...times }: OpenStop, attemptNo:
   }
   if (found.result === 'PROBE_FAILED') return lookupFailed(provider, found.error);
   if (found.result === 'NOT_CHARGED' || !found.snapshot) {
-    await recordNoCharge(deps, contextOf(ask, attemptNo), provider);
+    // With no stop to answer, a record would read as "tried": the next `charge`
+    // under the key would pass this provider by.
+    if (stopped) await recordNoCharge(deps, contextOf(ask, attemptNo), provider);
     return null;
   }
   const { snapshot } = found;
@@ -233,26 +298,25 @@ async function askAboutStopped(ask: Ask, { row, ...times }: OpenStop, attemptNo:
 }
 
 /** The provider created a charge our store lost: fetch it by its id. */
-async function fetchCreated(ask: Ask, row: ChargeAttemptRecord, id: string): Promise<AttemptAnswer> {
-  const { provider, attemptNo } = row;
+async function readCreated(ask: Ask, row: ChargeAttemptRecord): Promise<FoundCharge | CannotSay> {
+  const { provider, attemptNo, providerChargeId: id } = row;
+  if (!id) return cannotSay('NO_CHARGE_ID', provider, `a ${row.outcome} attempt on ${provider} recorded no charge id`);
   const able = await providerToAsk(ask, row);
   if ('answer' in able) return able;
 
   return withExchangeContext({ attempt: attemptNo }, async () => {
-    let snapshot;
     try {
-      snapshot = withoutFloor(await able.adapter.getCharge(id, able.creds));
+      return { provider, attemptNo, snapshot: withoutFloor(await able.adapter.getCharge(id, able.creds)), recorded: true };
     } catch (error) {
       return lookupFailed(provider, error);
     }
-    return saved(ask, provider, () => persistCreated(ask.deps, contextOf(ask, attemptNo), provider, snapshot, true));
   });
 }
 
 /** The attempt's provider, when asking it about this reference means something. */
 async function providerToAsk(
   ask: Ask,
-  row: ChargeAttemptRecord,
+  row: Pick<ChargeAttemptRecord, 'provider' | 'reference'>,
 ): Promise<{ adapter: PaymentProviderAdapter; creds: ResolvedCredentials } | CannotSay> {
   const { provider } = row;
   if (row.reference !== ask.question.reference) {
