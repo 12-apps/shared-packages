@@ -1,6 +1,5 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { pressMarkStyles } from '../../form/Button/Button.ripple';
-import { plainButtonPress } from '../../form/Button/Button.styles';
 import type { TabsBaseProps, TabsVariant } from './Tabs.base';
 import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_FOCUS_RING, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
 import { indicatorPaint, selectedPill, stripLine, tabGround, tabInk, type TabPlace, tabRule } from './Tabs.inks';
@@ -57,7 +56,6 @@ const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject =
           color: selectedPill(theme).ink,
           boxShadow: `0 ${rems(theme, PILL_TAB.shadow.y, PILL_TAB.shadow.blur)} ${selectedPill(theme).glow}`,
           '&:hover': { backgroundColor: selectedPill(theme).hover },
-          ...plainButtonPress(theme, 'solid', { backgroundColor: selectedPill(theme).fill, color: selectedPill(theme).ink }),
         },
       },
     }),
@@ -181,14 +179,14 @@ const labelInk = (theme: Theme, { variant, selected, off, textColor }: TabLook):
  * a line over the word and one under it, and under a press the one below. Its clear outline is what forced colours paint.
  */
 export const tabStyles = (theme: Theme, look: TabLook): CSSObject => {
-  const { variant, selected } = look;
+  const { variant } = look;
   const width = rem(theme, TAB_FOCUS_RING);
   const ring = { outline: `${width} solid currentColor`, outlineOffset: rem(theme, -TAB_FOCUS_RING) };
   const lines = { outline: `${width} solid transparent`, boxShadow: `inset 0 ${width} 0 0 currentColor, inset 0 -${width} 0 0 currentColor` };
   return {
     ...labelInk(theme, look),
-    // The selected pill is a solid fill, whose press the strip writes with the fill.
-    ...(!(variant === 'pills' && selected) && pressMarkStyles(theme, variant === 'underline')),
+    // The selected pill's too: a screen may write its ground and ink, and a wash chosen for the library's own fill would dim that ink.
+    ...pressMarkStyles(theme, variant === 'underline'),
     '&:where(:focus-visible)': variant === 'underline' ? lines : ring,
   };
 };

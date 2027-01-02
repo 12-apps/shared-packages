@@ -20,7 +20,6 @@ import { paginationPaint } from './Pagination.paint';
 import { rem, rems } from '../../../tokens/relative';
 import { focusRingStyles } from '../../form/Button/Button.focus';
 import { pressMarkStyles } from '../../form/Button/Button.ripple';
-import { plainButtonPress } from '../../form/Button/Button.styles';
 
 const itemSize = ({ fontSize, side, padding }: PaginationItemSize) => (theme: Theme): CSSObject => ({
   fontSize: rem(theme, fontSize),
@@ -78,13 +77,12 @@ const ownInk = (variant: PaginationVariant, selected: boolean, { idle, current, 
 
 /**
  * One item in its inks, and under a press and under the keyboard as the library's `Button` (FUT-8234): MUI's ripple is the
- * number's own ink over the number. On a fill it is laid under the number, away from its ink; anywhere else it is a ring inside
- * the edge, and the page keeps the look it has. A dot has no number, and keeps MUI's. The ring of the focus is what tells the current page's.
+ * number's own ink over the number. Here it is a ring inside the edge in that ink, on the current page too, so it shows on whatever
+ * ground and ink a screen writes, and the page keeps the look it has. A dot has no number, and keeps MUI's. The ring of the focus is what tells the current page's.
  */
 export const pageStates = (variant: PaginationVariant, color: PaginationColor, selected: boolean) => (theme: Theme): CSSObject => {
   const paint = paginationPaint(theme, variant, color);
-  const press = (): CSSObject => (selected && variant !== 'minimal' ? plainButtonPress(theme, 'solid', { backgroundColor: paint.current.fill, color: paint.current.ink }) : pressMarkStyles(theme));
-  return { ...ownInk(variant, selected, paint), ...(variant !== 'dots' && press()), '&:where(:focus-visible)': pageRing(theme) };
+  return { ...ownInk(variant, selected, paint), ...(variant !== 'dots' && pressMarkStyles(theme)), '&:where(:focus-visible)': pageRing(theme) };
 };
 
 // One variant applies at a time, so a lookup replaces the mutually exclusive

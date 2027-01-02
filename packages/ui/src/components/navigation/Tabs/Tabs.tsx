@@ -18,7 +18,8 @@ import {
   TAB_CLOSE,
   TAB_LABEL_GAP,
 } from './Tabs.metrics';
-import { alarmLook, closeLook, closeRing, countLook, indicatorPaint, type TabPlace, type TabUnder } from './Tabs.inks';
+import { alarmLook, closeLook, closeRing, countOnTab, indicatorPaint, isSolid, type TabPlace, type TabUnder } from './Tabs.inks';
+import { withWord } from '../quiet-and-lit';
 import { tabsRootStyles, tabStyles } from './Tabs.styles';
 import type { TabsVariant } from './Tabs.base';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
@@ -38,7 +39,7 @@ const StyledTab = styled(MuiTab, { shouldForwardProp: (prop) => prop !== 'custom
 );
 
 /** Which tab a part is drawn in: it is the tab's ground the part reads on. */
-const placed = { shouldForwardProp: (prop: string) => prop !== 'place' && prop !== 'tone' };
+const placed = { shouldForwardProp: (prop: string) => !['place', 'tone', 'picked'].includes(prop) };
 
 /** The tab a part lies on at rest, and under a pointer, which lays nothing on a plain one. */
 const atRest = (place: TabPlace): TabUnder => ({ ...place, hot: false });
@@ -47,8 +48,11 @@ const atHover = (place: TabPlace): TabUnder => ({ ...place, hot: place.variant !
 const TAB_HOVER = '*:where(.MuiTab-root:hover) &';
 
 const CloseButton = styled(Box, placed)<{ place: TabPlace }>(({ theme, place }) => {
+  const { action, text } = theme.palette;
   const { rest } = closeLook(theme, theme.palette.error, atRest(place));
   const { rest: still, hot } = closeLook(theme, theme.palette.error, atHover(place));
+  // On the selected pill a glyph is in the pill's word ink, so it follows the word.
+  const glyph = (own: string, held: string): string => (isSolid(place) ? 'currentColor' : withWord(theme, own, held));
   return {
     marginLeft: theme.spacing(TAB_CLOSE.ml),
     padding: theme.spacing(TAB_CLOSE.p),
@@ -59,12 +63,12 @@ const CloseButton = styled(Box, placed)<{ place: TabPlace }>(({ theme, place }) 
     justifyContent: 'center',
     cursor: 'pointer',
     borderRadius: '50%',
-    color: rest.ink,
-    '&:where(:focus-visible)': { outlineColor: closeRing(theme, atRest(place)) },
-    [TAB_HOVER]: { color: still.ink },
+    color: glyph(action.active, rest.ink),
+    '&:where(:focus-visible)': { outlineColor: glyph(text.primary, closeRing(theme, atRest(place))) },
+    [TAB_HOVER]: { color: glyph(action.active, still.ink) },
     '&:hover': {
       backgroundColor: hot.ground,
-      color: hot.ink } };
+      color: hot.ink === still.ink ? glyph(action.active, hot.ink) : hot.ink } };
 });
 
 const BadgeWrapper = styled(Badge)(({ theme }) => {
@@ -81,8 +85,8 @@ const BadgeWrapper = styled(Badge)(({ theme }) => {
 });
 
 /** A tab's inline count pill, toned by what it asks for. */
-const CountPill = styled('span', placed)<{ tone: NonNullable<TabCount['tone']>; place: TabPlace }>(({ theme, tone, place }) => {
-  const { ground, ink } = countLook(theme, tone, theme.palette.error, atRest(place));
+const CountPill = styled('span', placed)<{ tone: NonNullable<TabCount['tone']>; place: TabPlace; picked: TabsProps['color'] }>(({ theme, tone, place, picked }) => {
+  const { ground, ink, hot } = countOnTab(theme, tone, theme.palette.error, place, picked);
   return {
     display: 'inline-flex',
     alignItems: 'center',
@@ -96,7 +100,7 @@ const CountPill = styled('span', placed)<{ tone: NonNullable<TabCount['tone']>; 
     lineHeight: 1,
     backgroundColor: ground,
     color: ink,
-    [TAB_HOVER]: { color: countLook(theme, tone, theme.palette.error, atHover(place)).ink },
+    [TAB_HOVER]: { color: hot },
   };
 });
 
@@ -221,15 +225,16 @@ const buildTabsSx = ({
 const TabLabel: React.FC<{
   item: TabItem;
   place: TabPlace;
+  picked: TabsProps['color'];
   closeTabLabel: string;
   onClose: (event: React.MouseEvent | React.KeyboardEvent, tabId: string) => void;
-}> = ({ item, place, closeTabLabel, onClose }) => {
+}> = ({ item, place, picked, closeTabLabel, onClose }) => {
   const content = (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: TAB_LABEL_GAP }}>
       {item.icon}
       <span>{item.label}</span>
       {item.count !== undefined && (
-        <CountPill place={place} tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
+        <CountPill place={place} picked={picked} tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
           {item.count.value}
         </CountPill>
       )}
@@ -303,7 +308,7 @@ const TabsBar: React.FC<
         key={item.id}
         customVariant={p.variant ?? 'default'}
         value={item.id}
-        label={<TabLabel closeTabLabel={p.closeTabLabel} item={item} place={{ variant: p.variant ?? 'default', selected: item.id === value }} onClose={onCloseTab} />}
+        label={<TabLabel closeTabLabel={p.closeTabLabel} item={item} place={{ variant: p.variant ?? 'default', selected: item.id === value }} picked={p.color} onClose={onCloseTab} />}
         disabled={item.disabled || p.disabled}
         disableFocusRipple
         className={item.className}

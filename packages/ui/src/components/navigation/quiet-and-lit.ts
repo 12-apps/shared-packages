@@ -1,6 +1,7 @@
 import { glassOf } from '../../tokens/glass';
 import { isTranslucent } from '../../tokens/hold-contrast';
 import type { InkLayer } from '../../tokens/ink-for';
+import { fillAround, type SurfaceKeys } from '../../tokens/page-around';
 import type { RendererTheme } from '../../tokens/renderer-theme';
 import { maybeOver, type PaintedRole, rolePressedWash, roleWash, type WashStep } from '../../tokens/role-paint';
 import { layersHere, markHere, statedMark, statedWord } from '../../tokens/words-on-fill';
@@ -62,3 +63,9 @@ export const wordUnder = (theme: RendererTheme, ink: string, over: readonly InkL
   const both = statedWord(theme, ink, over);
   return statedWord(theme, both) === both ? both : statedWord(theme, ink);
 };
+
+/**
+ * A glyph's ink on the web, `held` from the theme's `own`. Inside a filled `Box`, where the theme's own does not read and another was
+ * held on the fill, the glyph takes its word's: where a screen paints the part a ground and an ink of its own, a colour held on the fill is lost there.
+ */
+export const withWord = (theme: SurfaceKeys, own: string, held: string): string => (fillAround(theme) && held !== own ? 'currentColor' : held);

@@ -78,7 +78,9 @@ export const wearsItsPaints = (shell: Shell, useTheme: () => unknown, { draws, o
     const around = heard.get(inside);
     if (!wearer || !around) return 'not drawn';
     const states: State[] = state === 'active' ? ['hover', 'active'] : state ? [state] : [];
-    const worn = coloursOf(pageIn(states, pseudo).stated(wearer, ...by));
+    const painted = pageIn(states, pseudo);
+    // A paint in `currentColor` is the ink the part's word is in.
+    const worn = coloursOf(painted.stated(wearer, ...by)?.replace(/currentcolor/giu, painted.inherited(wearer, 'color') ?? ''));
     const asked = [is(around)].flat();
     if (spelled(worn) !== spelled(asked)) return `${worn.join(' / ') || 'nothing'}, not ${asked.join(' / ')}`;
     if (!mark) return undefined;

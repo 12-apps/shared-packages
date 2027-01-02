@@ -35,9 +35,8 @@ it.each(['default', 'pills', 'enclosed'] as const)('rings a %s tab, whose word h
   expect(marks(variant).filter((mark) => /"outline"/u.test(mark))).toHaveLength(1);
 });
 
-it('draws no ring of its own in a chosen pill, whose press is the one of a fill', () => {
-  expect(marks('pills', true).filter((mark) => /"boxShadow"/u.test(mark))).toEqual([]);
-  expect(marks('pills').filter((mark) => /"boxShadow"/u.test(mark))).toHaveLength(1);
+it.each([true, false])('rings a held pill in its own word, chosen: %s', (chosen) => {
+  expect(marks('pills', chosen).filter((mark) => /"boxShadow"/u.test(mark))).toEqual(['"boxShadow":"inset 0 0 0 0.125rem currentColor"']);
 });
 
 it.each(VARIANTS)('draws the focus of a %s tab two pixels wide', (variant) => {

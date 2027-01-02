@@ -85,15 +85,10 @@ describe('the current page under a press', () => {
   const theme = createTheme();
   const sheet = (variant: PaginationVariant): string => JSON.stringify(pageStates(variant, 'primary', true)(theme));
 
-  it('keeps its own word in a minimal list, inside a whole ring', () => {
-    const press = JSON.stringify(Object.entries(pageStates('minimal', 'primary', true)(theme)).filter(([rule]) => rule.startsWith('@supports')));
+  it.each(['default', 'rounded', 'minimal'] as const)('keeps its own word, inside a whole ring (%s)', (variant) => {
+    const press = JSON.stringify(Object.entries(pageStates(variant, 'primary', true)(theme)).filter(([rule]) => rule.startsWith('@supports')));
     expect(press).toContain('inset 0 0 0 0.125rem currentColor');
     expect(press.replace('"color":"transparent"', '')).not.toMatch(/"(?:color|backgroundColor)"/u);
-  });
-
-  it.each(['default', 'rounded'] as const)('takes its ripple under the number on a fill, and no ring inside it (%s)', (variant) => {
-    expect(sheet(variant)).toContain('Ripple');
-    expect(sheet(variant)).not.toContain('inset 0 0 0');
   });
 
   it('keeps the ripple of MUI on a dot, which has no number', () => {

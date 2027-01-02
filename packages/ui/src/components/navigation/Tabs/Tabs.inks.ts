@@ -2,7 +2,7 @@ import type { TabCount, TabsBaseProps, TabsVariant } from './Tabs.base';
 import { COUNT_PILL, ENCLOSED_TAB, PILL_TAB, TAB_CLOSE, TAB_DIVIDER_ALPHA } from './Tabs.metrics';
 import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
 import { glassOf } from '../../../tokens/glass';
-import { paintedOver } from '../../../tokens/hold-contrast';
+import { isTranslucent, paintedOver } from '../../../tokens/hold-contrast';
 import type { InkLayer } from '../../../tokens/ink-for';
 import { fillAround, type SurfaceKeys } from '../../../tokens/page-around';
 import { solidRole } from '../../../tokens/palette-role';
@@ -10,7 +10,7 @@ import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleHalo, roleWash, roleWord } from '../../../tokens/role-paint';
 import { slabUnder } from '../../../tokens/seam-and-slab';
 import { markHere, statedMark, statedWord } from '../../../tokens/words-on-fill';
-import { idleLine, markBeside, plainWash, washHere } from '../quiet-and-lit';
+import { idleLine, markBeside, plainWash, washHere, withWord } from '../quiet-and-lit';
 
 /**
  * The strip's colours, for both renderers: each is the theme's, held on what the tab paints over what lies around it.
@@ -106,7 +106,7 @@ export const alarmLook = (theme: RendererTheme, alarm: PaintedRole & { contrastT
 };
 
 /** Whether the tab is the selected pill: a solid fill, whose brand shows through a wash. */
-const isSolid = ({ variant, selected }: TabPlace): boolean => selected && variant === 'pills';
+export const isSolid = ({ variant, selected }: TabPlace): boolean => selected && variant === 'pills';
 
 /** The count pill, by what the count asks for: a wash on the tab, or that wash `onPaper`, as on the selected pill and on every tab of a device. */
 export const countLook = (theme: RendererTheme, tone: Tone, alarm: Parameters<typeof alarmLook>[1], place: TabUnder, onPaper = isSolid(place)): Look => {
@@ -118,6 +118,29 @@ export const countLook = (theme: RendererTheme, tone: Tone, alarm: Parameters<ty
   const here = (): string => (tone === 'warning' ? washHere(theme, warning, COUNT_PILL.warningWash) : plainWash(theme, 'selected'));
   const ground = onPaper ? paintedOver([onPage()], [background.paper]).join() : here();
   return { ground, ink: statedWord(theme, ink, [...underPart(theme, place), ground]) };
+};
+
+/**
+ * The count pill on the web, `hot` its ink in a tab under a pointer. A screen may paint the tab a ground and a word of its own, so no ink is left on a
+ * wash it was not held on: a neutral count keeps the theme's grey, or goes with the tab's word where that reads on the wash, and any other has its wash as one solid colour.
+ */
+export const countOnTab = (theme: RendererTheme & SurfaceKeys, tone: Tone, alarm: Parameters<typeof alarmLook>[1], place: TabPlace, color?: Color): Look & { hot: string } => {
+  const [rest, hot] = [false, true].map((pointed) => ({ ...place, hot: pointed && place.variant !== 'default' })) as [TabUnder, TabUnder];
+  const { ground, ink } = countLook(theme, tone, alarm, rest);
+  const look = { ground, ink, hot: countLook(theme, tone, alarm, hot).ink };
+  const around = fillAround(theme) ?? [theme.palette.background.paper];
+  // The wash over the stops of a gradient has no one colour.
+  if (!isTranslucent(ground) || around.length > 1) return look;
+  if (tone === 'neutral') {
+    const words = tabInk(theme, place, color);
+    const reads = (word: string, under: TabUnder): boolean => statedWord(theme, word, [...underPart(theme, under), ground]) === word;
+    const grey = (held: string): string => withWord(theme, theme.palette.text.secondary, held);
+    const inks = { ground, ink: grey(ink), hot: grey(look.hot) };
+    if ((inks.ink === ink && inks.hot === look.hot) || (reads(words.rest, rest) && reads(words.hot, hot))) return inks;
+  }
+  const tab = tabGround(theme, place).rest;
+  const solid = paintedOver([ground], tab === NOTHING ? around : paintedOver([tab], around)).join();
+  return { ground: solid, ink, hot: ink };
 };
 
 /** The browser's own focus ring round the close affordance, which it draws near black in every theme. */
