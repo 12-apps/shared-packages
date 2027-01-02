@@ -2,9 +2,9 @@ import type { TextInk } from './Text.base';
 import { POPOVER_DARK_LIFT } from '../../data-display/Popover/Popover.metrics';
 import { solidLook } from '../../form/Button/Button.hover';
 import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
-import { BLACK, WHITE } from '../../../tokens/absolutes';
+import { WHITE } from '../../../tokens/absolutes';
 import { controlPaint, type FillRole } from '../../../tokens/brand-fill';
-import { isReadable, mix } from '../../../tokens/color';
+import { deepStep, isReadable, mix } from '../../../tokens/color';
 import { type ContrastLevel, resolveContrast } from '../../../tokens/contrast.core';
 import { inkOn, laidOver, worstRatio } from '../../../tokens/hold-contrast';
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces, quieter, wordOf } from '../../../tokens/ink-for';
@@ -26,7 +26,7 @@ import { heldOnFill } from '../../../tokens/words-on-fill';
  * and the muted ink for `secondary`, held on every plain surface of the theme
  * (the page, the paper, and the raised and sunken ones it states). `light` and
  * `dark` are a role's steps and `deep` its `main` with black mixed in
- * ({@link DEEP_SHARE}), held on the same surfaces. `onTint` is the same
+ * ({@link deepStep}), held on the same surfaces. `onTint` is the same
  * colour drawn on a box tinted with it (`Box`'s `tint`, or a soft ground): it
  * starts from the role's dark step by day and its light step by night; the
  * muted ink moves {@link QUIET_INK_SHARE} of the way to the body ink, alpha
@@ -66,9 +66,6 @@ import { heldOnFill } from '../../../tokens/words-on-fill';
 
 /** How far the muted ink moves toward the body ink on a tint, 0 to 1. */
 export const QUIET_INK_SHARE = 0.3;
-
-/** How much black `deep` mixes into a role's `main`, 0 to 1. */
-export const DEEP_SHARE = 0.22;
 
 /** A palette role's three steps and the ink on its fill, as both renderers' palettes name them. */
 export interface InkRole extends FillRole {
@@ -181,7 +178,7 @@ function rolePlan(role: InkRole, named: readonly [ColorValue, TextInk], source: 
     case 'dark':
       return { ink: role[ink] };
     case 'deep':
-      return { ink: mix(role.main, BLACK, DEEP_SHARE) };
+      return { ink: deepStep(role.main) };
     default:
       return wordOf(role);
   }
@@ -207,10 +204,16 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
   return neutralPlan(color, ink, source);
 }
 
+/** The two inks drawn as the theme typed them, held nowhere. */
+function typedInk(color: ColorValue, ink: TextInk, { role, text }: InkSource): string | undefined {
+  if (ink === 'disabled') return text.disabled;
+  return ink === 'darkAsTyped' && color !== 'neutral' && color !== 'secondary' ? role?.dark : undefined;
+}
+
 /** The ink for `color` at the step `ink` names, held at the theme's contrast; only a role's `darkAsTyped` and the words of a control that is off (`disabled`) are not. */
 export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
-  if (ink === 'darkAsTyped' && source.role && color !== 'neutral' && color !== 'secondary') return source.role.dark;
-  if (ink === 'disabled' && source.text.disabled !== undefined) return source.text.disabled;
+  const typed = typedInk(color, ink, source);
+  if (typed !== undefined) return typed;
   const { ink: start, known, ofRole, on = [] } = planOf(color, ink, source);
   if (ink === 'onPage' || ink === 'onWash') return heldForPage(start, source, { onWash: ink === 'onWash', isRole: start === source.role?.main, known });
   return inkFor(themeOf(source), { ink: start, known, ofRole, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });

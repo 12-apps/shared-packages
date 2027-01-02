@@ -95,6 +95,9 @@ export const markOnPaper = (theme: InkTheme & Parameters<typeof hoverOver>[0], i
 export const wordHere = (theme: InkTheme & { palette: { text: { primary: string; secondary: string } } }, ink: WordInk, wash?: string | Glass): string =>
   heldOnFill(theme, theme.palette.text[ink], wash);
 
+/** The quiet ink of a note on a wash: the theme's `text.secondary`, held at its number for text on every plain surface. */
+export const noteHere = (theme: Parameters<typeof wordHere>[0]): string => inkFor(theme, { ink: wordHere(theme, 'secondary') });
+
 /** The ink of the words that name none, inside a part that paints `paint`: they inherit the one held on what lies around it. Nothing where the part changes no ground. */
 export const wordInside = <T extends Parameters<typeof wordHere>[0] & Parameters<typeof paintedBy>[0]>(theme: T, paint: PartPaint): string | undefined => {
   const inside = paintedBy(theme, paint);

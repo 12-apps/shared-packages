@@ -132,7 +132,7 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
     anchorX,
     ...props
   }, ref) => {
-    const place = { edgeGap, flip, fit, anchorX };
+    const place = { edge: edgeGap, flip, fit, anchorX };
     const look = { variant, cap: maxWidth, paperStyle };
     // After the caller's props, and merged rather than replaced: a caller's
     // `PaperProps` used to land last and drop the styled paper, its variant

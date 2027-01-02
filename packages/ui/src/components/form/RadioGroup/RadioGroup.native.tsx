@@ -21,8 +21,7 @@ import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 import { renderTextChildren } from '../../../platform/text-children';
-import { inkFor } from '../../../tokens/ink-for';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { noteHere, wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * MUI's radio glyph per size: the ring MUI's 24-unit icon draws at 20 units,
@@ -92,7 +91,7 @@ function tilesLook(theme: UiTheme, mark: string): RowLook {
     }),
     label: () => ({ ...words(TILE.label, wordHere(theme, 'primary')), marginLeft: theme.spacing(0.5) }),
     note: (off) => ({
-      ...words(TILE.note, off ? wordHere(theme, 'primary') : inkFor(theme, { ink: wordHere(theme, 'secondary') })),
+      ...words(TILE.note, off ? wordHere(theme, 'primary') : noteHere(theme)),
       marginLeft: theme.spacing(0.5),
     }),
     inline: false,

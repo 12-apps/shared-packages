@@ -1,8 +1,9 @@
-import { alpha, type SxProps, type Theme } from '@mui/material/styles/index.js';
+import { type SxProps, type Theme } from '@mui/material/styles/index.js';
 
 import type { PopoverPaperLength, PopoverPaperStyle, PopoverVariant } from './Popover.base';
 import { POPOVER_EDGE_GAP, POPOVER_MAX_WIDTH, POPOVER_RAISED_SHADOW } from './Popover.metrics';
 import { rem, rems } from '../../../tokens/relative';
+import { inkShadow } from '../../../tokens/shadow';
 import { surfaces } from '../../../tokens/surfaces';
 
 /**
@@ -55,7 +56,7 @@ const BARE = {
 const raised = (theme: Theme) => ({
   backgroundColor: surfaces(theme).raised,
   border: `1px solid ${theme.palette.divider}`,
-  boxShadow: `${rems(theme, 0, POPOVER_RAISED_SHADOW.y, POPOVER_RAISED_SHADOW.blur)} ${alpha(theme.palette.text.primary, POPOVER_RAISED_SHADOW.alpha)}`,
+  boxShadow: `${rems(theme, 0, POPOVER_RAISED_SHADOW.y, POPOVER_RAISED_SHADOW.blur)} ${inkShadow(theme, POPOVER_RAISED_SHADOW.alpha)}`,
 });
 
 /** What a variant paints over the styled paper; the others are painted there. */
@@ -91,26 +92,27 @@ export function modalPaperSx({ variant, cap, paperStyle }: PopoverPaperArgs): Sx
 }
 
 export interface PlacedPaperArgs extends PopoverPaperArgs {
-  edgeGap: number;
-  /** How tall the paper may be in the room on its side of the anchor, in px as drawn. */
-  maxHeight: number | undefined;
+  /** The least room to the window's edges, in design px. */
+  edge: number | undefined;
+  /** How tall the paper may be in the room on its side of the anchor, as CSS. */
+  room: string | undefined;
 }
 
 /** The same for a paper whose place is worked out here: its gap to the anchor is in that place, not a margin. */
-export function placedPaperSx({ variant, cap, paperStyle = {}, edgeGap, maxHeight }: PlacedPaperArgs): SxProps<Theme>[] {
+export function placedPaperSx({ variant, cap, paperStyle = {}, edge, room }: PlacedPaperArgs): SxProps<Theme>[] {
   const { marginTop: _inThePlace, maxWidth: width, maxHeight: height, ...rest } = paperStyle;
   return [
     ...modalPaperSx({ variant, cap, paperStyle: rest }),
     (theme: Theme) => ({
       maxWidth: narrowest(
-        windowRoom(theme, '100%', edgeGap),
+        windowRoom(theme, '100%', edge),
         popoverCap(theme, cap),
         ...(width === undefined ? [] : [lengthOf(theme, width)]),
       ),
       maxHeight: narrowest(
-        windowRoom(theme, '100%', edgeGap),
+        windowRoom(theme, '100%', edge),
         ...(height === undefined ? [] : [lengthOf(theme, height)]),
-        ...(maxHeight === undefined ? [] : [`${maxHeight}px`]),
+        ...(room === undefined ? [] : [room]),
       ),
     }),
   ];

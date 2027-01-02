@@ -12,12 +12,13 @@ import type { BoxSize } from '../../../platform/anchor-placement';
 import { widthCap } from '../../../platform/width-cap';
 import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
+import { inkShadow } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** The paper's ground, edge and shadow. `default`, `glass` and `arrow` paint alike, as they do on the web. */
 function surface(theme: UiTheme, variant: PopoverVariant): ViewStyle {
   if (variant === 'bare') return {};
-  const { background, divider, text } = theme.palette;
+  const { background, divider } = theme.palette;
   if (variant === 'raised') {
     const { y, blur, alpha: share } = POPOVER_RAISED_SHADOW;
     return {
@@ -25,7 +26,7 @@ function surface(theme: UiTheme, variant: PopoverVariant): ViewStyle {
       borderWidth: POPOVER_BORDER.width,
       borderColor: divider,
       borderRadius: theme.radius.md,
-      boxShadow: `0 ${y}px ${blur}px ${alpha(text.primary, share)}`,
+      boxShadow: `0 ${y}px ${blur}px ${inkShadow(theme, share)}`,
     };
   }
   return {

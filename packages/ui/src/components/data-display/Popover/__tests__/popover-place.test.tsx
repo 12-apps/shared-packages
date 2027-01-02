@@ -136,17 +136,17 @@ describe('Popover anchorX', () => {
 
 describe('a placed Popover follows', () => {
   it('the window, a scroll of the page, and the size of the anchor and of the paper', () => {
-    let x = 20;
-    open({ anchorX: () => x });
+    const anchorX = vi.fn(() => 20);
+    open({ anchorX });
     expect(observed).toHaveLength(2);
-    const moved = (tell: () => void): void => {
-      x += 10;
+    const moved = (x: number, tell: () => void): void => {
+      anchorX.mockReturnValue(x);
       act(tell);
       expect(paper().style.left).toBe(`${x}px`);
     };
-    moved(() => void fireEvent(window, new Event('resize')));
-    moved(() => void fireEvent.scroll(document));
-    moved(() => sizeChanged());
+    moved(30, () => void fireEvent(window, new Event('resize')));
+    moved(40, () => void fireEvent.scroll(document));
+    moved(50, () => sizeChanged());
   });
 
   it('nothing of a scroll inside itself', () => {
