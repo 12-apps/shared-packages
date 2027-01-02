@@ -147,10 +147,10 @@ describe('a solid signal whose fill a stricter number moves', () => {
 
 describe('the colours a store types as its brand', () => {
   it('keep the label of a gradient that is off, whatever number a word has', () => {
-    const brand = { primary: '#f59e0b', secondary: '#c9862b' };
+    const brand = { primary: '#2d0247', secondary: '#319973' };
     const [strict, plain] = [{ text: 7 }, {}].map((contrast) => createTheme(muiThemeOptionsFrom({ ...createUiTheme({ palette: brand }), contrast })));
     const [now, before] = [strict!, plain!].map((theme) => {
-      const palette = { ...getColorFromTheme(theme, 'primary'), contrastText: '#1f1f1f' };
+      const palette = { ...getColorFromTheme(theme, 'primary'), contrastText: '#effe7c' };
       return { on: buttonVariantStyles(theme, 'gradient', palette, 'primary').color, off: offStyles(theme, 'gradient', palette, 'primary').color };
     });
     expect(now!.on).not.toBe(before!.on);
