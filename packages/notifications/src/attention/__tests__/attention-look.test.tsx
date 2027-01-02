@@ -40,14 +40,16 @@ function focusRing(element: Element): string[] {
   return ['width', 'color', 'offset'].map((part) => ring?.split(`outline-${part}:`)[1]?.split(';')[0] ?? '');
 }
 
-/** jsdom lays nothing out: the window, the papers and every anchor are given their sizes here. */
+/** jsdom lays nothing out: the window, the papers and every anchor are given their sizes here; the page stands elsewhere. */
 const anchorBox = { left: 0, top: 0, width: 0, height: 0 };
 beforeEach(() => {
   vi.stubGlobal('innerWidth', WINDOW.width);
   vi.stubGlobal('innerHeight', WINDOW.height);
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(PAPER.width);
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(PAPER.height);
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => anchorBox as DOMRect);
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function box(this: Element) {
+    return (this === document.body ? { left: 0, top: 0, width: 1, height: 1 } : anchorBox) as DOMRect;
+  });
 });
 afterEach(() => {
   cleanup();
@@ -160,6 +162,7 @@ describe('the quick settings in a browser', () => {
     const [off, chosen] = within(track).getAllByRole('button');
     if (off === undefined || chosen === undefined) throw new Error('the track has no parts');
     same(css(chosen), {
+      display: 'flex',
       flexDirection: 'column',
       justifyContent: 'center',
       minHeight: '36px',
