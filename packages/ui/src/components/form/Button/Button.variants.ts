@@ -4,7 +4,7 @@ import { BUTTON_WASH_ALPHA, GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESS
 import { blurredWord, controlEdge, controlWord, layerOf, movedFillLine, pageWord, quietShade } from '../../../tokens/control-ink';
 import { resolveContrast } from '../../../tokens/contrast.core';
 import { disabledInk } from '../../../tokens/disabled-ink';
-import { controlPaint, type FillRole, type SolidPaint } from '../../../tokens/brand-fill';
+import { controlPaint, type FillRole, inkOnStops, isBrand, type SolidPaint } from '../../../tokens/brand-fill';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { fillUnderInk, gradientHoverBrightness, gradientLabel, solidAtRest, stopsUnderInk } from '../../../tokens/held-pair';
@@ -45,17 +45,22 @@ const gradientStops = ({ palette: { primary, secondary } }: Theme, color: string
  * light-to-dark, and an ink chosen against `main` says nothing about the end
  * the gradient actually reaches. Both stops go in, and the ink has to survive
  * the worse of them.
+ *
+ * A brand's stops move no further than the default number asks ({@link gradientGround}), so above it the ink alone answers.
  */
-const gradientInk = (theme: Theme, color: string, palette: ColorPalette): string =>
-  gradientLabel(gradientStops(theme, color, palette), palette.contrastText, inkPair(theme));
+const gradientInk = (theme: Theme, color: string, palette: ColorPalette, min = wordNumber(theme)): string => {
+  const ink = gradientLabel(gradientStops(theme, color, palette), palette.contrastText, inkPair(theme));
+  return isBrand(color) ? inkOnStops(gradientGround(theme, color, palette), ink, min) : ink;
+};
 
 /**
- * The stops a gradient paints, each held under its label at the theme's number (FUT-4894):
- * the better ink of two stops could still miss 4.5:1 on one of them (white on
- * the default primary-to-secondary pair read 4.47 and 4.23:1).
+ * The stops a gradient paints, each held under its label (FUT-4894), since the better ink of two stops could still miss
+ * on one of them: a brand's at the default number whatever the theme declares, any other's at the theme's.
  */
-const gradientGround = (theme: Theme, color: string, palette: ColorPalette, min = wordNumber(theme)): string[] =>
-  stopsUnderInk(gradientStops(theme, color, palette), gradientInk(theme, color, palette), absoluteInk(theme), min);
+const gradientGround = (theme: Theme, color: string, palette: ColorPalette, min = wordNumber(theme)): string[] => {
+  const stops = gradientStops(theme, color, palette);
+  return stopsUnderInk(stops, gradientLabel(stops, palette.contrastText, inkPair(theme)), absoluteInk(theme), isBrand(color) ? DEFAULT_WORD : min);
+};
 
 const gradientFor = (...of: Parameters<typeof gradientGround>): string => {
   const [from, to] = gradientGround(...of);
@@ -226,7 +231,7 @@ const VARIANT_STYLES: Record<
  */
 const disabledLabel = (theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground?: string): string =>
   disabledInk(theme, variant === 'gradient'
-    ? { on: gradientGround(theme, color, palette, DEFAULT_WORD), from: gradientInk(theme, color, palette) }
+    ? { on: gradientGround(theme, color, palette, DEFAULT_WORD), from: gradientInk(theme, color, palette, DEFAULT_WORD) }
     : { filled: variant !== 'outline' && variant !== 'text', on: ground === undefined ? undefined : [ground] });
 
 const OFF_VARIANT: Record<string, (theme: Theme, palette: ColorPalette, color: string) => CSSObject> = {

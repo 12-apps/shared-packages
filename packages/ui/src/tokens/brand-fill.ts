@@ -81,6 +81,12 @@ const inkAmong = (inks: readonly string[], fills: readonly string[], min: number
   return inks.find((ink) => reads(ink) >= min) ?? inks.reduce((best, ink) => (reads(ink) > reads(best) ? ink : best));
 };
 
+/** The ink on `stops` that no longer move: `own`, or a plain one that reads better on the worst of them and, up to `min`, lower than `own` on none. */
+export const inkOnStops = (stops: readonly string[], own: string, min: number): string => {
+  const keeps = (ink: string): boolean => stops.every((stop) => worstRatio(ink, [stop], min) >= Math.min(min, worstRatio(own, [stop], min)));
+  return inkAmong([own, LIGHT_TEXT_PRIMARY, DARK_TEXT_PRIMARY, ABSOLUTE_INK.black].filter(keeps), stops, min);
+};
+
 /** The hovered fill under `ink`: the stated one or `dark` where it reads there, else `dark` walked until it does. */
 const hoverUnder = ({ main, contrastText: incumbent, light, dark, hover }: Typed, ink: string, over: readonly string[], min: number): string => {
   const reads = (fill: string): number => (isReadable(fill) ? worstRatio(ink, paintedOver([fill], over), min) : min);

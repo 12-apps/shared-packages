@@ -10,6 +10,7 @@ import {
   buttonProgressColors,
   drawnInk,
   labelContrast,
+  progressPaint,
   withContrast,
 } from './Button.progress.colors';
 
@@ -65,6 +66,20 @@ describe('Button progress colours at a stricter number', () => {
     expect(labelContrast(contrastText, strict.track)).toBeGreaterThanOrEqual(7);
     expect(labelContrast(contrastText, strict.fill)).toBeGreaterThanOrEqual(7);
     expect(getContrastRatio(strict.track, strict.fill)).toBeGreaterThanOrEqual(getContrastRatio(plain.track, plain.fill) - 0.01);
+  });
+});
+
+describe('the bar of a brand', () => {
+  /** A mid blue, a pale yellow, black, white and a deep blue, whose shade away from the ink is too near to show. */
+  const TYPED = ['#6366F1', '#ffe45c', '#000000', '#ffffff', '#00003a'];
+  const cases = (['light', 'dark'] as const).flatMap((mode) => [4.5, 7].flatMap((text) => TYPED.map((primary) => ({ mode, text, primary }))));
+
+  it.each(cases)('$primary stays as typed, and its done part shows and reads, $mode at $text', ({ mode, text, primary }) => {
+    const theme = createTheme(muiThemeOptionsFrom({ ...createUiTheme({ mode, palette: { primary } }), contrast: { text } }));
+    const { track, fill, ink, stood } = progressPaint(theme, 'primary', theme.palette.primary);
+    expect([track, stood]).toEqual([primary, primary]);
+    expect(getContrastRatio(track, fill)).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_SEPARATION);
+    expect(labelContrast(ink, fill)).toBeGreaterThanOrEqual(Math.min(text, labelContrast(ink, track)));
   });
 });
 

@@ -4,7 +4,7 @@ import { AccessibilityInfo, Animated } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Button } from './Button.native';
-import { buttonProgressColors } from './Button.progress.colors';
+import { buttonProgressColors, progressPaint } from './Button.progress.colors';
 import type { ButtonProgress, ButtonProps } from './Button.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
@@ -73,6 +73,16 @@ describe('Button progress (native)', () => {
     expect(bar.track).not.toBe(buttonProgressColors(main, contrastText).track);
     render(<UiProvider theme={strict}><Button dataTestId="publish" color="info" progress={SENDING}>Publicar</Button></UiProvider>);
     expect(button()).toHaveStyle({ backgroundColor: bar.track });
+    expect(fill()).toHaveStyle({ backgroundColor: bar.fill });
+  });
+
+  it('fills a brand over its colour as typed', () => {
+    const strict = createUiTheme({ contrast: { text: 7 } });
+    const { primary } = strict.palette;
+    const bar = progressPaint(strict, 'primary', primary);
+    expect(bar.fill).not.toBe(buttonProgressColors(primary.main, primary.contrastText, 7).fill);
+    render(<UiProvider theme={strict}><Button dataTestId="publish" progress={SENDING}>Publicar</Button></UiProvider>);
+    expect(button()).toHaveStyle({ backgroundColor: primary.main });
     expect(fill()).toHaveStyle({ backgroundColor: bar.fill });
   });
 

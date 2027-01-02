@@ -1,10 +1,11 @@
 import { blend, darken, decomposeColor, getContrastRatio, getLuminance, lighten } from './color';
+import { brandPaint, type FillRole, type FillTheme, isBrand } from './brand-fill';
 import { resolveContrast } from './contrast.core';
 
 /**
  * The two colours of a button drawn as a bar (`progress`): the TRACK (what is
  * still to go) and the FILL (what is done), both computed from the button's own
- * palette so a store's brand colour wins.
+ * palette. A store's brand is the track as it was typed ({@link progressPaint}); what follows is how any other colour moves.
  *
  * The label sits on both, in the palette's `contrastText`, so BOTH must keep
  * the theme's number for text with it AS DRAWN (alpha-blended, `drawnInk`)
@@ -107,3 +108,26 @@ function trackAndFill(main: string, ink: string, minimum: number): ButtonProgres
   }
   return { track: lastReadableTowardInk(readable, ink, minimum), fill: readable };
 }
+
+/** A bar as it is painted: its two colours, the label over both, and the track the default number leaves. */
+export interface ProgressPaint extends ButtonProgressColors {
+  ink: string;
+  stood: string;
+}
+
+/** The done part over a track that stays as typed: a shade further from its `ink`, or, with no room there, the last one toward it that reads. */
+const fillOver = (track: string, ink: string, minimum: number): string => {
+  const pushed = shiftFromInk(track, ink, FILL_SHIFT);
+  return getContrastRatio(track, pushed) >= BUTTON_PROGRESS_MIN_SEPARATION ? pushed : lastReadableTowardInk(track, ink, minimum);
+};
+
+/** The bar of a button in `color`: on a brand the solid beside it, its colour as typed under the ink calculated for it; on any other {@link buttonProgressColors}. */
+export const progressPaint = (theme: FillTheme, color: string, role: FillRole): ProgressPaint => {
+  const { text } = resolveContrast(theme.contrast);
+  if (isBrand(color)) {
+    const { fill: track, ink } = brandPaint(theme, role);
+    return { track, ink, stood: track, fill: fillOver(track, ink, text) };
+  }
+  const { main, contrastText: ink } = role;
+  return { ...buttonProgressColors(main, ink, text), ink, stood: buttonProgressColors(main, ink).track };
+};

@@ -52,6 +52,25 @@ export const DECLARED = [
   { declared: 7, cases: themesAt({ text: 7 }) },
 ];
 
+/**
+ * The stops a brand gradient paints and the least its label reads at, as a theme that asks for the default number has them:
+ * the stock pair, and three whose two colours are so far apart that no one ink reads on both as typed.
+ */
+const GRADIENTS = [
+  { mode: 'light', typed: undefined, primary: ['#6366F1', '#8B5CF6', 4.7], secondary: ['#8B5CF6', 'rgb(105, 108, 241)', 4.5] },
+  { mode: 'dark', typed: undefined, primary: ['#818CF8', '#A78BFA', 6.17], secondary: ['#A78BFA', '#818CF8', 6.17] },
+  ...MODES.flatMap((mode) => [
+    { mode, typed: { primary: '#24507a', secondary: '#c9862b' }, primary: ['#24507a', 'rgb(160, 107, 34)', 4.54], secondary: ['rgb(160, 107, 34)', '#24507a', 4.54] },
+    { mode, typed: { primary: '#b3135e', secondary: '#0f9d8a' }, primary: ['#b3135e', 'rgb(12, 131, 115)', 4.65], secondary: ['#0f9d8a', 'rgb(200, 85, 139)', 4.65] },
+    { mode, typed: { primary: '#ffe45c', secondary: '#101010' }, primary: ['rgb(132, 118, 47)', '#101010', 4.54], secondary: ['#101010', 'rgb(132, 118, 47)', 4.54] },
+  ] as const),
+] as const;
+
+export const BRAND_GRADIENTS = GRADIENTS.flatMap(({ mode, typed, ...painted }) => [4.5, 7].flatMap((text) => (['primary', 'secondary'] as const).map((color) => {
+  const [from, to, reads] = painted[color];
+  return { name: `${color} of ${typed?.primary ?? 'stock'} ${mode} at ${text}`, theme: { ...createUiTheme({ mode, palette: typed }), contrast: { text } }, color, stops: [from, to], reads };
+})));
+
 /** Every surface of the page a button may be laid on: its paper, one raised on it, and by night a dialog's. */
 const surfacesOf = (theme: UiTheme): string[] => {
   const { default: page, paper } = theme.palette.background;

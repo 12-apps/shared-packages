@@ -6,10 +6,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { isBrand } from '../../../tokens/brand-fill';
+import { declaredPair } from '../../../tokens/declared-role';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box.native';
 import { Card } from '../../layout/Card/Card.native';
-import { COLORS, DECLARED, type Drawn, type Ends, endsLost, endsOn, groundsIn, lostIn, type Place, PLACES, VARIANTS } from './__tests__/Button.contrast.cases';
+import { BRAND_GRADIENTS, COLORS, DECLARED, type Drawn, type Ends, endsLost, endsOn, groundsIn, lostIn, type Place, PLACES, VARIANTS } from './__tests__/Button.contrast.cases';
 import { readingsAcross } from './__tests__/Button.disabled.cases';
 import { buttonPalette } from './Button.metrics';
 import { Button, paintFor } from './Button.native';
@@ -55,8 +57,10 @@ const drawnBy = (theme: UiTheme, place: Place, variant: Variant, color: Color): 
   return looks.flatMap(([state, over]): Drawn[] => {
     const { backgroundColor, borderColor } = { ...paint.container, ...over };
     const fills = backgroundColor && backgroundColor !== 'transparent' ? [String(backgroundColor)] : [];
+    // One label stands over both stops of a brand, and neither moves for a stricter number: it is asked what one ink reads on the two.
+    const under = variant === 'gradient' && isBrand(color) ? [paint.container.backgroundColor, paint.pressed.backgroundColor].map(String) : fills;
     return [
-      { state, part: 'word', ink: String(paint.label.color), fills },
+      { state, part: 'word', ink: String(paint.label.color), fills: under },
       // The line of a solid is compared with its fill of before, below.
       ...(borderColor && variant !== 'solid' ? [[], ...(fills.length > 0 ? [fills] : [])].map((under): Drawn => ({ state, part: 'edge', ink: String(borderColor), fills: under })) : []),
     ];
@@ -109,9 +113,27 @@ describe('a native solid signal whose fill a stricter number moves', () => {
   });
 });
 
+describe('the colours a store types as its brand', () => {
+  it.each(BRAND_GRADIENTS)('run in a gradient, rest to pressed, as they do at the default number: $name', ({ theme, color, stops, reads }) => {
+    const { container, pressed, label } = paintFor(theme, 'gradient', color, buttonPalette(theme, color), false);
+    expect([container.backgroundColor, pressed.backgroundColor]).toEqual(stops);
+    expect(readingsAcross(String(label.color), [], stops).low).toBeGreaterThanOrEqual(reads);
+  });
+
+  const at = DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme, declared })));
+
+  it.each(at)('are the track of a bar, under the label of the solid, in $name at $declared', ({ theme }) => {
+    for (const color of ['primary', 'secondary'] as const) {
+      const palette = buttonPalette(theme, color);
+      const { label } = paintFor(theme, 'solid', color, palette, false);
+      expect(waitingPaint(theme, 'progress', palette, color), color).toEqual({ container: { backgroundColor: declaredPair(theme.palette[color]).main, borderColor: 'transparent' }, label });
+    }
+  });
+});
+
 describe('a native button drawn as a bar', () => {
   const trackOf = (here: UiTheme, color: Color): [string, string | undefined] => {
-    const { backgroundColor, borderColor } = waitingPaint(here, 'progress', buttonPalette(here, color))!.container;
+    const { backgroundColor, borderColor } = waitingPaint(here, 'progress', buttonPalette(here, color), color)!.container;
     return [String(backgroundColor), borderColor === 'transparent' ? undefined : String(borderColor)];
   };
   const at = DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme, declared })));

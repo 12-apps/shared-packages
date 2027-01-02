@@ -6,10 +6,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { createTheme, ThemeProvider, useTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { declaredPair } from '../../../tokens/declared-role';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box';
 import { Card } from '../../layout/Card';
-import { COLORS, DECLARED, type Drawn, type Ends, endsLost, endsOn, groundsIn, lostIn, type Place, PLACES, VARIANTS } from './__tests__/Button.contrast.cases';
+import { BRAND_GRADIENTS, COLORS, DECLARED, type Drawn, type Ends, endsLost, endsOn, groundsIn, lostIn, type Place, PLACES, VARIANTS } from './__tests__/Button.contrast.cases';
 import { readingsAcross } from './__tests__/Button.disabled.cases';
 import { focusRippleFor } from './Button.focus';
 import { buttonGroundStyles } from './Button.ground.styles';
@@ -143,9 +144,32 @@ describe('a solid signal whose fill a stricter number moves', () => {
   });
 });
 
+describe('the colours a store types as its brand', () => {
+  // A declared 7 moved them: #6366F1 to rgb(142, 144, 244) in a gradient and to rgb(138, 140, 244) in a bar, beside a solid that kept it.
+  it.each(BRAND_GRADIENTS)('run in a gradient as they do at the default number: $name', ({ theme: ui, color, stops, reads }) => {
+    const theme = createTheme(muiThemeOptionsFrom(ui));
+    const palette = getColorFromTheme(theme, color);
+    const look = buttonVariantStyles(theme, 'gradient', palette, color);
+    expect(coloursOf(look.background)).toEqual(stops);
+    expect(coloursOf(offStyles(theme, 'gradient', palette, color).backgroundImage), 'off').toEqual(stops);
+    expect(readingsAcross(String(look.color), [], stops).low).toBeGreaterThanOrEqual(reads);
+  });
+
+  const at = DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme: createTheme(muiThemeOptionsFrom(theme)), declared })));
+
+  it.each(at)('are the track of a bar, under the label of the solid, in $name at $declared', ({ theme }) => {
+    for (const color of ['primary', 'secondary'] as const) {
+      const palette = getColorFromTheme(theme, color);
+      const bar = buttonProgressStyles(theme, palette, color)['&&'] as CSSObject;
+      const { color: ink } = buttonVariantStyles(theme, 'solid', palette, color);
+      expect({ track: bar.backgroundColor, ink: bar.color, line: bar.outline }, color).toEqual({ track: declaredPair(theme.palette[color]).main, ink, line: 'none' });
+    }
+  });
+});
+
 describe('a web button drawn as a bar', () => {
   const trackOf = (here: Theme, color: string): [string, string | undefined] => {
-    const look = buttonProgressStyles(here, getColorFromTheme(here, color))['&&'] as CSSObject;
+    const look = buttonProgressStyles(here, getColorFromTheme(here, color), color)['&&'] as CSSObject;
     return [String(look.backgroundColor), coloursOf(look.outline)[0]];
   };
   const at = DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme, declared })));
@@ -165,13 +189,13 @@ describe('a web button drawn as a bar', () => {
   // The stops of a gradient one stood over the track, under a label chosen for the track: white on orange read 2.88.
   it('lays its track over the stops of a gradient one', () => {
     const theme = createTheme(muiThemeOptionsFrom(createUiTheme({})));
-    expect(buttonProgressStyles(theme, getColorFromTheme(theme, 'warning'))['&&']).toMatchObject({ backgroundImage: 'none' });
+    expect(buttonProgressStyles(theme, getColorFromTheme(theme, 'warning'), 'warning')['&&']).toMatchObject({ backgroundImage: 'none' });
   });
 
   // A gradient's hover and a glow light the whole button, a step held for their own fill: white on info's bar read 4.42 under it.
   it('is not lit, at rest or hovered', () => {
     const theme = createTheme(muiThemeOptionsFrom(createUiTheme({})));
-    const look = buttonProgressStyles(theme, getColorFromTheme(theme, 'info'));
+    const look = buttonProgressStyles(theme, getColorFromTheme(theme, 'info'), 'info');
     expect([look['&&'], look['&&:hover']]).toEqual([expect.objectContaining({ filter: 'none' }), expect.objectContaining({ filter: 'none' })]);
   });
 });

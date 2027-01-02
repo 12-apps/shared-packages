@@ -2,11 +2,10 @@ import CircularProgress from '@mui/material/CircularProgress/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
-import { resolveContrast } from '../../../tokens/contrast.core';
 import { rem } from '../../../tokens/relative';
 import { useFormBusy } from '../FormHold/FormHold';
 import { heldFocusRing } from './Button.held';
-import { buttonProgressColors } from './Button.progress.colors';
+import { progressPaint } from './Button.progress.colors';
 import { type ColorPalette, movedLine } from './Button.variants';
 import type { ButtonContentProps, ButtonProgress } from './Button.types';
 
@@ -86,21 +85,21 @@ export function useButtonPress({ progress, loading, disabled, type, onClick }: P
 const FILL_ATTR = 'data-button-progress-fill';
 
 /**
- * The look while it fills: the track is the button's colour shaded until its
+ * The look while it fills: the track is a brand's colour as typed, any other shaded until its
  * label reads at the theme's number (`tokens/progress-track`), the fill a further shade of
  * it, over the stops of a `gradient` one and with no glow's light, which the label was not chosen for.
  * Hover keeps it — a bar that changes shade under the pointer reads as a second
  * state. The fill grows with a short transition, none under reduced motion.
  */
-export function buttonProgressStyles(theme: Theme, palette: ColorPalette): CSSObject {
-  const { track, fill } = buttonProgressColors(palette.main, palette.contrastText, resolveContrast(theme.contrast).text);
+export function buttonProgressStyles(theme: Theme, palette: ColorPalette, color: string): CSSObject {
+  const { track, fill, ink, stood } = progressPaint(theme, color, palette);
   return {
     '&&': {
       backgroundColor: track,
       backgroundImage: 'none',
       outline: 'none',
-      ...movedLine(theme, buttonProgressColors(palette.main, palette.contrastText).track, track),
-      color: palette.contrastText,
+      ...movedLine(theme, stood, track),
+      color: ink,
       borderColor: 'transparent',
       filter: 'none',
       cursor: 'progress',

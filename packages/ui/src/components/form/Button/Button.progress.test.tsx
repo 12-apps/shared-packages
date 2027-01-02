@@ -98,7 +98,7 @@ describe('SubmitButton forwards progress', () => {
     const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ contrast: { text } })));
     const { main, contrastText } = theme.palette.info;
     const { track, fill } = buttonProgressColors(main, contrastText, text);
-    const styles = buttonProgressStyles(theme, theme.palette.info);
+    const styles = buttonProgressStyles(theme, theme.palette.info, 'info');
     expect(styles['&&']).toMatchObject({ backgroundColor: track, color: contrastText, borderColor: 'transparent' });
     expect(styles['&&:hover']).toMatchObject({ backgroundColor: track });
     expect(styles['& [data-button-progress-fill]']).toMatchObject({ backgroundColor: fill });

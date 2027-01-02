@@ -47,8 +47,8 @@ import { resolveContrast } from '../../../tokens/contrast.core';
 import { controlEdge, controlWord, layerOf, movedFillLine } from '../../../tokens/control-ink';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
-import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
-import { fillUnderInk, gradientLabel, solidAtRest } from '../../../tokens/held-pair';
+import { controlPaint, inkOnStops, isBrand, type SolidPaint } from '../../../tokens/brand-fill';
+import { fillUnderInk, gradientLabel, solidAtRest, stopsUnderInk } from '../../../tokens/held-pair';
 import { type PaintedRole, roleLine, roleWord } from '../../../tokens/role-paint';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
@@ -68,18 +68,19 @@ interface Paint {
  * it paints the gradient's first stop. A host wanting the real thing adds a
  * gradient library; the parity ledger records this.
  */
+/** The default number for a word: a brand's stops move for it and for no stricter one. */
+const DEFAULT_WORD = resolveContrast().text;
 /** The number the theme declares for a word. */
 const wordNumber = (theme: UiTheme): number => resolveContrast(theme.contrast).text;
 
-/** As the web's `gradientInk` + `gradientGround` (FUT-7096): one ink over both stops, each stop held under it. */
-function gradientPaint(theme: UiTheme, [from, to]: readonly [string, string], palette: UiPaletteColor): Paint {
-  const ink = gradientLabel([from, to], palette.contrastText || ABSOLUTE_INK.white);
+/** As the web's `gradientInk` + `gradientGround` (FUT-7096): one ink over both stops, each held under it, a brand's at the default number only. */
+function gradientPaint(theme: UiTheme, color: ColorValue, palette: UiPaletteColor): Paint {
+  const stops = gradientStops(theme, color, palette);
   const min = wordNumber(theme);
-  return {
-    container: { backgroundColor: fillUnderInk(from, ink, ABSOLUTE_INK, min) },
-    pressed: { backgroundColor: fillUnderInk(to, ink, ABSOLUTE_INK, min) },
-    label: { color: ink },
-  };
+  const own = gradientLabel(stops, palette.contrastText || ABSOLUTE_INK.white);
+  const held = stopsUnderInk(stops, own, ABSOLUTE_INK, isBrand(color) ? DEFAULT_WORD : min);
+  const [from, to] = held;
+  return { container: { backgroundColor: from }, pressed: { backgroundColor: to }, label: { color: isBrand(color) ? inkOnStops(held, own, min) : own } };
 }
 
 const signalPaint = (theme: UiTheme, { main, contrastText, dark }: UiPaletteColor): SolidPaint => {
@@ -170,7 +171,7 @@ export function paintFor(
       };
     }
     case 'gradient':
-      return gradientPaint(theme, gradientStops(theme, color, palette), palette);
+      return gradientPaint(theme, color, palette);
     default:
       return solidPaint(theme, color, palette);
   }
@@ -268,7 +269,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const own = heldHere(theme, variant, palette, paintFor(theme, variant, color, palette, active));
   const live = ground?.(theme, variant, color === 'neutral', palette, own) ?? { paint: own, notice: undefined, on: undefined };
   const paint = greyed ? disabledPaint(theme, variant, live.on) : live.paint;
-  const waiting = waitingPaint(theme, activity, palette);
+  const waiting = waitingPaint(theme, activity, palette, color);
   // The theme's one field radius, so a button and the input beside it agree; `pill` rounds the ends whole.
   const { radius, line } = edgesOf(theme, shape, borderStyle);
   const overflow = overflowOf(Boolean(pulse || glow));
@@ -348,7 +349,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   };
 
   const content = progress ? (
-    <ProgressContent progress={progress} palette={look.palette} radius={look.radius} label={look.label} idFor={idFor} />
+    <ProgressContent progress={progress} color={resolved.color} palette={look.palette} radius={look.radius} label={look.label} idFor={idFor} />
   ) : (
     <ButtonContent icon={icon} iconPosition={iconPosition} loading={loading} label={look.label} testID={testId} wrap={wrapLabel && !noWrap}>
       {children}

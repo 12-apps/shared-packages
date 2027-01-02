@@ -4,12 +4,12 @@ import type { TextStyle } from 'react-native';
 
 import type { ButtonProgress } from './Button.base';
 import { BUTTON_SPINNER_SIZE } from './Button.metrics';
-import { buttonProgressColors } from './Button.progress.colors';
+import { progressPaint } from './Button.progress.colors';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { resolveContrast } from '../../../tokens/contrast.core';
 import type { UiPaletteColor } from '../../../tokens/theme';
+import type { ColorValue } from '../../../tokens/vocabulary';
 
 /** MUI's `transitions.duration.short`, which the web's fill grows over. */
 const FILL_DURATION_MS = 250;
@@ -86,18 +86,20 @@ export function ProgressLabel({
  */
 export function ProgressContent({
   progress,
+  color,
   palette,
   radius,
   label,
   idFor,
 }: {
   progress: ButtonProgress;
+  color: ColorValue;
   palette: UiPaletteColor;
   radius: number;
   label: TextStyle;
   idFor: (suffix: string) => string;
 }): React.JSX.Element {
-  const { text } = resolveContrast(useUiTheme().contrast);
+  const theme = useUiTheme();
   const { fraction } = progress;
   const percent = Math.round(Math.min(1, Math.max(0, fraction ?? 0)) * 100);
   return (
@@ -105,7 +107,7 @@ export function ProgressContent({
       {fraction === null ? null : (
         // Decorative: the label carries the words, `aria-busy` the state.
         <View aria-hidden testID={idFor('progress-track')} style={[styles.clip, { borderRadius: radius }]}>
-          <Fill percent={percent} color={buttonProgressColors(palette.main, palette.contrastText, text).fill} testID={idFor('progress-fill')} />
+          <Fill percent={percent} color={progressPaint(theme, color, palette).fill} testID={idFor('progress-fill')} />
         </View>
       )}
       <ProgressLabel progress={progress} label={label} idFor={idFor} />
