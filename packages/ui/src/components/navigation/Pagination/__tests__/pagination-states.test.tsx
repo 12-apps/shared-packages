@@ -7,6 +7,7 @@ import { pageIn, readingsUnder, type State } from '../../../../test-utils/__test
 import { createUiTheme } from '../../../../tokens/theme';
 import { Pagination } from '../Pagination';
 import type { PaginationVariant } from '../Pagination.base';
+import { paginationPaint } from '../Pagination.paint';
 
 const LISTS = ['alone', 'after another'] as const;
 
@@ -60,4 +61,9 @@ describe.each(['light', 'dark'] as const)('the current page by %s', (mode) => {
       for (const { ratio } of readingsUnder(current, raised, pageIn(['focus-visible']))) expect(ratio).toBeGreaterThanOrEqual(4.5);
     });
   });
+});
+
+it('points at the current dot with the hover the theme states, where that one shows enough of a change', () => {
+  const theme = createUiTheme({ mode: 'light' });
+  expect(paginationPaint(theme, 'dots', 'primary').current.hover).toBe(paginationPaint(theme, 'rounded', 'primary').current.hover);
 });
