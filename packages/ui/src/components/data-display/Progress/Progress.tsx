@@ -11,7 +11,6 @@ import {
   circularTrackColor,
   diameterSteps,
 } from './Progress.metrics';
-import { arcPaint } from './Progress.paint';
 import {
   barEmphasisStyles,
   barVariantStyles,
@@ -32,6 +31,7 @@ import type {
 } from './Progress.types';
 import { useFillPlace } from './use-fill-place';
 import { rem, rems } from '../../../tokens/relative';
+import { roleOnTrack } from '../../../tokens/mark-on-track';
 
 const StyledLinearProgress = styled(LinearProgress, {
   shouldForwardProp: (prop) =>
@@ -211,7 +211,7 @@ const CircularView = React.forwardRef<HTMLDivElement, ViewProps & CircularProps 
     // not over the wrapper.
     const themed = theme.components?.MuiCircularProgress !== undefined;
     const isStyled = themed || Object.values(root).some(Boolean);
-    const arcColor = arcPaint(theme, getColorFromTheme(theme, color), trackColor && trackPaint(theme, trackColor));
+    const arcColor = roleOnTrack(theme, getColorFromTheme(theme, color), trackColor && trackPaint(theme, trackColor));
     const bar = {
       variant,
       value: displayValue,

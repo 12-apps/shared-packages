@@ -17,7 +17,7 @@ import MenuItem from '@mui/material/MenuItem/index.js';
 import Popover from '@mui/material/Popover/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, type Theme } from '@mui/material/styles/index.js';
+import type { Theme } from '@mui/material/styles/index.js';
 import React, { useState } from 'react';
 
 import { HeaderActions } from '../../form/HeaderActions';
@@ -33,13 +33,14 @@ import type {
   DashboardInfoProps,
   DashboardSettingsProps,
 } from './Dashboard.types';
+import { glassOf } from '../../../tokens/glass';
 import { sxRem } from '../../../tokens/relative';
 import { markHere, mutedHere, statedMark } from '../../../tokens/words-on-fill';
 import { onPage } from '../../../platform/on-page';
 import { DIALOG_ELEVATION, RAISED_POPUP, raisedPaper } from '../../../utils/raised-paper';
 
 /** The wash MUI lays on an icon button under the pointer, in place of the button's own ground. */
-const pointed = ({ palette: { action } }: Theme): string => alpha(action.active, action.hoverOpacity);
+const pointed = ({ palette: { action } }: Theme): string => glassOf({ color: action.active, share: action.hoverOpacity });
 
 /** The muted ink of a button that is only its icon: a mark, held on what the dashboard stands on, pointed at or not. */
 const triggerInk = (theme: Theme): string =>

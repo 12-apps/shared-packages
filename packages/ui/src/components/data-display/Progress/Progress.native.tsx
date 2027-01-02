@@ -35,7 +35,6 @@ import {
   diameterSteps,
   progressPalette,
 } from './Progress.metrics';
-import { arcPaint } from './Progress.paint';
 import type { TimedFill } from './Progress.timed';
 import type {
   ProgressBaseProps,
@@ -50,6 +49,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { roleOnTrack } from '../../../tokens/mark-on-track';
 
 type ValueAria = Pick<ViewProps, 'aria-valuenow' | 'aria-valuemin' | 'aria-valuemax'>;
 
@@ -239,7 +239,7 @@ function CircularView({
             <CircularDial
               diameter={diameter}
               thickness={thickness}
-              stroke={arcPaint(theme, progressPalette(theme, color), trackColor && trackPaint(theme, trackColor))}
+              stroke={roleOnTrack(theme, progressPalette(theme, color), trackColor && trackPaint(theme, trackColor))}
               strokeLinecap={circularLineCap(roundCap, value)}
               strokeDasharray={circularCircumference(thickness)}
               strokeDashoffset={

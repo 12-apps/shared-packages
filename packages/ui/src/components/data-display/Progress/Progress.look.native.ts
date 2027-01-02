@@ -12,10 +12,10 @@ import {
   TRACK_ALPHA,
   progressPalette,
 } from './Progress.metrics';
-import { heldOnTrack } from './Progress.paint';
 import { timedTrack, type TimedFill } from './Progress.timed';
 import { MUI_TYPE } from '../../../tokens/mui-type';
 import { alpha } from '../../../tokens/color';
+import { heldOnTrack } from '../../../tokens/mark-on-track';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { wordHere } from '../../../tokens/words-on-fill';

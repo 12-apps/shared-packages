@@ -1,9 +1,9 @@
-import { isReadable } from '../../../tokens/color';
-import { resolveContrast } from '../../../tokens/contrast.core';
-import { worstRatio } from '../../../tokens/hold-contrast';
-import { groundsUnder, type InkLayer } from '../../../tokens/ink-for';
-import { maybeOver, type PaintedRole } from '../../../tokens/role-paint';
-import { layersHere, markHere, statedMark } from '../../../tokens/words-on-fill';
+import { isReadable } from './color';
+import { resolveContrast } from './contrast.core';
+import { worstRatio } from './hold-contrast';
+import { groundsUnder, type InkLayer } from './ink-for';
+import { maybeOver, type PaintedRole } from './role-paint';
+import { layersHere, markHere, statedMark } from './words-on-fill';
 
 type InkTheme = Parameters<typeof statedMark>[0];
 
@@ -19,8 +19,8 @@ const neverLess = (theme: InkTheme, own: string, held: string, track: InkLayer):
   return groundsUnder(theme, [...layersHere(theme), track]).some(isLess) ? own : held;
 };
 
-/** The arc of a dial: the role, held at the theme's `nonText` on what lies around, the page included, and on its `track` where it has one. */
-export const arcPaint = (theme: InkTheme, role: PaintedRole, track = 'transparent'): string => {
+/** The role as the arc of a dial: held at the theme's `nonText` on what lies around, the page included, and on its `track` where it has one. */
+export const roleOnTrack = (theme: InkTheme, role: PaintedRole, track = 'transparent'): string => {
   const under = maybeOver(track);
   return neverLess(theme, role.main, markHere(theme, role, [under]), under);
 };

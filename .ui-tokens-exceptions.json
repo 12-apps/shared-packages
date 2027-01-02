@@ -252,13 +252,12 @@
   "packages/ui/src/components/data-display/Popover/Popover.tsx — colour-mix ×6": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Popover/Popover.tsx — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Progress/Progress.look.native.ts — colour-mix ×6": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Progress/Progress.look.native.ts — ground-not-token ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
+  "packages/ui/src/components/data-display/Progress/Progress.look.native.ts — ground-not-token ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Progress/Progress.metrics.ts — contrast-call ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Progress/Progress.styles.ts — colour-mix ×4": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Progress/Progress.styles.ts — ground-not-token ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Progress/Progress.tsx — colour-mix ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Progress/Progress.tsx — ground-not-token ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Progress/Progress.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/QRCode/QRCode.matrix.ts — layout-constant ×1": {
     "kind": "exempt",
     "why": "QR_DEFAULT_SIZE is the default of the public design-px size prop; the web renderer converts it through rem(theme, size) where it is drawn"
@@ -576,7 +575,6 @@
   "packages/ui/src/components/layout/ContentToolbar/MultiSelectTriggers.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/ContentToolbar/SavedViewsMenu.tsx — no-story ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/ContentToolbar/SavedViewsMenu.tsx — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Dashboard/DashboardParts.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Drawer/Drawer.native.tsx — colour-mix ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Drawer/Drawer.native.tsx — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Drawer/Drawer.tsx — colour-mix ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",

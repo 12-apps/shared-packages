@@ -3,9 +3,9 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Progress } from './Progress.native';
-import { arcPaint } from './Progress.paint';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+import { roleOnTrack } from '../../../tokens/mark-on-track';
 
 const theme = createUiTheme();
 
@@ -15,7 +15,7 @@ describe('Progress as a dial (native)', () => {
     const { container } = render(<Progress variant="circular" value={40} color="info" track />);
     expect(Array.from(container.querySelectorAll('circle')).map((one) => one.getAttribute('stroke'))).toEqual([
       theme.palette.divider,
-      arcPaint(theme, theme.palette.info, theme.palette.divider),
+      roleOnTrack(theme, theme.palette.info, theme.palette.divider),
     ]);
   });
 

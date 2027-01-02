@@ -4,7 +4,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Progress } from './Progress';
-import { arcPaint } from './Progress.paint';
+import { roleOnTrack } from '../../../tokens/mark-on-track';
 
 const theme = createTheme();
 const themed = (ui: React.ReactElement, spacing = 8): React.ReactElement => (
@@ -18,15 +18,15 @@ describe('Progress as a dial (web)', () => {
     const { container, rerender } = render(themed(<Progress variant="circular" value={40} color="info" track />));
     expect(circles(container).map((one) => one.getAttribute('stroke'))).toEqual([
       theme.palette.divider,
-      arcPaint(theme, theme.palette.info, theme.palette.divider),
+      roleOnTrack(theme, theme.palette.info, theme.palette.divider),
     ]);
     rerender(themed(<Progress variant="circular" value={40} color="warning" track />));
-    expect(circles(container)[1]).toHaveAttribute('stroke', arcPaint(theme, theme.palette.warning, theme.palette.divider));
+    expect(circles(container)[1]).toHaveAttribute('stroke', roleOnTrack(theme, theme.palette.warning, theme.palette.divider));
   });
 
   it('writes it with no track too', () => {
     const { container } = render(themed(<Progress variant="circular" value={40} color="success" />));
-    expect(circles(container)[0]).toHaveAttribute('stroke', arcPaint(theme, theme.palette.success));
+    expect(circles(container)[0]).toHaveAttribute('stroke', roleOnTrack(theme, theme.palette.success));
   });
 
   it.each([
