@@ -51,7 +51,7 @@ function paintedContrast(ink: string, fill: string): number {
  * reads 4.61:1. The scores here are of the composited ink, so the 87% dark ink
  * never wins as if it were solid black.
  */
-export function stepInkOver(theme: StepTonesTheme, fill: string, lightInk: string, inks?: InkChoices): string {
+function stepInkOver(theme: StepTonesTheme, fill: string, lightInk: string, inks?: InkChoices): string {
   if (theme.palette.mode !== 'dark') return lightInk;
   const kept = inkOver([fill], lightInk, inks);
   const { light, dark } = inks ?? { light: LIGHT_TEXT_PRIMARY, dark: DARK_TEXT_PRIMARY };
