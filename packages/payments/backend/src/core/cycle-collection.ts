@@ -1,6 +1,6 @@
 import { methodTakesCurrency } from './currency';
-import { chargeMarked, type CycleCalls, type MarkRefusal, providersOfCharge } from './cycle-mark';
-import { CURRENCY_UNSUPPORTED, cardProviderOf } from './cycle-provider';
+import { chargeMarked, type CycleCalls, type MarkRefusal, onlyThrough, providersOfCharge } from './cycle-mark';
+import { CURRENCY_UNSUPPORTED, cardProviderOf, chainToMark } from './cycle-provider';
 import type { CustomerInfo } from './customer-schema';
 import type { PaymentsGateway } from './gateway';
 import { isInstallmentCount, type InstallmentQuote } from './installments';
@@ -192,7 +192,7 @@ export type InstrumentLookup = (
 export interface CycleCollectionDeps {
   /** `quoteInstallments` is needed only to collect in instalments; without it they are skipped. */
   gateway: Pick<PaymentsGateway, 'charge'> & Partial<Pick<PaymentsGateway, 'quoteInstallments' | 'providerFor' | 'providersFor'>>;
-  credentials: Pick<CredentialStore, 'defaultProvider'>;
+  credentials: Pick<CredentialStore, 'defaultProvider'> & Partial<Pick<CredentialStore, 'providerChain'>>;
   cycles: CycleStore;
   instruments: InstrumentLookup;
   /** The PLATFORM's merchant — never the tenant's own connected account. */
@@ -275,7 +275,7 @@ export function createCycleCollector(deps: CycleCollectionDeps): CycleCollector 
         deps.cycles,
         id,
         () => providersOfCharge(deps, { method: 'PIX', currency: amount.currency }),
-        () => deps.gateway.charge(deps.merchant, { reference: id, amount, method: 'PIX', customer, idempotencyKey: id }),
+        (marked) => deps.gateway.charge(deps.merchant, { reference: id, amount, method: 'PIX', customer, idempotencyKey: id }, ...onlyThrough(marked)),
       );
       if (typeof stored === 'string') return SKIPPED(stored);
 
@@ -322,7 +322,7 @@ function raiseCard(
   cycle: CollectableCycle,
   instrument: BillingInstrument,
   quote: InstallmentQuote | null,
-  { provider, merchantInitiated }: { provider: ProviderName; merchantInitiated: boolean },
+  { provider, merchantInitiated, marked }: { provider: ProviderName; merchantInitiated: boolean; marked?: readonly ProviderName[] },
 ) {
   const card = {
     savedCardToken: instrument.providerInstrumentId,
@@ -337,7 +337,7 @@ function raiseCard(
     merchantInitiated,
   };
   const input = { reference: cycle.id, method: 'CARD' as const, customer: cycle.customer, idempotencyKey: cycle.id };
-  if (!quote) return deps.gateway.charge(deps.merchant, { ...input, amount: cycle.amount, card });
+  if (!quote) return deps.gateway.charge(deps.merchant, { ...input, amount: cycle.amount, card }, ...onlyThrough(marked));
   const split = { ...card, installments: quote.installments };
   return deps.gateway.charge(deps.merchant, { ...input, amount: quote.total, card: split }, { provider });
 }
@@ -354,9 +354,9 @@ async function collectCard(
   if (isSkip(cycle)) return cycle;
   if (!isInstallmentCount(count)) return SKIPPED('installments-out-of-range');
 
-  // WHO collects today — the head of the platform's chain, which an operator switch
-  // writes. Null means nothing is enabled, which `enabled()` has largely ruled out.
-  const provider = await cardProviderOf(deps, cycle);
+  // WHO collects today: the head of the platform's chain. Null means nothing is enabled, which `enabled()` has largely ruled out.
+  const chain = await chainToMark(deps);
+  const provider = await cardProviderOf(deps, cycle, chain);
   if (!provider) return SKIPPED('no-platform-account');
   if (provider === CURRENCY_UNSUPPORTED) return SKIPPED('currency-unsupported');
 
@@ -370,8 +370,8 @@ async function collectCard(
     deps.cycles,
     cycle.id,
     // A quoted charge is pinned; the other walks the chain with this card.
-    async () => (quote ? [provider] : providersOfCharge(deps, { method: 'CARD', currency: cycle.amount.currency, cardOwner: instrument.provider })),
-    () => raiseCard(deps, cycle, instrument, quote, { provider, merchantInitiated }),
+    async () => (quote ? [provider] : providersOfCharge(deps, { method: 'CARD', currency: cycle.amount.currency, cardOwner: instrument.provider, chain })),
+    (marked) => raiseCard(deps, cycle, instrument, quote, { provider, merchantInitiated, marked }),
   );
   return recordCard(deps, cycle, stored, quote);
 }

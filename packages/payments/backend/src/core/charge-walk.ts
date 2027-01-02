@@ -39,6 +39,8 @@ interface ChargeWalkOptions {
   failoverPolicy?: FailoverPolicy;
   /** `AUTOMATIC`: leave out providers only the store can confirm (`ChargeOptions.confirmation`). */
   confirmation?: 'AUTOMATIC';
+  /** The chain, when the caller already read it (`ChargeOptions.chain`). */
+  chain?: readonly ProviderName[];
 }
 
 /** What earlier attempts under this idempotency key already established. */
@@ -249,7 +251,7 @@ async function resolveChain(
   options: ChargeWalkOptions,
 ): Promise<ProviderName[]> {
   if (options.provider) return chainInCurrency(deps.providers, automaticOnly(deps, [options.provider], options), input.method, input.amount.currency);
-  const chain = automaticOnly(deps, await deps.credentials.providerChain(merchant), options);
+  const chain = automaticOnly(deps, options.chain ?? (await deps.credentials.providerChain(merchant)), options);
   if (chain.length === 0) {
     throw new CredentialsError(
       'none',
@@ -265,7 +267,7 @@ async function resolveChain(
  * so nothing is sent to them and no attempt is recorded — the same as the
  * merchant never having connected them, for this one charge.
  */
-function automaticOnly(deps: ChargeWalkDeps, chain: ProviderName[], options: ChargeWalkOptions): ProviderName[] {
+function automaticOnly(deps: ChargeWalkDeps, chain: readonly ProviderName[], options: ChargeWalkOptions): readonly ProviderName[] {
   if (options.confirmation !== 'AUTOMATIC') return chain;
   return chain.filter((name) => !deps.providers.has(name) || deps.providers.get(name).capabilities.confirmation !== 'MANUAL');
 }
