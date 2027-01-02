@@ -66,7 +66,7 @@ it.each(['default', 'enclosed'] as const)("leaves a chosen %s tab that is off in
   const theme = createTheme();
   render(
     <ThemeProvider theme={theme}>
-      <Tabs items={[{ id: 'a', label: 'Picked', content: '', disabled: true }]} value="a" variant={variant} onChange={() => undefined} />
+      <Tabs closeTabLabel="Close" items={[{ id: 'a', label: 'Picked', content: '', disabled: true }]} value="a" variant={variant} onChange={() => undefined} />
     </ThemeProvider>,
   );
   expect(pageIn().stated(screen.getByRole('tab'), 'color')).toBe(theme.palette.text.disabled);
@@ -76,7 +76,7 @@ it.each(['default', 'enclosed'] as const)('writes the chosen label of a %s strip
   const theme = createTheme();
   render(
     <ThemeProvider theme={theme}>
-      <Tabs items={[{ id: 'a', label: 'Picked', content: '' }]} value="a" variant={variant} color="secondary" onChange={() => undefined} />
+      <Tabs closeTabLabel="Close" items={[{ id: 'a', label: 'Picked', content: '' }]} value="a" variant={variant} color="secondary" onChange={() => undefined} />
     </ThemeProvider>,
   );
   const inkOf = (color: 'primary' | 'secondary'): string => tabInk(theme, { variant, selected: true }, color).rest;
