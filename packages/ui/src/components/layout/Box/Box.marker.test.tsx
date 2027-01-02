@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Box } from './Box';
 import type { BoxProps } from './Box.types';
 import { mix } from '../../../tokens/color';
+import { Icon } from '../../../icons/Icon';
 import { Text } from '../../typography/Text/Text';
 
 /** A colour as the browser writes it back. */
@@ -66,6 +67,24 @@ describe.each(['light', 'dark'] as const)('a Box drawn as a marker (web, %s)', (
 
   it('draws the day\'s body ink as a faint edge on white in both schemes', () => {
     expect(draw({ bordered: true, borderColor: 'text', borderStep: 'onWhite', borderAlpha: 0.3 }).borderTopColor).toBe('rgba(0, 0, 0, 0.3)');
+  });
+
+  it('takes the black a host names for the ink on white, and plain black for one that cannot be read', () => {
+    const inkWith = (black: string): string[] => {
+      const named = createTheme({ palette: { mode } });
+      named.palette.common.black = black;
+      const { container, unmount } = render(
+        <ThemeProvider theme={named}>
+          <Box bg="white" bordered borderColor="text" borderStep="onWhite"><Text ink="onWhite">3</Text><Icon name="Close" ink="onWhite" /></Box>
+        </ThemeProvider>,
+      );
+      const drawn = [screen.getByText('3'), container.querySelector('svg')!].map((one) => getComputedStyle(one).color);
+      const edge = getComputedStyle(container.firstElementChild!).borderTopColor;
+      unmount();
+      return [...drawn, edge];
+    };
+    expect(inkWith('#160605')).toEqual(Array(3).fill('rgba(22, 6, 5, 0.87)'));
+    expect(inkWith('var(--ink)')).toEqual(Array(3).fill('rgba(0, 0, 0, 0.87)'));
   });
 
   it('draws the ink of a fill as the theme types it', () => {

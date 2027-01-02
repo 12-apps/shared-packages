@@ -27,6 +27,9 @@ import { HEADING_LEVELS, headingMetrics, type HeadingLevel } from '../tokens/typ
  * the native side would silently depend on one.
  */
 
+/** `palette.common.black` of a MUI theme that names none. */
+const MUI_BLACK = '#000';
+
 /** The `keys` that `from` states. */
 export const pick = <T extends object, K extends keyof T>(from: T, keys: readonly K[]): Pick<T, K> =>
   Object.fromEntries(keys.flatMap((key) => (from[key] === undefined ? [] : [[key, from[key]]]))) as Pick<T, K>;
@@ -70,6 +73,9 @@ function headingSteps(theme: Theme): Record<HeadingLevel, UiHeadingStep> {
   ) as Record<HeadingLevel, UiHeadingStep>;
 }
 
+/** The black a host named for itself; MUI's own is left out. */
+const hostBlack = (black: string): Pick<UiTheme, 'hostBlack'> => (black === MUI_BLACK ? {} : { hostBlack: black });
+
 /** The host's MUI theme in the shape the native renderer reads. */
 export function uiThemeFromMui(theme: Theme): UiTheme {
   const { palette } = theme;
@@ -97,6 +103,7 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
       // MUI's own, so they are left out.
       ...(palette.band === undefined ? {} : { ...pick(palette, EXTRAS), grey: { ...palette.grey } }),
     },
+    ...hostBlack(palette.common.black),
     spacing: (units: number) => units * unit,
     spacingUnit: unit,
     radius: { sm: md / 2, md, lg: md * 2, xl: md * 4, full: 9999, field: fieldRadius(theme) },

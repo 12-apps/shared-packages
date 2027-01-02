@@ -21,8 +21,8 @@ const washFill = (theme: UiTheme, main: string): string => {
 };
 
 /** A glyph on a ground that is white by day and by night: a role's own tone for it, or the day's body ink with no role. */
-const onWhiteFill = ({ palette }: UiTheme, color: string | undefined): string =>
-  onWhiteGround(palette.mode, color !== undefined && isColorValue(color) && color !== 'neutral' ? palette[color].main : undefined);
+const onWhiteFill = ({ palette, hostBlack }: UiTheme, color: string | undefined): string =>
+  onWhiteGround({ hostBlack, ...palette }, color !== undefined && isColorValue(color) && color !== 'neutral' ? palette[color].main : undefined);
 
 /**
  * The fill for an icon's `color` prop, on either renderer.

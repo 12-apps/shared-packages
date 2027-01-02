@@ -205,7 +205,7 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
 /** The inks no contrast rule moves: a role's `darkAsTyped` and `onFillAsTyped`, and `onWhite`. Undefined for any other. */
 function asTyped(color: ColorValue, ink: TextInk, { mode, ...source }: InkSource): string | undefined {
   const role = color === 'neutral' || color === 'secondary' ? undefined : source.role;
-  if (ink === 'onWhite') return onWhiteGround(mode, role?.main);
+  if (ink === 'onWhite') return onWhiteGround({ ...source.theme?.palette, mode }, role?.main);
   if (ink === 'darkAsTyped') return role?.dark;
   return ink === 'onFillAsTyped' ? role?.contrastText : undefined;
 }

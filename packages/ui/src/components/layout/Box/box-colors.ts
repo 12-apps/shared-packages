@@ -181,9 +181,9 @@ interface LineLook {
 }
 
 /** The colour a line starts from: a theme ink, or a palette slot's step; `onWhite` is either as it is drawn on a fixed white. */
-function typedLine({ mode, palette }: UiTheme, color: Exclude<BoxBorderColor, PlainLine>, step: BoxBorderStep): string {
-  if (isTextInk(color)) return step === 'onWhite' ? onWhiteGround(mode) : palette.text[TEXT_INK[color]];
-  return step === 'onWhite' ? onWhiteGround(mode, palette[color].main) : palette[color][step];
+function typedLine({ palette, hostBlack }: UiTheme, color: Exclude<BoxBorderColor, PlainLine>, step: BoxBorderStep): string {
+  if (isTextInk(color)) return step === 'onWhite' ? onWhiteGround({ hostBlack, ...palette }) : palette.text[TEXT_INK[color]];
+  return step === 'onWhite' ? onWhiteGround({ hostBlack, ...palette }, palette[color].main) : palette[color][step];
 }
 
 /**

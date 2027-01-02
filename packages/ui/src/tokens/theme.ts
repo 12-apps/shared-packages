@@ -126,6 +126,8 @@ export interface UiTypography {
 export interface UiTheme extends StatedContrast {
   mode: UiThemeMode;
   palette: UiPalette;
+  /** The black a web host names as its MUI `palette.common.black`; read only by the ink on a white ground. */
+  hostBlack?: string;
   /** MUI's `theme.spacing(n)`: `n` units of {@link UiTheme.spacingUnit}, in px. */
   spacing: (units: number) => number;
   spacingUnit: number;
