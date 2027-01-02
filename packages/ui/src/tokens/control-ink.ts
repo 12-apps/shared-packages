@@ -101,8 +101,8 @@ const heldHere = (theme: ControlTheme, inks: readonly string[], stacks: Readonly
     const laid = stacks.map((layers) => under(around, layers));
     const grounds = laid.flat();
     const min = resolveContrast(theme.contrast)[as];
-    // On a fill there is one ground, and nothing to spare on it: the nearest shade is asked for what the browser's rounding takes too.
-    const asked = knownGrounds(theme).length > 0 ? [min + CONTRAST_MARGIN, min] : [min];
+    // The nearest shade is asked for what the browser's rounding takes too, and only then for the number alone.
+    const asked = [min + CONTRAST_MARGIN, min];
     return inks.find((ink) => isReadable(ink) && worstRatio(ink, grounds, min) >= min) ?? heldOver(first, laid, asked, inks.filter(isReadable).flatMap((ink) => [ink, pageWord(theme, ink)]));
   }, theme);
 };

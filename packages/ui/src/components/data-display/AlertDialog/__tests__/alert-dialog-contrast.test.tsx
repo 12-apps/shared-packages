@@ -56,9 +56,9 @@ afterEach(cleanup);
 
 describe.each(Object.entries(THEMES))('AlertDialog in %s', (_name, theme) => {
   describe.each(['default', 'destructive'] as const)('%s', (variant) => {
-    const open = (): void => {
+    const open = (here: Theme = theme): void => {
       render(
-        <ThemeProvider theme={theme}>
+        <ThemeProvider theme={here}>
           <AlertDialog open variant={variant} title="Arquivar?" description="Sai das TVs agora." data-testid="dlg" />
         </ThemeProvider>,
       );
@@ -69,13 +69,15 @@ describe.each(Object.entries(THEMES))('AlertDialog in %s', (_name, theme) => {
       expect(ratio(inkOf('description'), paperOf(theme, variant))).toBeGreaterThanOrEqual(4.5);
     });
 
-    it('draws the X at 3:1 at rest, hovered, and under the focus ripple', () => {
-      open();
+    it.each([3, 4.5])('draws the X at the %s a theme declares for a mark, at rest, hovered, and under the focus ripple', (nonText) => {
+      open({ ...theme, contrast: { nonText } });
       const x = inkOf('close-button');
       const rest = paperOf(theme, variant);
       const hovered = inkOn(alpha(theme.palette.action.active, theme.palette.action.hoverOpacity), rest);
-      // MUI's focus ripple is a wash of the X's own ink at 0.3.
-      for (const ground of [rest, hovered, blend(hovered, x, 0.3)]) expect(ratio(x, ground)).toBeGreaterThanOrEqual(3);
+      for (const ground of [rest, hovered]) expect(ratio(x, ground)).toBeGreaterThanOrEqual(nonText);
+      // MUI's focus ripple is a wash of the X's own ink at 0.3: by night even white reads under 4.5 on a wash of white.
+      const focused = (ink: string): number => ratio(ink, blend(hovered, ink, 0.3));
+      expect(focused(x)).toBeGreaterThanOrEqual(Math.min(nonText, Math.max(focused('#ffffff'), focused('#000000'))));
     });
   });
 });

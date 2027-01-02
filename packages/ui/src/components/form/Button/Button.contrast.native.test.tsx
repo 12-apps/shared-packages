@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { isBrand } from '../../../tokens/brand-fill';
+import { resolveContrast } from '../../../tokens/contrast.core';
 import { declaredPair } from '../../../tokens/declared-role';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box.native';
@@ -145,7 +146,7 @@ describe('a native button drawn as a bar', () => {
       const [now, before] = [theme, { ...theme, contrast: {} }].map((own) => trackOf(themeIn(place, own), color)) as [[string, string | undefined], [string, string | undefined]];
       if (declared === 4.5) return now[1] ? [`${color} drew a line`] : [];
       const [is, was] = [seen(now), seen(before)];
-      return is < 3 && is < was - 0.01 ? [`${color} ${was.toFixed(2)} > ${is.toFixed(2)}`] : [];
+      return is < resolveContrast(theme.contrast).nonText && is < was - 0.01 ? [`${color} ${was.toFixed(2)} > ${is.toFixed(2)}`] : [];
     });
     expect(lost).toEqual([]);
   });

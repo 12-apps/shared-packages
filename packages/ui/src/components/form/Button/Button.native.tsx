@@ -33,7 +33,7 @@ import { disabledPaint } from './Button.native.off';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { glowStyle, Pulse } from './Button.native.pulse';
 import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
-import { heldHere, pressedLook } from './Button.native.press';
+import { heldHere, paintsMark, pressedLook } from './Button.native.press';
 import { shapeStyles, sizeStyle, tapFloors } from './Button.native.tap';
 import { useWaits } from './Button.native.waits';
 import { useSubmitterScope } from '../../../platform/form-scope.native';
@@ -166,7 +166,7 @@ export function paintFor(
       const line = layerOf(theme.palette.divider, GLASS_BORDER_ALPHA);
       return {
         container: { backgroundColor: rest, borderWidth: FIELD_BORDER_WIDTH, borderColor: controlEdge(theme, [line], rest) },
-        pressed: { backgroundColor: lit, borderColor: controlEdge(theme, [line], lit) },
+        pressed: { backgroundColor: lit, borderColor: controlEdge(theme, [line], paintsMark() ? rest : lit) },
         label: { color: colorInk(theme, palette) },
       };
     }

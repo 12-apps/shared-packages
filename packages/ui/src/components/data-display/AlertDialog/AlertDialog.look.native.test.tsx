@@ -98,6 +98,16 @@ describe('AlertDialog (native) paper', () => {
     expect(paper()).toHaveStyle({ backgroundColor: alpha(palette.background.paper, 0.95) });
   });
 
+  it.each([LIGHT, DARK].flatMap((theme) => VARIANTS.flatMap((variant) => [3, 4.5].map((nonText) => ({ theme, mode: theme.mode, variant, nonText })))))(
+    'draws the icon and the X at the $nonText a theme declares for a mark: $variant, $mode',
+    ({ theme, variant, nonText }) => {
+      const { paper: bare, danger } = { paper: theme.palette.background.paper, danger: theme.palette.danger.main };
+      const ground = variant === 'destructive' ? blend(bare, danger, 0.05) : bare;
+      const { icon, close } = alertDialogLook({ ...theme, contrast: { nonText } }, variant, false, false);
+      for (const mark of [icon, close]) expect(getContrastRatio(mark, ground)).toBeGreaterThanOrEqual(nonText);
+    },
+  );
+
   it('halos the paper in the primary hue under glow, and lets it out of the paper', () => {
     ask();
     const plain = paper().style.boxShadow;

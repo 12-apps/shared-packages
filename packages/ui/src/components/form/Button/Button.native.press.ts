@@ -16,7 +16,7 @@ interface PressablePaint {
 const INSET_SHADOW_API = 29;
 
 /** Whether this device paints the press mark. */
-const paintsMark = (): boolean => Platform.OS !== 'android' || Number(Platform.Version) >= INSET_SHADOW_API;
+export const paintsMark = (): boolean => Platform.OS !== 'android' || Number(Platform.Version) >= INSET_SHADOW_API;
 
 /**
  * A held `outline`, `ghost`, `text` or `glass` button on a ground it was not

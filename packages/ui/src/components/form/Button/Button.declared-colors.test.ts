@@ -4,11 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { createTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { rgbValues } from '../../../tokens/color';
-import { resolveContrast } from '../../../tokens/contrast.core';
 import { controlEdge, controlWord, pageWord } from '../../../tokens/control-ink';
 import { heldColors } from '../../../tokens/held-look';
 import { inheritFill } from '../../../tokens/inherit-fill';
-import { buttonProgressColors } from '../../../tokens/progress-track';
+import { progressPaint } from '../../../tokens/progress-track';
 import { createUiTheme } from '../../../tokens/theme';
 import { dialogCloseInk, dialogWordsInk } from '../../data-display/AlertDialog/AlertDialog.look';
 import { readingsAcross } from './__tests__/Button.disabled.cases';
@@ -27,7 +26,7 @@ const coloursOf = (styles: ReturnType<typeof buttonVariantStyles>): string => {
 
 const writeOne = (theme: (typeof CASES)[number]['theme']): Record<string, unknown> => {
   const of = (variant: string, color: string): string => coloursOf(buttonVariantStyles(theme, variant, getColorFromTheme(theme, color), color));
-  const { main, contrastText } = getColorFromTheme(theme, 'primary');
+  const bar = progressPaint(theme, 'primary', getColorFromTheme(theme, 'primary'));
   return {
     outline: of('outline', 'primary'),
     'outline neutral': of('outline', 'neutral'),
@@ -36,7 +35,7 @@ const writeOne = (theme: (typeof CASES)[number]['theme']): Record<string, unknow
     'text neutral': of('text', 'neutral'),
     held: Object.values(heldColors(theme)).join(' | '),
     inherit: [inheritFill(theme, false), inheritFill(theme, true)].join(' | '),
-    progress: Object.values(buttonProgressColors(main, contrastText, resolveContrast(theme.contrast).text)).join(' | '),
+    progress: [bar.track, bar.fill].join(' | '),
     dialog: [dialogWordsInk(theme, 'default'), dialogCloseInk(theme, 'default')].join(' | '),
   };
 };

@@ -50,6 +50,8 @@ export const DECLARED = [
   { declared: 4.5, cases: themesAt({}) },
   { declared: 5.5, cases: themesAt({ text: 5.5 }) },
   { declared: 7, cases: themesAt({ text: 7 }) },
+  // A word and an edge each have a number of their own.
+  { declared: '7 and 4.5 for an edge', cases: themesAt({ text: 7, nonText: 4.5 }) },
 ];
 
 /**
@@ -57,7 +59,7 @@ export const DECLARED = [
  * the stock pair, and three whose two colours are so far apart that no one ink reads on both as typed.
  */
 const GRADIENTS = [
-  { mode: 'light', typed: undefined, primary: ['#6366F1', '#8B5CF6', 4.7], secondary: ['#8B5CF6', 'rgb(105, 108, 241)', 4.5] },
+  { mode: 'light', typed: undefined, primary: ['#6366F1', '#8B5CF6', 4.69], secondary: ['#8B5CF6', 'rgb(105, 108, 241)', 4.5] },
   { mode: 'dark', typed: undefined, primary: ['#818CF8', '#A78BFA', 6.17], secondary: ['#A78BFA', '#818CF8', 6.17] },
   ...MODES.flatMap((mode) => [
     { mode, typed: { primary: '#24507a', secondary: '#c9862b' }, primary: ['#24507a', 'rgb(160, 107, 34)', 4.54], secondary: ['rgb(160, 107, 34)', '#24507a', 4.54] },
