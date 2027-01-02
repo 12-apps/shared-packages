@@ -21,6 +21,7 @@ interface PointerDrag {
   /** Where the drag has the box now; `null` at rest. */
   drop: DraggableDrop | null;
   handlers: {
+    onPointerDownCapture: PointerHandler;
     onPointerDown: PointerHandler;
     onPointerMove: PointerHandler;
     onPointerUp: PointerHandler;
@@ -76,26 +77,37 @@ function isDrag(event: React.PointerEvent<HTMLElement>, press: Press): boolean {
   return true;
 }
 
+/** How long after its release a drag's own click may be dated. */
+const DRAG_CLICK_MS = 300;
+
 /**
- * The click a drag ends with, heard by nothing inside the box. A mouse's comes
- * with its release. A finger's comes some milliseconds later, and only from a
- * drag so short that the browser calls it a tap; so the guard stays until the
- * next press, not for a time. A key's click counts no presses (`detail` 0) and
- * is always let through.
+ * The click a drag ends with, heard by nothing inside the box. Most finger
+ * drags send none, so what is not that click must always get through:
+ *
+ * - the next press, heard on its way down, before a child can keep it;
+ * - a key's or a script's click, which counts no presses (`detail` 0);
+ * - any click of a later moment, with no press the box heard: a screen
+ *   reader's, or a label's outside.
+ *
+ * The moment is the browser's own stamp of the input, not when it was heard.
+ * Chromium stamps the click of a short finger drag as the release itself, and
+ * a busy page may hear it long after: a timer would lose that race.
  */
 function useDragClick() {
-  const armed = React.useRef(false);
+  const releasedAt = React.useRef<number | null>(null);
   return React.useMemo(
     () => ({
       disarm: (): void => {
-        armed.current = false;
+        releasedAt.current = null;
       },
-      arm: (): void => {
-        armed.current = true;
+      arm: (release: React.PointerEvent): void => {
+        releasedAt.current = release.timeStamp;
       },
       onClickCapture: (event: React.MouseEvent<HTMLElement>): void => {
-        if (!armed.current || event.detail === 0) return;
-        armed.current = false;
+        const released = releasedAt.current;
+        if (released === null || event.detail === 0) return;
+        releasedAt.current = null;
+        if (event.timeStamp - released > DRAG_CLICK_MS) return;
         event.stopPropagation();
         event.preventDefault();
       },
@@ -143,9 +155,9 @@ export function usePointerDrag(
   return {
     drop,
     handlers: {
+      onPointerDownCapture: click.disarm,
       onPointerDown: (event) => {
         if (event.isPrimary === false || event.button !== 0) return;
-        click.disarm();
         release();
         const held: Press = {
           pointerId: event.pointerId,
@@ -171,7 +183,7 @@ export function usePointerDrag(
         if (!held) return;
         reset();
         if (!held.moved) return;
-        click.arm();
+        click.arm(event);
         onDrop?.(dropAt(held.box, held.travel, margin, viewport()));
       },
       onPointerCancel: (event) => {

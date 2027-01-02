@@ -25,12 +25,14 @@ interface Pointer {
   button?: number;
   buttons?: number;
   pointerType?: string;
+  timeStamp?: number;
 }
 
 /** jsdom has no PointerEvent: a mouse event with a pointer's own fields. */
 function point(target: Element, type: string, [clientX, clientY]: readonly [number, number], pointer: Pointer = {}): void {
   const { button = 0, buttons = 1, pointerId = 1, isPrimary = true, pointerType = 'mouse' } = pointer;
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button, buttons });
+  if (pointer.timeStamp !== undefined) Object.defineProperty(event, 'timeStamp', { value: pointer.timeStamp });
   fireEvent(target, Object.assign(event, { pointerId, isPrimary, pointerType }));
 }
 
@@ -287,36 +289,50 @@ describe('Draggable, under a finger', () => {
 });
 
 describe('Draggable, after a drag', () => {
+  const RELEASED = 5000;
+  /** When the browser says the input happened, which is not when the page hears it. */
+  const at = <T extends Event>(event: T, stamp: number): T => Object.defineProperty(event, 'timeStamp', { value: stamp });
   const drag = (): void => {
     point(button(), 'pointerdown', [310, 510]);
     point(button(), 'pointermove', [110, 110]);
-    point(box(), 'pointerup', [110, 110]);
+    point(box(), 'pointerup', [110, 110], { timeStamp: RELEASED });
+  };
+  /** A click with no press before it that the box could hear. */
+  const heardAfter = (ms: number, detail = 1): Event => {
+    const click = at(createEvent.click(button(), { detail }), RELEASED + ms);
+    fireEvent(button(), click);
+    return click;
   };
 
   it('swallows the click the drag ends with, and no other', () => {
     const { onClick } = setup();
     drag();
-    const click = createEvent.click(button(), { detail: 1 });
-    fireEvent(button(), click);
+    expect(heardAfter(0).defaultPrevented).toBe(true);
     expect(onClick).not.toHaveBeenCalled();
-    expect(click.defaultPrevented).toBe(true);
-    fireEvent.click(button(), { detail: 1 });
+    heardAfter(0);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('swallows a click that comes late, as the one of a short finger drag does', () => {
+  it('swallows the late click of a short finger drag, however long a busy page takes to hear it', () => {
     vi.useFakeTimers();
     const { onClick } = setup();
     drag();
     act(() => void vi.advanceTimersByTime(1000));
-    fireEvent.click(button(), { detail: 1 });
+    heardAfter(20);
     expect(onClick).not.toHaveBeenCalled();
   });
 
   it('hears a key at once, which counts no presses', () => {
     const { onClick } = setup();
     drag();
-    fireEvent.click(button(), { detail: 0 });
+    heardAfter(0, 0);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('hears a later click that no press came before, as a screen reader or a label may send', () => {
+    const { onClick } = setup();
+    drag();
+    heardAfter(301);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
@@ -325,7 +341,24 @@ describe('Draggable, after a drag', () => {
     drag();
     point(button(), 'pointerdown', [310, 510]);
     point(button(), 'pointerup', [310, 510]);
-    fireEvent.click(button(), { detail: 1 });
+    heardAfter(0);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('hears the next press of a child that keeps its presses to itself', () => {
+    const onClick = vi.fn();
+    const own = (
+      <button type="button" aria-label="Less" onPointerDown={keepToItself} onClick={onClick}>
+        -
+      </button>
+    );
+    const { again } = setup();
+    drag();
+    again({ children: own });
+    const less = screen.getByRole('button', { name: 'Less' });
+    point(less, 'pointerdown', [310, 510]);
+    point(less, 'pointerup', [310, 510]);
+    fireEvent(less, at(createEvent.click(less, { detail: 1 }), RELEASED + 50));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 

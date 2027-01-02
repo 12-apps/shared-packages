@@ -74,14 +74,15 @@ scale, because a pointer is measured in them.
 ## Tap or drag
 
 A pointer that travels 6px in a straight line (4dp on a device) is a drag.
-The click a drag ends with is swallowed, however late the browser sends it, so
-the button that was held is not pressed; a key pressed afterwards is not. A quick flick that leaves a small box
-before one move was seen over it still drags it. A second finger, a secondary
-mouse button and a cancelled pointer never do.
+The click a drag ends with is swallowed, so the button that was held is not
+pressed. The next press is heard at once, and so is a key. A quick flick that
+leaves a small box before one move was seen over it still drags it. A second
+finger, a secondary mouse button and a cancelled pointer never do.
 
 A link or an image inside is dragged with the box, not by the browser. Write a
 popover or a menu beside the box, never inside it: a press in one drags the box,
-wherever it is drawn.
+wherever it is drawn. A finger on a list inside moves the box, and does not
+scroll the list; a list that must scroll stops `pointerdown`.
 
 The drop is the corner of the box as it was pressed, even when `draggedSize`
 draws another one. A box larger than the screen keeps its top left in sight.

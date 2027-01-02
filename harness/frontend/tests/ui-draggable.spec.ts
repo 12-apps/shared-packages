@@ -156,6 +156,25 @@ test.describe('with a finger', () => {
     await expect(taps).toHaveText('Round 0, tab 1');
   });
 
+  for (const by of [{ x: -10, y: -10 }, { x: -60, y: -120 }]) {
+    test(`after a drag of ${-by.y}px, the first tap on a button that keeps its presses counts`, async ({ page }) => {
+      const { drop } = await open(page, 390);
+      await swipe(page, await centreOf(page.getByTestId('draggable-panel-title')), by);
+      await expect(drop).not.toHaveText('Dropped at none');
+      await page.getByRole('button', { name: 'Less' }).tap();
+      await expect(page.getByTestId('draggable-panel-taps')).toHaveText('Less 1, row none');
+    });
+  }
+
+  test('a list that keeps its presses scrolls under the finger, and its next tap counts', async ({ page }) => {
+    const { drop } = await open(page, 390);
+    await swipe(page, await centreOf(page.getByTestId('draggable-panel-list')), { x: 0, y: -60 }, [0.25, 0.5, 0.75, 1]);
+    await expect(page.getByRole('button', { name: 'One' })).not.toBeInViewport();
+    await expect(drop).toHaveText('Dropped at none');
+    await page.getByRole('button', { name: 'Three' }).tap();
+    await expect(page.getByTestId('draggable-panel-taps')).toHaveText('Less 0, row Three');
+  });
+
   test('a finger beside the boxes still scrolls the page', async ({ page }) => {
     const { taps } = await open(page, 390);
     await page.evaluate(() => {

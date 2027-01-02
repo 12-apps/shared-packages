@@ -233,7 +233,9 @@ describe('Draggable (native), after a drag', () => {
     const { onDrop, onPress, finger, again } = setup({ ref: () => {} });
     finger.down(button(), 340, 420);
     finger.move(button(), 240, 420);
-    again({ ref: () => {} });
+    const given = vi.fn();
+    again({ ref: given });
+    expect(given).toHaveBeenLastCalledWith(box());
     now.mockReturnValue(2000);
     finger.up(button(), 240, 420);
     fireEvent.click(button());
