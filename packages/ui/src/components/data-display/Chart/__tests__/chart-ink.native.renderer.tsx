@@ -13,7 +13,7 @@ export const NATIVE_CHART: ChartRenderer = {
   wrap: (theme, children) => <UiProvider theme={theme}>{children}</UiProvider>,
   inkOf: () => undefined,
   axisLine: (card) =>
-    [...card.querySelectorAll('path[fill="none"]:not([stroke-opacity])')].find((path) => /^M[\d.]+,[\d.]+H/.test(path.getAttribute('d') ?? ''))!.getAttribute('stroke')!,
+    [...card.querySelectorAll('path[fill="none"]:not([stroke-opacity])')].find((line) => /^M[\d.]+,[\d.]+H/.test(line.getAttribute('d') ?? ''))!.getAttribute('stroke')!,
   spinnerInk: (spinner) => [...spinner.querySelectorAll('circle, path')].map((part) => part.getAttribute('stroke')).find(Boolean)!,
   tooltip: () => (
     <ChartTooltip

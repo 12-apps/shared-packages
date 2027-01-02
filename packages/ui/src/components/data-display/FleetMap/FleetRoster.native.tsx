@@ -188,11 +188,7 @@ function FleetRow({
       {unit.badge !== undefined && unit.badge !== '' && (
         <Text
           testID={`${testId}-badge`}
-          style={[
-            muiTypeStyle(theme, 'caption'),
-            styles.badge,
-            { color: ink.quiet },
-          ]}
+          style={[muiTypeStyle(theme, 'caption'), styles.badge, { color: ink.quiet }]}
         >
           {unit.badge}
         </Text>

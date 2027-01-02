@@ -80,9 +80,25 @@ const layersOf = (theme: ChartTheme, look: ChartLook, paints: ChartPaints): InkL
   }
 };
 
+/** White over the card, as much as `share` says. */
+const white = (share: number): string => glassOf(paneOf(WHITE, share));
+
+/** What a chart draws that is no word: its axes, the row under a press, its grid and what parts its marks. */
+const linesOf = ({ palette: { background, text, divider, mode } }: ChartTheme, { neon }: ChartPaints, isNeon: boolean, mark: (ink: string) => string) => ({
+  axis: mark(isNeon ? white(GREY.axis) : text.secondary),
+  /** The line through a pressed row, and a radar's value axis. */
+  cursor: mark(isNeon || mode === 'dark' ? white(GREY.cursor) : text.secondary),
+  /** The band under a pressed row's bars, which are read on it. */
+  band: isNeon || mode === 'dark' ? white(GREY.band) : glassOf(paneOf(BLACK, GREY.band)),
+  /** What parts one slice from the next, and the inside of a dot. */
+  gap: isNeon ? neon.ground : background.paper,
+  /** Half the card's border: lines no value is read from. The neon grid is faint enough already. */
+  grid: isNeon ? { stroke: glassOf(paneOf(neon.accent, NEON.grid)), opacity: 1 } : { stroke: divider, opacity: 0.5 },
+});
+
 /** The inks of a chart's own parts: its words, its lines and the colours series take in turn. */
 export const chartInk = (theme: ChartTheme, look: ChartLook, paints: ChartPaints) => {
-  const { background, text, divider, mode } = theme.palette;
+  const { text } = theme.palette;
   const { neon, roles } = paints;
   const isNeon = look.variant === 'neon';
   const layers = layersOf(theme, look, paints);
@@ -90,7 +106,6 @@ export const chartInk = (theme: ChartTheme, look: ChartLook, paints: ChartPaints
   const mark = (ink: string): string => statedMark(theme, ink, layers);
   /** A role as the card takes it, which a wash or a tint of the card may take under what reads on the page. */
   const roleHere = (role: PaintedRole): string => mark(roleMark(theme, role));
-  const white = (share: number): string => glassOf(paneOf(WHITE, share));
   return {
     title: word(isNeon ? neon.accent : text.primary),
     subtitle: word(isNeon ? glassOf(paneOf(neon.accent, NEON.quiet)) : text.secondary),
@@ -98,15 +113,7 @@ export const chartInk = (theme: ChartTheme, look: ChartLook, paints: ChartPaints
     /** The legend's names, and the quiet line in a donut's hole. */
     quiet: word(text.secondary),
     axisName: word(isNeon ? white(GREY.name) : text.secondary),
-    axis: mark(isNeon ? white(GREY.axis) : text.secondary),
-    /** The line through a pressed row, and a radar's value axis. */
-    cursor: mark(isNeon || mode === 'dark' ? white(GREY.cursor) : text.secondary),
-    /** The band under a pressed row's bars, which are read on it. */
-    band: isNeon || mode === 'dark' ? white(GREY.band) : glassOf(paneOf(BLACK, GREY.band)),
-    /** What parts one slice from the next, and the inside of a dot. */
-    gap: isNeon ? neon.ground : background.paper,
-    /** Half the card's border: lines no value is read from. The neon grid is faint enough already. */
-    grid: isNeon ? { stroke: glassOf(paneOf(neon.accent, NEON.grid)), opacity: 1 } : { stroke: divider, opacity: 0.5 },
+    ...linesOf(theme, paints, isNeon, mark),
     /** The colours series take in turn where the host brings none. */
     series: isNeon ? neon.series.map(mark) : roles.map(roleHere),
     /** A series of a host that brings an empty list of colours. */

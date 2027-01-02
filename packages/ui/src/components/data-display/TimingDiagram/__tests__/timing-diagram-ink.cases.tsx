@@ -41,10 +41,11 @@ export function timingDiagramInkCases({ TimingDiagram, ...renderer }: Renderer &
     <TimingDiagram copy={copy} data={DATA} variant={variant} animated={false} />
   );
   /** Where the theme declares 7 and the page is light, a bar that carries a time is as dark as that time lets it be. */
-  const held = (): Mark[] => bars().filter(([name]) => !strictLight || !PALE.includes(name.split(' ')[0]!));
-  let strictLight = false;
+  const held = (): Mark[] => bars().filter(([name]) => !strictLight.has(true) || !PALE.includes(name.split(' ')[0]!));
+  const strictLight = new Set<boolean>();
   const labelled = (variant: 'waterfall' | 'stacked') => (theme: UiTheme): React.JSX.Element => {
-    strictLight = theme.contrast?.text === 7 && theme.palette.mode === 'light';
+    strictLight.clear();
+    strictLight.add(theme.contrast?.text === 7 && theme.palette.mode === 'light');
     return scene(variant)();
   };
 
