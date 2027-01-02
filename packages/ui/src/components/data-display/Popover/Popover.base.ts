@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
+import type { PanelFit } from '../../../platform/anchor-side';
 
 /** A corner, read as MUI reads it: on the anchor for `anchorOrigin`, on the panel for `transformOrigin`. */
 export type PopoverCorner = AnchorOrigin;
@@ -39,8 +40,35 @@ export interface PopoverPaperStyle {
  */
 export type PopoverVariant = 'default' | 'glass' | 'arrow' | 'bare' | 'raised';
 
+/**
+ * Where the paper stands beside its anchor. A `nonModal` notice reads none of
+ * them. With none given the paper stands as `anchorOrigin` and
+ * `transformOrigin` say, 16px from the window's edges.
+ */
+export interface PopoverPlaceProps {
+  /** The least distance kept from every edge of the window, in design px. Default 16. */
+  edgeGap?: number;
+  /**
+   * Write the corners and the gap for an anchor in the window's upper half: one
+   * in the lower half gets their mirror, so the paper opens towards the larger half.
+   */
+  flip?: boolean;
+  /**
+   * The content is no taller than the room between the anchor and the window's
+   * edge on the paper's side, and scrolls there, so the paper never slides over
+   * its anchor. `from` keeps it to that room only when there is at least so much.
+   */
+  fit?: PanelFit;
+  /**
+   * The point of the window, from its left, the paper's corner is held to, in
+   * place of the anchor's edge: read each time the paper is placed. `null` is
+   * the anchor's edge.
+   */
+  anchorX?: () => number | null;
+}
+
 /** What `Popover` means on both renderers. */
-export interface PopoverBaseProps {
+export interface PopoverBaseProps extends PopoverPlaceProps {
   open: boolean;
   variant?: PopoverVariant;
   /** The paper's width cap in design px; 1 or less is a share of the window. Default 400. */

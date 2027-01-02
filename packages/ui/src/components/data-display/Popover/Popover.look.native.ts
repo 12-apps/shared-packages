@@ -47,13 +47,13 @@ function lengthOf(value: PopoverPaperLength, whole: number, window: BoxSize): nu
 }
 
 /** Every cap that was asked for, and the window's own: the narrowest wins. */
-function caps(paper: PopoverPaperStyle, maxWidth: number | undefined, window: BoxSize, covered: number): ViewStyle {
-  const room = { width: window.width - 2 * POPOVER_EDGE_GAP, height: window.height - covered - 2 * POPOVER_EDGE_GAP };
+function caps({ paperStyle: paper, maxWidth, window, covered = 0, edgeGap = POPOVER_EDGE_GAP, room: side = Infinity }: PopoverLookArgs): ViewStyle {
+  const room = { width: window.width - 2 * edgeGap, height: window.height - covered - 2 * edgeGap };
   const width = paper.maxWidth === undefined ? room.width : lengthOf(paper.maxWidth, window.width, window);
   const height = paper.maxHeight === undefined ? room.height : lengthOf(paper.maxHeight, window.height, window);
   return {
     maxWidth: Math.min(room.width, widthCap(maxWidth ?? POPOVER_MAX_WIDTH, window.width), width),
-    maxHeight: Math.min(room.height, height),
+    maxHeight: Math.min(room.height, height, side),
   };
 }
 
@@ -65,6 +65,10 @@ export interface PopoverLookArgs {
   paperStyle: PopoverPaperStyle;
   /** How much of the window's foot the soft keyboard covers: the paper is no taller than the room above it. */
   covered?: number | undefined;
+  /** The least distance to the window's edges. */
+  edgeGap?: number | undefined;
+  /** How tall the paper may be on its side of the anchor. */
+  room?: number | undefined;
 }
 
 /** Whether a child may draw outside the paper. */
@@ -72,8 +76,12 @@ export function spillsOver(variant: PopoverVariant, paperStyle: PopoverPaperStyl
   return (paperStyle.overflow ?? (variant === 'bare' ? 'visible' : 'hidden')) === 'visible';
 }
 
+/** What the paper's border adds to its content, top and bottom together. */
+export const borderOf = (variant: PopoverVariant): number => (variant === 'bare' ? 0 : 2 * POPOVER_BORDER.width);
+
 /** All the paper paints. Each key of `paperStyle` is read by name, so no other style reaches the view. */
-export function popoverPaper({ theme, window, variant, maxWidth, paperStyle, covered = 0 }: PopoverLookArgs): ViewStyle[] {
+export function popoverPaper(args: PopoverLookArgs): ViewStyle[] {
+  const { theme, variant, paperStyle } = args;
   const corners: ViewStyle = {};
   for (const key of CORNERS) {
     const radius = paperStyle[key];
@@ -82,7 +90,7 @@ export function popoverPaper({ theme, window, variant, maxWidth, paperStyle, cov
   return [
     surface(theme, variant),
     corners,
-    caps(paperStyle, maxWidth, window, covered),
+    caps(args),
     { overflow: spillsOver(variant, paperStyle) ? 'visible' : 'hidden' },
   ];
 }

@@ -21,7 +21,8 @@ const lengthOf = (theme: Theme, value: PopoverPaperLength): string =>
 const narrowest = (...caps: string[]): string => (caps.length === 1 ? caps[0]! : `min(${caps.join(', ')})`);
 
 /** The window less the gap kept at both of its edges, on one side. */
-const windowRoom = (theme: Theme, whole: string): string => `calc(${whole} - ${rem(theme, 2 * POPOVER_EDGE_GAP)})`;
+const windowRoom = (theme: Theme, whole: string, edgeGap: number = POPOVER_EDGE_GAP): string =>
+  `calc(${whole} - ${rem(theme, 2 * edgeGap)})`;
 
 const CORNERS = [
   'borderRadius',
@@ -85,6 +86,32 @@ export function modalPaperSx({ variant, cap, paperStyle }: PopoverPaperArgs): Sx
       }),
       ...(overflow !== undefined && { overflow }),
       ...(marginTop !== undefined && { marginTop: rem(theme, marginTop) }),
+    }),
+  ];
+}
+
+export interface PlacedPaperArgs extends PopoverPaperArgs {
+  edgeGap: number;
+  /** How tall the paper may be in the room on its side of the anchor, in px as drawn. */
+  maxHeight: number | undefined;
+}
+
+/** The same for a paper whose place is worked out here: its gap to the anchor is in that place, not a margin. */
+export function placedPaperSx({ variant, cap, paperStyle = {}, edgeGap, maxHeight }: PlacedPaperArgs): SxProps<Theme>[] {
+  const { marginTop: _inThePlace, maxWidth: width, maxHeight: height, ...rest } = paperStyle;
+  return [
+    ...modalPaperSx({ variant, cap, paperStyle: rest }),
+    (theme: Theme) => ({
+      maxWidth: narrowest(
+        windowRoom(theme, '100%', edgeGap),
+        popoverCap(theme, cap),
+        ...(width === undefined ? [] : [lengthOf(theme, width)]),
+      ),
+      maxHeight: narrowest(
+        windowRoom(theme, '100%', edgeGap),
+        ...(height === undefined ? [] : [lengthOf(theme, height)]),
+        ...(maxHeight === undefined ? [] : [`${maxHeight}px`]),
+      ),
     }),
   ];
 }

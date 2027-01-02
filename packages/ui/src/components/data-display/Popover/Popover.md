@@ -48,6 +48,39 @@ A flexible popover component built on top of Material-UI's Popover, providing en
   - `overflow`: `visible` lets a child draw outside the paper
   - `marginTop`: a gap to the anchor, or an overlap when negative
 
+### `edgeGap`, `flip`, `fit`, `anchorX` (optional)
+
+Where the paper stands beside its anchor, with the same meaning on the web and on a device. With none of them the paper
+stands as `anchorOrigin` and `transformOrigin` say. Under `nonModal` they do nothing.
+
+- `edgeGap`: `number`, default `16`. The least distance kept from every edge of the window.
+- `flip`: `boolean`. Write the corners and the gap (`paperStyle.marginTop`) for an anchor in the upper half of the
+  window; an anchor whose top is in the lower half gets their mirror. The side never depends on what the paper holds, so
+  the paper does not change sides while it grows.
+- `fit`: `boolean | { from: number }`. The content is no taller than the room between the anchor and the window's edge,
+  and scrolls there. `from` keeps it to that room only when there is at least so much; with less, the paper may slide
+  over its anchor.
+- `anchorX`: `() => number | null`. The point of the window, from its left, the paper's corner is held to. It is read
+  each time the paper is placed; `null` is the anchor's edge.
+
+On the web the place follows the window's size, a scroll of the page, and the size of the anchor and of the paper.
+`flip` and `fit` read `top` and `bottom` corners only: a `center` or a number is placed as written.
+
+```tsx
+<Popover
+  open={open}
+  anchorEl={anchorEl}
+  onClose={handleClose}
+  anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+  paperStyle={{ marginTop: 10 }}
+  edgeGap={8}
+  flip
+  fit
+>
+  <LongList />
+</Popover>
+```
+
 ### `nonModal` (optional)
 
 - **Type:** `boolean`

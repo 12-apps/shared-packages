@@ -254,7 +254,7 @@ Components for displaying data, visualizations, and information to users.
 ### Popover
 **Purpose**: Display floating content anchored to an element
 **Use Cases**: Context menus, tooltips with complex content, dropdown panels
-**Features**: Positioning, neutral `paperStyle`, `bare` look for content that draws its own box, `raised` look for a panel that floats over a page of the same paper, opt-in `nonModal` notice that takes no click (web/native)
+**Features**: Positioning, neutral `paperStyle`, `bare` look for content that draws its own box, `raised` look for a panel that floats over a page of the same paper, `flip` and `fit` to open towards the larger half of the window and scroll in the room there, opt-in `nonModal` notice that takes no click (web/native)
 **Location**: `src/components/data-display/Popover`
 **Docs**: `src/components/data-display/Popover/Popover.md`
 
