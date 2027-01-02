@@ -140,6 +140,7 @@ const ITEM_VARIANTS: Record<PaginationVariant, (theme: Theme, paint: Paint, cust
         color: paint.word,
         fontWeight: MINIMAL_SELECTED.weight,
         position: 'relative',
+        '&:hover': { backgroundColor: paint.idle.wash, color: paint.idle.washInk },
         '&::after': {
           content: '""',
           position: 'absolute',
