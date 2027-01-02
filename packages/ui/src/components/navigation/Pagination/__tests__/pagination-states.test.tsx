@@ -1,0 +1,44 @@
+/** The web `Pagination` where MUI writes a state of its own: a page that is off, and one under the keyboard's focus (FUT-8234). */
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { webShell } from '../../../../test-utils/contrast-shell';
+import { pageIn, readingsUnder, type State } from '../../../../test-utils/painted-words';
+import { createUiTheme } from '../../../../tokens/theme';
+import { Pagination } from '../Pagination';
+import type { PaginationVariant } from '../Pagination.base';
+
+const LISTS = ['alone', 'after another'] as const;
+
+/** The same list alone and after another variant's: there its rules come after the ones MUI wrote, and it must look the same. */
+const draw = (mode: 'light' | 'dark', variant: PaginationVariant, list: (typeof LISTS)[number], disabled = false) => {
+  const theme = createUiTheme({ mode });
+  const row = (id: string, drawn: PaginationVariant) => <Pagination pageSizeLabel="Per page" page={2} count={3} onChange={() => undefined} variant={drawn} disabled={disabled} dataTestId={id} />;
+  const other = variant === 'rounded' ? 'default' : 'rounded';
+  const { getByTestId } = render(webShell.wrap(theme, <>{list === 'alone' ? null : row('other', other)}{row('list', variant)}</>));
+  return { theme, page: { ground: theme.palette.background.default, ink: theme.palette.text.primary }, current: getByTestId('list-page-2') };
+};
+
+const groundOf = (element: Element, states: State[] = []): string | undefined => pageIn(states).stated(element, 'background', 'background-color');
+
+/** jsdom keeps the rules of every test before: each one starts from an empty sheet. */
+const clear = (): void => {
+  cleanup();
+  for (const sheet of document.querySelectorAll('style')) sheet.remove();
+};
+
+afterEach(clear);
+describe.each(['light', 'dark'] as const)('the current page by %s', (mode) => {
+  describe.each(LISTS)('in a list drawn %s', (list) => {
+    it.each(['default', 'rounded', 'minimal'] as const)('keeps its quiet line while it is off (%s)', (variant) => {
+      const { theme, current } = draw(mode, variant, list, true);
+      expect(pageIn().stated(current, 'border', 'border-color')).toBe(theme.palette.action.disabledBackground);
+    });
+
+    it.each(['default', 'rounded', 'minimal', 'dots'] as const)('shows the focus, and reads under it (%s)', (variant) => {
+      const { page, current } = draw(mode, variant, list);
+      expect(groundOf(current, ['focus-visible'])).not.toBe(groundOf(current));
+      for (const { ratio } of readingsUnder(current, page, pageIn(['focus-visible']))) expect(ratio).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+});

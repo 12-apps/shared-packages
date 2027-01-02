@@ -6,7 +6,7 @@ import { augmentColor, solidRole } from '../../../tokens/palette-role';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleHalo, roleTyped, roleWord } from '../../../tokens/role-paint';
 import { edgeOnFill, layersHere, markHere, statedMark, statedWord } from '../../../tokens/words-on-fill';
-import { markBeside, washHere } from '../quiet-and-lit';
+import { markBeside, plainWash, washHere } from '../quiet-and-lit';
 
 /** The pagination's colours, for both renderers: each is the theme's, and follows the `color` the caller picked. */
 
@@ -42,12 +42,20 @@ const idlePaint = (theme: RendererTheme, variant: PaginationVariant, color: Pagi
   const role = roleOf(theme, color);
   const wash = pointerWash(theme, variant, role);
   const minimal = variant === 'minimal';
+  const focus = plainWash(theme, 'focus');
   return {
     ground: variant === 'dots' ? roleTyped({ main: statedWord(theme, text.secondary) }, DOT_ALPHA) : 'transparent',
     ink: statedWord(theme, minimal ? text.secondary : text.primary),
     wash,
     washInk: statedWord(theme, minimal ? roleWord(role) : text.primary, [wash]),
+    focus: { ground: focus, ink: statedWord(theme, minimal ? text.secondary : text.primary, [focus]) },
   };
+};
+
+/** The current page under the keyboard's focus: MUI's wash of the role, and the page's own ink as it reads there. */
+const focusPaint = (theme: RendererTheme, role: PaintedRole, ink: string): { ground: string; ink: string } => {
+  const ground = washHere(theme, role, MUI_PAGINATION_ITEM.focusAlpha[theme.palette.mode]);
+  return { ground, ink: statedWord(theme, ink, [ground]) };
 };
 
 /** The current page where it has no fill to write on: the minimal one's word and line, and the dot. */
@@ -64,11 +72,13 @@ export const paginationPaint = (theme: RendererTheme, variant: PaginationVariant
   const solid = currentFill(theme, color);
   const { dot, hover, line } = currentMark(theme, role, solid);
   const idle = idlePaint(theme, variant, color);
+  const word = statedWord(theme, roleWord(role));
   return {
     idle,
     current: variant === 'dots' ? { fill: dot, ink: solid.ink, hover } : solid,
     edge: currentEdge(theme, color, solid),
-    word: statedWord(theme, roleWord(role)),
+    word,
+    focus: focusPaint(theme, role, variant === 'minimal' ? word : solid.ink),
     line,
     glow: (strength: number): string => roleHalo(role, strength),
   };

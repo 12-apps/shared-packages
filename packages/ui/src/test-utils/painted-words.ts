@@ -37,7 +37,7 @@ const rulesIn = (list: CSSRuleList): CSSStyleRule[] =>
   });
 
 /** The first class of a selector's last part, outside any `:not()` or `:is()`. */
-const classOf = (selector: string): string | undefined => /\.([\w-]+)/u.exec((selector.replace(/\([^)]*\)/gu, '').split(/[\s>+~]+/u).pop() ?? ''))?.[1];
+const classOf = (selector: string): string | undefined => /\.(?!Mui-focusVisible)([\w-]+)/u.exec((selector.replace(/\([^)]*\)/gu, '').split(/[\s>+~]+/u).pop() ?? ''))?.[1];
 
 /** Every rule of the page as it stands now, one per selector, the lightest first. */
 const rulesNow = (): Rule[] =>
@@ -67,7 +67,9 @@ class Painted {
   private readonly known = new Map<Element, CSSStyleDeclaration[]>();
 
   constructor(states: readonly State[]) {
-    const held = new RegExp(`:(${states.join('|')})(?![\\w-])`, 'gu');
+    // A keyboard focus is also a class: MUI writes `.Mui-focusVisible` on the part it is on.
+    const classes = states.includes('focus-visible') ? '|\\.Mui-focusVisible(?![\\w-])' : '';
+    const held = new RegExp(`:(${states.join('|')})(?![\\w-])${classes}`, 'gu');
     this.rules = rulesNow().map((rule) => (states.length ? { ...rule, selector: rule.selector.replace(held, '') || '*' } : rule));
   }
 

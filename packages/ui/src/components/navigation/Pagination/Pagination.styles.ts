@@ -41,8 +41,16 @@ type Paint = ReturnType<typeof paginationPaint>;
 const selectedShadow = (theme: Theme, paint: Paint, { offsetY, blur, alpha }: SelectedLift): string =>
   `0 ${rems(theme, offsetY, blur)} ${paint.glow(alpha)}`;
 
-/** The selected page: its fill, the ink on it and the line round it. */
-const selectedGround = ({ current, edge }: Paint): CSSObject => ({ backgroundColor: current.fill, color: current.ink, borderColor: edge });
+/** The selected page: its fill, the ink on it and the line round it, which MUI draws quiet while it is off. */
+const selectedGround = ({ current, edge }: Paint): CSSObject => ({
+  backgroundColor: current.fill,
+  color: current.ink,
+  '&:not(.Mui-disabled)': { borderColor: edge } });
+
+/** A page under the keyboard's focus. It outweighs MUI's own rule, which comes before or after ours by what was drawn first. */
+const focusedPage = ({ idle, focus }: Paint): CSSObject => ({
+  '&.MuiPaginationItem-root.Mui-focusVisible': { backgroundColor: idle.focus.ground, color: idle.focus.ink },
+  '&.MuiPaginationItem-root.Mui-selected.Mui-focusVisible': { backgroundColor: focus.ground, color: focus.ink } });
 
 // One variant applies at a time, so a lookup replaces the mutually exclusive
 // spreads.
@@ -60,7 +68,8 @@ const ITEM_VARIANTS: Record<PaginationVariant, (theme: Theme, paint: Paint, cust
         boxShadow: selectedShadow(theme, paint, SELECTED_LIFT.default),
         '&:hover': {
           backgroundColor: paint.current.hover,
-          transform: `translateY(${rem(theme, -2)})` } } }),
+          transform: `translateY(${rem(theme, -2)})` } },
+      ...focusedPage(paint) }),
   rounded: (theme, paint, customSize) => ({
       borderRadius: '50%',
       color: paint.idle.ink,
@@ -77,7 +86,8 @@ const ITEM_VARIANTS: Record<PaginationVariant, (theme: Theme, paint: Paint, cust
         boxShadow: selectedShadow(theme, paint, SELECTED_LIFT.rounded),
         '&:hover': {
           backgroundColor: paint.current.hover,
-          transform: 'scale(1.15)' } } }),
+          transform: 'scale(1.15)' } },
+      ...focusedPage(paint) }),
   dots: (theme, paint, customSize) => ({
       borderRadius: '50%',
       minWidth: rem(theme, scaleFor(customSize ?? '', DOT_SIDE)),
@@ -118,7 +128,8 @@ const ITEM_VARIANTS: Record<PaginationVariant, (theme: Theme, paint: Paint, cust
           width: MINIMAL_SELECTED.line.width,
           height: rem(theme, MINIMAL_SELECTED.line.height),
           backgroundColor: paint.line,
-          borderRadius: rem(theme, MINIMAL_SELECTED.line.radius) } } }) };
+          borderRadius: rem(theme, MINIMAL_SELECTED.line.radius) } },
+      ...focusedPage(paint) }) };
 
 const itemSizeStyles = (theme: Theme, customSize?: string): CSSObject =>
   customSize ? (ITEM_SIZE_STYLES[customSize]?.(theme) ?? {}) : {};
