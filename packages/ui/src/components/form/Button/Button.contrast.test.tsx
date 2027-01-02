@@ -13,6 +13,7 @@ import { COLORS, DECLARED, type Drawn, groundsIn, lostIn, type Place, PLACES, VA
 import { readingsAcross } from './__tests__/Button.disabled.cases';
 import { focusRippleFor } from './Button.focus';
 import { buttonGroundStyles } from './Button.ground.styles';
+import { buttonProgressStyles } from './Button.progress';
 import { buttonVariantStyles, getColorFromTheme } from './Button.styles';
 import { offStyles } from './Button.variants';
 
@@ -136,6 +137,32 @@ describe('a solid signal whose fill a stricter number moves', () => {
         expect(offStyles(strict!, 'gradient', getColorFromTheme(strict!, color), color).background).toBe(buttonVariantStyles(plain!, 'gradient', getColorFromTheme(plain!, color), color).background);
       }
     }
+  });
+});
+
+describe('a web button drawn as a bar', () => {
+  const trackOf = (here: Theme, color: string): [string, string | undefined] => {
+    const look = buttonProgressStyles(here, getColorFromTheme(here, color))['&&'] as CSSObject;
+    return [String(look.backgroundColor), coloursOf(look.outline)[0]];
+  };
+  const at = DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme, declared })));
+
+  it.each(at.flatMap((each) => PLACES.map((place) => ({ ...each, place }))))('still shows where it ends in $name at $declared, $place', ({ theme, declared, place }) => {
+    const grounds = groundsIn(place, theme, [theme.palette.primary.main, theme.palette.secondary.main]);
+    const seen = ([fill, line]: [string, string | undefined]): number => Math.max(...[fill, line].map((ink) => (ink ? readingsAcross(ink, [], grounds).low : 0)));
+    const lost = COLORS.flatMap((color) => {
+      const [now, before] = [theme, { ...theme, contrast: {} }].map((own) => trackOf(themeIn(place, own), color)) as [[string, string | undefined], [string, string | undefined]];
+      if (declared === 4.5) return now[1] ? [`${color} drew a line`] : [];
+      const [is, was] = [seen(now), seen(before)];
+      return is < 3 && is < was - 0.01 ? [`${color} ${was.toFixed(2)} > ${is.toFixed(2)}`] : [];
+    });
+    expect(lost).toEqual([]);
+  });
+
+  // The stops of a gradient one stood over the track, under a label chosen for the track: white on orange read 2.88.
+  it('lays its track over the stops of a gradient one', () => {
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({})));
+    expect(buttonProgressStyles(theme, getColorFromTheme(theme, 'warning'))['&&']).toMatchObject({ backgroundImage: 'none' });
   });
 });
 

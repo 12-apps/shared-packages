@@ -117,10 +117,10 @@ const quiet = (theme: Theme, palette: ColorPalette, wash = washOf(palette.main))
 const signalAt = (theme: Theme, { main, contrastText }: ColorPalette, min: number): { ink: string; fill: string } =>
   solidAtRest(main, contrastText, absoluteInk(theme), inkPair(theme), min);
 
-/** The line round a solid whose fill a stricter number moved out of sight: laid inside its edge, so it takes no room. */
-const movedLine = (theme: Theme, palette: ColorPalette, fill: string): CSSObject => {
-  const line = movedFillLine(theme, signalAt(theme, palette, DEFAULT_WORD).fill, fill);
-  return line ? { outline: bordered(line), outlineOffset: -FIELD_BORDER_WIDTH } : {};
+/** The line round a `fill` that a stricter number moved out of sight from where it `stood`: laid inside its edge, so it takes no room. */
+export const movedLine = (theme: Theme, stood: string, fill: string): CSSObject => {
+  const line = movedFillLine(theme, stood, fill);
+  return line ? { outline: bordered(line), outlineOffset: `-${FIELD_BORDER_WIDTH}px` } : {};
 };
 
 /** A brand's solid is its colour as typed ({@link controlPaint}); a signal's fill moves until its label reads. */
@@ -140,7 +140,7 @@ const VARIANT_STYLES: Record<
     return {
       backgroundColor: fill,
       color: ink,
-      ...(isBrand(color) ? {} : movedLine(theme, palette, fill)),
+      ...(isBrand(color) ? {} : movedLine(theme, signalAt(theme, palette, DEFAULT_WORD).fill, fill)),
       '&:hover': {
         backgroundColor: hover,
         transform: `translateY(${rem(theme, -2)})`,

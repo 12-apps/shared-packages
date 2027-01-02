@@ -13,6 +13,7 @@ import { COLORS, DECLARED, type Drawn, groundsIn, lostIn, type Place, PLACES, VA
 import { readingsAcross } from './__tests__/Button.disabled.cases';
 import { buttonPalette } from './Button.metrics';
 import { paintFor } from './Button.native';
+import { waitingPaint } from './Button.native.activity';
 import { paintOnSoftGround } from './Button.native.ground';
 import { heldHere, pressedLook } from './Button.native.press';
 
@@ -87,6 +88,26 @@ describe('a native solid signal whose fill a stricter number moves', () => {
       if (declared === 4.5) return now.borderColor ? [`${color} drew a line`] : [];
       const [is, was] = [seen(now.backgroundColor, now.borderColor), seen(before.backgroundColor)];
       return is < 3 && is < was ? [`${color} ${was.toFixed(2)} > ${is.toFixed(2)}`] : [];
+    });
+    expect(lost).toEqual([]);
+  });
+});
+
+describe('a native button drawn as a bar', () => {
+  const trackOf = (here: UiTheme, color: Color): [string, string | undefined] => {
+    const { backgroundColor, borderColor } = waitingPaint(here, 'progress', buttonPalette(here, color))!.container;
+    return [String(backgroundColor), borderColor === 'transparent' ? undefined : String(borderColor)];
+  };
+  const at = DECLARED.flatMap(({ declared, cases }) => cases.map(({ name, theme }) => ({ name, theme, declared })));
+
+  it.each(at.flatMap((each) => PLACES.map((place) => ({ ...each, place }))))('still shows where it ends in $name at $declared, $place', ({ theme, declared, place }) => {
+    const grounds = groundsIn(place, theme, [theme.palette.primary.main]);
+    const seen = ([fill, line]: [string, string | undefined]): number => Math.max(...[fill, line].map((ink) => (ink ? readingsAcross(ink, [], grounds).low : 0)));
+    const lost = COLORS.flatMap((color) => {
+      const [now, before] = [theme, { ...theme, contrast: {} }].map((own) => trackOf(themeIn(place, own), color)) as [[string, string | undefined], [string, string | undefined]];
+      if (declared === 4.5) return now[1] ? [`${color} drew a line`] : [];
+      const [is, was] = [seen(now), seen(before)];
+      return is < 3 && is < was - 0.01 ? [`${color} ${was.toFixed(2)} > ${is.toFixed(2)}`] : [];
     });
     expect(lost).toEqual([]);
   });

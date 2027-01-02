@@ -72,6 +72,15 @@ function lastReadableTowardInk(color: string, ink: string, minimum = BUTTON_PROG
   return color;
 }
 
+/** `fill` pushed on from the ink, until it stands `seam` off its track. The label reads on it better at each step. */
+function apart({ track, fill }: ButtonProgressColors, ink: string, seam: number): ButtonProgressColors {
+  for (let coefficient = 0; coefficient < 1; coefficient += STEP) {
+    const shade = shiftFromInk(fill, ink, coefficient);
+    if (getContrastRatio(track, shade) >= seam) return { track, fill: shade };
+  }
+  return { track, fill: shiftFromInk(fill, ink, 1) };
+}
+
 /**
  * Track and fill. Normally the fill is the track pushed further from the ink.
  * A brand already at the far end (black, white, a pale yellow) has no room
@@ -79,8 +88,18 @@ function lastReadableTowardInk(color: string, ink: string, minimum = BUTTON_PROG
  * track moves TOWARD the ink instead, to the last shade that still reads, and
  * the far-end colour becomes the fill. Either way the label reads on both and
  * the two stay {@link BUTTON_PROGRESS_MIN_SEPARATION} apart.
+ *
+ * A stricter `minimum` takes the track from the ink, and the same push shows less there: the fill goes on until the two
+ * stand as far apart as at the default number.
  */
-export function buttonProgressColors(main: string, ink: string, minimum?: number): ButtonProgressColors {
+export function buttonProgressColors(main: string, ink: string, minimum = BUTTON_PROGRESS_MIN_CONTRAST): ButtonProgressColors {
+  const held = trackAndFill(main, ink, minimum);
+  if (minimum <= BUTTON_PROGRESS_MIN_CONTRAST) return held;
+  const plain = trackAndFill(main, ink, BUTTON_PROGRESS_MIN_CONTRAST);
+  return apart(held, ink, getContrastRatio(plain.track, plain.fill));
+}
+
+function trackAndFill(main: string, ink: string, minimum: number): ButtonProgressColors {
   const readable = withContrast(main, ink, minimum);
   const pushed = shiftFromInk(readable, ink, FILL_SHIFT);
   if (getContrastRatio(readable, pushed) >= BUTTON_PROGRESS_MIN_SEPARATION) {

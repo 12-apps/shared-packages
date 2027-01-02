@@ -6,6 +6,8 @@ import type { ButtonProps } from './Button.types.native';
 import { nodeHolds } from '../../../platform/node-holds.native';
 import { plainText } from '../../../platform/text-children';
 import { resolveContrast } from '../../../tokens/contrast.core';
+import { movedFillLine } from '../../../tokens/control-ink';
+import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { useFormBusy } from '../FormHold/FormHold';
 
@@ -56,7 +58,8 @@ export function waitingPaint(theme: UiTheme, activity: ButtonActivity, palette: 
   }
   if (activity === 'progress') {
     const { track } = buttonProgressColors(palette.main, palette.contrastText, resolveContrast(theme.contrast).text);
-    return { container: { backgroundColor: track, borderColor: 'transparent' }, label: { color: palette.contrastText } };
+    const line = movedFillLine(theme, buttonProgressColors(palette.main, palette.contrastText).track, track);
+    return { container: { backgroundColor: track, ...(line ? { borderWidth: FIELD_BORDER_WIDTH, borderColor: line } : { borderColor: 'transparent' }) }, label: { color: palette.contrastText } };
   }
   return null;
 }

@@ -7,7 +7,7 @@ import { rem } from '../../../tokens/relative';
 import { useFormBusy } from '../FormHold/FormHold';
 import { heldFocusRing } from './Button.held';
 import { buttonProgressColors } from './Button.progress.colors';
-import type { ColorPalette } from './Button.variants';
+import { type ColorPalette, movedLine } from './Button.variants';
 import type { ButtonContentProps, ButtonProgress } from './Button.types';
 
 /**
@@ -88,14 +88,21 @@ const FILL_ATTR = 'data-button-progress-fill';
 /**
  * The look while it fills: the track is the button's colour shaded until its
  * label reads at the theme's number (`tokens/progress-track`), the fill a further shade of
- * it. Hover keeps it — a bar that changes shade under the pointer reads as a
- * second state. The fill grows with a short transition, none under reduced
- * motion.
+ * it, over the stops of a `gradient` one, which the label was not chosen for.
+ * Hover keeps it — a bar that changes shade under the pointer reads as a second
+ * state. The fill grows with a short transition, none under reduced motion.
  */
 export function buttonProgressStyles(theme: Theme, palette: ColorPalette): CSSObject {
   const { track, fill } = buttonProgressColors(palette.main, palette.contrastText, resolveContrast(theme.contrast).text);
   return {
-    '&&': { backgroundColor: track, color: palette.contrastText, borderColor: 'transparent', cursor: 'progress' },
+    '&&': {
+      backgroundColor: track,
+      backgroundImage: 'none',
+      ...movedLine(theme, buttonProgressColors(palette.main, palette.contrastText).track, track),
+      color: palette.contrastText,
+      borderColor: 'transparent',
+      cursor: 'progress',
+    },
     '&&:hover': { backgroundColor: track },
     ...heldFocusRing(theme),
     [`& [${FILL_ATTR}]`]: {

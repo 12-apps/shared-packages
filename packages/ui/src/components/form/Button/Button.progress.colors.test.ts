@@ -1,6 +1,7 @@
 import { createTheme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import {
@@ -8,6 +9,7 @@ import {
   BUTTON_PROGRESS_MIN_SEPARATION,
   buttonProgressColors,
   drawnInk,
+  labelContrast,
 } from './Button.progress.colors';
 
 /** The label sits on the track AND on the fill: both must read at AA. */
@@ -49,6 +51,19 @@ describe('Button progress colours keep the label readable (4.5:1)', () => {
     const { track, fill } = buttonProgressColors(main, contrastText);
     expect(fill).not.toBe(track);
     expect(getContrastRatio(track, fill)).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_SEPARATION);
+  });
+});
+
+describe('Button progress colours at a stricter number', () => {
+  const ROLES = ['primary', 'secondary', 'success', 'warning', 'info', 'error'] as const;
+  const painted = (['light', 'dark'] as const).flatMap((mode) => ROLES.map((role) => ({ mode, role, ...createTheme(muiThemeOptionsFrom(createUiTheme({ mode }))).palette[role] })));
+
+  // The label moved both shades to 7, and the bar was lost: the info one's fill read 1.11 on its track by night, 1.73 before.
+  it.each(painted)('keep the label at 7 and the bar as plain as before, $role $mode', ({ main, contrastText }) => {
+    const [plain, strict] = [buttonProgressColors(main, contrastText), buttonProgressColors(main, contrastText, 7)];
+    expect(labelContrast(contrastText, strict.track)).toBeGreaterThanOrEqual(7);
+    expect(labelContrast(contrastText, strict.fill)).toBeGreaterThanOrEqual(7);
+    expect(getContrastRatio(strict.track, strict.fill)).toBeGreaterThanOrEqual(getContrastRatio(plain.track, plain.fill) - 0.01);
   });
 });
 
