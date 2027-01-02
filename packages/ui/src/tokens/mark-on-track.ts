@@ -8,7 +8,8 @@ type InkTheme = Parameters<typeof statedMark>[0];
 
 /**
  * `held`, or `own` where `held` shows less than it on what lies around or on the `track`, and under the theme's `nonText`:
- * between two grounds that no shade shows on both, neither is given up for the other.
+ * neither ground is given up for the other. `held` is looked for toward white or toward black only, whichever reads
+ * better, so between a dark ground and a light one a middle shade that would show on both may be missed.
  */
 const neverLess = (theme: InkTheme, own: string, held: string, track: InkLayer): string => {
   const { nonText } = resolveContrast(theme.contrast);
