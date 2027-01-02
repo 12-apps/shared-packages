@@ -39,7 +39,7 @@ export interface Worn {
 /** Hears the theme where it stands, under a name. */
 export type Inside = React.ComponentType<{ as: string }>;
 
-export interface Wardrobe {
+interface Wardrobe {
   draws: (At: Inside) => Record<string, React.ReactElement>;
   /** What is clicked first, for a part that opens. */
   opens?: string;
