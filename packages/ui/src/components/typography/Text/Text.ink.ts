@@ -213,10 +213,10 @@ function whiteInk(ink: TextInk, { mode, theme, role }: InkSource): string | unde
 }
 
 /** The inks no contrast rule moves: a role's `darkAsTyped` and `onFillAsTyped`, the two on white, and the words of a control that is off (`disabled`). Undefined for any other. */
-function asTyped(color: ColorValue, ink: TextInk, source: InkSource): string | undefined {
+function asTyped(ink: TextInk, source: InkSource): string | undefined {
   if (ink === 'disabled') return source.text.disabled;
-  const role = color === 'neutral' || color === 'secondary' ? undefined : source.role;
-  const white = whiteInk(ink, { ...source, role });
+  const { role } = source;
+  const white = whiteInk(ink, source);
   if (white !== undefined) return white;
   if (ink === 'darkAsTyped') return role?.dark;
   return ink === 'onFillAsTyped' ? role?.contrastText : undefined;
@@ -224,7 +224,7 @@ function asTyped(color: ColorValue, ink: TextInk, source: InkSource): string | u
 
 /** The ink for `color` at the step `ink` names, held at the theme's contrast, but for the ones drawn {@link asTyped}. */
 export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
-  const typed = asTyped(color, ink, source);
+  const typed = asTyped(ink, source);
   if (typed !== undefined) return typed;
   const { ink: start, known, ofRole, on = [] } = planOf(color, ink, source);
   if (ink === 'onPage' || ink === 'onWash') return heldForPage(start, source, { onWash: ink === 'onWash', isRole: start === source.role?.main, known });

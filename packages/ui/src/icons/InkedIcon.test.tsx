@@ -44,6 +44,8 @@ describe('InkedIcon (web)', () => {
     );
     expect(screen.getByTestId('held')).toHaveStyle({ width: '22px', height: '22px' });
     expect(getComputedStyle(screen.getByTestId('own')).width).not.toBe('22px');
+    const { display, flexShrink } = getComputedStyle(screen.getByTestId('held').parentElement!);
+    expect([display, flexShrink]).toEqual(['inline-flex', '0']);
   });
 
   it('leaves an icon with its own colour', () => {

@@ -573,6 +573,7 @@ describe('Draggable that is itself a control', () => {
   it('is drawn by its look, and by another while dragged', () => {
     setupControl({ look: ({ dragging }) => ({ width: dragging ? 'px(44)' : 'px(40)', bg: 'primary', 'data-free': dragging ? '' : undefined }) });
     expect(getComputedStyle(own())).toMatchObject({ position: 'fixed', width: '40px', cursor: 'grab', justifyContent: 'center' });
+    expect(own()).toHaveTextContent('3');
     expect(own()).not.toHaveAttribute('data-free');
     point(own(), 'pointerdown', [310, 510]);
     point(own(), 'pointermove', [210, 410]);

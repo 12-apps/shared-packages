@@ -35,6 +35,10 @@ describe('growingHalo (web)', () => {
     }
   });
 
+  it('says the role it is drawn in, as every halo does', () => {
+    expect(growingHalo('warning', { step: 'deep' }).color).toBe('warning');
+  });
+
   it('takes the deeper step of the role where one is named', () => {
     expect(moving(draw({ step: 'deep' }).first)).toContain(`background-color:${mix(theme.palette.warning.main, '#000', 0.22)}`);
   });

@@ -48,7 +48,8 @@ describe('growingHalo (native)', () => {
     const { style } = discs()[0]!;
     expect(discs()).toHaveLength(1);
     expect(discs()[0]).toHaveAttribute('aria-hidden', 'true');
-    expect([style.position, style.pointerEvents, style.top, style.left]).toEqual(['absolute', 'none', '0px', '0px']);
+    expect([style.position, style.pointerEvents]).toEqual(['absolute', 'none']);
+    expect([style.top, style.right, style.bottom, style.left]).toEqual(['0px', '0px', '0px', '0px']);
     expect(style.backgroundColor).toBe(asCss(ui.palette.warning.main));
     expect(style.borderTopLeftRadius).toBe('50%');
   });
@@ -76,7 +77,7 @@ describe('growingHalo (native)', () => {
 
   it('starts a second disc half a lap later, unseen until then', async () => {
     await show({ pace: 'urgent' });
-    expect(discs()).toHaveLength(2);
+    expect(discs().map((disc) => disc.dataset.testid)).toEqual(['box-halo', 'box-halo-2']);
     advance(400);
     expect(drawn(0).scale).toBeGreaterThan(1.3);
     expect(drawn(1)).toEqual({ scale: 1, opacity: 0 });

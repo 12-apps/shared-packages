@@ -9,6 +9,7 @@ import { docExample } from '../../../__tests__/doc-example';
 import { Finger, Hand } from '../../../__tests__/finger';
 import { createUiTheme } from '../../../tokens/theme';
 import * as boxButton from '../../layout/BoxButton/index.native';
+import { BoxForm } from '../../layout/BoxForm/BoxForm.native';
 import { DRAGGABLE_SHADOW_FILTER } from './Draggable.metrics';
 import * as draggable from './index.native';
 import { Draggable, type DraggableProps } from './index.native';
@@ -454,6 +455,9 @@ describe('Draggable (native) that is itself a control', () => {
     expect(own()).toHaveAttribute('aria-expanded', 'false');
     expect(own()).toHaveAttribute('data-place', 'left');
     expect(own()).toHaveAttribute('data-round', '');
+    expect(own()).toHaveTextContent('3');
+    const { flexDirection, gap } = window.getComputedStyle(own());
+    expect([flexDirection, gap]).toEqual(['row', '0px']);
     expect(place()).toMatchObject({ position: 'absolute', right: '12px' });
   });
 
@@ -483,6 +487,18 @@ describe('Draggable (native) that is itself a control', () => {
     finger.down(own(), 340, 420);
     finger.move(own(), 240, 420);
     expect(window.getComputedStyle(own())).toMatchObject({ width: '44px', cursor: 'grabbing' });
+  });
+
+  it('submits no form it stands in', () => {
+    const [onSubmit, onPress] = [vi.fn(), vi.fn()];
+    render(
+      <BoxForm onSubmit={onSubmit}>
+        <Draggable spot={{ x: 0 }} size={{ width: 64, height: 64 }} onPress={onPress} aria-label="Show" />
+      </BoxForm>,
+    );
+    fireEvent.click(own());
+    expect(onPress).toHaveBeenCalledOnce();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('takes the press under pressThrough', () => {

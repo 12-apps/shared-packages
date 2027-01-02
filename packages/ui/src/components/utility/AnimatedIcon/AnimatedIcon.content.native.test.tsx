@@ -38,6 +38,31 @@ describe('AnimatedIcon size="content" (native)', () => {
     expect(moving.textContent).toBe('12 min');
   });
 
+  it('waits for its delay, and loops unless told not to', async () => {
+    moveLess(false);
+    const delay = vi.spyOn(Animated, 'delay');
+    const loop = vi.spyOn(Animated, 'loop');
+    await draw({ delay: 0.5 });
+    expect(delay).toHaveBeenCalledWith(500);
+    expect(loop).toHaveBeenCalledOnce();
+    await draw({ loop: false, dataTestId: 'once' });
+    expect(loop).toHaveBeenCalledOnce();
+  });
+
+  it('starts its lap again when the motion changes', async () => {
+    moveLess(false);
+    const both = (variant: AnimatedIconProps['variant']) => (
+      <UiProvider><AnimatedIcon variant={variant} size="content" duration={2.2}><Text>12 min</Text></AnimatedIcon></UiProvider>
+    );
+    const { rerender } = render(both('ringing'));
+    await act(async () => {});
+    vi.mocked(Animated.timing).mockClear();
+    rerender(both('ringing'));
+    expect(Animated.timing).not.toHaveBeenCalled();
+    rerender(both('swing'));
+    expect(Animated.timing).toHaveBeenCalledOnce();
+  });
+
   it('stands still for a person who asked for less motion', async () => {
     moveLess(true);
     const moving = await draw();

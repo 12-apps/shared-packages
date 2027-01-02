@@ -22,6 +22,7 @@ describe('AnimatedIcon size="content" (web)', () => {
   it('moves what it holds and gives it no size, ink, pointer or shadow', () => {
     const style = getComputedStyle(draw());
     expect(style.animation).toMatch(/2\.2s ease-in-out infinite/);
+    expect(style.display).toBe('inline-flex');
     for (const key of ['width', 'height', 'cursor', 'box-shadow', 'transition', 'border-radius']) expect(style.getPropertyValue(key), key).toMatch(/^(auto|none|all|)$/);
     expect(getComputedStyle(screen.getByTestId('glyph')).width).not.toBe('28px');
   });
@@ -33,7 +34,11 @@ describe('AnimatedIcon size="content" (web)', () => {
 
   it('swings 12 degrees at most, late in the lap, and stands still under reduced motion', () => {
     draw();
-    expect(css()).toMatch(/82%\s*\{[^}]*rotate\(-12deg\)/);
+    const lap = /(0%,\s*78%,\s*100%\s*\{.*?\}\s*\})/su.exec(css())?.[1] ?? '';
+    const stops = [...lap.matchAll(/([\d%,\s]+)\{[^}]*?[^-]transform:\s*rotate\((-?\d+)deg\)/gu)];
+    expect(stops.map(([, at, deg]) => [at?.replace(/\s/gu, ''), Number(deg)])).toEqual([
+      ['0%,78%,100%', 0], ['82%', -12], ['86%', 12], ['90%', -8], ['94%', 8],
+    ]);
     expect(css()).toMatch(/prefers-reduced-motion: ?reduce\)\s*\{[^}]*[;{]\s*animation: ?none/);
   });
 
