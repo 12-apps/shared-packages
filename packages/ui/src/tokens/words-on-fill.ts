@@ -9,7 +9,7 @@ import { groundsUnder, inkFor, type InkLayer, type InkTheme, wordOf } from './in
 import { controlFill, fillAround, hoverOver, isAsTyped, isOnOwnFill, paintedBy, type PartPaint } from './page-around';
 import { RAISED_PAPER_LIFT } from './raised-paper.core';
 import { remember } from './remember';
-import { maybeOver, type PaintedRole, roleMark } from './role-paint';
+import { type PaintedRole, roleMark } from './role-paint';
 
 /** The number a word on a fill painted `painted` is held at: a brand's own colour has its label at the theme's number for a brand. */
 export const numberOn = (palette: InkTheme['palette'], painted: string): ContrastLevel => {
@@ -80,13 +80,6 @@ export const statedWord = (theme: InkTheme, ink: string, over: readonly InkLayer
 
 /** The muted ink as a word (a description, a caption) written straight on what lies around the part, and on the layers `over` it: held at the theme's `text` there, the page included. */
 export const mutedHere = (theme: WordTheme, over?: readonly InkLayer[]): string => statedWord(theme, theme.palette.text.secondary, over);
-
-/** `ink` for a word that lies partly on a `mark` beside it (the label of a dial, on its arc): held on both where a shade is, without leaving the theme's number on what lies around. */
-export const wordBeside = (theme: InkTheme, ink: string, mark: string): string => {
-  const both = statedWord(theme, ink, [maybeOver(mark)]);
-  const { text } = resolveContrast(theme.contrast);
-  return worstRatio(both, groundsUnder(theme, layersHere(theme)), text) < text ? ink : both;
-};
 
 /** The role as a WORD (a link) written straight on what lies around the part: its own word on the page, held on a wash there or on the fill inside a filled `Box`. */
 export const roleWordHere = (theme: InkTheme, role: Parameters<typeof wordOf>[0]): string =>
