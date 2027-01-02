@@ -2,6 +2,7 @@ import type { HarnessPage } from './registry';
 
 import { PwaInstallPromptPage } from './pwa-install-prompt';
 import { UiDialogPlacementPage } from './ui-dialog-placement';
+import { UiDraggablePage } from './ui-draggable';
 import { UiElementBoxesPage } from './ui-element-boxes';
 import { UiLayoutPiecesPage } from './ui-layout-pieces';
 import { UiQrCameraPage } from './ui-qr-camera';
@@ -49,6 +50,14 @@ export const UI_PAGES: readonly HarnessPage[] = [
     slug: 'ui-dialog-placement',
     title: 'Dialog placement',
     Component: UiDialogPlacementPage,
+  },
+  // `Draggable` (FUT-9324), dragged by a real mouse and finger; the native
+  // harness draws it at `?view=draggable`.
+  {
+    ...UI_PAGE,
+    slug: 'ui-draggable',
+    title: 'Draggable',
+    Component: UiDraggablePage,
   },
 ];
 

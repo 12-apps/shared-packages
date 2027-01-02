@@ -50,7 +50,7 @@ export interface WebNode {
  * It holds while the finger is down and for a moment after, and a new touch or
  * the press it swallowed clears it.
  */
-function useDragFlag() {
+export function useDragFlag() {
   const drag = React.useRef<{ endedAt: number | null } | null>(null);
   return React.useMemo(
     () => ({
@@ -119,7 +119,7 @@ export function hearLostTouchEnd(node: WebNode): () => void {
 }
 
 /** What a browser needs that a device does by itself, on whichever node the view has now. */
-function useWebTouch(drag: DragFlag): React.RefCallback<View> {
+export function useWebTouch(drag: DragFlag): React.RefCallback<View> {
   const detach = React.useRef<(() => void)[]>([]);
   // A callback ref: the view may mount long after the hook, behind a loading state.
   return React.useCallback(
