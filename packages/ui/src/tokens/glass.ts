@@ -19,6 +19,9 @@ export const paneOf = (color: string, share: number): Glass => ({ color, share }
 /** The pane as one see-through colour. */
 export const glassOf = ({ color, share, layers = 1 }: Glass): string => alpha(color, layers === 1 ? share : 1 - (1 - share) ** layers);
 
+/** The pane as a layer an ink is held on. One of a colour no ratio can be read from is that colour, which a reader of layers leaves out. */
+export const glassLayer = (pane: Glass): string => (isReadable(pane.color) ? glassOf(pane) : pane.color);
+
 /** `ink` on the pane where it reads over what shows through it, else the absolute that does. */
 export const inkOnGlass = (theme: FillTheme & SurfaceKeys, ink: string, glass: Glass, absolutes: Absolutes): string =>
   inkThrough(theme, ink, absolutes, glassOf(glass));
