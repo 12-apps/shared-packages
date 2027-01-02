@@ -143,7 +143,7 @@ const StepLabel = styled(Box, {
 })<{ orientation: 'horizontal' | 'vertical'; isActive: boolean }>(({ theme, orientation, isActive }) => ({
   // The words in it name no ink of their own but the captions, which take the quiet one.
   color: labelInks(theme, isActive).title,
-  '& .stepper-caption': { color: labelInks(theme, isActive).caption },
+  '& :where(.stepper-caption)': { color: labelInks(theme, isActive).caption },
   textAlign: 'center',
   marginTop: orientation === 'horizontal' ? rem(theme, 8) : 0,
   // Last resort only: a single word wider than the whole row may break.

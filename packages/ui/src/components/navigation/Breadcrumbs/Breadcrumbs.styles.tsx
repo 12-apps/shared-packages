@@ -109,6 +109,8 @@ const linkSheenStyles = (theme: Theme, [from, to]: readonly [string, string]): C
           transition: 'opacity 0.3s ease',
           borderRadius: 'inherit' } });
 
+const stateInk = (state: string): string => `&:where(${state}), &:where(${state}):hover, &:where(${state})[data-hover="true"]`;
+
 export const breadcrumbLinkStyles = ({ theme, size, visualStyle }: TrailStyle & { theme: Theme }): CSSObject => {
   const { ink, hover, pressed, focus, ring, sheen } = linkCrumb(theme, visualStyle);
   return {
@@ -139,14 +141,16 @@ export const breadcrumbLinkStyles = ({ theme, size, visualStyle }: TrailStyle & 
 
     '&:active': {
       transform: 'translateY(0)',
-      color: pressed.ink,
       backgroundColor: pressed.ground },
 
     '&:focus-visible': {
       outline: `${rem(theme, CRUMB_FOCUS.width)} solid ${ring}`,
       outlineOffset: rem(theme, CRUMB_FOCUS.offset),
-      color: focus.ink,
       backgroundColor: focus.ground },
+
+    // The ink of these two weighs what the crumb's own does, so a colour a screen writes for its links stays on: no more than the hover's under a pointer.
+    [stateInk(':active')]: { color: pressed.ink },
+    [stateInk(':focus-visible')]: { color: focus.ink },
 
     '& .breadcrumb-icon': {
       transition: 'transform 0.2s ease' },

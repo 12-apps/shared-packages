@@ -26,9 +26,13 @@ export type Pseudo = 'before' | 'after';
 
 const PARTS = /::|:(before|after|placeholder|first-line|first-letter)\b/u;
 
+/** `:where()` and what is in it, one pair of brackets deep: a browser gives it no weight. */
+const WEIGHTLESS = /:where\((?:[^()]|\([^()]*\))*\)/gu;
+
 /** Ids, then classes, attributes and pseudo-classes, then elements, as one number. */
 const weightOf = (selector: string): number => {
-  const count = (pattern: RegExp): number => selector.match(pattern)?.length ?? 0;
+  const weighed = selector.replace(WEIGHTLESS, '');
+  const count = (pattern: RegExp): number => weighed.match(pattern)?.length ?? 0;
   return count(/#[\w-]+/gu) * 10_000 + count(/\.[\w-]+|\[[^\]]+\]|:(?!not|is|where|has)[\w-]+/gu) * 100 + count(/(?:^|[\s>+~])[a-z][\w-]*/gu);
 };
 
@@ -82,7 +86,7 @@ class Painted {
     // A keyboard focus is also a class: MUI writes `.Mui-focusVisible` on the part it is on.
     const classes = states.includes('focus-visible') ? '|\\.Mui-focusVisible(?![\\w-])' : '';
     const held = new RegExp(`:(${states.join('|')})(?![\\w-])${classes}`, 'gu');
-    this.rules = rulesNow(pseudo, states.includes('held')).map((rule) => (states.length ? { ...rule, selector: rule.selector.replace(HELD, '').replace(held, '') || '*' } : rule));
+    this.rules = rulesNow(pseudo, states.includes('held')).map((rule) => (states.length ? { ...rule, selector: rule.selector.replace(HELD, '').replace(held, '').replaceAll(':where()', '') || '*' } : rule));
   }
 
   private stylesOf(element: Element): CSSStyleDeclaration[] {

@@ -3,9 +3,8 @@ import type * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { type Draws, readIn, SETTINGS, type Shell } from '../../../../test-utils/__tests__/contrast-grid';
-import type { TabItem, TabsBaseProps } from '../Tabs.base';
+import type { TabItem, TabsBaseProps, TabsVariant } from '../Tabs.base';
 
-const VARIANTS = ['default', 'pills', 'underline', 'enclosed'] as const;
 /** The tab picked in each colour: every one that carries something of its own, and in the other colour a plain one. */
 const PICKED = { primary: ['a', 'c', 'd', 'e'], secondary: ['a'] } as const;
 
@@ -20,10 +19,10 @@ const ITEMS: TabItem[] = [
 
 type Strip = TabsBaseProps & { onChange: () => void };
 
-/** A strip with each count, a badge and a close button, in each variant and colour. */
-export const tabsDraws = (Tabs: React.ComponentType<Strip>): Draws =>
+/** A strip with each count, a badge and a close button, in each of `variants` and in each colour. */
+export const tabsDraws = (Tabs: React.ComponentType<Strip>, variants: readonly TabsVariant[]): Draws =>
   Object.fromEntries(
-    VARIANTS.flatMap((variant) =>
+    variants.flatMap((variant) =>
       (['primary', 'secondary'] as const).flatMap((color) =>
         PICKED[color].map((value) => [`${variant} ${color}, ${value} picked`, <Tabs key={value} closeTabLabel="Close" items={ITEMS} value={value} variant={variant} color={color} onChange={() => undefined} onTabClose={() => undefined} />]),
       ),

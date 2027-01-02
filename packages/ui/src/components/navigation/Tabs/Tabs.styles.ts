@@ -1,8 +1,9 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import { pressMarkStyles } from '../../form/Button/Button.ripple';
 import { plainButtonPress } from '../../form/Button/Button.styles';
 import type { TabsBaseProps, TabsVariant } from './Tabs.base';
 import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_FOCUS_RING, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
-import { indicatorPaint, selectedPill, stripLine, tabGround, tabInk, tabRule } from './Tabs.inks';
+import { indicatorPaint, selectedPill, stripLine, tabGround, tabInk, type TabPlace, tabRule } from './Tabs.inks';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { rem, rems } from '../../../tokens/relative';
 import { roleGradient } from '../../../tokens/role-paint';
@@ -80,6 +81,7 @@ const boxedVariantStyles = (theme: Theme, customVariant?: string): CSSObject => 
         padding: theme.spacing(UNDERLINE_TAB.py, UNDERLINE_TAB.px),
         minWidth: 'auto',
         '&.Mui-selected': {
+          color: tabInk(theme, { variant: 'underline', selected: true }).rest,
           fontWeight: UNDERLINE_TAB.selectedWeight,
         },
       },
@@ -149,35 +151,45 @@ const densityStyles = (theme: Theme, density?: string): CSSObject => ({
   }),
 });
 
+/** One tab, as its own sheet reads it. */
+interface TabLook extends TabPlace {
+  /** The tab is disabled: it keeps MUI's ink, but for the selected pill and the selected underlined tab. */
+  off?: boolean;
+  textColor?: TabsBaseProps['color'];
+}
+
 /**
- * A tab under the keyboard and under a press (FUT-8234). MUI lays the label's own ink at 30% over the whole tab in both, which
- * takes a label held just over its number under it; so the focus is a ring inside the tab's edge and so is the press, each in
+ * The label's ink, on the tab's OWN class and at the weight MUI's rule has there (FUT-8234): what a screen writes round a strip for
+ * `.MuiTab-root` paints the label at rest, under a pointer and under a press, as it did while MUI's rule painted it. `:where()`
+ * weighs nothing, and this sheet comes after MUI's. The underlined tab's hover has the weight of a hover: it changes the colour.
+ */
+const labelInk = (theme: Theme, { variant, selected, off, textColor }: TabLook): CSSObject => {
+  if (off || (selected && (variant === 'pills' || variant === 'underline'))) return {};
+  const { rest, hot } = tabInk(theme, { variant, selected }, textColor);
+  if (selected) return { '&.Mui-selected': { color: rest } };
+  if (variant === 'default') return { color: rest };
+  return { color: rest, [variant === 'underline' ? '&:hover' : '&:where(:hover)']: { color: hot } };
+};
+
+/**
+ * A tab's label, and the tab under the keyboard and under a press. MUI lays the label's own ink at 30% over the whole tab in both,
+ * which takes a label held just over its number under it; so the focus is a ring inside the tab's edge and so is the press, each in
  * the label's ink, as on a quiet `Button`. The ring is the tab's own `:focus-visible`: MUI's class is on while the close button
  * in it has the focus too.
  *
  * An underlined tab has no room at its sides, and a ring would run through the first and the last letter of its word: it takes
  * a line over the word and one under it, and under a press the one below. Its clear outline is what forced colours paint.
  */
-const focusStyles = (theme: Theme, variant?: string): CSSObject => {
+export const tabStyles = (theme: Theme, look: TabLook): CSSObject => {
+  const { variant, selected } = look;
   const width = rem(theme, TAB_FOCUS_RING);
   const ring = { outline: `${width} solid currentColor`, outlineOffset: rem(theme, -TAB_FOCUS_RING) };
   const lines = { outline: `${width} solid transparent`, boxShadow: `inset 0 ${width} 0 0 currentColor, inset 0 -${width} 0 0 currentColor` };
-  return { '& .MuiTab-root:focus-visible': variant === 'underline' ? lines : ring };
-};
-
-/** The labels' inks. A disabled one keeps MUI's, but for the selected pill and the selected underlined tab, which name their own over it. */
-const labelStyles = (theme: Theme, { customVariant: variant = 'default', textColor }: Pick<TabsRootLook, 'customVariant' | 'textColor'>): CSSObject => {
-  const idle = tabInk(theme, { variant, selected: false }, textColor);
-  const selected = tabInk(theme, { variant, selected: true }, textColor);
-  // A press keeps what the pointer shows, so the close glyph and the count held for it stay right.
-  const press = (selectedTab: boolean, { rest, hot }: { rest: string; hot: string }): CSSObject => {
-    const ground = tabGround(theme, { variant, selected: selectedTab });
-    return plainButtonPress(theme, 'outline', variant === 'default' ? { backgroundColor: ground.rest, color: rest } : { backgroundColor: ground.hot, color: hot }, variant === 'underline');
-  };
-  const over = variant === 'underline' ? '' : ':not(.Mui-disabled)';
   return {
-    '& .MuiTab-root:not(.Mui-selected):not(.Mui-disabled)': { color: idle.rest, '&:hover': { color: variant === 'default' ? idle.rest : idle.hot }, ...press(false, idle) },
-    ...(variant !== 'pills' && { [`& .MuiTab-root.Mui-selected${over}`]: { color: selected.rest, ...press(true, { rest: selected.rest, hot: selected.rest }) } }),
+    ...labelInk(theme, look),
+    // The selected pill is a solid fill, whose press the strip writes with the fill.
+    ...(!(variant === 'pills' && selected) && pressMarkStyles(theme, variant === 'underline')),
+    '&:where(:focus-visible)': variant === 'underline' ? lines : ring,
   };
 };
 
@@ -186,7 +198,6 @@ interface TabsRootLook {
   size?: string;
   showDividers?: boolean;
   density?: string;
-  textColor?: TabsBaseProps['color'];
 }
 
 // The root Tabs styling, kept out of Tabs.tsx so the styled() call stays small.
@@ -198,7 +209,6 @@ export const tabsRootStyles = ({
   size,
   showDividers,
   density,
-  textColor,
 }: TabsRootLook & { theme: Theme }): CSSObject => ({
     position: 'relative',
 
@@ -215,6 +225,4 @@ export const tabsRootStyles = ({
   ...variantStyles(theme, customVariant),
   ...dividerStyles(theme, customVariant, showDividers),
   ...densityStyles(theme, density),
-  ...labelStyles(theme, { customVariant, textColor }),
-  ...focusStyles(theme, customVariant),
 });

@@ -56,8 +56,8 @@ interface Family {
 /** `shell.wrap` takes a theme with any colour in it. */
 export const drawsWhatItCannotRead = (shell: Shell, useTheme: () => unknown, parts: Family): void => {
   const draws: Record<string, Draws> = {
-    Tabs: tabsDraws(parts.Tabs),
-    Pagination: paginationDraws(parts.Pagination),
+    Tabs: tabsDraws(parts.Tabs, ['default', 'pills', 'underline', 'enclosed']),
+    Pagination: paginationDraws(parts.Pagination, ['default', 'rounded', 'dots', 'minimal']),
     Breadcrumbs: breadcrumbsDraws(parts.Breadcrumbs),
     Stepper: stepperDraws(parts.Stepper),
     WorkflowStep: workflowStepDraws(parts.WorkflowStep),

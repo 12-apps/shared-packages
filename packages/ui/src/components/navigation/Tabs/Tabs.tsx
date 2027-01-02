@@ -19,15 +19,22 @@ import {
   TAB_LABEL_GAP,
 } from './Tabs.metrics';
 import { alarmLook, closeLook, closeRing, countLook, indicatorPaint, type TabPlace, type TabUnder } from './Tabs.inks';
-import { tabsRootStyles } from './Tabs.styles';
+import { tabsRootStyles, tabStyles } from './Tabs.styles';
+import type { TabsVariant } from './Tabs.base';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
 import { OnPage } from '../../../platform/on-page';
 import { rem, sxRem } from '../../../tokens/relative';
 
 const StyledTabs = styled(MuiTabs, {
   shouldForwardProp: (prop) => !['customVariant', 'size', 'density', 'showDividers', 'sticky'].includes(prop as string) })<{ customVariant?: TabsProps['variant']; size?: string; density?: string; showDividers?: boolean; sticky?: boolean }>(
-  ({ theme, customVariant, size, density, showDividers, textColor }) => ({
-    ...tabsRootStyles({ theme, customVariant, size, density, showDividers, textColor: textColor === 'secondary' ? 'secondary' : 'primary' }) }),
+  ({ theme, customVariant, size, density, showDividers }) => ({
+    ...tabsRootStyles({ theme, customVariant, size, density, showDividers }) }),
+);
+
+/** A tab of the strip. MUI's `Tabs` hands each of its children `selected` and `textColor`. */
+const StyledTab = styled(MuiTab, { shouldForwardProp: (prop) => prop !== 'customVariant' })<{ customVariant: TabsVariant; selected?: boolean; textColor?: string }>(
+  ({ theme, customVariant, selected = false, disabled, textColor }) => ({
+    ...tabStyles(theme, { variant: customVariant, selected, off: disabled, textColor: textColor === 'secondary' ? 'secondary' : 'primary' }) }),
 );
 
 /** Which tab a part is drawn in: it is the tab's ground the part reads on. */
@@ -36,7 +43,8 @@ const placed = { shouldForwardProp: (prop: string) => prop !== 'place' && prop !
 /** The tab a part lies on at rest, and under a pointer, which lays nothing on a plain one. */
 const atRest = (place: TabPlace): TabUnder => ({ ...place, hot: false });
 const atHover = (place: TabPlace): TabUnder => ({ ...place, hot: place.variant !== 'default' });
-const TAB_HOVER = '.MuiTab-root:hover &';
+/** Under `:where()`, which weighs nothing (with no `*` the style engine joins it to the part itself): a part's ink in a hovered tab is as easy to set as its ink at rest. */
+const TAB_HOVER = '*:where(.MuiTab-root:hover) &';
 
 const CloseButton = styled(Box, placed)<{ place: TabPlace }>(({ theme, place }) => {
   const { rest } = closeLook(theme, theme.palette.error, atRest(place));
@@ -52,9 +60,9 @@ const CloseButton = styled(Box, placed)<{ place: TabPlace }>(({ theme, place }) 
     cursor: 'pointer',
     borderRadius: '50%',
     color: rest.ink,
-    '&:focus-visible': { outlineColor: closeRing(theme, atRest(place)) },
+    '&:where(:focus-visible)': { outlineColor: closeRing(theme, atRest(place)) },
     [TAB_HOVER]: { color: still.ink },
-    '.MuiTab-root &:hover': {
+    '&:hover': {
       backgroundColor: hot.ground,
       color: hot.ink } };
 });
@@ -68,9 +76,8 @@ const BadgeWrapper = styled(Badge)(({ theme }) => {
       fontSize: rem(theme, TAB_BADGE.fontSize),
       minWidth: rem(theme, TAB_BADGE.size),
       height: rem(theme, TAB_BADGE.size),
-      padding: 0,
-      backgroundColor: ground,
-      color: ink } };
+      padding: 0 },
+    '& :where(.MuiBadge-badge)': { backgroundColor: ground, color: ink } };
 });
 
 /** A tab's inline count pill, toned by what it asks for. */
@@ -292,8 +299,9 @@ const TabsBar: React.FC<
       disabled: p.disabled })}
   >
     {items.map((item, index) => (
-      <MuiTab
+      <StyledTab
         key={item.id}
+        customVariant={p.variant ?? 'default'}
         value={item.id}
         label={<TabLabel closeTabLabel={p.closeTabLabel} item={item} place={{ variant: p.variant ?? 'default', selected: item.id === value }} onClose={onCloseTab} />}
         disabled={item.disabled || p.disabled}

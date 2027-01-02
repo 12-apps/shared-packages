@@ -38,6 +38,9 @@ const paginationItemTestId = (
   return suffix ? `${base ?? PAGINATION_TEST_ID}-${suffix}` : undefined;
 };
 
+/** An item in `look`. A class and not `sx`, which MUI hands to no item that stands for the pages left out. */
+const PageItem = styled(PaginationItem, { shouldForwardProp: (prop) => prop !== 'look' })<{ look: ReturnType<typeof pageStates> }>(({ theme, look }) => ({ ...look(theme) }));
+
 // A dots-variant page renders as a bare dot; everything else uses MUI's item
 // with our own arrow icons.
 const renderPaginationItem = ({
@@ -90,10 +93,10 @@ const renderPaginationItem = ({
       next: nextIcon as React.ReactElement };
 
     return (
-      <PaginationItem
+      <PageItem
         {...item}
         data-testid={itemTestId}
-        sx={states}
+        look={states}
         components={{
           first: () => iconMap.first || <FirstPage />,
           last: () => iconMap.last || <LastPage />,

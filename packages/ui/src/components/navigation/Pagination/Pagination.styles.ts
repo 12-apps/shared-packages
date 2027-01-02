@@ -19,7 +19,8 @@ import {
 import { paginationPaint } from './Pagination.paint';
 import { rem, rems } from '../../../tokens/relative';
 import { focusRingStyles } from '../../form/Button/Button.focus';
-import { plainButtonStates } from '../../form/Button/Button.styles';
+import { pressMarkStyles } from '../../form/Button/Button.ripple';
+import { plainButtonPress } from '../../form/Button/Button.styles';
 
 const itemSize = ({ fontSize, side, padding }: PaginationItemSize) => (theme: Theme): CSSObject => ({
   fontSize: rem(theme, fontSize),
@@ -43,33 +44,47 @@ type Paint = ReturnType<typeof paginationPaint>;
 const selectedShadow = (theme: Theme, paint: Paint, { offsetY, blur, alpha }: SelectedLift): string =>
   `0 ${rems(theme, offsetY, blur)} ${paint.glow(alpha)}`;
 
-/** The selected page: its fill, the ink on it and the line round it, which MUI draws quiet while it is off. */
-const selectedGround = ({ current, edge }: Paint): CSSObject => ({
+/** The selected page: its fill, the ink on it, and its fill under the keyboard's focus. */
+const selectedGround = ({ current, focus }: Paint): CSSObject => ({
   backgroundColor: current.fill,
   color: current.ink,
-  '&:not(.Mui-disabled)': { borderColor: edge } });
+  '&:where(.Mui-focusVisible)': { backgroundColor: focus.ground } });
 
-/** A page under the keyboard's focus; one that is off takes none. It outweighs MUI's own rule, which comes before or after ours by what was drawn first. */
-const focusedPage = ({ idle, focus }: Paint): CSSObject => ({
-  '&.MuiPaginationItem-root.Mui-focusVisible:not(.Mui-disabled)': { backgroundColor: idle.focus.ground, color: idle.focus.ink },
-  '&.MuiPaginationItem-root.Mui-selected.Mui-focusVisible:not(.Mui-disabled)': { backgroundColor: focus.ground, color: focus.ink } });
+/** The ring of the library's `Button`. */
+const pageRing = (theme: Theme): CSSObject => focusRingStyles(theme, 'solid')['&&:focus-visible'] as CSSObject;
 
-/** A dot under the keyboard's focus keeps its own look, over MUI's grounds: the ring beside it shows the focus. */
-const focusedDot = ({ idle, current }: Paint): CSSObject => ({
-  '&.MuiPaginationItem-root.Mui-focusVisible:not(.Mui-disabled)': { backgroundColor: idle.ground },
-  '&.MuiPaginationItem-root.Mui-selected.Mui-focusVisible:not(.Mui-disabled)': { backgroundColor: current.fill } });
+/** The halo of the keyboard's ring, over the shadow of a page that is lifted. */
+const haloStyles = (theme: Theme): CSSObject => {
+  const { boxShadow, transition } = pageRing(theme);
+  return { '&:hover:where(:focus-visible), &.Mui-selected:where(:focus-visible)': { boxShadow }, '&:where(:focus-visible)': { transition } };
+};
 
 /**
- * One item under a press and under the keyboard, as the library's `Button` (FUT-8234): MUI's ripple is the number's own ink
- * over the number. On a fill it is laid under the number, away from its ink; anywhere else it is a ring inside the edge, and
- * the page keeps its rest look. A dot has no number, and keeps MUI's. The ring of the focus is what tells the current page's.
+ * The colours of one item that MUI states on the item's OWN class, each at the weight MUI's has there (FUT-8234): what a screen
+ * writes round the control for `.MuiPaginationItem-root` paints a page as it did while MUI's rules painted it. `:where()` weighs nothing.
+ */
+const ownInk = (variant: PaginationVariant, selected: boolean, { idle, current, focus, edge }: Paint): CSSObject => {
+  const filled = variant === 'default' || variant === 'rounded';
+  if (selected) {
+    return {
+      ...(filled && { '&.Mui-selected': { borderColor: edge } }),
+      '&.Mui-selected.Mui-focusVisible': { backgroundColor: variant === 'dots' ? current.fill : focus.ground },
+      ...(variant === 'minimal' && { '&.Mui-selected:hover': { backgroundColor: idle.wash } }) };
+  }
+  return {
+    '&.Mui-focusVisible': { backgroundColor: variant === 'dots' ? idle.ground : idle.focus.ground },
+    ...(filled && { color: idle.ink, '&:where(.Mui-focusVisible)': { color: idle.focus.ink }, '&:where(:hover)': { color: idle.washInk } }) };
+};
+
+/**
+ * One item in its inks, and under a press and under the keyboard as the library's `Button` (FUT-8234): MUI's ripple is the
+ * number's own ink over the number. On a fill it is laid under the number, away from its ink; anywhere else it is a ring inside
+ * the edge, and the page keeps the look it has. A dot has no number, and keeps MUI's. The ring of the focus is what tells the current page's.
  */
 export const pageStates = (variant: PaginationVariant, color: PaginationColor, selected: boolean) => (theme: Theme): CSSObject => {
-  const { current, idle, word } = paginationPaint(theme, variant, color);
-  const filled = selected && variant !== 'minimal';
-  const look = filled ? { backgroundColor: current.fill, color: current.ink } : { backgroundColor: idle.ground, color: selected ? word : idle.ink };
-  // The doubled class outweighs the list's rules, whichever sheet comes first.
-  return { '&.MuiPaginationItem-root.MuiPaginationItem-root': variant === 'dots' ? focusRingStyles(theme, 'solid') : plainButtonStates(theme, filled ? 'solid' : 'outline', look) };
+  const paint = paginationPaint(theme, variant, color);
+  const press = (): CSSObject => (selected && variant !== 'minimal' ? plainButtonPress(theme, 'solid', { backgroundColor: paint.current.fill, color: paint.current.ink }) : pressMarkStyles(theme));
+  return { ...ownInk(variant, selected, paint), ...(variant !== 'dots' && press()), '&:where(:focus-visible)': pageRing(theme) };
 };
 
 // One variant applies at a time, so a lookup replaces the mutually exclusive
@@ -77,10 +92,8 @@ export const pageStates = (variant: PaginationVariant, color: PaginationColor, s
 const ITEM_VARIANTS: Record<PaginationVariant, (theme: Theme, paint: Paint, customSize?: string) => CSSObject> = {
   default: (theme, paint) => ({
       borderRadius: theme.spacing(DEFAULT_ITEM_RADIUS),
-      color: paint.idle.ink,
       '&:hover': {
         backgroundColor: paint.idle.wash,
-        color: paint.idle.washInk,
         transform: `translateY(${rem(theme, -1)})`,
         boxShadow: `0 ${rems(theme, 2, 8)} ${paint.glow(0.15)}` },
       '&.Mui-selected': {
@@ -88,16 +101,13 @@ const ITEM_VARIANTS: Record<PaginationVariant, (theme: Theme, paint: Paint, cust
         boxShadow: selectedShadow(theme, paint, SELECTED_LIFT.default),
         '&:hover': {
           backgroundColor: paint.current.hover,
-          transform: `translateY(${rem(theme, -2)})` } },
-      ...focusedPage(paint) }),
+          transform: `translateY(${rem(theme, -2)})` } } }),
   rounded: (theme, paint, customSize) => ({
       borderRadius: '50%',
-      color: paint.idle.ink,
       minWidth: rem(theme, scaleFor(customSize ?? '', ROUNDED_SIDE)),
       width: rem(theme, scaleFor(customSize ?? '', ROUNDED_SIDE)),
       '&:hover': {
         backgroundColor: paint.idle.wash,
-        color: paint.idle.washInk,
         transform: 'scale(1.1)',
         boxShadow: `0 ${rems(theme, 4, 16)} ${paint.glow(0.2)}` },
       '&.Mui-selected': {
@@ -106,8 +116,7 @@ const ITEM_VARIANTS: Record<PaginationVariant, (theme: Theme, paint: Paint, cust
         boxShadow: selectedShadow(theme, paint, SELECTED_LIFT.rounded),
         '&:hover': {
           backgroundColor: paint.current.hover,
-          transform: 'scale(1.15)' } },
-      ...focusedPage(paint) }),
+          transform: 'scale(1.15)' } } }),
   dots: (theme, paint, customSize) => ({
       borderRadius: '50%',
       minWidth: rem(theme, scaleFor(customSize ?? '', DOT_SIDE)),
@@ -124,7 +133,6 @@ const ITEM_VARIANTS: Record<PaginationVariant, (theme: Theme, paint: Paint, cust
         '&:hover': {
           backgroundColor: paint.current.hover,
           transform: 'scale(1.4)' } },
-      ...focusedDot(paint),
       '&.MuiPaginationItem-previousNext, &.MuiPaginationItem-firstLast': {
         display: 'none' } }),
   minimal: (theme, paint) => ({
@@ -132,6 +140,7 @@ const ITEM_VARIANTS: Record<PaginationVariant, (theme: Theme, paint: Paint, cust
       backgroundColor: paint.idle.ground,
       color: paint.idle.ink,
       padding: theme.spacing(MINIMAL_ITEM_PADDING.y, MINIMAL_ITEM_PADDING.x),
+      '&:where(.Mui-focusVisible)': { backgroundColor: paint.idle.focus.ground, color: paint.idle.focus.ink },
       '&:hover': {
         backgroundColor: paint.idle.wash,
         color: paint.idle.washInk },
@@ -140,7 +149,8 @@ const ITEM_VARIANTS: Record<PaginationVariant, (theme: Theme, paint: Paint, cust
         color: paint.word,
         fontWeight: MINIMAL_SELECTED.weight,
         position: 'relative',
-        '&:hover': { backgroundColor: paint.idle.wash, color: paint.idle.washInk },
+        '&:where(.Mui-focusVisible)': { backgroundColor: paint.focus.ground, color: paint.focus.ink },
+        '&:where(:hover)': { backgroundColor: paint.idle.wash, color: paint.idle.washInk },
         '&::after': {
           content: '""',
           position: 'absolute',
@@ -150,8 +160,7 @@ const ITEM_VARIANTS: Record<PaginationVariant, (theme: Theme, paint: Paint, cust
           width: MINIMAL_SELECTED.line.width,
           height: rem(theme, MINIMAL_SELECTED.line.height),
           backgroundColor: paint.line,
-          borderRadius: rem(theme, MINIMAL_SELECTED.line.radius) } },
-      ...focusedPage(paint) }) };
+          borderRadius: rem(theme, MINIMAL_SELECTED.line.radius) } } }) };
 
 const itemSizeStyles = (theme: Theme, customSize?: string): CSSObject =>
   customSize ? (ITEM_SIZE_STYLES[customSize]?.(theme) ?? {}) : {};
@@ -170,6 +179,7 @@ export const paginationStyles = ({ theme, ...look }: PaginationLook & { theme: T
     ...itemVariantStyles(theme, look),
     transition: 'all 0.2s ease',
     fontWeight: PAGINATION_WEIGHT,
+    ...haloStyles(theme),
   },
 
   // Hide ellipsis for dots variant

@@ -102,20 +102,21 @@ export const AccordionSummary: React.FC<AccordionSummaryProps> = ({
         },
         '&:hover': {
           backgroundColor: hover.ground,
-          color: hover.ink,
           '& .MuiAccordionSummary-expandIconWrapper': {
             color: hover.marked,
           },
         },
+        // MUI states no ink in these two: `:where()` weighs nothing, so a colour a screen writes for a header stays on in both.
+        '&:where(:hover)': { color: hover.ink },
+        '&:where(.Mui-focusVisible)': { color: focus.ink },
+        '&:where(.Mui-focusVisible) .MuiAccordionSummary-expandIconWrapper, &:where(.Mui-focusVisible):hover .MuiAccordionSummary-expandIconWrapper': {
+          color: focus.icon,
+        },
+        '&:where(.Mui-focusVisible) .MuiAccordionSummary-expandIconWrapper.Mui-expanded': {
+          color: focus.marked,
+        },
         '&.Mui-focusVisible': {
           backgroundColor: focus.ground,
-          color: focus.ink,
-          '& .MuiAccordionSummary-expandIconWrapper': {
-            color: focus.icon,
-          },
-          '& .MuiAccordionSummary-expandIconWrapper.Mui-expanded': {
-            color: focus.marked,
-          },
           outline: `${rem(theme, ACCORDION_SUMMARY.focusRing.width)} solid ${focus.ring}`,
           outlineOffset: rem(theme, ACCORDION_SUMMARY.focusRing.width),
         },

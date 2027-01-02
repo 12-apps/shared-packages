@@ -75,8 +75,9 @@ describe('the current page under a press', () => {
   const sheet = (variant: PaginationVariant): string => JSON.stringify(pageStates(variant, 'primary', true)(theme));
 
   it('keeps its own word in a minimal list, inside a whole ring', () => {
-    expect(sheet('minimal')).toContain(`"color":"${paginationPaint(theme, 'minimal', 'primary').word}"`);
-    expect(sheet('minimal')).toContain('inset 0 0 0 0.125rem currentColor');
+    const press = JSON.stringify(Object.entries(pageStates('minimal', 'primary', true)(theme)).filter(([rule]) => rule.startsWith('@supports')));
+    expect(press).toContain('inset 0 0 0 0.125rem currentColor');
+    expect(press.replace('"color":"transparent"', '')).not.toMatch(/"(?:color|backgroundColor)"/u);
   });
 
   it.each(['default', 'rounded'] as const)('takes its ripple under the number on a fill, and no ring inside it (%s)', (variant) => {
