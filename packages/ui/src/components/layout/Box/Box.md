@@ -418,7 +418,8 @@ or `px(N)`, not a step). It is on `Box` and `Stack`.
 - A bare string is not a `Text`: `text` does not reach it. Write the words in a
   `Text`.
 - **`size` is written on the web box too**, and the `Text` inside inherits it, so a
-  page that sets another `font-size` on the box reaches the words. A `Heading` and a
+  page that sets another `font-size` on the box reaches the words, which also keep the
+  letter spacing of the page around the box. A `Heading` and a
   `Text` inside a `Text` keep their own size.
 - **`wrapAnywhere` is the exception.** The web box also writes it as its own
   `overflow-wrap`, which CSS hands down to everything inside: a bare string, a widget

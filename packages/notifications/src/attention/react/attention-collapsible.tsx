@@ -108,8 +108,9 @@ export function AttentionEmptyNote({ text }: { readonly text: string }): JSX.Ele
       {...WHITE_EDGE}
       borderAlpha={0.12}
       shadow="md-tight"
+      text={{ size: 'px(14)' }}
     >
-      <Text ink="onWhite" size="px(14)" weight="semibold" lineHeight={1.5} noWrap>
+      <Text ink="onWhite" weight="semibold" lineHeight={1.5} noWrap>
         {text}
       </Text>
     </Box>

@@ -14,6 +14,8 @@ const type = (id: string) => {
   return { fontSize, lineHeight };
 };
 
+const spacing = (id: string): string => getComputedStyle(screen.getByTestId(id)).letterSpacing;
+
 describe('a size in px(N)', () => {
   it('is that very px on a Text, at the line height of a size in px', () => {
     draw(<Text size="px(12)" testID="t">3 h</Text>);
@@ -34,6 +36,21 @@ describe('the size a container says', () => {
     draw(<Box text={{ size }} testID="box"><Text weight="bold" testID="t">+3</Text></Box>);
     expect(type('box').fontSize).toBe(written);
     expect(type('t')).toEqual({ fontSize: 'inherit', lineHeight: '1.2' });
+  });
+
+  it('leaves the spacing of the letters to the words around, unless the Text has its own', () => {
+    draw(
+      <Box text={{ size: 'px(12)' }}>
+        <Text testID="plain">a</Text>
+        <Text tracking={0.1} testID="tracked">b</Text>
+        <Text variant="caption" testID="caption">c</Text>
+        <Text size="px(12)" testID="sized">d</Text>
+      </Box>,
+    );
+    expect(spacing('plain')).toBe('inherit');
+    expect(spacing('tracked')).toBe('0.1em');
+    expect(spacing('caption')).toMatch(/em$/u);
+    expect(spacing('sized')).toBe('0.00938em');
   });
 
   it('follows a size the page sets on the box', () => {

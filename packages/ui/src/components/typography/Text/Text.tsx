@@ -257,6 +257,8 @@ const StyledText = styled(Typography, { shouldForwardProp: (prop) => ![...DRAWN,
   const aligned = align ? { display: 'block', textAlign: align } : {};
   const variant = textVariantStyles(theme, look, baseTextStyles(theme, look));
   return {
+    // Sized by the box around, its plain words keep the spacing of the words around too.
+    ...(look.sizeAround && { letterSpacing: 'inherit' }),
     ...variant,
     // The box around wrote the size on itself, so a page that sets another one there reaches these words.
     ...(look.sizeAround && { fontSize: 'inherit' }),
