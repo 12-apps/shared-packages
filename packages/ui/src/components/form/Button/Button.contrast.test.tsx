@@ -134,7 +134,7 @@ describe('a solid signal whose fill a stricter number moves', () => {
       const [strict, plain] = [{ text: 7 }, {}].map((contrast) => createTheme(muiThemeOptionsFrom({ ...createUiTheme({ mode }), contrast })));
       for (const color of COLORS) {
         expect(offStyles(strict!, 'solid', getColorFromTheme(strict!, color), color).outline).toBe('none');
-        expect(offStyles(strict!, 'gradient', getColorFromTheme(strict!, color), color).background).toBe(buttonVariantStyles(plain!, 'gradient', getColorFromTheme(plain!, color), color).background);
+        expect(offStyles(strict!, 'gradient', getColorFromTheme(strict!, color), color).backgroundImage).toBe(buttonVariantStyles(plain!, 'gradient', getColorFromTheme(plain!, color), color).background);
       }
     }
   });

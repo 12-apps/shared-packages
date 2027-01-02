@@ -227,7 +227,7 @@ const disabledLabel = (theme: Theme, variant: string | undefined, palette: Color
 
 const OFF_VARIANT: Record<string, (theme: Theme, palette: ColorPalette, color: string) => CSSObject> = {
   solid: () => ({ outline: 'none' }),
-  gradient: (theme, palette, color) => ({ background: gradientFor(theme, color, palette, DEFAULT_WORD) }),
+  gradient: (theme, palette, color) => ({ backgroundImage: gradientFor(theme, color, palette, DEFAULT_WORD) }),
   glass: (theme) => ({ backdropFilter: 'none', borderColor: faintLine(theme) }),
 };
 
