@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { tooltipWord } from './Chart.ink';
 import { TOOLTIP } from './Chart.metrics';
 import { tooltipSurface } from './chart-look.native';
 import type { ChartPoint } from './chart-paths';
@@ -31,7 +32,7 @@ export function ChartTooltip({ words, colorOf, anchor, frame, room, testID }: Ch
   const known = width !== null && height !== null;
   const { x, y } = known ? tooltipPlace(anchor, { width, height }, frame, room) : { x: 0, y: 0 };
   const body = muiTypeStyle(theme, 'body2');
-  const quiet = { color: theme.palette.text.secondary };
+  const quiet = { color: tooltipWord(theme) };
   return (
     <View
       {...measureProps}

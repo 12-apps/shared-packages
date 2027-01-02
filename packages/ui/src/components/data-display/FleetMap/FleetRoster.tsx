@@ -10,6 +10,7 @@ import { Skeleton } from '../../layout/Skeleton/Skeleton';
 import { freshnessOf } from './FleetMap.helpers';
 import { FLEET_DOT, FLEET_ROSTER, FLEET_ROW, FLEET_SKELETON } from './FleetMap.metrics';
 import type { FleetFreshness, FleetMapCopy, FleetUnit } from './FleetMap.types';
+import { rosterInk } from './FleetRoster.ink';
 
 /**
  * The roster beside the map — and the ACCESSIBLE half of this component.
@@ -24,13 +25,6 @@ import type { FleetFreshness, FleetMapCopy, FleetUnit } from './FleetMap.types';
  * reader can skip it in one gesture — see `FleetCanvas`, which carries the
  * reason it must not be hidden.
  */
-
-/** Each freshness draws from the semantic palette, never a hardcoded hex. */
-function freshnessColor(freshness: FleetFreshness, theme: Theme): string {
-  if (freshness === 'live') return theme.palette.success.main;
-  if (freshness === 'lagging') return theme.palette.warning.main;
-  return theme.palette.text.disabled;
-}
 
 /**
  * A row's two lines of text — the name, and the one-line summary under it.
@@ -62,7 +56,7 @@ function RowText({
         variant="body2"
         component="p"
         data-testid={`${testId}-label`}
-        sx={{ fontWeight: theme.typography.fontWeightMedium, overflowWrap: 'anywhere' }}
+        sx={{ color: rosterInk(theme).name, fontWeight: theme.typography.fontWeightMedium, overflowWrap: 'anywhere' }}
       >
         {unit.label}
       </Typography>
@@ -70,7 +64,7 @@ function RowText({
         variant="caption"
         component="p"
         data-testid={`${testId}-meta`}
-        sx={{ color: theme.palette.text.secondary }}
+        sx={{ color: rosterInk(theme).quiet }}
       >
         {meta}
       </Typography>
@@ -131,7 +125,7 @@ function useKeptInView(
  * any other row under the cursor.
  */
 function rowSx(theme: Theme, selected: boolean): SxProps<Theme> {
-  const resting = selected ? theme.palette.action.selected : 'transparent';
+  const ink = rosterInk(theme);
   return {
     display: 'flex',
     alignItems: 'center',
@@ -145,9 +139,9 @@ function rowSx(theme: Theme, selected: boolean): SxProps<Theme> {
     // re-themed, only the multiple is portable.
     borderRadius: FLEET_ROW.radiusMultiple,
     cursor: 'pointer',
-    backgroundColor: resting,
+    backgroundColor: selected ? ink.selected : 'transparent',
     '&:hover': {
-      backgroundColor: selected ? theme.palette.action.selected : theme.palette.action.hover,
+      backgroundColor: selected ? ink.selected : ink.hover,
     },
   };
 }
@@ -176,7 +170,7 @@ function FleetRow({
   testId,
 }: RowProps): React.JSX.Element {
   const theme = useTheme();
-  const color = freshnessColor(freshness, theme);
+  const ink = rosterInk(theme);
   const row = useKeptInView(selected, position);
 
   return (
@@ -201,7 +195,7 @@ function FleetRow({
           height: rem(theme, FLEET_DOT.size),
           borderRadius: '50%',
           flexShrink: 0,
-          backgroundColor: color,
+          backgroundColor: ink.dot(freshness),
         }}
       />
       <RowText unit={unit} copy={copy} freshness={freshness} testId={testId} />
@@ -210,7 +204,7 @@ function FleetRow({
           variant="caption"
           component="span"
           data-testid={`${testId}-badge`}
-          sx={{ color: theme.palette.text.secondary, flexShrink: 0 }}
+          sx={{ color: ink.quiet, flexShrink: 0 }}
         >
           {unit.badge}
         </Typography>
@@ -306,7 +300,7 @@ export function FleetRoster({
         overflowY: 'auto',
         minWidth: 0,
         '&:focus-visible': {
-          outline: `${rem(theme, FLEET_ROSTER.focusRingWidth)} solid ${theme.palette.primary.main}`,
+          outline: `${rem(theme, FLEET_ROSTER.focusRingWidth)} solid ${rosterInk(theme).ring}`,
           outlineOffset: rem(theme, FLEET_ROSTER.focusRingOffset),
         },
       }}

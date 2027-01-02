@@ -23,9 +23,11 @@ import {
 } from 'recharts';
 
 import type { ChartProps, ChartSeries } from './Chart.types';
-import { ChartLegendContent, ChartTooltipContent } from './ChartComposables';
+import { ChartTooltipContent } from './ChartComposables';
 import { buildChartContext, type ChartRenderContext } from './chart-context';
+import { LegendNames } from './chart-legend';
 import { pieCenterLabel } from './chart-pie-centre';
+import { sliceValue } from './chart-pie-values';
 import { NamedRadar } from './chart-radar-names';
 import { remPx } from '../../../tokens/relative';
 
@@ -35,16 +37,25 @@ import { remPx } from '../../../tokens/relative';
  * {@link ChartRenderContext} so every function stays small.
  */
 
+/** What marks the row under the pointer: a band or its outline in a bar chart, and a line in the others. */
+const cursorOf = ({ props, ink }: ChartRenderContext): React.SVGProps<SVGElement> => (props.type === 'bar' ? ink.band : { stroke: ink.cursor });
+
+/** An axis' name as recharts writes it, in the axis' own ink. */
+const axisName = ({ ink }: ChartRenderContext, value?: string) => (value ? { value, fill: ink.axisName } : undefined);
+
+/** An axis' line and the marks on it. */
+const axisLines = ({ ink }: ChartRenderContext) => ({ axisLine: { stroke: ink.axis }, tickLine: { stroke: ink.axis } });
+
 function chartExtras(ctx: ChartRenderContext): React.ReactNode[] {
   const { props } = ctx;
   const nodes: React.ReactNode[] = [];
   if (props.showTooltip !== false) {
     nodes.push(
-      <Tooltip key="tooltip" content={<ChartTooltipContent valueFormatter={props.valueFormatter} />} />,
+      <Tooltip key="tooltip" cursor={cursorOf(ctx)} content={<ChartTooltipContent valueFormatter={props.valueFormatter} />} />,
     );
   }
   if (props.showLegend !== false) {
-    nodes.push(<Legend key="legend" content={<ChartLegendContent />} />);
+    nodes.push(<Legend key="legend" content={<LegendNames word={ctx.ink.quiet} />} />);
   }
   return nodes;
 }
@@ -54,7 +65,7 @@ function chartExtras(ctx: ChartRenderContext): React.ReactNode[] {
  * border's own weight competes with the data drawn over it.
  */
 function chartGrid(ctx: ChartRenderContext): React.ReactElement {
-  return <CartesianGrid key="grid" stroke={ctx.gridStroke} strokeOpacity={ctx.gridOpacity} />;
+  return <CartesianGrid key="grid" stroke={ctx.ink.grid.stroke} strokeOpacity={ctx.ink.grid.opacity} />;
 }
 
 function cartesianAxes(ctx: ChartRenderContext): React.ReactNode[] {
@@ -66,7 +77,8 @@ function cartesianAxes(ctx: ChartRenderContext): React.ReactNode[] {
       key="x"
       dataKey={props.xAxisKey ?? 'name'}
       style={ctx.axisStyle}
-      label={props.xAxisLabel}
+      {...axisLines(ctx)}
+      label={axisName(ctx, props.xAxisLabel)}
       tickMargin={axisConfig.tickMargin}
       ticks={axisConfig.categoryTicks}
       tickFormatter={axisConfig.tickFormatter}
@@ -74,7 +86,8 @@ function cartesianAxes(ctx: ChartRenderContext): React.ReactNode[] {
     <YAxis
       key="y"
       style={ctx.axisStyle}
-      label={props.yAxisLabel}
+      {...axisLines(ctx)}
+      label={axisName(ctx, props.yAxisLabel)}
       // Sized from its own widest tick: a fixed 60px lets "R$ 1.234,56" spill
       // out of the card, which is the other way axis text ends up on top of
       // something.
@@ -130,7 +143,8 @@ function renderLine(ctx: ChartRenderContext): React.ReactElement {
           strokeWidth={s.strokeWidth ?? 2}
           {...seriesDash(s)}
           dot={s.dot !== false}
-          activeDot={s.activeDot !== false ? { r: 8 } : false}
+          fill={ctx.ink.gap}
+          activeDot={s.activeDot !== false ? { r: 8, stroke: ctx.ink.gap } : false}
           animationDuration={ctx.animationDuration}
         />
       ))}
@@ -176,6 +190,7 @@ function renderArea(ctx: ChartRenderContext): React.ReactElement {
           {...seriesWidth(s)}
           {...seriesDash(s)}
           stackId={ctx.props.stacked ? 'stack' : undefined}
+          activeDot={{ stroke: ctx.ink.gap }}
           animationDuration={ctx.animationDuration}
         />
       ))}
@@ -197,7 +212,8 @@ function renderPie(ctx: ChartRenderContext): React.ReactElement {
         outerRadius={ctx.sizeStyles.height / 3}
         innerRadius={remPx(ctx.theme, props.innerRadius ?? 0)}
         fill={ctx.chartColors[0]}
-        label={props.showValues ?? false}
+        stroke={ctx.ink.gap}
+        label={props.showValues ? sliceValue(ctx.ink) : false}
         animationDuration={ctx.animationDuration}
       >
         {props.data.map((entry, index) => (
@@ -212,7 +228,7 @@ function renderPie(ctx: ChartRenderContext): React.ReactElement {
 function renderRadar(ctx: ChartRenderContext): React.ReactElement {
   return (
     <NamedRadar ctx={ctx}>
-      <PolarGrid stroke={ctx.gridStroke} />
+      <PolarGrid stroke={ctx.ink.grid.stroke} />
       {chartExtras(ctx)}
       {ctx.chartSeries.map((s, index) => (
         <Radar
@@ -222,6 +238,7 @@ function renderRadar(ctx: ChartRenderContext): React.ReactElement {
           stroke={s.color ?? ctx.chartColors[index % ctx.chartColors.length]}
           fill={s.fill ?? s.color ?? ctx.chartColors[index % ctx.chartColors.length]}
           fillOpacity={s.fillOpacity ?? 0.6}
+          activeDot={{ stroke: ctx.ink.gap }}
           animationDuration={ctx.animationDuration}
         />
       ))}
@@ -237,13 +254,15 @@ function renderScatter(ctx: ChartRenderContext): React.ReactElement {
       <XAxis
         dataKey={props.xAxisKey ?? 'name'}
         style={ctx.axisStyle}
-        label={props.xAxisLabel}
+        {...axisLines(ctx)}
+        label={axisName(ctx, props.xAxisLabel)}
         tickMargin={ctx.axisConfig.tickMargin}
       />
       <YAxis
         dataKey={ctx.chartSeries[0]?.dataKey}
         style={ctx.axisStyle}
-        label={props.yAxisLabel}
+        {...axisLines(ctx)}
+        label={axisName(ctx, props.yAxisLabel)}
         tickMargin={ctx.axisConfig.tickMargin}
       />
       {chartExtras(ctx)}
@@ -285,6 +304,7 @@ function composedSeries(ctx: ChartRenderContext, s: ChartSeries, index: number):
         {...seriesFillOpacity(s, 0.6)}
         {...seriesWidth(s)}
         {...seriesDash(s)}
+        activeDot={{ stroke: ctx.ink.gap }}
         animationDuration={ctx.animationDuration}
       />
     );
@@ -296,8 +316,10 @@ function composedSeries(ctx: ChartRenderContext, s: ChartSeries, index: number):
       dataKey={s.dataKey}
       name={s.name}
       stroke={color}
+      fill={ctx.ink.gap}
       {...seriesWidth(s)}
       {...seriesDash(s)}
+      activeDot={{ stroke: ctx.ink.gap }}
       animationDuration={ctx.animationDuration}
     />
   );

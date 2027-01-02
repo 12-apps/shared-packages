@@ -1,11 +1,12 @@
 import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { styled, useTheme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React, { useMemo } from 'react';
 
 import { phaseShares, recordedPhases } from './timing-diagram-model';
+import { frameLines, framePanes, frameWord } from './TimingDiagram.ink';
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import type { TimingDiagramProps } from './TimingDiagram.types';
 import type { TimingViewProps } from './TimingDiagram.views';
@@ -16,14 +17,15 @@ import {
   WaterfallView,
 } from './TimingDiagram.views';
 import { rem } from '../../../tokens/relative';
+import { roleGradient } from '../../../tokens/role-paint';
 
 // Styled components
 const DiagramContainer = styled(Paper)(({ theme }) => ({
   padding: theme.spacing(M.frame.paddingUnits),
-  background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, M.frame.paperAlpha)} 0%, ${alpha(theme.palette.background.paper, 0.8)} 100%)`,
+  background: roleGradient(135, ...framePanes(theme)),
   backdropFilter: `blur(${rem(theme, 10)})`,
   WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
-  border: `1px solid ${alpha(theme.palette.divider, M.frame.borderAlpha)}`,
+  border: `1px solid ${frameLines(theme).border}`,
   borderRadius: theme.shape.borderRadius * M.frame.radiusFactor,
 }));
 
@@ -33,7 +35,7 @@ const Legend = styled(Box)(({ theme }) => ({
   gap: theme.spacing(2),
   marginTop: theme.spacing(2),
   paddingTop: theme.spacing(2),
-  borderTop: `1px solid ${alpha(theme.palette.divider, M.rule.alpha)}`,
+  borderTop: `1px solid ${frameLines(theme).rule}`,
 }));
 
 const LegendItem = styled(Box)(({ theme }) => ({
@@ -47,7 +49,7 @@ const LegendItem = styled(Box)(({ theme }) => ({
   },
   '& .label': {
     fontSize: rem(theme, M.legend.fontSize),
-    color: theme.palette.text.secondary,
+    color: frameWord(theme, theme.palette.text.secondary),
   },
 }));
 
@@ -67,6 +69,7 @@ export const TimingDiagram: FC<TimingDiagramProps> = ({
   showTooltips = true,
   variant = 'waterfall',
 }) => {
+  const theme = useTheme();
   const percentages = useMemo(() => phaseShares(data), [data]);
   // A phase with no recorded time never happened — an HTTP request has no SSL
   // handshake, for instance — so it gets no bar and no legend entry.
@@ -75,7 +78,7 @@ export const TimingDiagram: FC<TimingDiagramProps> = ({
 
   return (
     <DiagramContainer elevation={2} role="region" aria-label={copy.regionLabel} tabIndex={0}>
-      <Typography variant="h6" fontWeight="bold" gutterBottom>
+      <Typography variant="h6" fontWeight="bold" gutterBottom sx={{ color: frameWord(theme, theme.palette.text.primary) }}>
         {copy.heading}
       </Typography>
 

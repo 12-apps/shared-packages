@@ -1,11 +1,12 @@
 import { EN_US_TIMELINE_LABELS } from '../../../copy/en-US.timeline';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import Box from '@mui/material/Box/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { styled } from '@mui/material/styles/index.js';
 import useMediaQuery from '@mui/material/useMediaQuery/index.js';
 import type { FC } from 'react';
 import React from 'react';
 import { withToggled } from './timeline-model';
+import { scrollbarInk } from './Timeline.ink';
 import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import { TimelineRow } from './TimelineRow';
 import type { TimelineProps } from './Timeline.types';
@@ -27,13 +28,13 @@ const TimelineContainer = styled(Box)<{ orientation: 'vertical' | 'horizontal' }
       '&::-webkit-scrollbar': {
         height: rem(theme, 8) },
       '&::-webkit-scrollbar-track': {
-        background: alpha(theme.palette.action.disabled, 0.1),
+        background: scrollbarInk(theme).track,
         borderRadius: rem(theme, 4) },
       '&::-webkit-scrollbar-thumb': {
-        background: alpha(theme.palette.primary.main, 0.3),
+        background: scrollbarInk(theme).thumb,
         borderRadius: rem(theme, 4),
         '&:hover': {
-          background: alpha(theme.palette.primary.main, 0.5) } } }) }),
+          background: scrollbarInk(theme).thumbHeld } } }) }),
 );
 
 

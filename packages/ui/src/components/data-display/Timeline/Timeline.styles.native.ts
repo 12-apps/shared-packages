@@ -1,11 +1,11 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import type { TimelineVariant } from './timeline-model';
+import { actionInk, type CardInk, type dotInk, railStops } from './Timeline.ink';
 import { TIMELINE_METRICS as M } from './Timeline.metrics';
-import { alpha } from '../../../tokens/color';
 import { CELEBRATION_GRADIENTS, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
-import { drop, WHITE } from '../../../tokens/shadow';
+import { drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** A design px as the reader's font scale draws it: what `rem` is on the web. */
@@ -13,43 +13,43 @@ export type Scale = (px: number) => number;
 
 const MEDIUM = `${MUI_FONT_WEIGHT_MEDIUM}` as const;
 
-export const dotStyle = (theme: UiTheme, scale: Scale, color: string = theme.palette.primary.main): ViewStyle => ({
+export const dotStyle = (scale: Scale, ink: ReturnType<typeof dotInk>): ViewStyle => ({
   width: scale(M.dot.size),
   height: scale(M.dot.size),
   borderRadius: scale(M.dot.size) / 2,
   borderWidth: M.dot.borderWidth,
-  borderColor: theme.palette.background.paper,
+  borderColor: ink.border,
   alignItems: 'center',
   justifyContent: 'center',
-  backgroundColor: color,
-  boxShadow: drop(M.dot.shadow.offsetY, M.dot.shadow.blurRadius, alpha(color, M.dot.shadow.alpha)),
+  backgroundColor: ink.fill,
+  boxShadow: drop(M.dot.shadow.offsetY, M.dot.shadow.blurRadius, ink.glow),
 });
 
 /** The dot of an entry with no icon: MUI's Circle fills 20 of the 24 units of its icon. */
 const PLAIN_DISC = (M.dot.plainIconSize * 20) / 24;
 
-export const plainDiscStyle = (theme: UiTheme, scale: Scale): ViewStyle => ({
+export const plainDiscStyle = (scale: Scale, color: string): ViewStyle => ({
   width: scale(PLAIN_DISC),
   height: scale(PLAIN_DISC),
   borderRadius: scale(PLAIN_DISC) / 2,
-  backgroundColor: theme.palette.background.paper,
+  backgroundColor: color,
 });
 
 /** The line from this dot to the next one: across the gap between two entries, or the web's own length. */
 export const connectorStyle = (theme: UiTheme, scale: Scale, horizontal: boolean): ViewStyle => ({
   position: 'absolute',
-  backgroundColor: theme.palette.primary.main,
+  backgroundColor: railStops(theme)[0],
   ...(horizontal
     ? { left: scale(M.dot.size), top: scale(M.connector.inset), width: scale(M.connector.length), height: scale(M.connector.thickness) }
     : { top: scale(M.dot.size), left: scale(M.connector.inset), bottom: -theme.spacing(M.gapUnits), width: scale(M.connector.thickness) }),
 });
 
-export const cardStyle = (theme: UiTheme, variant: TimelineVariant, horizontal: boolean): ViewStyle => ({
+export const cardStyle = (theme: UiTheme, ink: CardInk, variant: TimelineVariant, horizontal: boolean): ViewStyle => ({
   // Side by side the card grows down to its row's height; `flex: 1` there would give it none on a device.
   ...(horizontal ? { flexGrow: 1, maxWidth: '100%' } : { flex: 1 }),
-  backgroundColor: alpha(theme.palette.background.paper, M.card.paperAlpha),
+  backgroundColor: ink.panes[0],
   borderWidth: 1,
-  borderColor: alpha(theme.palette.divider, M.card.borderAlpha),
+  borderColor: ink.border,
   borderRadius: theme.radius.md,
   boxShadow: ELEVATION_SHADOWS[1],
   ...(variant === 'compact'
@@ -60,27 +60,27 @@ export const cardStyle = (theme: UiTheme, variant: TimelineVariant, horizontal: 
 /** What the web's hover does to a card, for the finger that is on it. */
 export const liftedStyle: ViewStyle = { transform: [{ translateY: M.card.liftY }], boxShadow: ELEVATION_SHADOWS[8] };
 
-export const timestampStyle = (theme: UiTheme, textAlign: TextStyle['textAlign']): TextStyle => ({
+export const timestampStyle = (theme: UiTheme, ink: CardInk, textAlign: TextStyle['textAlign']): TextStyle => ({
   ...muiTypeStyle(theme, 'body1', M.timestamp.fontSize),
   fontWeight: MEDIUM,
   letterSpacing: M.timestamp.letterSpacing,
   textTransform: 'uppercase',
   textAlign,
-  color: theme.palette.text.secondary,
+  color: ink.quiet,
 });
 
-export const titleStyle = (theme: UiTheme, variant: TimelineVariant, textAlign: TextStyle['textAlign']): TextStyle => ({
+export const titleStyle = (theme: UiTheme, ink: CardInk, variant: TimelineVariant, textAlign: TextStyle['textAlign']): TextStyle => ({
   ...muiTypeStyle(theme, variant === 'compact' ? 'body2' : 'h6'),
   fontWeight: variant === 'compact' ? MEDIUM : '600',
   marginTop: theme.spacing(0.5),
   textAlign,
-  color: theme.palette.text.primary,
+  color: ink.title,
 });
 
-export const descriptionStyle = (theme: UiTheme, variant: TimelineVariant, textAlign: TextStyle['textAlign']): TextStyle => ({
+export const descriptionStyle = (theme: UiTheme, ink: CardInk, variant: TimelineVariant, textAlign: TextStyle['textAlign']): TextStyle => ({
   ...muiTypeStyle(theme, variant === 'compact' ? 'caption' : 'body2'),
   textAlign,
-  color: theme.palette.text.secondary,
+  color: ink.quiet,
 });
 
 export const CLOSED: ViewStyle = { display: 'none' };
@@ -89,24 +89,24 @@ export const CLOSED: ViewStyle = { display: 'none' };
 export const CLOSED_AT_WIDTH: ViewStyle & { visibility: 'hidden' } = { height: 0, marginTop: 0, overflow: 'hidden', visibility: 'hidden' };
 
 /** A finger's 44 px over the 34 the toggle takes in its row. */
-export const toggleStyle = (theme: UiTheme, focused: boolean): ViewStyle => ({
+export const toggleStyle = (ink: CardInk, focused: boolean): ViewStyle => ({
   width: M.mui.touchTarget,
   height: M.mui.touchTarget,
   margin: (M.mui.toggle - M.mui.touchTarget) / 2,
   borderRadius: M.mui.touchTarget / 2,
   alignItems: 'center',
   justifyContent: 'center',
-  ...(focused ? focusRing(theme) : null),
+  ...(focused ? focusRing(ink.ring) : null),
 });
 
-export const focusRing = (theme: UiTheme): ViewStyle => ({
+export const focusRing = (outlineColor: string): ViewStyle => ({
   outlineStyle: 'solid',
   outlineWidth: 2,
   outlineOffset: -2,
-  outlineColor: theme.palette.primary.main,
+  outlineColor,
 });
 
-export const chipStyle = (theme: UiTheme, scale: Scale): ViewStyle => ({
+export const chipStyle = (ink: CardInk['chip'], scale: Scale): ViewStyle => ({
   minHeight: scale(M.chip.minHeight),
   maxWidth: '100%',
   justifyContent: 'center',
@@ -114,14 +114,17 @@ export const chipStyle = (theme: UiTheme, scale: Scale): ViewStyle => ({
   paddingVertical: M.chip.paddingVertical,
   borderRadius: M.mui.chip.radius,
   borderWidth: 1,
-  borderColor: alpha(theme.palette.primary.main, M.chip.borderAlpha),
-  backgroundColor: alpha(theme.palette.primary.main, M.chip.fillAlpha),
+  borderColor: ink.border,
+  backgroundColor: ink.ground,
 });
 
-export const chipTextStyle = (theme: UiTheme): TextStyle => ({
+export const chipTextStyle = (theme: UiTheme, ink: CardInk['chip']): TextStyle => ({
   ...muiTypeStyle(theme, 'body1', M.chip.fontSize),
-  color: theme.palette.text.primary,
+  color: ink.word,
 });
+
+/** The web's sweep, painted flat in its first end. */
+export const actionLook = (theme: UiTheme): ReturnType<typeof actionInk> => actionInk(theme, CELEBRATION_GRADIENTS.violet);
 
 export const buttonStyle = (theme: UiTheme, pressed: boolean): ViewStyle => ({
   minWidth: M.mui.button.minWidth,
@@ -129,7 +132,7 @@ export const buttonStyle = (theme: UiTheme, pressed: boolean): ViewStyle => ({
   paddingVertical: M.mui.button.paddingVertical,
   paddingHorizontal: M.mui.button.paddingHorizontal,
   borderRadius: theme.radius.md,
-  backgroundColor: CELEBRATION_GRADIENTS.violet[0],
+  backgroundColor: actionLook(theme).fills[0],
   boxShadow: ELEVATION_SHADOWS[pressed ? 8 : 2],
 });
 
@@ -148,5 +151,5 @@ export const buttonTextStyle = (theme: UiTheme): TextStyle => ({
   fontWeight: MEDIUM,
   textTransform: 'uppercase',
   textAlign: 'center',
-  color: WHITE,
+  color: actionLook(theme).label,
 });

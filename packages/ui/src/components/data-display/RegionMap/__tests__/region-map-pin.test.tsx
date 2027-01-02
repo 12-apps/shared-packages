@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, type RenderOptions, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,6 +7,9 @@ import { projectionAt } from '../RegionMap.helpers';
 import { REGION_MAP_AREAS, REGION_MAP_CENTER, REGION_MAP_COPY } from '../RegionMap.fixtures';
 import { latLngAt, scaleMetres } from '../RegionMapPin';
 import type { RegionMapCenter, RegionMapPin } from '../RegionMap.types';
+import { UiProvider } from '../../../../provider/UiProvider';
+import { settingTheme } from '../../../../tokens/__tests__/contrast-settings';
+import { exactSeen } from '../../../../tokens/__tests__/measure';
 
 /**
  * The movable centre (`pin`, `ghost`, `dots`, `copy.scale`): a pin the viewer
@@ -21,7 +24,7 @@ function offset(east: number, north: number): RegionMapCenter {
   return latLngAt(REGION_MAP_CENTER, { x: east, y: -north });
 }
 
-function renderPin(pin: Partial<RegionMapPin> = {}, extra: Partial<React.ComponentProps<typeof RegionMap>> = {}) {
+function renderPin(pin: Partial<RegionMapPin> = {}, extra: Partial<React.ComponentProps<typeof RegionMap>> = {}, options: RenderOptions = {}) {
   const onDrop = vi.fn();
   const onMove = vi.fn();
   const view = render(
@@ -35,6 +38,7 @@ function renderPin(pin: Partial<RegionMapPin> = {}, extra: Partial<React.Compone
       pin={{ at: REGION_MAP_CENTER, label: 'Store', ariaLabel: ARIA, onDrop, onMove, ...pin }}
       {...extra}
     />,
+    options,
   );
   return { onDrop, onMove, ...view };
 }
@@ -59,6 +63,16 @@ describe('a draggable centre', () => {
     expect(pin).toHaveTextContent('Store');
     expect(pin).toHaveAttribute('data-region-pin');
     expect(screen.queryAllByTestId('map-center')).toHaveLength(0);
+  });
+
+  it('rings its focus at 3 on the paper under a brand too light to be seen', () => {
+    const theme = settingTheme('light', 4.5, 3, '#ffe082');
+    renderPin({}, {}, { wrapper: ({ children }) => <UiProvider theme={theme}>{children}</UiProvider> });
+
+    const classes = [...screen.getByRole('button', { name: ARIA }).classList];
+    const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]) as CSSStyleRule[];
+    const ring = rules.find((rule) => classes.some((name) => rule.selectorText === `.${name}:focus-visible`))!;
+    expect(exactSeen(ring.style.getPropertyValue('outline-color'), theme.palette.background.paper)).toBeGreaterThanOrEqual(3);
   });
 
   it('an arrow key moves it 50 m, as a move and a drop', () => {

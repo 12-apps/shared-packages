@@ -1,5 +1,5 @@
 import type { UiSolvedColor } from './brand-palette.types';
-import { alpha, isReadable } from './color';
+import { alpha, isReadable, shareOf } from './color';
 import { resolveContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
 import { inkOn, laidOver, worstRatio } from './hold-contrast';
@@ -135,7 +135,7 @@ export const roleDial = (percent: number, fill: string, rest: string): string =>
 };
 
 /** The role's exact `main` at a `share` of itself, as it was drawn before the tokens existed: a bar painted in it, or what a calculated colour may not read under. */
-export const roleTyped = (role: PaintedRole, share: number): string => alpha(role.main, share);
+export const roleTyped = (role: PaintedRole, share: number): string => shareOf(role.main, share);
 
 /** {@link roleTyped} for a shadow, which no word is held on: a colour no arithmetic reads (`var(--brand)`, `color(…)`) is mixed by the browser. */
 export const roleTypedShadow = (role: PaintedRole, share: number): string =>

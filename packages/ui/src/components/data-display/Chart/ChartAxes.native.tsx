@@ -2,12 +2,10 @@ import * as React from 'react';
 import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import type { ChartInk } from './Chart.ink';
 import { CARTESIAN } from './Chart.metrics';
-import type { ChartProps } from './Chart.props.native';
 import type { AxisTick, CartesianLayout } from './chart-cartesian';
-import { gridInk, RECHARTS_INK } from './chart-look.native';
 import type { Side } from './chart-polar';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 /** The category axis' strip under the plot, in px at the web's type size. */
 export const AXIS_STRIP = 30;
@@ -23,9 +21,9 @@ interface ViewSize {
 const across = (y: number, from: number, to: number): string => `M${from},${y}H${to}`;
 const down = (x: number, from: number, to: number): string => `M${x},${from}V${to}`;
 
-export function ChartGrid({ layout, variant, ...size }: Size & { layout: CartesianLayout; variant: ChartProps['variant'] }): React.JSX.Element {
+export function ChartGrid({ layout, ink, ...size }: Size & { layout: CartesianLayout; ink: ChartInk }): React.JSX.Element {
   const { plot, grid } = layout;
-  const { stroke, opacity } = gridInk(useUiTheme(), variant);
+  const { stroke, opacity } = ink.grid;
   const lines = [
     ...grid.horizontal.map((y) => across(y, plot.x0, plot.x1)),
     ...grid.vertical.map((x) => down(x, plot.y0, plot.y1)),
@@ -38,7 +36,7 @@ export function ChartGrid({ layout, variant, ...size }: Size & { layout: Cartesi
 }
 
 /** Both axis lines and their marks. */
-export function AxisLines({ layout, ...size }: Size & { layout: CartesianLayout }): React.JSX.Element {
+export function AxisLines({ layout, ink, ...size }: Size & { layout: CartesianLayout; ink: ChartInk }): React.JSX.Element {
   const { plot, valueAxis, categoryAxis } = layout;
   const lines = [
     across(plot.y1, plot.x0, plot.x1),
@@ -48,7 +46,7 @@ export function AxisLines({ layout, ...size }: Size & { layout: CartesianLayout 
   ];
   return (
     <Svg {...size} style={styles.layer}>
-      <Path d={lines.join('')} stroke={RECHARTS_INK.axis} fill="none" />
+      <Path d={lines.join('')} stroke={ink.axis} fill="none" />
     </Svg>
   );
 }
@@ -86,16 +84,18 @@ interface AxisTextsProps {
   nameStrip: { left: number; width: number };
   xAxisLabel?: string;
   yAxisLabel?: string;
+  /** The colour of the axes' names. */
+  nameInk: string;
   style: TextStyle;
 }
 
 const keyed = (ticks: readonly AxisTick[]): Array<AxisTick & { key: string }> => ticks.map((tick) => ({ ...tick, key: `${tick.at}` }));
 
-export function AxisTexts({ layout, width, line, em, tickMargin, nameStrip, xAxisLabel, yAxisLabel, style }: AxisTextsProps): React.JSX.Element {
+export function AxisTexts({ layout, width, line, em, tickMargin, nameStrip, xAxisLabel, yAxisLabel, nameInk, style }: AxisTextsProps): React.JSX.Element {
   const { plot, valueAxis, categoryAxis } = layout;
   const reach = CARTESIAN.tickSize + tickMargin;
   const categoryY = plot.y1 + reach + CATEGORY_MIDDLE_EM * em;
-  const name = { ...style, color: RECHARTS_INK.axisName };
+  const name = { ...style, color: nameInk };
   return (
     <View style={styles.layer}>
       {keyed(valueAxis ?? []).map((tick) => (

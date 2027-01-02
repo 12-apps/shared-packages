@@ -24,7 +24,7 @@ export interface ChartTarget {
   rowAt: (point: ChartPoint) => number | null;
   /** What the tooltip of a row stands beside; `null` for a row that is not drawn. */
   anchorOf: (row: number, pressed: ChartPoint) => ChartPoint | null;
-  /** What marks the row behind the drawing: a line, or a filled band. */
+  /** What marks the row behind the drawing: a line, or a band that holds its bars. */
   cursorOf: (row: number) => { d: string; filled: boolean } | null;
   /** The row's points, drawn over the rest. */
   dotsOf: (row: number) => ActiveDot[];

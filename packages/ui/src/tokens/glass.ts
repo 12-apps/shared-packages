@@ -1,7 +1,7 @@
 import type { FillTheme } from './brand-fill';
 import { behind, inkThrough } from './brand-ramp';
 import { ABSOLUTE_INK } from './absolute-ink.core';
-import { alpha, blend, isReadable } from './color';
+import { blend, isReadable, shareOf } from './color';
 import { resolveContrast } from './contrast.core';
 import { type Absolutes, paintedOver, stepUntilHeld, worstRatio } from './hold-contrast';
 import type { SurfaceKeys } from './page-around';
@@ -17,7 +17,7 @@ export interface Glass {
 export const paneOf = (color: string, share: number): Glass => ({ color, share });
 
 /** The pane as one see-through colour. */
-export const glassOf = ({ color, share, layers = 1 }: Glass): string => alpha(color, layers === 1 ? share : 1 - (1 - share) ** layers);
+export const glassOf = ({ color, share, layers = 1 }: Glass): string => shareOf(color, layers === 1 ? share : 1 - (1 - share) ** layers);
 
 /** The pane as a layer an ink is held on. One of a colour no ratio can be read from is that colour, which a reader of layers leaves out. */
 export const glassLayer = (pane: Glass): string => (isReadable(pane.color) ? glassOf(pane) : pane.color);

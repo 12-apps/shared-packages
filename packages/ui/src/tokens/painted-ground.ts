@@ -1,7 +1,7 @@
 import { ABSOLUTE_INK } from './absolute-ink.core';
 import { alpha, isReadable } from './color';
 import { type ContrastLevel, resolveContrast } from './contrast.core';
-import { isTranslucent, paintedOver, rgbaValues, seenOver, stepUntilHeld, worstRatio } from './hold-contrast';
+import { groundsOver, isTranslucent, paintedOver, rgbaValues, seenOver, stepUntilHeld, worstRatio } from './hold-contrast';
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces } from './ink-for';
 import { fillAround, isAsTyped } from './page-around';
 import { remember } from './remember';
@@ -20,12 +20,9 @@ export type Paints = readonly InkLayer[];
 /** The fill of the `Box` around, or nothing where the page lies around. */
 export const fillOf = (theme: InkTheme): readonly string[] | undefined => (isAsTyped(theme) ? fillAround(theme) : undefined);
 
-/** `paints` as they are seen over `around`, calculated and as a screen cuts them ({@link seenOver}). A colour no ratio can be read from is left out. */
+/** `paints` as they are seen over `around`, calculated and as a screen cuts them ({@link seenOver}); none where a colour no ratio can be read from covers it ({@link groundsOver}). */
 const laidOn = (around: readonly string[], paints: Paints): readonly string[] =>
-  paints.reduce<readonly string[]>((under, layer) => {
-    const colours = [layer].flat().filter(isReadable);
-    return colours.length > 0 ? seenOver(colours, under) : under;
-  }, around);
+  paints.reduce<readonly string[]>((under, layer) => groundsOver(layer, under, seenOver), around);
 
 /** The least a screen can lay of a colour: the faint end of a shadow, or a gradient just past one of its stops. */
 export const FAINTEST = 1 / 255;
@@ -84,6 +81,7 @@ const calculated = (theme: InkTheme, { ink, paints = [], typed = ink, as, stradd
   const loses = (shade: string): boolean =>
     seen.some((point) => [1, fades].some((share) => reads(shade, point, share) < Math.min(min, reads(typed, point, share))));
   const heldOn = (grounds: readonly string[]): string => {
+    if (grounds.length === 0) return ink;
     if (fades === 1) return inkFor(theme, { ink, on: [grounds], as: number });
     const worst = (shade: string): number => Math.min(...seen.map((point) => reads(shade, point)));
     return worst(ink) >= min ? ink : stepUntilHeld(alpha(ink, 1), worst, min, ABSOLUTE_INK);

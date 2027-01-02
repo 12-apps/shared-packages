@@ -5,10 +5,11 @@
  * see-through colour and the choice are the tokens' own; this file only says in which order they are asked. Both
  * renderers call it: it reads only what their two themes share.
  */
-import { blend, decomposeColor, getContrastRatio } from './color';
-import { resolveContrast } from './contrast.core';
-import { firstHeld, inkOn } from './hold-contrast';
-import { contrastText } from './ink-over';
+import { ABSOLUTE_INK } from './absolute-ink.core';
+import { blend, decomposeColor, getContrastRatio, isReadable } from './color';
+import { type ContrastLevel, resolveContrast, type UiContrastOptions } from './contrast.core';
+import { absoluteAway, absoluteOver, firstHeld, inkOn } from './hold-contrast';
+import { contrastText, DARK_TEXT_PRIMARY } from './ink-over';
 import type { RendererTheme } from './renderer-theme';
 
 /**
@@ -37,3 +38,23 @@ export function readableInk(
   const ratio = (index: number, ink = inks[index] ?? last): number => getContrastRatio(blend(background, ink, decomposeColor(ink).values[3] ?? 1), background);
   return inks[firstHeld([...inks.keys()], ratio, minimum, 0)] ?? last;
 }
+
+/** A theme that may declare its contrast: MUI's and `UiTheme` both do. */
+type DataTheme = RendererTheme & { contrast?: UiContrastOptions };
+
+/**
+ * The first of `inks` that reads on `ground`, a colour the data brings, at the number the theme declares; else black or
+ * white, whichever reads better there. On a ground no ratio can be read from it is the first of them, or white.
+ */
+export function inkOnData(theme: DataTheme, ground: string, inks: readonly string[], as: ContrastLevel = 'text'): string {
+  if (!isReadable(ground)) return inks[0] ?? ABSOLUTE_INK.white;
+  const best = absoluteOver([ground], ABSOLUTE_INK);
+  return readableInk(theme, ground, [...inks, best, absoluteAway(best, ABSOLUTE_INK)], resolveContrast(theme.contrast)[as]);
+}
+
+/**
+ * The ink of a figure on `ground`, a fill of the data: the first of `inks` that reads there, then the theme's own
+ * contrast text, then the product's soft black, then black or white.
+ */
+export const figureInk = (theme: DataTheme, ground: string, inks: readonly string[] = []): string =>
+  inkOnData(theme, ground, isReadable(ground) ? [...inks, theme.palette.getContrastText?.(ground) ?? contrastText(ground), DARK_TEXT_PRIMARY] : inks);

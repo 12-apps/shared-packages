@@ -1,13 +1,13 @@
 import * as React from 'react';
 import Svg, { G, Path } from 'react-native-svg';
 
+import type { ChartInk } from './Chart.ink';
 import { chartAnimationMs, resolveSeries, TOOLTIP } from './Chart.metrics';
 import type { ChartProps, ChartSeries } from './Chart.props.native';
 import { AxisLines, AxisTexts, ChartGrid } from './ChartAxes.native';
 import { ChartFrame, useLegendRoom, type ChartPlotProps } from './ChartFrame.native';
 import { plotFits, seriesKind, type CartesianKind, type CartesianLayout, type CartesianMark, type SeriesKind } from './chart-cartesian';
 import { useCartesian } from './chart-geometry.native';
-import { chartPalette, RECHARTS_INK } from './chart-look.native';
 import { Grow, Still, Uncover, useChartEntrance } from './chart-motion.native';
 import { circlePath, type ChartPoint } from './chart-paths';
 import { rowWords, seriesName } from './chart-reading.base';
@@ -71,7 +71,7 @@ const hasDots = ({ kind, series }: CartesianMark, composed: boolean, rows: numbe
   kind === 'line' ? composed || series.dot !== false : kind === 'area' && rows === 1;
 
 /** The points over the axis lines and there from the first frame, as recharts has them. */
-function DotsLayer({ layout, chart, inkOf, width, height }: SeriesLayersProps): React.JSX.Element | null {
+function DotsLayer({ layout, chart, inkOf, ink: { gap }, width, height }: SeriesLayersProps): React.JSX.Element | null {
   const composed = chart.type === 'composed';
   const marks = layout.marks.filter((mark) => hasDots(mark, composed, chart.data.length));
   if (marks.length === 0) return null;
@@ -85,7 +85,7 @@ function DotsLayer({ layout, chart, inkOf, width, height }: SeriesLayersProps): 
             <Path
               key={mark.index}
               d={dotsPath(mark.points)}
-              fill={area ? fill : RECHARTS_INK.dot}
+              fill={area ? fill : gap}
               fillOpacity={area ? (mark.series.fillOpacity ?? AREA_OPACITY) : undefined}
               stroke={stroke}
               strokeWidth={strokeWidthOf(mark, composed)}
@@ -100,6 +100,7 @@ function DotsLayer({ layout, chart, inkOf, width, height }: SeriesLayersProps): 
 interface SeriesLayersProps {
   layout: CartesianLayout;
   chart: ChartProps;
+  ink: ChartInk;
   inkOf: (mark: Pick<CartesianMark, 'series' | 'index' | 'kind'>) => MarkInk;
   width: number;
   height: number;
@@ -137,14 +138,14 @@ function SeriesLayers({ layout, chart, inkOf, width, height }: SeriesLayersProps
 
 /** Everything inside the plot's box, back to front. */
 function PlotLayers({ texts, ...layers }: SeriesLayersProps & { texts: ReturnType<typeof useCartesian>['texts'] }): React.JSX.Element {
-  const { layout, chart, width, height } = layers;
+  const { layout, chart, ink, width, height } = layers;
   return (
     <>
-      {chart.showCartesianGrid === false ? null : <ChartGrid layout={layout} variant={chart.variant} width={width} height={height} />}
+      {chart.showCartesianGrid === false ? null : <ChartGrid layout={layout} ink={ink} width={width} height={height} />}
       <SeriesLayers {...layers} />
-      <AxisLines layout={layout} width={width} height={height} />
+      <AxisLines layout={layout} ink={ink} width={width} height={height} />
       <DotsLayer {...layers} />
-      <AxisTexts layout={layout} xAxisLabel={chart.xAxisLabel} yAxisLabel={chart.yAxisLabel} {...texts} />
+      <AxisTexts layout={layout} nameInk={ink.axisName} xAxisLabel={chart.xAxisLabel} yAxisLabel={chart.yAxisLabel} {...texts} />
     </>
   );
 }
@@ -165,13 +166,13 @@ export function ChartCartesian(props: ChartPlotProps): React.JSX.Element {
   const text = useChartText(chart);
   const xAxisKey = chart.xAxisKey ?? 'name';
   const kind = (chart.type ?? 'line') as CartesianKind;
-  const palette = chartPalette(text.theme, chart.variant, chart.colors);
+  const { ink, palette } = text;
   const series = resolveSeries(chart.data, chart.series, xAxisKey, palette);
   const room = useLegendRoom(chart.showLegend !== false && series.length > 0);
   const { layout, texts, margin } = useCartesian(props, text, { kind, series, legendPx: room.px });
 
   const inkOf: SeriesLayersProps['inkOf'] = (mark) =>
-    markInk(kind === 'composed', mark.series, mark.kind, palette[mark.index % palette.length] ?? text.theme.palette.primary.main);
+    markInk(kind === 'composed', mark.series, mark.kind, palette[mark.index % palette.length] ?? ink.unset);
   const entries = series.map((one, index) => {
     const mark = { series: one, index, kind: seriesKind(kind, one) };
     return { name: seriesName(one), color: inkOf(mark).stroke, dashed: mark.kind !== 'bar' && Boolean(one.strokeDasharray) };
@@ -191,7 +192,7 @@ export function ChartCartesian(props: ChartPlotProps): React.JSX.Element {
       colorOf={colorOf}
       heads={[chart.xAxisLabel, chart.yAxisLabel]}
       rows={chart.data.map((row) => rowWords(row, words))}
-      plot={fits ? <PlotLayers layout={layout} chart={chart} inkOf={inkOf} width={width} height={height} texts={texts} /> : null}
+      plot={fits ? <PlotLayers layout={layout} chart={chart} ink={ink} inkOf={inkOf} width={width} height={height} texts={texts} /> : null}
       target={fits ? cartesianTarget(layout, kind === 'bar', pressedDots(layout, kind === 'line', colorOf)) : null}
     />
   );

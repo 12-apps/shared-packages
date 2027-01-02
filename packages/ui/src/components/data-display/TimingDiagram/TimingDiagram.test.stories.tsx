@@ -1,8 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent,waitFor, within } from 'storybook/test';
 
+import { PHASE_INK, type PhaseKey } from './timing-diagram-model';
 import { TimingDiagram } from './TimingDiagram';
+import { phaseMark } from './TimingDiagram.ink';
 import { PT_BR_TIMING_DIAGRAM_COPY } from '../../../pt-BR';
+import { decomposeColor, getContrastRatio } from '../../../tokens/color';
+import { TIMING_PHASES } from '../../../tokens/ink.core';
+import { createUiTheme } from '../../../tokens/theme';
 
 const meta: Meta<typeof TimingDiagram> = {
   args: { copy: PT_BR_TIMING_DIAGRAM_COPY },
@@ -624,39 +629,22 @@ export const ThemeVariationsTest: Story = {
   parameters: {
     theme: 'dark',
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, globals }) => {
     const canvas = within(canvasElement);
 
     // Verify theme support
     const container = canvas.getByRole('region', { name: PT_BR_TIMING_DIAGRAM_COPY.regionLabel });
     await expect(container).toBeInTheDocument();
 
-    // Check that segments have correct colors from phaseColors
-    const dnsSegment = container.querySelector('[data-testid="timing-segment-dns"]') as HTMLElement;
-    const dnsStyle = window.getComputedStyle(dnsSegment);
-    await expect(dnsStyle.background).toContain('rgb(156, 39, 176)'); // #9C27B0 in RGB
-
-    const connectSegment = container.querySelector(
-      '[data-testid="timing-segment-connect"]',
-    ) as HTMLElement;
-    const connectStyle = window.getComputedStyle(connectSegment);
-    await expect(connectStyle.background).toContain('rgb(33, 150, 243)'); // #2196F3 in RGB
-
-    const sslSegment = container.querySelector('[data-testid="timing-segment-ssl"]') as HTMLElement;
-    const sslStyle = window.getComputedStyle(sslSegment);
-    await expect(sslStyle.background).toContain('rgb(0, 188, 212)'); // #00BCD4 in RGB
-
-    const requestSegment = container.querySelector(
-      '[data-testid="timing-segment-request"]',
-    ) as HTMLElement;
-    const requestStyle = window.getComputedStyle(requestSegment);
-    await expect(requestStyle.background).toContain('rgb(76, 175, 80)'); // #4CAF50 in RGB
-
-    const responseSegment = container.querySelector(
-      '[data-testid="timing-segment-response"]',
-    ) as HTMLElement;
-    const responseStyle = window.getComputedStyle(responseSegment);
-    await expect(responseStyle.background).toContain('rgb(255, 152, 0)'); // #FF9800 in RGB
+    // Each bar begins in the colour the theme solves for its phase, and that colour reads 3 on the page.
+    const theme = createUiTheme({ mode: globals.theme === 'dark' ? 'dark' : 'light' });
+    for (const phase of Object.keys(PHASE_INK) as PhaseKey[]) {
+      const { backgroundImage, backgroundColor } = window.getComputedStyle(canvas.getByTestId(`timing-segment-${phase}`));
+      // The web fades the bar from that colour; native fills it.
+      const [painted = ''] = `${backgroundImage} ${backgroundColor}`.match(/rgba?\([^)]*\)/) ?? [];
+      await expect(decomposeColor(painted).values, phase).toEqual(decomposeColor(phaseMark(theme, TIMING_PHASES[PHASE_INK[phase]])).values);
+      await expect(getContrastRatio(painted, theme.palette.background.default), phase).toBeGreaterThanOrEqual(3);
+    }
 
     // Verify component renders properly in theme
     await expect(container).toHaveAttribute('role', 'region');
