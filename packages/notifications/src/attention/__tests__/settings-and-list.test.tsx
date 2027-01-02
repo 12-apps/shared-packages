@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createTheme, ThemeProvider } from '@12-apps/ui/mui/styles';
 
+// Named here too: the mutation check finds a file's tests by their own imports, not through the shared cases.
+import '../react/attention-others-list';
+import '../react/attention-preferences';
 import { AttentionQuickSettings } from '../react/attention-quick-settings';
 import { createAttentionPreferences } from '../react/preferences';
 
