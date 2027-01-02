@@ -18,10 +18,13 @@ type Story = StoryObj<typeof meta>;
 const ROUND = { width: 64, height: 64 };
 const TAB = { width: 40, height: 80 };
 
+/**
+ * On native this is the view the boxes are held in, so it is as tall as the
+ * window: there `inset` only fills the parent, which here has no height.
+ */
 function Stage(): React.JSX.Element {
   return (
-    // On native this is the view the boxes are held in, so it covers the window.
-    <Box position="fixed" inset={0} dataTestId="stage">
+    <Box position="fixed" inset={0} height={window.innerHeight} dataTestId="stage">
       <Draggable spot={{ x: 1 }} size={ROUND} margin={8} sideGap={24} foot={16} dataTestId="held">
         <Box width="px(64)" height="px(64)" radius="full" bg="primary" />
       </Draggable>
@@ -44,7 +47,8 @@ export const RestsWhereItsSpotSays: Story = {
   render: () => <Stage />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByTestId('stage');
+    const drawn = await canvas.findByTestId('stage');
+    await expect(drawn.getBoundingClientRect()).toMatchObject({ top: 0, height: window.innerHeight });
     /** What is left from a box to each edge of the stage, and its size. */
     const edgesOf = (id: string): Record<string, number> => {
       const stage = canvas.getByTestId('stage').getBoundingClientRect();
