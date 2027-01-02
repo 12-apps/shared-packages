@@ -33,12 +33,13 @@ const circles = (variant: WorkflowStepVariant): [string, Worn][] =>
   ]);
 
 wearsItsPaints(nativeShell, useUiTheme, {
-  draws: () => ({ ...Object.fromEntries(VARIANTS.map((variant) => [variant, bar({ variant })])), down: bar({ orientation: 'vertical' }) }),
+  draws: () => ({ ...Object.fromEntries(VARIANTS.map((variant) => [variant, bar({ variant })])), down: bar({ orientation: 'vertical' }), success: bar({ color: 'success' }) }),
   wears: {
     ...Object.fromEntries(VARIANTS.flatMap(circles)),
     "a step's ring": { on: 'default', part: circle(1), by: OUTLINE, state: 'focus-visible', is: (theme) => stepMark(theme, theme.palette.primary), mark: true },
     'the line after a step that is done': { on: 'default', part: line(0), by: GROUND, is: (theme) => stepMark(theme, theme.palette.primary), mark: true },
     'the line after a step that is not': { on: 'default', part: line(2), by: GROUND, is: (theme) => pendingLine(theme, theme.palette.primary) },
+    'the line after a done step of another colour': { on: 'success', part: line(0), by: GROUND, is: (theme) => stepMark(theme, theme.palette.success), mark: true },
     'the line down after a step that is done': { on: 'down', part: line(0), by: GROUND, is: (theme) => stepMark(theme, theme.palette.primary), mark: true },
     'the line down after a step that is not': { on: 'down', part: line(2), by: GROUND, is: (theme) => pendingLine(theme, theme.palette.primary) },
   },

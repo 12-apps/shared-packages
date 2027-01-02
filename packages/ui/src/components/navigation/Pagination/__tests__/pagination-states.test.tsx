@@ -1,4 +1,5 @@
 /** The web `Pagination` where MUI writes a state of its own: a page that is off, and one under the keyboard's focus (FUT-8234). */
+import { createTheme } from '@mui/material/styles/index.js';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -8,6 +9,7 @@ import { createUiTheme } from '../../../../tokens/theme';
 import { Pagination } from '../Pagination';
 import type { PaginationVariant } from '../Pagination.base';
 import { paginationPaint } from '../Pagination.paint';
+import { pageStates } from '../Pagination.styles';
 
 const LISTS = ['alone', 'after another'] as const;
 
@@ -66,4 +68,31 @@ describe.each(['light', 'dark'] as const)('the current page by %s', (mode) => {
 it('points at the current dot with the hover the theme states, where that one shows enough of a change', () => {
   const theme = createUiTheme({ mode: 'light' });
   expect(paginationPaint(theme, 'dots', 'primary').current.hover).toBe(paginationPaint(theme, 'rounded', 'primary').current.hover);
+});
+
+describe('the current page under a press', () => {
+  const theme = createTheme();
+  const sheet = (variant: PaginationVariant): string => JSON.stringify(pageStates(variant, 'primary', true)(theme));
+
+  it('keeps its own word in a minimal list, inside a whole ring', () => {
+    expect(sheet('minimal')).toContain(`"color":"${paginationPaint(theme, 'minimal', 'primary').word}"`);
+    expect(sheet('minimal')).toContain('inset 0 0 0 0.125rem currentColor');
+  });
+
+  it.each(['default', 'rounded'] as const)('takes its ripple under the number on a fill, and no ring inside it (%s)', (variant) => {
+    expect(sheet(variant)).toContain('Ripple');
+    expect(sheet(variant)).not.toContain('inset 0 0 0');
+  });
+
+  it('keeps the ripple of MUI on a dot, which has no number', () => {
+    expect(sheet('dots')).not.toContain('Ripple');
+  });
+});
+
+it('writes no number on a dot, by the rule of the dot itself', () => {
+  const { idle } = draw('light', 'dots', 'alone');
+  const own = [...document.querySelectorAll('style')].flatMap((style) => [...(style.sheet?.cssRules ?? [])]).filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.selectorText.endsWith('.MuiPaginationItem-page') && idle.matches(rule.selectorText));
+  const stated = (name: string): string[] => own.map((rule) => rule.style.getPropertyValue(name)).filter(Boolean);
+  expect([stated('font-size'), stated('overflow')]).toEqual([['0'], ['hidden']]);
+  expect(stated('text-indent')).toEqual([expect.stringMatching(/^(?:calc\()?-/u)]);
 });

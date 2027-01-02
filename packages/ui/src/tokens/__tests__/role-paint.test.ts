@@ -10,6 +10,7 @@ import {
   roleBannerLine,
   roleBannerWash,
   roleDial,
+  roleEdge,
   roleGradient,
   roleHalo,
   roleLine,
@@ -17,6 +18,7 @@ import {
   rolePressedWash,
   roleSelectedMark,
   roleSelectedWord,
+  roleTyped,
   roleWash,
   roleWashWord,
   roleWord,
@@ -194,6 +196,20 @@ describe('what a role is painted as', () => {
     const theme = { palette };
     expect([roleWord({ main: '#eeeeee' }), roleMark(theme, { main: '#eeeeee' })]).toEqual(['#eeeeee', '#eeeeee']);
     expect(roleMark(theme, { main: 'var(--brand)', ink: '#000000' })).toBe('var(--brand)');
+  });
+
+  it.each(['var(--brand)', 'color(display-p3 0.4 0.4 0.9)'])('paints a share of %s, which no ratio can be read from, by the browser', (main) => {
+    const role = { main };
+    const shares = {
+      wash: roleWash(role, 0.25),
+      pressed: rolePressedWash(role, { rest: 0.1, pressed: 0.25 }),
+      bannerWash: roleBannerWash(role, 0.25),
+      bannerLine: roleBannerLine(role, 0.25),
+      edge: roleEdge({ palette: createUiTheme().palette }, role, 0.25),
+      typed: roleTyped(role, 0.25),
+      halo: roleHalo(role, 0.25),
+    };
+    for (const [part, painted] of Object.entries(shares)) expect(painted, part).toBe(`color-mix(in srgb, ${main} 25%, transparent)`);
   });
 
   it('leaves behind the colours of a main the host has since replaced', () => {
