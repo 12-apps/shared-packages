@@ -10,7 +10,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import { markHere, mutedHere } from '../../../tokens/words-on-fill';
 import React from 'react';
 
-import { outlinedAction } from '../../../tokens/control-ink';
+import { outlinedActionStyles } from '../../form/Button/Button.styles';
 import { EmptyState } from '../EmptyState/EmptyState';
 import { Stepper } from '../Stepper/Stepper';
 import type { SectionOnboardingProps } from './SectionOnboarding.types';
@@ -81,9 +81,10 @@ const ConfiguredSummary: React.FC<
         <Button
           variant="outlined"
           size="small"
+          disableFocusRipple
           onClick={onToggle}
           aria-expanded={expanded}
-          sx={outlinedAction(theme, theme.palette.primary, theme.palette.action.hoverOpacity)}
+          sx={outlinedActionStyles(theme, theme.palette.primary)}
           data-testid={`${dataTestId}-edit-toggle`}
         >
           {expanded ? collapseLabel : editLabel}

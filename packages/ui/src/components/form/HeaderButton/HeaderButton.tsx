@@ -3,12 +3,13 @@
 import Box from '@mui/material/Box/index.js';
 import Button from '@mui/material/Button/index.js';
 import type { ButtonProps } from '@mui/material/Button/index.js';
-import { useTheme } from '@mui/material/styles/index.js';
+import { type Theme, useTheme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { inheritFill } from '../../../tokens/inherit-fill';
 import { sxRem } from '../../../tokens/relative';
 import { PANEL_DISMISS_ATTRIBUTE } from '../../feedback/Dialog/Dialog.focus';
+import { plainButtonStates } from '../Button/Button.styles';
 import { OnFill } from '../../layout/Box/on-fill';
 import type { HeaderButtonBaseProps } from './HeaderButton.base';
 import {
@@ -34,6 +35,19 @@ export interface HeaderButtonProps extends HeaderButtonBaseProps {
 }
 
 /**
+ * A button in the page's own ink: MUI's two greys, held under the label it writes on them (the resting one where a tap
+ * leaves `:hover` on), with the press and the ring of the library's own Button. MUI's ripple is the word's ink over the
+ * word, which took it to 3.19 (FUT-8231).
+ */
+function inheritedStyles(theme: Theme, contained: boolean) {
+  const { primary } = theme.palette.text;
+  if (!contained) return plainButtonStates(theme, 'outline', { backgroundColor: 'transparent', color: 'inherit' });
+  const backgroundColor = inheritFill(theme, false);
+  const hover = { backgroundColor, '@media (hover: hover)': { backgroundColor: inheritFill(theme, true) } };
+  return { backgroundColor, '&:hover': hover, ...plainButtonStates(theme, 'solid', { backgroundColor, color: primary }) };
+}
+
+/**
  * What MUI fills a contained button with, for a word its host puts in it (a glyph in `Text`): `main` at rest, `dark`
  * under a pointer that hovers. No ink reads on both steps of every role, and a fill moved to keep the glyph's would
  * take the label MUI writes under what it reads there, so the glyph's ink follows the fill. The grey MUI paints for
@@ -48,8 +62,7 @@ function useFill({ variant, color, disabled }: Required<Pick<HeaderButtonProps, 
   const painted = variant === 'contained' && !disabled;
   return {
     fill: painted ? (color === 'inherit' ? inheritFill(theme, hovered) : theme.palette[color][step]) : undefined,
-    // MUI's own two greys, held under the label it writes on them.
-    greys: painted && color === 'inherit' ? { backgroundColor: inheritFill(theme, false), '&:hover': { '@media (hover: hover)': { backgroundColor: inheritFill(theme, true) } } } : undefined,
+    inherited: color === 'inherit' ? inheritedStyles(theme, painted) : undefined,
     opaque: painted,
     // MUI paints its hover where the device has one, and a tap leaves it on as the browser's own events do.
     onMouseEnter: () => setHovered(window.matchMedia?.('(hover: hover)').matches ?? true),
@@ -81,7 +94,7 @@ export function HeaderButton({
   // the display:none label, so on mobile it reads as a compact icon button.
   const labelDisplay = { xs: 'none', [collapseBelow]: 'inline' };
   const horizontalPad = { xs: HEADER_BUTTON_PADDING_UNITS.collapsed, [collapseBelow]: HEADER_BUTTON_PADDING_UNITS.expanded };
-  const { fill, opaque, greys, ...mouse } = useFill({ variant, color, disabled });
+  const { fill, opaque, inherited, ...mouse } = useFill({ variant, color, disabled });
   return (
     <Button
       variant={variant}
@@ -89,6 +102,7 @@ export function HeaderButton({
       size="medium"
       onClick={onClick}
       {...mouse}
+      disableFocusRipple={color === 'inherit'}
       disabled={disabled}
       fullWidth={fullWidth}
       aria-label={typeof text === 'string' ? text : undefined}
@@ -105,7 +119,7 @@ export function HeaderButton({
         py: HEADER_BUTTON_PADDING_Y_UNITS,
         fontSize: sxRem(HEADER_BUTTON_FONT_SIZE),
         textTransform: 'none',
-        ...greys,
+        ...inherited,
       }}
     >
       <OnFill fill={fill} opaque={opaque}>

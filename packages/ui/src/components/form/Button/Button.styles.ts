@@ -6,11 +6,12 @@ import { BUTTON_SIZES, DENSE_STEP, INLINE_TAP_HEIGHT, type ButtonSizeMetrics } f
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
 import { isReadable } from '../../../tokens/color';
 import { resolveContrast } from '../../../tokens/contrast.core';
+import { outlinedAction } from '../../../tokens/control-ink';
 import { glowBrightness } from '../../../tokens/held-pair';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem, rems } from '../../../tokens/relative';
-import { roleTyped } from '../../../tokens/role-paint';
+import { type PaintedRole, roleTyped } from '../../../tokens/role-paint';
 import { parsePx, type BoxPx } from '../../layout/Box/box-px';
 import { lengthCss } from '../../layout/Box/box-px-css';
 import type { TextSize } from '../../typography/Text/Text.base';
@@ -361,6 +362,15 @@ export const plainButtonStates = (theme: Theme, variant: 'solid' | 'outline', pa
   ...plainButtonPress(theme, variant, paint),
   ...focusRingStyles(theme, variant),
 });
+
+/**
+ * A MUI `outlined` button that is the action of a state, such as the retry of an ErrorState: its inks
+ * ({@link outlinedAction}), its press and its keyboard ring. It goes with `disableFocusRipple` too.
+ */
+export const outlinedActionStyles = (theme: Theme, role: PaintedRole): CSSObject => {
+  const inks = outlinedAction(theme, role, theme.palette.action.hoverOpacity);
+  return { ...inks, ...plainButtonStates(theme, 'outline', { backgroundColor: 'transparent', color: inks.color }) };
+};
 
 /** The press of an icon button that has a ring and inks of its own: nothing under the icon, a ring inside its edge. */
 export const plainIconPress = (theme: Theme): CSSObject => plainButtonPress(theme, 'outline', { backgroundColor: 'transparent', color: 'inherit' });

@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 
 import { ModalStackProvider, StackedModal, StackedModalContent } from '../../feedback/StackedModal';
 import { Button } from '../../form/Button';
+import { Box } from '../../layout/Box';
 import { Text } from '../../typography/Text';
 import { TopLayer } from './TopLayer';
 
@@ -45,12 +46,12 @@ function OverPanel(): React.JSX.Element {
         </StackedModalContent>
       </StackedModal>
       <TopLayer open={layer} onClose={() => setLayer(false)} label="Camera" initialFocusRef={close} dataTestId="top-layer">
-        <div style={{ flex: 1, background: '#000', padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <Box flex={1} bg="inverse" p={3} gap={2}>
           <Button ref={close} variant="outline" onClick={() => setLayer(false)}>
             Close the camera
           </Button>
-          <Text style={{ color: '#fff' }}>Point at the code.</Text>
-        </div>
+          <Text ink="inverse">Point at the code.</Text>
+        </Box>
       </TopLayer>
     </ModalStackProvider>
   );

@@ -402,3 +402,21 @@ describe('HeaderButton (native): a word for a glyph', () => {
     expect(ink()).toBe(rest);
   });
 });
+
+it.each((['light', 'dark'] as const).flatMap((mode) => [4.5, 7].flatMap((text) => (['contained', 'outlined', 'text'] as const).map((variant) => [mode, text, variant] as const))))(
+  'keeps the word of an inherit button while a finger is on it: %s at %s, %s (FUT-8231)',
+  (mode, text, variant) => {
+    atWidth(1200);
+    const page = { ...createUiTheme({ mode }), contrast: { text } };
+    render(<UiProvider theme={page}><HeaderButton text="Voltar" icon={icon} variant={variant} color="inherit" /></UiProvider>);
+    fireEvent.keyDown(button(), { key: 'Enter' });
+    const { backgroundColor, boxShadow } = styleOf(button());
+    expect(variant === 'contained' || boxShadow !== '', 'the press is drawn').toBe(true);
+    const ink = styleOf(screen.getByText('Voltar')).color;
+    const { background } = page.palette;
+    for (const ground of [background.default, background.paper]) {
+      const under = /^(?:transparent|rgba\(0, 0, 0, 0\)|)$/u.test(backgroundColor) ? ground : backgroundColor;
+      expect(exactSeen(ink, under), `${ink} on ${under}`).toBeGreaterThanOrEqual(text);
+    }
+  },
+);
