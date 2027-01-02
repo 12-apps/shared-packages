@@ -109,7 +109,7 @@ export function FormChrome({
       {/* ONE row (the prototype's header): the pill, then Ver tudo while creating
           or the status strip while editing, and the pendências at its end. */}
       <Box direction="row" align="center" columnGap={1} minHeight="px(40)">
-        <Box shrink={0}>
+        <Box direction="row" shrink={0}>
           <StatePill copy={copy} editing={editing} dirty={dirty} />
         </Box>
         {seeAll && (
