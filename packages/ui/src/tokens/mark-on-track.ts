@@ -1,4 +1,3 @@
-import { isReadable } from './color';
 import { resolveContrast } from './contrast.core';
 import { worstRatio } from './hold-contrast';
 import { groundsUnder, type InkLayer } from './ink-for';
@@ -12,7 +11,6 @@ type InkTheme = Parameters<typeof statedMark>[0];
  * between two grounds that no shade shows on both, neither is given up for the other.
  */
 const neverLess = (theme: InkTheme, own: string, held: string, track: InkLayer): string => {
-  if (held === own || !isReadable(own)) return held;
   const { nonText } = resolveContrast(theme.contrast);
   const shows = (ink: string, ground: string): number => worstRatio(ink, [ground], nonText);
   const isLess = (ground: string): boolean => shows(held, ground) < Math.min(nonText, shows(own, ground));
