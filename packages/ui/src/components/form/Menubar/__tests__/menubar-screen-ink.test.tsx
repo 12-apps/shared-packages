@@ -36,6 +36,13 @@ const drawn = (variant: (typeof VARIANTS)[number], rules: Record<string, object>
   return screen.getByTestId('menubar-button-help');
 };
 
+/** The press ripple's layer, as MUI lays it in `part`. */
+const rippleIn = (part: Element): Element => {
+  const root = part.appendChild(document.createElement('span'));
+  root.className = 'MuiTouchRipple-root';
+  return root;
+};
+
 afterEach(cleanup);
 
 describe.each(VARIANTS)('a button of a %s bar', (variant) => {
@@ -55,10 +62,9 @@ describe.each(VARIANTS)('a button of a %s bar', (variant) => {
 
   it('is held with a ring in the colour the screen writes, and has its icon in it', () => {
     const button = drawn(variant, { '& .MuiButton-root.MuiButton-root': { color: INK, backgroundColor: GROUND } });
-    const ripple = button.appendChild(document.createElement('span'));
-    ripple.className = 'MuiTouchRipple-root';
+    const glyph = screen.getByTestId('menubar-button-help').querySelector('svg') as SVGElement;
     const pressed = pageIn(['hover', 'active', 'held']);
-    expect(pressed.stated(ripple, 'box-shadow')).toMatch(/^inset 0 0 0 \S+ currentcolor$/iu);
-    expect(pressed.inherited(button.querySelector('svg') as SVGElement, 'color')).toBe(INK);
+    expect(pressed.stated(rippleIn(button), 'box-shadow')).toMatch(/^inset 0 0 0 \S+ currentcolor$/iu);
+    expect(pressed.inherited(glyph, 'color')).toBe(INK);
   });
 });
