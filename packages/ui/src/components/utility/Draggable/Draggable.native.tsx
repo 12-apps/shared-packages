@@ -18,6 +18,7 @@ import { splitTestId } from '../../../platform/test-id';
 import { useDragFlag, useWebTouch } from '../../../platform/use-swipe.native';
 import { useBreakpointUp } from '../../../provider/use-breakpoint.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { BoxButton } from '../../layout/BoxButton/BoxButton.native';
 import type { DraggableBaseProps, DraggableDrop, DraggableSize } from './Draggable.base';
 import {
   DRAGGABLE_SHADOW,
@@ -25,6 +26,7 @@ import {
   drawnAt,
   dropAt,
   heldBy,
+  lookOf,
   restingCorner,
   restingLeft,
   restingOf,
@@ -38,6 +40,7 @@ export type {
   DraggableBaseProps,
   DraggableDrop,
   DraggableGap,
+  DraggableLook,
   DraggableSize,
   DraggableSpot,
   DraggableState,
@@ -186,13 +189,37 @@ function useBoxStyle(props: DraggableBaseProps, resting: Resting, ground: Ground
     : { ...across(resting, ground), ...down(resting, ground) };
   return [
     { position: 'absolute', zIndex: props.zIndex ?? theme.zIndex.drawer, alignItems: 'center' },
-    props.pressThrough ? styles.pressThrough : {},
+    props.pressThrough && !props.onPress ? styles.pressThrough : {},
     { flexDirection: props.direction ?? 'row', gap: props.gap ?? 0 },
     physical(place),
     props.onDrop ? handStyle(drop !== null) : {},
     props.lifted && drop ? shadowStyle() : {},
   ];
 }
+
+/** The box that is itself a button: what it shows is laid out inside it, and the hand is over it. */
+const Control = React.forwardRef<View, { props: DraggableBaseProps; dragging: boolean; children: React.ReactNode }>(
+  function Control({ props, dragging, children }, ref) {
+    const { testId, rest } = splitTestId(props);
+    const { direction = 'row', gap = 0, onPress, onDrop, look } = props;
+    const drawn = lookOf(look, dragging);
+    return (
+      <BoxButton
+        ref={ref}
+        type="button"
+        {...drawn}
+        {...dataSetOf({ ...drawn, ...rest })}
+        testID={testId}
+        aria-label={props['aria-label']}
+        aria-expanded={props['aria-expanded']}
+        onPress={() => onPress?.()}
+        style={[styles.control, { flexDirection: direction, gap }, onDrop ? handStyle(dragging) : {}]}
+      >
+        {children}
+      </BoxButton>
+    );
+  },
+);
 
 /**
  * The native `Draggable`: absolute in the view it is written in, which is the
@@ -201,6 +228,10 @@ function useBoxStyle(props: DraggableBaseProps, resting: Resting, ground: Ground
  *
  * A finger that travels past the responder's slop drags the box and cancels the
  * press under it; one that does not is a tap of whatever it landed on.
+ *
+ * With `onPress` the view that is dragged holds one `BoxButton`, which takes the
+ * name, the look, the ids and the ref: a `Pressable` has a responder of its own,
+ * and one view cannot have two.
  */
 export const Draggable = React.forwardRef<View, DraggableProps>(function Draggable(props, ref) {
   const { testId, rest } = splitTestId(props);
@@ -209,16 +240,19 @@ export const Draggable = React.forwardRef<View, DraggableProps>(function Draggab
   const ground = useGround(resting);
   const { drop, webRef, onLayout, handlers } = useFingerDrag(onDrop, resting, ground);
   const style = useBoxStyle(props, resting, ground, drop);
+  const dragging = drop !== null;
+  const drawn = typeof children === 'function' ? children({ dragging }) : children;
+  const control = props.onPress !== undefined;
+  const boxRef = useBothRefs(webRef, control ? null : ref);
   return (
-    <View
-      ref={useBothRefs(webRef, ref)}
-      {...dataSetOf(rest)}
-      {...handlers}
-      testID={testId}
-      onLayout={onLayout}
-      style={style}
-    >
-      {typeof children === 'function' ? children({ dragging: drop !== null }) : children}
+    <View ref={boxRef} {...(control ? {} : { ...dataSetOf(rest), testID: testId })} {...handlers} onLayout={onLayout} style={style}>
+      {control ? (
+        <Control ref={ref} props={props} dragging={dragging}>
+          {drawn}
+        </Control>
+      ) : (
+        drawn
+      )}
     </View>
   );
 });
@@ -227,4 +261,7 @@ export const Draggable = React.forwardRef<View, DraggableProps>(function Draggab
 (Draggable as InlineLevel).inlineLevel = true;
 
 // A created style: react-native-web writes an inline one as it is, and a browser knows no `box-none`.
-const styles = StyleSheet.create({ pressThrough: { pointerEvents: 'box-none' } });
+const styles = StyleSheet.create({
+  pressThrough: { pointerEvents: 'box-none' },
+  control: { alignItems: 'center', justifyContent: 'center' },
+});

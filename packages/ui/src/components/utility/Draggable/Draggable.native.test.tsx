@@ -429,6 +429,59 @@ describe('Draggable (native), drawn', () => {
 
 const PAGE = import.meta.glob<string>('./Draggable.md', { query: '?raw', import: 'default', eager: true });
 
+describe('Draggable (native) that is itself a control', () => {
+  const own = (): HTMLElement => screen.getByRole('button', { name: 'Show' });
+  const place = (): CSSStyleDeclaration => window.getComputedStyle(own().parentElement as HTMLElement);
+  const setupControl = (props: Given = {}) => {
+    const onPress = vi.fn();
+    return { ...setup({ onPress, 'aria-label': 'Show', children: <Text>3</Text>, ...props }), onPress };
+  };
+
+  it('is one button with its name, its ids and its ref, in the view that is placed', () => {
+    const ref = React.createRef<View>();
+    setupControl({ ref, 'aria-expanded': false, 'data-place': 'left', look: { 'data-round': '' } });
+    expect(own()).toBe(box());
+    expect(ref.current).toBe(own());
+    expect(own()).toHaveAttribute('aria-expanded', 'false');
+    expect(own()).toHaveAttribute('data-place', 'left');
+    expect(own()).toHaveAttribute('data-round', '');
+    expect(place()).toMatchObject({ position: 'absolute', right: '12px' });
+  });
+
+  it('a press that stays presses it, a drag does not, and the tap right after one does', () => {
+    const { onPress, onDrop, finger } = setupControl();
+    const tap = (): void => {
+      finger.down(own(), 340, 420);
+      finger.up(own(), 340, 420);
+      fireEvent.click(own());
+    };
+    tap();
+    expect(onPress).toHaveBeenCalledExactlyOnceWith();
+    finger.down(own(), 340, 420);
+    finger.move(own(), 240, 420);
+    expect(place().left).toBe(`${INSETS.left + REST.left - 100}px`);
+    finger.up(own(), 240, 420);
+    fireEvent.click(own());
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onDrop).toHaveBeenCalledTimes(1);
+    tap();
+    expect(onPress).toHaveBeenCalledTimes(2);
+  });
+
+  it('is drawn by its look, and by another while dragged', () => {
+    const { finger } = setupControl({ look: ({ dragging }) => ({ width: dragging ? 'px(44)' : 'px(40)', height: 'px(80)' }) });
+    expect(window.getComputedStyle(own())).toMatchObject({ width: '40px', height: '80px', justifyContent: 'center', cursor: 'grab' });
+    finger.down(own(), 340, 420);
+    finger.move(own(), 240, 420);
+    expect(window.getComputedStyle(own())).toMatchObject({ width: '44px', cursor: 'grabbing' });
+  });
+
+  it('takes the press under pressThrough', () => {
+    setupControl({ pressThrough: true });
+    expect(place().pointerEvents).not.toBe('none');
+  });
+});
+
 describe('Draggable (native), the example of its page', () => {
   const { HelpButton } = docExample(PAGE, {
     react: React,

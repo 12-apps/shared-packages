@@ -1,5 +1,8 @@
 import type * as React from 'react';
 
+import type { WordsAroundProps } from '../../../platform/words-around';
+import type { BoxBaseProps } from '../../layout/Box/Box.base';
+
 /** A width and a height, in px on the web and dp on a device. */
 export interface DraggableSize {
   width: number;
@@ -32,6 +35,16 @@ export interface DraggableDrop extends DraggableSize {
 /** What the children may draw themselves by. */
 export interface DraggableState {
   dragging: boolean;
+}
+
+/** What of a `Box` is the place's own, and never its look. */
+type PlaceKey =
+  | ('children' | 'position' | 'inset' | 'top' | 'right' | 'bottom' | 'left' | 'zIndex')
+  | ('direction' | 'align' | 'justify' | 'gap' | 'hover' | 'testID' | 'dataTestId');
+
+/** How a box that is itself a control is drawn: a `Box`'s own look and size, and the `data-*` that go with them. */
+export interface DraggableLook extends Omit<BoxBaseProps, PlaceKey>, WordsAroundProps {
+  [attribute: `data-${string}`]: string | number | boolean | undefined;
 }
 
 /** One length, or one under and one from the theme's `sm` width up. */
@@ -71,6 +84,18 @@ export interface DraggableBaseProps {
   gap?: number;
   /** Casts a shadow of the children's own shape while dragged. Defaults to `false`. */
   lifted?: boolean;
+  /**
+   * Makes the box itself ONE control, a button, pressed by a tap, a click or a
+   * key and never by the end of a drag. Its children are then what that button
+   * shows, and hold no control. Left out, the box is only a place.
+   */
+  onPress?: () => void;
+  /** With `onPress`: the button's name, when what it shows does not say it. */
+  'aria-label'?: string;
+  /** With `onPress`: whether what the button opens is open. */
+  'aria-expanded'?: boolean;
+  /** With `onPress`: how the button is drawn, or a function that says it by whether it is being dragged. */
+  look?: DraggableLook | ((state: DraggableState) => DraggableLook);
   testID?: string;
   dataTestId?: string;
   'data-testid'?: string;

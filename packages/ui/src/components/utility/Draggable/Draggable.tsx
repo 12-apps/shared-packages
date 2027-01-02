@@ -4,14 +4,16 @@ import * as React from 'react';
 
 import { splitTestId } from '../../../platform/test-id';
 import { lengthCss } from '../../layout/Box/box-px-css';
+import { BoxButton } from '../../layout/BoxButton/BoxButton';
 import type { DraggableBaseProps, DraggableDrop } from './Draggable.base';
-import { DRAGGABLE_SHADOW_FILTER, drawnAt, heldBy, restingOf, shareOf, type Resting } from './Draggable.metrics';
+import { DRAGGABLE_SHADOW_FILTER, drawnAt, heldBy, lookOf, restingOf, shareOf, type Resting } from './Draggable.metrics';
 import { usePointerDrag } from './use-pointer-drag';
 
 export type {
   DraggableBaseProps,
   DraggableDrop,
   DraggableGap,
+  DraggableLook,
   DraggableSize,
   DraggableSpot,
   DraggableState,
@@ -78,10 +80,20 @@ function useBoxSx(props: DraggableBaseProps, drop: DraggableDrop | null): SxProp
     { flexDirection: props.direction ?? 'row', gap: screenPx(theme, props.gap ?? 0) },
     ...place,
     props.onDrop ? handSx(drop !== null) : {},
-    props.pressThrough ? PRESS_THROUGH_SX : {},
+    props.pressThrough && !props.onPress ? PRESS_THROUGH_SX : {},
     props.lifted ? { filter: drop ? DRAGGABLE_SHADOW_FILTER : 'none' } : {},
   ] as SxProps<Theme>;
 }
+
+/** What the box shows is centred in it, and a pointer over it says it is pressed: the hand of a drag goes over that. */
+const CONTROL_SX: SxProps<Theme> = { justifyContent: 'center', cursor: 'pointer' };
+
+/** The box as a control: its name, its state and what a press does. */
+const controlOf = (props: DraggableBaseProps, onPress: () => void) => ({
+  'aria-label': props['aria-label'],
+  'aria-expanded': props['aria-expanded'],
+  onClick: (): void => onPress(),
+});
 
 /** What is left for the element once the piece's own props are read: its `data-*` attributes. */
 function dataOf(props: DraggableBaseProps): Record<string, unknown> {
@@ -94,18 +106,36 @@ function dataOf(props: DraggableBaseProps): Record<string, unknown> {
  * A press that travels is a drag: the box follows it inside the screen, and
  * `onDrop` says where it was let go. A press that does not travel is a tap of
  * whatever was pressed inside. The box is only a place: it has no role, no
- * name and no tab stop, and the keyboard is its children's own.
+ * name and no tab stop, and the keyboard is its children's own. With `onPress`
+ * the box IS the control, one `<button>` that takes `look`.
  *
  * It is drawn where it is written, `position: fixed` and with no portal.
  */
-export const Draggable = React.forwardRef<HTMLDivElement, DraggableProps>(function Draggable(props, ref) {
+export const Draggable = React.forwardRef<HTMLElement, DraggableProps>(function Draggable(props, ref) {
   const { testId, rest } = splitTestId(props);
   const { onDrop, margin = 0, children } = props;
   const { drop, handlers } = usePointerDrag(onDrop, margin);
   const sx = useBoxSx(props, drop);
+  const dragging = drop !== null;
+  const box = { ...dataOf(rest as DraggableBaseProps), 'data-testid': testId, ...(onDrop ? handlers : {}) };
+  const drawn = typeof children === 'function' ? children({ dragging }) : children;
+  if (props.onPress) {
+    return (
+      <BoxButton
+        ref={ref as React.Ref<HTMLButtonElement>}
+        type="button"
+        {...lookOf(props.look, dragging)}
+        {...box}
+        {...controlOf(props, props.onPress)}
+        sx={[CONTROL_SX, sx].flat()}
+      >
+        {drawn}
+      </BoxButton>
+    );
+  }
   return (
-    <Box ref={ref} {...dataOf(rest as DraggableBaseProps)} data-testid={testId} {...(onDrop ? handlers : {})} sx={sx}>
-      {typeof children === 'function' ? children({ dragging: drop !== null }) : children}
+    <Box ref={ref} {...box} sx={sx}>
+      {drawn}
     </Box>
   );
 });

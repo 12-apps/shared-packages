@@ -7,7 +7,8 @@ reaches whatever was pressed inside.
 
 It is only a place. It draws nothing but its children, and it has no role, no
 name and no tab stop: the button inside keeps its own name, focus ring and
-keyboard.
+keyboard. With `onPress` the box is itself that button: see
+[One control](#one-control).
 
 ```tsx
 import { useState } from 'react';
@@ -70,6 +71,36 @@ scale, because a pointer is measured in them.
 | `gap` | `number` | `0` | The room between the children. |
 | `lifted` | `boolean` | `false` | Casts a shadow of the children's own shape while dragged. |
 | `dataTestId` | `string` | | On the box. Any other `data-*` attribute goes there too. |
+| `onPress` | `() => void` | | Makes the box itself one button, pressed by a tap, a click or a key. |
+| `aria-label` | `string` | | With `onPress`: the button's name. |
+| `aria-expanded` | `boolean` | | With `onPress`: whether what it opens is open. |
+| `look` | `DraggableLook \| (state) => DraggableLook` | | With `onPress`: how the button is drawn. The function form gets `{ dragging }`. |
+
+## One control
+
+When the thing that is dragged is a single button, give the `Draggable`
+`onPress` and it is that button: one element on the web, one `Pressable` on a
+device. `look` takes the size and the look of a `Box` (`bg`, `radius`,
+`corners`, `shadow`, `focusRing`, `text`…) and the `data-*` that go with them.
+What the button shows goes in the children, which hold no other control. The
+end of a drag never presses it, and the tap right after one does.
+
+```tsx
+<Draggable
+  spot={{ x: 1, y: 0.5 }}
+  size={{ width: 40, height: 80 }}
+  draggedSize={{ width: 44, height: 44 }}
+  onDrop={keep}
+  onPress={open}
+  aria-label="Show the button"
+  aria-expanded={false}
+  look={({ dragging }) => (dragging ? { width: 'px(44)', height: 'px(44)', radius: 'full', bg: 'primary' } : { width: 'px(40)', height: 'px(80)', bg: 'primary' })}
+>
+  <Text color="primary" ink="onFill">3</Text>
+</Draggable>
+```
+
+`pressThrough` says nothing here: there is nothing between the controls.
 
 ## Tap or drag
 

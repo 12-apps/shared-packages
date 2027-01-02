@@ -167,6 +167,38 @@ export const TabOnTheEdge: Story = {
   render: () => <EdgeTab />,
 };
 
+function OneControl(): React.JSX.Element {
+  const [{ spot, side }, setPlace] = useState<TabPlace>({ spot: { x: 1, y: 0.5 }, side: 1 });
+  const [taps, setTaps] = useState(0);
+  return (
+    <Page>
+      <Text>{`Toques: ${String(taps)}`}</Text>
+      <Draggable
+        spot={spot}
+        size={side === null ? BUBBLE : TAB}
+        draggedSize={BUBBLE}
+        onDrop={(drop) => setPlace(tabPlace(drop))}
+        onPress={() => setTaps(taps + 1)}
+        aria-label="Mostrar o botão"
+        look={({ dragging }) =>
+          dragging || side === null
+            ? { width: 'px(44)', height: 'px(44)', radius: 'full', bg: 'primary', shadow: 'md', focusRing: { width: 2 } }
+            : { width: 'px(40)', height: 'px(80)', corners: TAB_CORNERS[side], bg: 'primary', focusRing: { width: 2 } }
+        }
+        dataTestId="draggable"
+      >
+        <Text color="primary" ink="onFill" weight="bold">3</Text>
+      </Draggable>
+    </Page>
+  );
+}
+
+/** With `onPress` the box itself is the button: one element, named, pressed by a tap and never by a drag. */
+export const TheBoxIsTheButton: Story = {
+  args: { spot: { x: 1, y: 0.5 }, size: TAB },
+  render: () => <OneControl />,
+};
+
 /** With no `onDrop` the box only stands there: nothing drags it. */
 export const HeldInPlace: Story = {
   args: { spot: { x: 1, y: 0.5 }, size: ROUND },

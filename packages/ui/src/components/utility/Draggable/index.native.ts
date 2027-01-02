@@ -3,6 +3,7 @@ export type {
   DraggableBaseProps,
   DraggableDrop,
   DraggableGap,
+  DraggableLook,
   DraggableProps,
   DraggableSize,
   DraggableSpot,
