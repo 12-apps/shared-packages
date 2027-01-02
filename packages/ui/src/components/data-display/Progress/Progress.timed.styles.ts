@@ -3,7 +3,7 @@ import { alpha, keyframes } from '@mui/material/styles/index.js';
 
 import { TRACK_ALPHA } from './Progress.metrics';
 import { heldOnTrack } from './Progress.paint';
-import { barVariantStyles, getColorFromTheme, trackPaint } from './Progress.styles';
+import { getColorFromTheme, trackPaint } from './Progress.styles';
 import { timedTrack, type TimedFill } from './Progress.timed';
 import type { ProgressVariant } from './Progress.types';
 
@@ -26,7 +26,8 @@ export const timedFillStyles = (
   return {
     backgroundColor: ground,
     '& .MuiLinearProgress-bar': {
-      ...barVariantStyles(theme, variant, palette, held),
+      // A gradient and a glass bar mix their colours with what lies under them: they keep their own.
+      ...(variant === 'linear' && { backgroundColor: held(palette.main) }),
       // The track clips the start; the moving edge is straight, so scaling does not bend it.
       borderRadius: 0,
       transition: 'none',

@@ -75,19 +75,17 @@ export const barVariantStyles = (
   theme: Theme,
   variant: ProgressVariant | undefined,
   colorPalette: PaletteColor,
-  /** Moves each colour to where it shows; a bar that reports a value keeps its own. */
-  held: (color: string) => string = (color) => color,
 ): CSSObject => {
   switch (variant) {
     case 'linear':
-      return { backgroundColor: held(colorPalette.main) };
+      return { backgroundColor: colorPalette.main };
     case 'gradient':
       return {
-        background: `linear-gradient(90deg, ${held(colorPalette.main)} 0%, ${held(colorPalette.dark || colorPalette.main)} 100%)`,
+        background: `linear-gradient(90deg, ${colorPalette.main} 0%, ${colorPalette.dark || colorPalette.main} 100%)`,
       };
     case 'glass':
       return {
-        backgroundColor: held(alpha(colorPalette.main, GLASS_BAR_ALPHA)),
+        backgroundColor: alpha(colorPalette.main, GLASS_BAR_ALPHA),
         backdropFilter: `blur(${rem(theme, GLASS_BLUR_PX)})`,
         border: `1px solid ${alpha(colorPalette.main, GLASS_BAR_BORDER_ALPHA)}`,
       };

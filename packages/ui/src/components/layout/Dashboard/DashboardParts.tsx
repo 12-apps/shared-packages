@@ -42,11 +42,11 @@ import { DIALOG_ELEVATION, RAISED_POPUP, raisedPaper } from '../../../utils/rais
 const pointed = ({ palette: { action } }: Theme): string => alpha(action.active, action.hoverOpacity);
 
 /** The muted ink of a button that is only its icon: a mark, held on what the dashboard stands on, pointed at or not. */
-const triggerInk = (theme: Theme): string => 
+const triggerInk = (theme: Theme): string =>
   triggerMark(theme, (over) => statedMark(theme, theme.palette.text.secondary, over), pointed(theme));
 
 /** The primary of a button whose panel is shown: a mark, held on its selected ground and on the pointer's. */
-const shownInk = (theme: Theme): string => 
+const shownInk = (theme: Theme): string =>
   triggerMark(theme, (over) => markHere(theme, theme.palette.primary, over), pointed(theme), theme.palette.action.selected);
 
 /** Flexible spacer — everything composed after it is pushed to the right. */

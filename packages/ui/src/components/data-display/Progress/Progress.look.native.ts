@@ -58,18 +58,18 @@ export function trackStyle(
  * What the web's `barVariantStyles` paint. `gradient` is the one honest gap:
  * React Native core has no gradient fill, so it takes the first stop.
  */
-function barPaint(variant: ProgressVariant, palette: UiPaletteColor, held = (color: string): string => color): ViewStyle {
+function barPaint(variant: ProgressVariant, palette: UiPaletteColor): ViewStyle {
   switch (variant) {
     case 'gradient':
-      return { backgroundColor: held(palette.main) };
+      return { backgroundColor: palette.main };
     case 'glass':
       return {
-        backgroundColor: held(alpha(palette.main, GLASS_BAR_ALPHA)),
+        backgroundColor: alpha(palette.main, GLASS_BAR_ALPHA),
         borderWidth: 1,
         borderColor: alpha(palette.main, GLASS_BAR_BORDER_ALPHA),
       };
     default:
-      return { backgroundColor: held(palette.main) };
+      return { backgroundColor: palette.main };
   }
 }
 
@@ -88,12 +88,13 @@ export function barStyle(
   };
 }
 
-/** A bar that fills by itself: a straight moving edge, in the muted ink while it is held, each colour where it shows on the track. */
+/** A bar that fills by itself: a straight moving edge, in the muted ink while it is held, each where it shows on the track. */
 export const timedBarStyle = (theme: UiTheme, a: TimedFill & { variant: ProgressVariant; color: ColorValue }): ViewStyle => {
   const held = heldOnTrack(theme, trackGround(theme, a.color, a));
   return {
     borderRadius: 0,
-    ...barPaint(a.variant, progressPalette(theme, a.color), held),
+    // A gradient and a glass bar mix their colours with what lies under them on the web: they keep their own.
+    ...(a.variant === 'linear' ? { backgroundColor: held(progressPalette(theme, a.color).main) } : {}),
     ...(a.paused ? { backgroundColor: held(theme.palette.text.secondary) } : {}),
   };
 };
