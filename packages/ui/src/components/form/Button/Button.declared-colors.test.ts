@@ -68,3 +68,20 @@ it('a colour no ratio can be read from is drawn as it was given', () => {
   const palette = { ...theme.palette.primary, main: brand, dark: brand, light: brand };
   for (const variant of ['outline', 'glass', 'ghost', 'text']) expect(buttonVariantStyles(theme, variant, palette, 'primary').color).toBe(brand);
 });
+
+// The shadow is a share of the button's colour, and the library's arithmetic reads hex, rgb and hsl only: the whole tree threw.
+it.each(['color(display-p3 0.9 0.2 0.1)', 'var(--brand)', 'transparent'])('a glow in %s is drawn, a share of it in each shadow', (main) => {
+  const theme = themeAt('light', 7);
+  const glowIn = (variant: string, color: string): string => {
+    const palette = { ...getColorFromTheme(theme, color), main, dark: main, light: main };
+    const { boxShadow, '&:hover': lit } = buttonEmphasisStyles(theme, palette, true, false, variant, color) as Record<string, string & Record<string, string>>;
+    return `${boxShadow} ${lit!.boxShadow}`;
+  };
+  const shares = [60, 30, 70, 40].map((share) => `color-mix(in srgb, ${main} ${share}%, transparent)`);
+  for (const variant of ['solid', 'gradient', 'glass', 'outline', 'ghost', 'text'])
+    for (const color of ['primary', 'danger', 'neutral']) expect(() => glowIn(variant, color), `${variant} ${color}`).not.toThrow();
+  for (const [variant, color] of [['glass', 'primary'], ['glass', 'danger'], ['glass', 'neutral'], ['outline', 'neutral']] as const) {
+    expect(() => glowIn(variant, color), `${variant} ${color}`).not.toThrow();
+    expect(shares.filter((share) => !glowIn(variant, color).includes(share)), `${variant} ${color}`).toEqual([]);
+  }
+});

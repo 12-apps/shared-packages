@@ -4,6 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { focusRingStyles } from './Button.focus';
 import { BUTTON_SIZES, DENSE_STEP, INLINE_TAP_HEIGHT, type ButtonSizeMetrics } from './Button.metrics';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
+import { isReadable } from '../../../tokens/color';
 import { resolveContrast } from '../../../tokens/contrast.core';
 import { glowBrightness } from '../../../tokens/held-pair';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
@@ -101,8 +102,8 @@ export const buttonSize =
  *
  * MUI appends `.MuiTouchRipple-root` as the last child, absolutely positioned
  * at `z-index: 0`, so it painted OVER the label: a contained button held down
- * dropped its label to 2.9 to 3.5:1, and the focus pulsate (drawn by `glass`
- * alone now, see `focusRippleFor`) read 2.95 to 4.17:1 over it.
+ * dropped its label to 2.9 to 3.5:1, and the focus pulsate, which no variant
+ * draws any more (`focusRippleFor`), read 2.95 to 4.17:1 over it.
  *
  * `isolation: isolate` makes the button its own stacking context, so a
  * `z-index: -1` ripple stays ABOVE the button's own surface (fill, gradient,
@@ -169,16 +170,20 @@ const glowFactor = (theme: Theme, look: number, variant: string | undefined, pal
   return glowBrightness(look, ink, buttonLabelFills(theme, variant, palette, color), grounds, resolveContrast(theme.contrast).text);
 };
 
+/** The button's colour at a `share` of itself. One no arithmetic reads (`var(--brand)`, `color(…)`) is mixed by the browser. */
+const glowShade = (palette: ColorPalette, share: number): string =>
+  isReadable(palette.main) ? roleTyped(palette, share) : `color-mix(in srgb, ${palette.main} ${share * 100}%, transparent)`;
+
 // Glow effect - applied with !important to override variant shadows. Its
 // `&:hover` replaces the variant's (Button.tsx spreads it after), so a variant
 // that holds its own hover filter (the gradient's, held for its label) keeps it.
 const glowStyles = (theme: Theme, palette: ColorPalette, variant: string | undefined, color: string): CSSObject => {
   const ownHover = variantStyles(theme, variant, palette, color)['&:hover'] as CSSObject | undefined;
   return {
-    boxShadow: `${rems(theme, 0, 0, 20, 5)} ${roleTyped(palette, 0.6)}, ${rems(theme, 0, 0, 40, 10)} ${roleTyped(palette, 0.3)} !important`,
+    boxShadow: `${rems(theme, 0, 0, 20, 5)} ${glowShade(palette, 0.6)}, ${rems(theme, 0, 0, 40, 10)} ${glowShade(palette, 0.3)} !important`,
     filter: `brightness(${glowFactor(theme, GLOW_BRIGHTNESS.rest, variant, palette, color)})`,
     '&:hover': {
-      boxShadow: `${rems(theme, 0, 0, 25, 8)} ${roleTyped(palette, 0.7)}, ${rems(theme, 0, 0, 50, 15)} ${roleTyped(palette, 0.4)} !important`,
+      boxShadow: `${rems(theme, 0, 0, 25, 8)} ${glowShade(palette, 0.7)}, ${rems(theme, 0, 0, 50, 15)} ${glowShade(palette, 0.4)} !important`,
       filter: ownHover?.filter ?? `brightness(${glowFactor(theme, GLOW_BRIGHTNESS.hover, variant, palette, color)})`,
       transform: `translateY(${rem(theme, -2)}) scale(1.02)`,
     },

@@ -6,13 +6,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import type { UiTheme } from '../../../tokens/theme';
+import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box.native';
 import { Card } from '../../layout/Card/Card.native';
 import { COLORS, DECLARED, type Drawn, groundsIn, lostIn, type Place, PLACES, VARIANTS } from './__tests__/Button.contrast.cases';
 import { readingsAcross } from './__tests__/Button.disabled.cases';
 import { buttonPalette } from './Button.metrics';
-import { paintFor } from './Button.native';
+import { Button, paintFor } from './Button.native';
 import { waitingPaint } from './Button.native.activity';
 import { paintOnSoftGround } from './Button.native.ground';
 import { heldHere, pressedLook } from './Button.native.press';
@@ -110,4 +110,11 @@ describe('a native button drawn as a bar', () => {
     });
     expect(lost).toEqual([]);
   });
+});
+
+it.each(['color(display-p3 0.9 0.2 0.1)', 'var(--brand)', 'transparent'])('a glowing button in %s is drawn', (main) => {
+  const stock = createUiTheme({});
+  const theme = { ...stock, palette: { ...stock.palette, primary: { ...stock.palette.primary, main }, danger: { ...stock.palette.danger, main } } };
+  for (const color of ['primary', 'danger'] as const)
+    expect(() => render(<UiProvider theme={theme}><Button variant="glass" color={color} glow>Salvar</Button></UiProvider>), color).not.toThrow();
 });
