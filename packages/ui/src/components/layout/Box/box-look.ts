@@ -1,5 +1,5 @@
 import { BOX_SHADOW, type BoxShadowStep } from './Box.metrics';
-import { alpha } from '../../../tokens/color';
+import { glassOf, paneOf } from '../../../tokens/glass';
 import { drop, shadowListCss } from '../../../tokens/shadow';
 
 /**
@@ -29,7 +29,7 @@ export function shadowOf(
 ): string | undefined {
   if (shadow === undefined || shadow === 'none') return undefined;
   const { x = 0, y, blur, strength }: BoxShadowStep = BOX_SHADOW[shadow];
-  const ink = shadowColor === 'text' ? alpha(theme.palette.text.primary, strength) : blackAt(strength);
+  const ink = shadowColor === 'text' ? glassOf(paneOf(theme.palette.text.primary, strength)) : blackAt(strength);
   return shadowListCss(drop(y, blur, ink).map((fall) => ({ ...fall, offsetX: x })));
 }
 

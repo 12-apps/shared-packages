@@ -4,7 +4,7 @@ import { tintOf as typedMain } from '../../../tokens/declared-role';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { flatTint } from '../../../tokens/flat-tint';
 import { glassOf, paneOf } from '../../../tokens/glass';
-import { absoluteOver, inkOn, paintedOver } from '../../../tokens/hold-contrast';
+import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
 import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped, onWash, unwashed } from '../../../tokens/page-around';
@@ -146,7 +146,7 @@ const fillOf = (theme: UiTheme, { bg, bgStep, tint }: Fill): string | undefined 
 /** That fill as it shows: flattened on the `ground` under it, where there is one. */
 export function paintedOn(theme: UiTheme, props: Fill): string | undefined {
   const fill = fillOf(theme, props);
-  return fill === undefined || props.ground === undefined ? fill : inkOn(fill, background(theme, props.ground));
+  return fill === undefined || props.ground === undefined ? fill : paintedOver([fill], [background(theme, props.ground)])[0];
 }
 
 /** The two of them as they are, for the web: the fill laid over the ground. Undefined where the Box has not both. */

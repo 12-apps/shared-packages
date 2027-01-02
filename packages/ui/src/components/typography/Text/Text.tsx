@@ -32,6 +32,7 @@ import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
 import { parsePx } from '../../layout/Box/box-px';
+import { lengthCss } from '../../layout/Box/box-px-css';
 import { belowQuery } from '../../layout/Box/box-query';
 import { FIT, FIT_WIDTH, useFitLine } from './useFitLine';
 
@@ -74,7 +75,7 @@ const fontSizeFor = (theme: Theme, size: TextOwnSize | undefined): string | unde
   const drawnAt = stepFor(size)?.fontSize;
   if (drawnAt === undefined) return undefined;
   // `px(N)` stays that very px: the type scale does not move it.
-  return parsePx(size) === null ? rem(theme, drawnAt) : `${drawnAt}px`;
+  return parsePx(size) === null ? rem(theme, drawnAt) : lengthCss(theme, `px(${drawnAt})`);
 };
 
 const WEIGHT_MAP: Record<string, number> = TEXT_WEIGHTS;

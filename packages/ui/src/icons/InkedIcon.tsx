@@ -3,14 +3,15 @@ import * as React from 'react';
 
 import { iconFill } from './icon-color';
 import type { InkedIconProps } from './InkedIcon.types';
-import { parsePx } from '../components/layout/Box/box-px';
+import type { BoxPx } from '../components/layout/Box/box-px';
+import { lengthCss } from '../components/layout/Box/box-px-css';
 import { resolveTestId } from '../platform/test-id';
 import { useUiTheme } from '../provider/use-ui-theme';
 
-const Slot = styled('span', { shouldForwardProp: (prop) => prop !== 'held' })<{ held?: string }>(({ held }) => ({
+const Slot = styled('span', { shouldForwardProp: (prop) => prop !== 'held' })<{ held?: BoxPx }>(({ theme, held }) => ({
   display: 'inline-flex',
   flexShrink: 0,
-  ...(held !== undefined && { '& svg': { width: held, height: held } }),
+  ...(held !== undefined && { '& svg': { width: lengthCss(theme, held), height: lengthCss(theme, held) } }),
 }));
 
 /**
@@ -22,7 +23,7 @@ export function InkedIcon({ color, ink: step, size, disabled = false, children, 
   const theme = useUiTheme();
   const ink = disabled ? theme.palette.text.disabled : iconFill(theme, color, 'inherit', step);
   return (
-    <Slot held={size === undefined ? undefined : `${parsePx(size)}px`} data-testid={resolveTestId(ids)} style={{ color: ink }}>
+    <Slot held={size} data-testid={resolveTestId(ids)} style={{ color: ink }}>
       {children}
     </Slot>
   );

@@ -193,10 +193,11 @@ function writtenSize(style: TextProps['style'], own: TextStyle, size: TextOwnSiz
   return StyleSheet.flatten(style)?.fontSize ?? own.fontSize ?? textStepOf(size).fontSize;
 }
 
-/** `below`: the size it names while the container measures under its width, the text's own otherwise. */
-function useSizeBelow(own: TextOwnSize, below: TextBelow | undefined): TextOwnSize {
+/** `below`: the size it names while the container measures under its width; otherwise the text's own, or the one said around it. */
+function useSizeBelow(asked: TextOwnSize | undefined, below: TextBelow | undefined): TextOwnSize {
+  const { size: around = 'md' } = useWordsAround();
   const narrow = useBelowHolds(below);
-  return below !== undefined && narrow ? below.size : own;
+  return below !== undefined && narrow ? below.size : (asked ?? around);
 }
 
 /** The smallest share of its size a fitted line may be drawn at: low enough that no figure is cut before it. */
@@ -217,7 +218,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
       align: _align,
       ink: _ink,
       noWrap: _noWrap,
-      size: ownSize = around.size ?? 'md',
+      size: ownSize,
       below,
       weight = 'normal',
       family,

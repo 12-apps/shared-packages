@@ -1,3 +1,5 @@
+import { writePx } from './box-px-write';
+
 /** A child hung outside an edge of the box it stands in: see `hang` in `Box.base.ts`. */
 export interface BoxHang {
   side: 'above' | 'below';
@@ -5,19 +7,23 @@ export interface BoxHang {
   gap: number;
 }
 
-/** `hang` as CSS. */
-export const hangSx = (hang: BoxHang | undefined) =>
-  hang !== undefined && {
-    position: 'absolute',
-    left: '50%',
-    transform: 'translateX(-50%)',
-    [hang.side === 'below' ? 'top' : 'bottom']: `calc(100% + ${hang.gap}px)`,
-  };
+/** What a `View` takes of it. */
+interface Hung {
+  position: 'absolute';
+  left: '50%';
+  transform: { translateX: '-50%' }[];
+  top?: '100%';
+  bottom?: '100%';
+  marginTop?: number;
+  marginBottom?: number;
+}
 
 /** `hang` as a `View` draws it: Yoga works out no `calc()`, so the room is a margin. */
-export const hangStyle = (hang: BoxHang | undefined) => {
+export const hangStyle = (hang: BoxHang | undefined): Hung | null => {
   if (hang === undefined) return null;
   const past = '100%' as const;
   const across = { position: 'absolute' as const, left: '50%' as const, transform: [{ translateX: '-50%' as const }] };
-  return hang.side === 'below' ? { ...across, top: past, marginTop: hang.gap } : { ...across, bottom: past, marginBottom: hang.gap };
+  const room = `px(${hang.gap})` as const;
+  const placed: object = hang.side === 'below' ? { ...across, top: past, marginTop: room } : { ...across, bottom: past, marginBottom: room };
+  return writePx(placed, (px) => px) as Hung;
 };

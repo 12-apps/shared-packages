@@ -10,14 +10,14 @@ import type { UiPaletteKey } from '../../../tokens/theme';
 
 interface DiscProps extends Omit<GrowingHaloPace, 'delaysMs'> {
   delayMs: number;
-  color: string;
+  fill: string;
   from: HaloOrigin;
   corners: object;
   testID: string;
 }
 
 /** One disc: the size of its box at the start of a lap, grown and gone at its end. */
-function Disc({ scale, alpha, durationMs, delayMs, color, from, corners, testID }: DiscProps): React.JSX.Element {
+function Disc({ scale, alpha, durationMs, delayMs, fill, from, corners, testID }: DiscProps): React.JSX.Element {
   const lap = React.useRef(new Animated.Value(0)).current;
   const [started, setStarted] = React.useState(delayMs === 0);
 
@@ -49,7 +49,7 @@ function Disc({ scale, alpha, durationMs, delayMs, color, from, corners, testID 
         right: 0,
         bottom: 0,
         left: 0,
-        backgroundColor: color,
+        backgroundColor: fill,
         transformOrigin: from === 'center' ? 'center' : `${from} center`,
         transform: [{ scale: between(1, scale) }],
         opacity: started ? between(alpha, 0) : 0,
@@ -72,7 +72,7 @@ function GrowingDiscs({ color, pace, from, style, testID }: GrowingDiscsProps): 
   return (
     <>
       {delaysMs.map((delayMs, index) => (
-        <Disc key={`${pace}-${delayMs}`} {...look} delayMs={delayMs} color={theme.palette[color].main} from={from} corners={corners} testID={index === 0 ? testID : `${testID}-${index + 1}`} />
+        <Disc key={`${pace}-${delayMs}`} {...look} delayMs={delayMs} fill={theme.palette[color].main} from={from} corners={corners} testID={index === 0 ? testID : `${testID}-${index + 1}`} />
       ))}
     </>
   );

@@ -29,14 +29,14 @@ const sizeSx = (size: IconGlyphProps['size'], inline: boolean) => {
 };
 
 function GlyphShapes({ glyph, strokeWidth }: Pick<IconGlyphProps, 'glyph' | 'strokeWidth'>): React.JSX.Element {
-  const line = strokeWidth === undefined ? {} : { ...ICON_LINE, stroke: 'currentColor', strokeWidth };
+  const line = strokeWidth === undefined ? {} : { ...ICON_LINE, stroke: 'currentColor' };
   return (
     <>
       {iconCircles(glyph).map((circle, index) => (
-        <circle key={index} {...circle} {...line} />
+        <circle key={index} {...circle} {...line} strokeWidth={strokeWidth} />
       ))}
       {glyph.paths.map((d) => (
-        <path key={d} d={d} {...line} />
+        <path key={d} d={d} {...line} strokeWidth={strokeWidth} />
       ))}
     </>
   );

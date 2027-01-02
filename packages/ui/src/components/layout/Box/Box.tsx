@@ -14,7 +14,7 @@ import { flowSx, gridBelow, plainReset, plainRole } from './box-flow';
 import { warnOfFlow, type FlowUse } from './box-flow.warning';
 import { contentTheme } from './box-colors';
 import { groundSx, MOTION, roleSx, shadowCssOf, surfaceOf } from './box-roles';
-import { hangSx } from './box-hang';
+import { hangSx } from './box-hang-css';
 import { emptyMark, groupSx } from './box-group';
 import { useHover } from './box-hover';
 import { liftSx, ringOverLift } from './box-lift';
@@ -335,7 +335,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...surfaceSx(layout, muiTheme),
       ...roleSx(layout, muiTheme),
       groundSx(layout, theme),
-      hangSx(layout.hang),
+      hangSx(muiTheme, layout.hang),
       actsSx(layout, boxLayout.opacity !== undefined || layout.grayscale === 'faded', muiTheme, theme.spacing),
       controlsMarginSx(layout.controlsScrollMargin, theme),
       ...focusRingSx(layout, muiTheme, theme),
