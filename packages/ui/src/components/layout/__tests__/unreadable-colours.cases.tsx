@@ -12,7 +12,9 @@ import { statedMark } from '../../../tokens/words-on-fill';
  * calculates its ink from that colour has nothing to calculate, so it has to draw with what the host wrote.
  */
 
-const UNREADABLE = ['transparent', 'var(--x)', 'inherit', 'currentColor'] as const;
+const UNREADABLE = ['transparent', 'var(--x)', 'inherit', 'currentColor', 'color(display-p3 0 0 0)'] as const;
+
+type Unreadable = (typeof UNREADABLE)[number];
 
 const ROLES = ['primary', 'secondary', 'neutral', 'success', 'warning', 'danger', 'info'] as const;
 
@@ -22,6 +24,7 @@ type Palette = UiTheme['palette'];
 const TOKENS: Record<string, (palette: Palette, colour: string) => Partial<Palette>> = {
   ...Object.fromEntries(ROLES.map((role) => [`${role}.main`, (palette: Palette, main: string) => ({ [role]: { ...palette[role], main } })])),
   'background.paper': ({ background }, paper) => ({ background: { ...background, paper } }),
+  'action.active': ({ action }, active) => ({ action: { ...action, active } }),
   'action.hover': ({ action }, hover) => ({ action: { ...action, hover } }),
   'action.selected': ({ action }, selected) => ({ action: { ...action, selected } }),
   'text.secondary': ({ text }, secondary) => ({ text: { ...text, secondary } }),
@@ -81,6 +84,7 @@ export const partsOf = (kit: Record<Name, React.ElementType>, role: Role): Parts
   Progress: <kit.Progress value={40} variant="circular" showLabel color={role} />,
   'Progress track': <kit.Progress value={40} variant="circular" color={role} track />,
   'Progress on a role': <kit.Progress value={40} variant="circular" color="info" track={role} />,
+  'Progress timed': <kit.Progress fillMs={9} color={role} />,
   'Progress timed on a role': <kit.Progress fillMs={9} color="info" track={role} />,
   'Progress held': <kit.Progress fillMs={9} color="info" track paused />,
   'Avatar loading': <kit.Avatar fallback="a" color={role} loading />,
@@ -133,10 +137,14 @@ class Kept extends React.Component<{ children: React.ReactNode; onThrow: (error:
 /** Draws `parts` under `theme` in a `Box` with the props of `around`, and points at them where the renderer calculates on a press. */
 type Draw = (theme: UiTheme, parts: React.ReactElement, around: object) => void;
 
-/** What `main` throws on already, by part: those pairs are not asked for, and nothing else may join them. */
-type Thrown = Record<string, readonly string[]>;
+/** What `main` throws on already, by part: the tokens it cannot be drawn with. */
+export type Thrown = Record<string, readonly string[]>;
 
-export function unreadableColourCases(renderer: string, onMain: Thrown, parts: (role: Role) => Parts, draw: Draw): void {
+/** `thrown` for the colours MUI cannot read either, and `onColor` for `color()`, which it can. */
+export const thrownBy = (thrown: Thrown, onColor: Thrown) => (colour: Unreadable): Thrown => (colour.startsWith('color(') ? onColor : thrown);
+
+/** Every part is drawn, those that throw on main too: a part throws with the tokens stated for it, and with no other. */
+export function unreadableColourCases(renderer: string, onMain: (colour: Unreadable) => Thrown, parts: (role: Role) => Parts, draw: Draw): void {
   describe(`a colour no ratio can be read from, ${renderer}`, () => {
     it.each(UNREADABLE)('gives %s back as the layer it is, and calculates no ink on another in its place', (colour) => {
       expect(maybeOver(colour)).toBe(colour);
@@ -145,18 +153,19 @@ export function unreadableColourCases(renderer: string, onMain: Thrown, parts: (
       expect(statedMark(theme, secondary, [maybeOver(colour)])).toBe(statedMark(theme, secondary));
     });
 
-    it.each(Object.keys(TOKENS).flatMap((token) => UNREADABLE.map((colour) => [token, colour] as const)))('draws every part with %s as %s', (token, colour) => {
-      const thrown = new Set<string>();
+    it.each(Object.keys(TOKENS).flatMap((token) => UNREADABLE.map((colour) => [token, colour] as const)))('draws every part with %s as %s, but those main throws on', (token, colour) => {
+      const thrown = new Map<string, string>();
       const role = ROLES.find((name) => token === `${name}.main`) ?? 'primary';
+      const all = Object.entries(parts(role));
       for (const { place, mode, around } of placesFor(role)) {
-        const kept = Object.entries(parts(role))
-          .filter(([name]) => !onMain[name]?.includes(token))
-          .map(([name, part]) => (
-            <Kept key={name} onThrow={(error) => thrown.add(`${name}, ${place}: ${String(error).split('\n')[0]}`)}>{part}</Kept>
-          ));
+        const kept = all.map(([name, part]) => (
+          <Kept key={name} onThrow={(error) => thrown.set(name, `${name}, ${place}: ${String(error).split('\n')[0]}`)}>{part}</Kept>
+        ));
         draw(themeWith(mode, token, colour), <>{kept}</>, around);
       }
-      expect([...thrown]).toEqual([]);
+      const stated = all.map(([name]) => name).filter((name) => onMain(colour)[name]?.includes(token));
+      expect([...thrown].filter(([name]) => !stated.includes(name)).map(([, said]) => said)).toEqual([]);
+      expect(stated.filter((name) => !thrown.has(name))).toEqual([]);
     });
   });
 }

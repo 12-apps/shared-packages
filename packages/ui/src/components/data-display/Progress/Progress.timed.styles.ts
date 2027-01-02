@@ -5,7 +5,7 @@ import { TRACK_ALPHA } from './Progress.metrics';
 import { getColorFromTheme, trackPaint } from './Progress.styles';
 import { timedTrack, type TimedFill } from './Progress.timed';
 import type { ProgressVariant } from './Progress.types';
-import { glassOf, paneOf } from '../../../tokens/glass';
+import { glassLayer, paneOf } from '../../../tokens/glass';
 import { heldOnTrack } from '../../../tokens/mark-on-track';
 
 const fill = keyframes`
@@ -22,7 +22,7 @@ export const timedFillStyles = (
   const name = timedTrack(track);
   const palette = getColorFromTheme(theme, color);
   const named = name && trackPaint(theme, name);
-  const held = heldOnTrack(theme, named ?? glassOf(paneOf(palette.main, TRACK_ALPHA)));
+  const held = heldOnTrack(theme, named ?? glassLayer(paneOf(palette.main, TRACK_ALPHA)));
 
   return {
     ...(named && { backgroundColor: named }),

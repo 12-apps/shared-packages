@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 
-import { EVERY_ROLE, partsOf, unreadableColourCases } from './unreadable-colours.cases';
+import { EVERY_ROLE, partsOf, type Thrown, unreadableColourCases } from './unreadable-colours.cases';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Avatar } from '../../data-display/Avatar/index.native';
 import { Fact, Ledger, TagList } from '../../data-display/CardKit/list-card-parts.native';
@@ -47,7 +47,7 @@ const kit = {
 };
 
 /** A light, a shadow or a fade of the colour, calculated by `alpha`, which reads only what it can. */
-const ON_MAIN = {
+const ON_MAIN: Thrown = {
   'AnimatedIcon glass': ['background.paper', 'divider'],
   'AnimatedIcon glow': ['primary.main'],
   'Avatar bordered': ['divider'],
@@ -61,13 +61,14 @@ const ON_MAIN = {
   'Card gradient': ['primary.main'],
   ErrorState: ['background.paper', 'danger.main'],
   'LazyImage spinner': ['background.paper'],
+  'Progress timed': [...EVERY_ROLE],
   SequenceResolver: ['primary.main', 'warning.main'],
   'SequenceResolver step': ['background.paper', 'divider', 'warning.main'],
 };
 
 unreadableColourCases(
   'native',
-  ON_MAIN,
+  () => ON_MAIN,
   (role) => partsOf(kit, role),
   (theme, parts, around) => {
     render(<UiProvider theme={theme}><Box {...around}>{parts}</Box></UiProvider>);
