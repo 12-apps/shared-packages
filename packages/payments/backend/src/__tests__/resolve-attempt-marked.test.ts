@@ -156,6 +156,19 @@ describe('a marked call beside recorded attempts', () => {
     expect(w.ledger.all().map((row) => row.probeResult)).toEqual(['PROBE_FAILED', 'NOT_CHARGED']);
   });
 
+  it('does not speak for an open stop at a provider the mark does not name', async () => {
+    const elsewhere = world({ a: nothing, b: has('b') });
+    await elsewhere.left('STOPPED', { ...STOPPED, provider: 'b' });
+    await expect(elsewhere.ask(calls(['a']))).resolves.toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'b_1' } });
+  });
+
+  it('does not join a stop made with another reference, which is never asked about', async () => {
+    const other = world();
+    await other.left('STOPPED', { ...STOPPED, reference: 'another' });
+    await expect(other.ask(calls(['a']))).resolves.toMatchObject({ answer: 'CANNOT_SAY', reason: 'REFERENCE_MISMATCH' });
+    expect(other.ledger.all()).toHaveLength(1);
+  });
+
   it('is asked about beside a charge that was created and never stored', async () => {
     const w = world({ a: nothing, b: has('b') });
     w.reads.set('a_9', snapshot('a', 'PENDING', 'a_9'));
@@ -205,6 +218,13 @@ describe('a marked call beside a stored charge', () => {
     const paid = world({ a: has('a') });
     await paid.store(snapshot('a', 'DECLINED'));
     await expect(paid.ask(calls(['a']))).resolves.toMatchObject({ reason: 'ATTEMPT_UNPROVEN', message: expect.stringMatching(/a_1.*PAID/) });
+  });
+
+  it('does not read the stored decline again by its id', async () => {
+    const kept = world();
+    await kept.store(snapshot('a', 'DECLINED'));
+    await kept.left('SUCCEEDED', { providerChargeId: 'a_1' });
+    await expect(kept.ask(calls(['a']))).resolves.toMatchObject({ answer: 'CHARGE', charge: { snapshot: { status: 'DECLINED' } } });
   });
 
   it('sees a charge that lost its place in the store to the decline', async () => {
@@ -277,6 +297,12 @@ describe('who a charge may call', () => {
     w.connectStripe();
     await expect(w.gateway.providersFor!(TENANT, question('PIX'))).resolves.toEqual(['a', 'b', 'stripe']);
     await expect(w.gateway.providersFor!(TENANT, { method: 'PIX', currency: 'USD' })).resolves.toEqual([]);
+  });
+
+  it('leaves out who does not charge the currency by card', async () => {
+    const dollars = world({ a: nothing }, { methods: ['CARD'], currencies: ['BRL'] });
+    dollars.connectStripe();
+    await expect(dollars.gateway.providersFor!(TENANT, { method: 'CARD', currency: 'USD' })).resolves.toEqual(['stripe']);
   });
 
   it('is the owner of a saved card, and whoever needs no card from us', async () => {
