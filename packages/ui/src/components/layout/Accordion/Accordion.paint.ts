@@ -53,8 +53,9 @@ export const panelInk = (theme: RendererTheme, variant: AccordionVariant, disabl
   const word = wordUnder(inside, inside.palette.text.primary, headerLayers(inside));
   if (!fillOf(inside)) return word;
   // On a fill the glass is see-through: the word is held on it again as a screen cuts its colours, a level under the mix.
-  const { rest, hover, expanded: open } = panelPaint(theme).glass;
-  const glass = (expanded ? [open] : [rest, hover, open]).map(({ ground }) => ground);
+  const { rest, expanded: open } = panelPaint(theme).glass;
+  // A closed panel turns open under its word, and the glass under a pointer lies between the two.
+  const glass = (expanded ? [open] : [rest, open]).map(({ ground }) => ground);
   return inkOnPaint(theme, { ink: word, paints: [glass, ...headerLayers(inside)], as: 'text' });
 };
 

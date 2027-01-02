@@ -13,6 +13,7 @@ import { pageIn, type State } from '../../../../test-utils/__tests__/painted-wor
 import { seenOver, worstRatio } from '../../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../../tokens/theme';
 import { Box } from '../../Box/Box';
+import { Card } from '../../Card/Card';
 import { Accordion, AccordionSummary } from '../Accordion';
 
 const STORE = { primary: { main: '#b71c1c', contrastText: '#ffffff' } };
@@ -70,6 +71,27 @@ it('the word of an open glass panel is the one the theme holds for it, where tha
   const theme = themed('light at 4.5, own brand');
   const { panel } = glassOn(theme, 'success', true);
   expect(pageIn().stated(panel, 'color')).toBe(theme.palette.text.primary);
+});
+
+it('the word of a closed glass panel reads on the open glass too, which comes under it as it opens', () => {
+  const theme = createUiTheme({ mode: 'dark' });
+  const at = (open: boolean): Element => {
+    cleanup();
+    render(webShell.wrap(theme, <Box bg="success" dataTestId="fill"><Card variant="glass" dataTestId="card"><Accordion variant="glass" defaultExpanded={open}><AccordionSummary>Header</AccordionSummary></Accordion></Card></Box>));
+    return screen.getByTestId('accordion');
+  };
+  const ground = pageIn().stated(at(true), 'background', 'background-color') as string;
+  const ink = pageIn().stated(at(false), 'color') as string;
+  const fill = pageIn().stated(screen.getByTestId('fill'), 'background', 'background-color') as string;
+  const card = pageIn().stated(screen.getByTestId('card'), 'background', 'background-image') as string;
+  const under = seenOver(card.match(/rgba?\([^)]*\)/gu) ?? [], [fill]);
+  expect(worstRatio(ink, seenOver([ground], under), 4.5)).toBeGreaterThanOrEqual(4.5);
+});
+
+it('the word of a panel of paper on a fill is the one of the theme', () => {
+  const theme = createUiTheme({ mode: 'light' });
+  render(webShell.wrap(theme, <Box bg="primary"><Accordion><AccordionSummary>Header</AccordionSummary></Accordion></Box>));
+  expect(pageIn().stated(screen.getByTestId('accordion'), 'color')).toBe(theme.palette.text.primary);
 });
 
 describe('the icon of a header', () => {
