@@ -120,6 +120,15 @@ describe('HeaderButton: a word for a glyph', () => {
     expect([inheritFill(theme, false), inheritFill(theme, true)]).toEqual([theme.palette.grey[300], theme.palette.grey.A100]);
   });
 
+  it('takes the stock steps of that grey where a hand-made theme leaves its own out', () => {
+    const fills = (['light', 'dark'] as const).map((mode) => {
+      const { palette, ...rest } = createTheme({ palette: { mode } });
+      const bare = { ...rest, palette: { ...palette, grey: {} } } as unknown as Theme;
+      return [inheritFill(bare, false), inheritFill(bare, true)];
+    });
+    expect(fills).toEqual([['#e0e0e0', '#f5f5f5'], ['#424242', '#616161']]);
+  });
+
   it.each((['light', 'dark'] as const).flatMap((mode) => [[mode, undefined], [mode, 'inverse']] as const))('calculates every ink on that grey, and hands the page back to a paper laid on it, %s, in a Box %s', (mode, bg) => {
     const page = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text: 7 } })));
     const inks = (['primary', 'danger', 'neutral'] as const).flatMap((color) => (['onFill', 'onSolid'] as const).map((ink) => [color, ink] as const));

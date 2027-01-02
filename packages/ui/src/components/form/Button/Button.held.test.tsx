@@ -9,7 +9,7 @@ import { createUiTheme } from '../../../tokens/theme';
 import { FormHoldProvider, useFormHold } from '../FormHold';
 import { FormContainer, SubmitButton } from '../total-form';
 import { Button } from './Button';
-import { HELD_LABEL_MIN_CONTRAST, heldColors } from './Button.held';
+import { buttonHeldStyles, HELD_LABEL_MIN_CONTRAST, heldColors } from './Button.held';
 
 function Uploading(): null {
   useFormHold('photo', true);
@@ -17,6 +17,12 @@ function Uploading(): null {
 }
 
 describe('a held submit', () => {
+  it('drops the line its fill was given, at rest and under the pointer, and keeps its keyboard ring', () => {
+    const styles = buttonHeldStyles(createTheme());
+    for (const state of ['&&', '&&:hover']) expect(styles[state]).toMatchObject({ outline: 'none', borderColor: 'transparent' });
+    expect(styles['&&:focus-visible']).toHaveProperty('outline', expect.stringContaining('solid'));
+  });
+
   it('stays focusable and says it is held: aria-disabled, never disabled', () => {
     render(
       <FormContainer initialValues={{}} onSubmit={vi.fn()}>

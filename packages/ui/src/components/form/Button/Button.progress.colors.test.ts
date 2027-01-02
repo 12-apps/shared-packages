@@ -10,6 +10,7 @@ import {
   buttonProgressColors,
   drawnInk,
   labelContrast,
+  withContrast,
 } from './Button.progress.colors';
 
 /** The label sits on the track AND on the fill: both must read at AA. */
@@ -64,6 +65,13 @@ describe('Button progress colours at a stricter number', () => {
     expect(labelContrast(contrastText, strict.track)).toBeGreaterThanOrEqual(7);
     expect(labelContrast(contrastText, strict.fill)).toBeGreaterThanOrEqual(7);
     expect(getContrastRatio(strict.track, strict.fill)).toBeGreaterThanOrEqual(getContrastRatio(plain.track, plain.fill) - 0.01);
+  });
+});
+
+describe('a label no shade of the button can carry', () => {
+  it.each([['#808080', '#ffffff'], ['#bdbdbd', '#000000']])('under %s goes to the far end, the best there is', (ink, end) => {
+    const shade = withContrast('#1976d2', ink, 21);
+    expect(getContrastRatio(shade, end)).toBe(1);
   });
 });
 

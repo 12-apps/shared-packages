@@ -4,13 +4,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { softGround } from '../../../button-extras/index.native';
 import type { SoftGroundName } from './Button.base';
+import { paintOnGround } from './Button.ground';
 import { inkOn } from './Button.hover';
-import { buttonPalette } from './Button.metrics';
+import { BUTTON_WASH_ALPHA, buttonPalette } from './Button.metrics';
 import { Button, paintFor } from './Button.native';
 import { paintOnSoftGround, unmeasuredOnSoftGround } from './Button.native.ground';
 import { background } from '../../layout/Box/box-colors';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { decomposeColor } from '../../../tokens/color';
+import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { createUiTheme } from '../../../tokens/theme';
 import { useUnmeasuredGroundWarning } from './Button.ground.warning';
 
@@ -41,6 +44,14 @@ describe.each(['light', 'dark'] as const)('Button on a soft ground (native), %s 
       const own = paintFor(theme, variant, color, palette, active);
       return { own, held: paintOnSoftGround(theme, variant, color === 'neutral', palette, own, ground) };
     };
+
+    it('a neutral outline rests on the field border of its ground, not of the page', () => {
+      const { own, held } = paints('outline', 'neutral');
+      const ink = theme.palette.text.primary;
+      const from = (edge: string): string | undefined => paintOnGround({ ground: fill, ink: String(own.label.color), tint: ink, litAlpha: BUTTON_WASH_ALPHA, edge }, ABSOLUTE_INK).edge;
+      expect(held.container.borderColor).toBe(from(resolveFieldEdge(theme.palette.divider, fill)));
+      expect(held.container.borderColor).not.toBe(from(String(own.container.borderColor)));
+    });
 
     it.each(VARIANTS.flatMap((variant) => COLORS.map((color) => [variant, color] as const)))('%s %s: one label ink makes 4.5:1 at rest and pressed', (variant, color) => {
       const { held } = paints(variant, color);

@@ -4,6 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { FormContainer, SubmitButton } from '../total-form';
 import { Button } from './Button';
+import { buttonProgressColors } from './Button.progress.colors';
+import { buttonProgressStyles } from './Button.progress';
+import { createTheme } from '../../../mui/styles';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { createUiTheme } from '../../../tokens/theme';
 
 /** FUT-4574's option C: the button is the bar of what it waits for. */
 describe('Button with progress', () => {
@@ -87,5 +92,16 @@ describe('SubmitButton forwards progress', () => {
     expect(button).toHaveTextContent('Sending photo · ~5 s');
     fireEvent.click(button);
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it.each([4.5, 7])('paints the bar its theme declares, at %s, and keeps it under the pointer', (text) => {
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ contrast: { text } })));
+    const { main, contrastText } = theme.palette.info;
+    const { track, fill } = buttonProgressColors(main, contrastText, text);
+    const styles = buttonProgressStyles(theme, theme.palette.info);
+    expect(styles['&&']).toMatchObject({ backgroundColor: track, color: contrastText, borderColor: 'transparent' });
+    expect(styles['&&:hover']).toMatchObject({ backgroundColor: track });
+    expect(styles['& [data-button-progress-fill]']).toMatchObject({ backgroundColor: fill });
+    expect(track === buttonProgressColors(main, contrastText).track).toBe(text === 4.5);
   });
 });

@@ -6,6 +6,7 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { EmptyState } from '../EmptyState/EmptyState.native';
 import { ErrorState } from '../ErrorState/ErrorState.native';
 import { SectionOnboarding } from '../SectionOnboarding/SectionOnboarding.native';
+import { rgbValues } from '../../../tokens/color';
 import { actionsOf, missedOn, THEMES } from './outlined-actions.cases';
 
 afterEach(cleanup);
@@ -20,5 +21,11 @@ describe.each(THEMES)('the outlined action of a state, native, $name', ({ theme 
     const button = screen.getByTestId(id);
     const glyph = button.querySelector('svg')?.getAttribute('fill') ?? undefined;
     expect(missedOn(theme, { word: wordOf(button), line: button.style.borderTopColor, glyph })).toEqual([]);
+  });
+
+  it.each(['error', 'warning'] as const)('the glyph of the retry is in the ink of its word, %s', (severity) => {
+    render(<UiProvider theme={theme}><ErrorState message="x" onRetry={() => undefined} severity={severity} /></UiProvider>);
+    const button = screen.getByTestId('error-state-retry-button');
+    expect(rgbValues(button.querySelector('svg')?.getAttribute('fill') ?? '')).toEqual(rgbValues(wordOf(button)));
   });
 });

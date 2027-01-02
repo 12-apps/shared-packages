@@ -66,6 +66,16 @@ describe('Button progress (native)', () => {
     expect(screen.getByText(SENDING.label)).toHaveStyle({ color: contrastText });
   });
 
+  it('paints both in the number its theme declares', () => {
+    const strict = createUiTheme({ contrast: { text: 7 } });
+    const { main, contrastText } = strict.palette.info;
+    const bar = buttonProgressColors(main, contrastText, 7);
+    expect(bar.track).not.toBe(buttonProgressColors(main, contrastText).track);
+    render(<UiProvider theme={strict}><Button dataTestId="publish" color="info" progress={SENDING}>Publicar</Button></UiProvider>);
+    expect(button()).toHaveStyle({ backgroundColor: bar.track });
+    expect(fill()).toHaveStyle({ backgroundColor: bar.fill });
+  });
+
   it('wins over loading and over disabled', () => {
     render(view({ progress: SENDING, loading: true, disabled: true, icon: <i /> }));
     expect(button()).toHaveAttribute('aria-busy', 'true');

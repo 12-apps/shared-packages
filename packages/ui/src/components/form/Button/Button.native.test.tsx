@@ -222,6 +222,7 @@ describe('Button (native)', () => {
   it('renders a pulse ring only while pulsing and enabled', async () => {
     const { rerender } = render(<Button pulse>x</Button>);
     expect(screen.getByTestId('button-pulse')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByTestId('button-pulse')).toHaveStyle({ backgroundColor: theme.palette.primary.main });
     rerender(<Button>x</Button>);
     await waitFor(() => expect(screen.queryByTestId('button-pulse')).not.toBeInTheDocument());
     rerender(

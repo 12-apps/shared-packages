@@ -22,8 +22,6 @@ export const BOUNDARY_MIN_CONTRAST = DEFAULTS.nonText;
  * here, which moved a pair held at exactly 3:1 to 2.97 on screen.
  */
 export const CONTRAST_MARGIN = 0.08;
-/** A 3:1 edge with that margin. */
-export const EDGE_FLOOR = BOUNDARY_MIN_CONTRAST + CONTRAST_MARGIN;
 
 /** Nearest to the look (1.1) first, alternating sides, so the first pass is the smallest change that holds; no change (1) last. */
 const BRIGHTNESS_LADDER = [1.1, 0.9, 1.15, 0.85, 1.2, 0.8, 1.25, 0.75, 1.3, 0.7, 1.4, 0.6, 1];
