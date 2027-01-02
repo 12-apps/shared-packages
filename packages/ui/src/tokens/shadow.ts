@@ -56,3 +56,6 @@ export const drop = (offsetY: number, blurRadius: number, color: string): UiShad
 
 /** Black at `share`: a shadow's colour. */
 export const shadowAt = (share: number): string => alpha(BLACK, share);
+
+/** The theme's own body ink at `share`: the shadow of a raised paper, dark by day and a pale halo by night. */
+export const inkShadow = (theme: { palette: { text: { primary: string } } }, share: number): string => alpha(theme.palette.text.primary, share);

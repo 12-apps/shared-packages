@@ -470,7 +470,7 @@
   "packages/ui/src/components/form/Menubar/Menubar.tsx — no-story ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/RadioGroup/RadioGroup.native.tsx — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/RadioGroup/RadioGroup.native.tsx — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/form/RadioGroup/RadioGroup.native.tsx — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
+  "packages/ui/src/components/form/RadioGroup/RadioGroup.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/RadioGroup/RadioGroup.rows.tsx — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/RadioGroup/RadioGroup.rows.tsx — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/form/RadioGroup/RadioGroup.styles.ts — colour-mix ×20": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",

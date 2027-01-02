@@ -1,7 +1,7 @@
 import type * as React from 'react';
 
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
-import type { BoxBorderStyle } from '../../layout/Box/Box.base';
+import type { BoxBorderColor, BoxBorderStyle } from '../../layout/Box/Box.base';
 import type { BoxPx } from '../../layout/Box/box-px';
 import type { TextSize } from '../../typography/Text/Text.base';
 
@@ -269,6 +269,15 @@ export interface ButtonBaseProps<Ground = never, OneLine = never> {
    * (`outline`, `glass`), at rest, hovered, held, disabled and loading.
    */
   borderStyle?: BoxBorderStyle;
+
+  /**
+   * The colour the button's border rests in, as `Box`'s `borderColor`:
+   * `divider` draws it as quiet as the rules around it, in place of the
+   * variant's own (the field border of a neutral `outline`). Shows where the
+   * variant draws a border (`outline`, `glass`). Hovered, pressed, disabled and
+   * loading keep the variant's.
+   */
+  borderColor?: Extract<BoxBorderColor, 'divider'>;
 
   /**
    * The button as a square of this many design px (`44`: a stepper's "+"),
