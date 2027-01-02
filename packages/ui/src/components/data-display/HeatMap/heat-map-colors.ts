@@ -12,7 +12,7 @@ import { statedMark } from '../../../tokens/words-on-fill';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import type { HeatMapTone } from './HeatMap.base';
 
-export { figureInk, readableInk, tintOver };
+export { readableInk, tintOver };
 
 /** A role's ink candidate for the theme's mode: its dark shade on light, its light shade on dark. */
 export function roleInk(theme: RendererTheme, role: 'warning' | 'info'): string {

@@ -2,7 +2,7 @@ import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { glassOf, paneOf } from '../../../tokens/glass';
 import { hintPaint } from '../../../tokens/hint-paint';
-import { figureInk } from '../HeatMap/heat-map-colors';
+import { figureInk } from '../../../tokens/ink-among';
 import type { InkTheme } from '../../../tokens/ink-for';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleGradient, roleWord } from '../../../tokens/role-paint';

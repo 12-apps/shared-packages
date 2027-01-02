@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { createUiTheme } from '../../../../tokens/theme';
 import { barWord } from '../../TimingDiagram/TimingDiagram.ink';
-import { figureInk, heatMapToneColors } from '../heat-map-colors';
+import { figureInk } from '../../../../tokens/ink-among';
+import { heatMapToneColors } from '../heat-map-colors';
 
 const SOFT_BLACK = /^rgba\(0, ?0, ?0, ?0\.87\)$/;
 const THEMES = { web: createTheme(), native: createUiTheme() };

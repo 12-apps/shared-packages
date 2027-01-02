@@ -13,7 +13,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import React from 'react';
 
-import { figureInk } from '../HeatMap/heat-map-colors';
+import { figureInk } from '../../../tokens/ink-among';
 import { remPx, sxRem } from '../../../tokens/relative';
 import { statedWord } from '../../../tokens/words-on-fill';
 import { useMeasuredWidth } from '../../utility/Overflow/overflow';

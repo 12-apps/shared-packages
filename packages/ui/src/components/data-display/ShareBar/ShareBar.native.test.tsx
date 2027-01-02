@@ -7,7 +7,7 @@ import { shareBarPalette } from './share-bar-colors';
 import type { ShareBarProps } from './ShareBar.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
-import { figureInk } from '../HeatMap/heat-map-colors';
+import { figureInk } from '../../../tokens/ink-among';
 
 const { viewSpy, textSpy } = vi.hoisted(() => ({
   viewSpy: vi.fn<(props: Record<string, unknown>) => void>(),
