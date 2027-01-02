@@ -42,8 +42,9 @@ function transitionSx(transition: BoxBaseProps['transition']) {
 export const shadowCssOf = (props: Pick<BoxBaseProps, 'shadow' | 'shadowColor'>, theme: Theme): string | undefined =>
   shadowOf(props, theme, (strength) => shadowInk(theme, strength));
 
+/** The shadow as a rule of its own: `none` is written too, where a box with no `shadow` writes nothing. */
 export function shadowSx(props: Pick<BoxBaseProps, 'shadow' | 'shadowColor'>, theme: Theme): SxProps<Theme>[] {
-  return props.shadow === undefined ? [] : [{ boxShadow: shadowCssOf(props, theme) }];
+  return props.shadow === undefined ? [] : [{ boxShadow: shadowCssOf(props, theme) ?? 'none' }];
 }
 
 /** `raised` and `sunken` as the host's named surfaces, which only the MUI theme carries. */

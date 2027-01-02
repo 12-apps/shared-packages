@@ -14,8 +14,9 @@ import { drop, shadowListCss } from '../../../tokens/shadow';
  * and closer to the edge, for a small disc or a pill. `lg` is a box held up off
  * the page, one being dragged. They fall straight down, but for `md-left` and
  * `md-right`, which fall to that side: a tab flush with the other edge of the screen.
+ * `none` states a box flat, over a shadow that another rule gives it.
  */
-export type BoxShadow = keyof typeof BOX_SHADOW;
+export type BoxShadow = keyof typeof BOX_SHADOW | 'none';
 
 /**
  * A box's shadow as both renderers write it, and nothing for a box with none:
@@ -26,7 +27,7 @@ export function shadowOf(
   theme: { palette: { text: { primary: string } } },
   blackAt: (strength: number) => string,
 ): string | undefined {
-  if (shadow === undefined) return undefined;
+  if (shadow === undefined || shadow === 'none') return undefined;
   const { x = 0, y, blur, strength }: BoxShadowStep = BOX_SHADOW[shadow];
   const ink = shadowColor === 'text' ? alpha(theme.palette.text.primary, strength) : blackAt(strength);
   return shadowListCss(drop(y, blur, ink).map((fall) => ({ ...fall, offsetX: x })));

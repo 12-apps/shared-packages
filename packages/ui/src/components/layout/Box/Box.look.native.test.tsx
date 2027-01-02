@@ -33,6 +33,7 @@ describe('Box (native): shadow', () => {
   it('draws in the theme\'s body ink with shadowColor, and nothing with no shadow', () => {
     expect(native({ shadow: 'lg', shadowColor: 'text' })).toEqual({ boxShadow: `0 12px 18px ${alpha(theme.palette.text.primary, 0.3)}` });
     expect(native({ shadowColor: 'text' })).toEqual({});
+    expect(native({ shadow: 'none' })).toEqual({});
   });
 
   it('paints on a Box, a scrolling Box and a RowButton, and nothing when unset', () => {

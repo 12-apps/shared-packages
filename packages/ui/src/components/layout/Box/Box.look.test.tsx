@@ -6,6 +6,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { Box } from './Box';
 import { BOX_BASE_KEYS } from './Box.base';
 import type { BoxShadow } from './box-look';
+import { breathingHalo } from '../../../box-extras';
 import { surfaces } from '../../../tokens/surfaces';
 import { RowButton } from '../RowButton/RowButton';
 import type { TargetCardBaseProps } from '../TargetCard/TargetCard.base';
@@ -43,6 +44,13 @@ describe('Box (web): shadow', () => {
     expect(rulesOf(box())).toContain(drawn);
     expect(rulesOf(screen.getByTestId('row'))).toContain(drawn);
     expect(box()).not.toHaveAttribute('shadow');
+  });
+
+  it('states a box flat with none, and keeps the frames of a halo over it whole', () => {
+    render(<><Box shadow="none" dataTestId="box" /><Box shadow="none" halo={breathingHalo('warning')} dataTestId="halo" /><Box dataTestId="unset" /></>);
+    expect(rulesOf(box())).toContain('box-shadow:none;');
+    expect(rulesOf(screen.getByTestId('unset'))).not.toContain('box-shadow');
+    expect(allCss()).not.toMatch(/box-shadow:[^;]*,\s*none/u);
   });
 
   it.each(['light', 'dark'] as const)('takes the host\'s own black in %s, on a Box and on a RowButton', (mode) => {
