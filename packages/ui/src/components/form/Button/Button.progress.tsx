@@ -88,7 +88,7 @@ const FILL_ATTR = 'data-button-progress-fill';
 /**
  * The look while it fills: the track is the button's colour shaded until its
  * label reads at the theme's number (`tokens/progress-track`), the fill a further shade of
- * it, over the stops of a `gradient` one, which the label was not chosen for.
+ * it, over the stops of a `gradient` one and with no glow's light, which the label was not chosen for.
  * Hover keeps it — a bar that changes shade under the pointer reads as a second
  * state. The fill grows with a short transition, none under reduced motion.
  */
@@ -101,9 +101,10 @@ export function buttonProgressStyles(theme: Theme, palette: ColorPalette): CSSOb
       ...movedLine(theme, buttonProgressColors(palette.main, palette.contrastText).track, track),
       color: palette.contrastText,
       borderColor: 'transparent',
+      filter: 'none',
       cursor: 'progress',
     },
-    '&&:hover': { backgroundColor: track },
+    '&&:hover': { backgroundColor: track, filter: 'none' },
     ...heldFocusRing(theme),
     [`& [${FILL_ATTR}]`]: {
       backgroundColor: fill,

@@ -164,6 +164,13 @@ describe('a web button drawn as a bar', () => {
     const theme = createTheme(muiThemeOptionsFrom(createUiTheme({})));
     expect(buttonProgressStyles(theme, getColorFromTheme(theme, 'warning'))['&&']).toMatchObject({ backgroundImage: 'none' });
   });
+
+  // A gradient's hover and a glow light the whole button, a step held for their own fill: white on info's bar read 4.42 under it.
+  it('is not lit, at rest or hovered', () => {
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({})));
+    const look = buttonProgressStyles(theme, getColorFromTheme(theme, 'info'));
+    expect([look['&&'], look['&&:hover']]).toEqual([expect.objectContaining({ filter: 'none' }), expect.objectContaining({ filter: 'none' })]);
+  });
 });
 
 describe('a web Button under the keyboard', () => {
