@@ -53,13 +53,10 @@ const webOnly = {
 
 /** A light, a shadow or a fade of the colour, calculated by `alpha`, which reads only what it can. */
 const ON_COLOR: Thrown = {
-  'AnimatedIcon glass': ['background.paper', 'divider'],
   'AnimatedIcon glow': ['primary.main'],
-  'Avatar bordered': ['divider'],
   'Avatar glow': [...EVERY_ROLE],
   'Avatar interactive': [...EVERY_ROLE],
-  'Avatar loading': [...EVERY_ROLE, 'background.paper'],
-  'Box done': ['success.main'],
+  'Avatar loading': [...EVERY_ROLE],
   'Button ghost': [...EVERY_ROLE, 'background.paper'],
   'Button outline': [...EVERY_ROLE, 'background.paper'],
   'Button solid': [...EVERY_ROLE],
