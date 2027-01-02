@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PHONE, phone } from '../../../../__tests__/soft-keyboard';
 import { anchorAt, drawnAt, layOut, type LaidOut } from '../../../../platform/__tests__/laid-out';
 import { Popover, type PopoverProps } from '../index.native';
 
@@ -87,5 +88,43 @@ describe('Popover placing (native)', () => {
     await landsAt(50, 130);
     expect(anchorX).not.toHaveBeenCalled();
     expect(maxHeight()).toBe('568px');
+  });
+});
+
+describe('Popover fit under the keyboard (native)', () => {
+  it('reopened under the keyboard, waits for a new size where its side is too short for the old one', async () => {
+    // 420 fits the window over the keyboard (504 - 16), not what is left under the anchor there (504 - 8 - 130).
+    layout.undo();
+    layout = layOut(PHONE, { width: 200, height: 420 }, { quiet: true });
+    const device = phone();
+    const drawn = (open: boolean): React.JSX.Element => (
+      <Popover
+        open={open}
+        anchorEl={anchorAt(50, 100)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        paperStyle={{ marginTop: 10 }}
+        edgeGap={8}
+        fit
+      >
+        content
+      </Popover>
+    );
+    try {
+      const { rerender } = render(drawn(true));
+      await layout.settle();
+      await landsAt(50, 130);
+      rerender(drawn(false));
+      await waitFor(() => expect(screen.queryByTestId('popover-content-paper')).toBeNull());
+      device.keyboardAlreadyUp();
+      rerender(drawn(true));
+      await waitFor(() => expect(maxHeight()).toBe('368px'));
+      expect(drawnAt(paper()).top).toBeLessThan(-1000);
+      layout.grow({ width: 200, height: 366 });
+      await layout.settle();
+      await landsAt(50, 130);
+    } finally {
+      device.undo();
+    }
   });
 });

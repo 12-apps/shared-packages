@@ -1,11 +1,24 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { UiProvider } from '../../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../../tokens/theme';
 import { Button } from '../Button.native';
 import type { ButtonProps } from '../Button.types.native';
+
+const pressables = vi.hoisted(() => [] as Record<string, unknown>[]);
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  const Pressable = React.forwardRef<unknown, Record<string, unknown>>((props, ref) => {
+    pressables.push(props);
+    return React.createElement(actual.Pressable as React.ElementType, { ...props, ref });
+  });
+  return { ...actual, Pressable };
+});
+beforeEach(() => {
+  pressables.length = 0;
+});
 
 /** `borderColor="divider"` on the native button (FUT-9324). */
 describe.each(['light', 'dark'] as const)('Button borderColor (native), %s', (mode) => {
@@ -37,5 +50,11 @@ describe.each(['light', 'dark'] as const)('Button borderColor (native), %s', (mo
   it('draws the variant border pressed', () => {
     expect(edgeOf({ borderColor: 'divider' }, true)).toBe(edgeOf({}, true));
     expect(edgeOf({ borderColor: 'divider' }, true)).not.toBe(divider);
+  });
+
+  it('hands the press no prop of its look', () => {
+    edgeOf({ borderColor: 'divider' });
+    expect(pressables.length).toBeGreaterThan(0);
+    expect(pressables.filter((props) => 'borderColor' in props)).toEqual([]);
   });
 });

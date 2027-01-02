@@ -9,7 +9,7 @@ import { AttentionQuickSettings } from '../react/attention-quick-settings';
 import { createAttentionPreferences } from '../react/preferences';
 import type { AttentionPushState } from '../react/preferences-parts';
 
-import { MESSAGES } from './attention-fixture';
+import { MESSAGES, views } from './attention-fixture';
 import { entry, Listed } from './settings-and-list.cases';
 
 /**
@@ -93,6 +93,15 @@ describe('the others list in a browser', () => {
     const square = css(first(await late()));
     same(square, { width: '12px', height: '12px', flexShrink: '0', borderRadius: '2px', backgroundColor: 'rgb(237, 108, 2)' });
     same(css(first(screen.getByTestId('attention-others-calm'))), { borderRadius: '50%', backgroundColor: 'rgb(46, 125, 50)' });
+  });
+
+  it('stacks a row over its own actions, 4px apart, as an item of the list', async () => {
+    const acting = { ...views, sample: { ...views.sample, renderActions: () => 'call' } };
+    render(<Listed entries={[entry('own', 1, 'late')]} views={acting} />);
+    const item = (await screen.findByTestId('attention-others-own')).parentElement;
+    if (item === null) throw new Error('the row stands in no item');
+    expect([item.tagName, item.getAttribute('role')]).toEqual(['LI', 'listitem']);
+    same(css(item), { display: 'flex', flexDirection: 'column', gap: '4px' });
   });
 
   it('stands over a dock in the lower half, 10px clear of it, its outer edges in line, and keeps to the room there', async () => {
@@ -202,6 +211,14 @@ describe('the settings panel in a browser', () => {
     expect(radios.map((radio) => radio.name)).toEqual(Array.from({ length: 3 }, () => 'attention-sound'));
     const tile = radios[0]?.closest('label');
     expect(tile && css(tile).minHeight).toBe('3rem');
+  });
+
+  it('stacks its sections 16px apart, and lays an action in a row', () => {
+    draw(PUSH_ON);
+    same(css(screen.getByTestId('attention-preferences')), { display: 'flex', flexDirection: 'column', gap: '16px' });
+    const line = screen.getByRole('button', { name: WORDS.push.test }).parentElement;
+    if (line === null) throw new Error('the action stands on no line');
+    same(css(line), { display: 'flex', flexDirection: 'row' });
   });
 
   it('draws the two actions 44px to a thumb: a quiet outline, and a fill to ask for permission', () => {
