@@ -32,7 +32,7 @@ interface State {
   caps: Record<ProviderName, ProviderCapabilities>;
 }
 
-function world(start: { registered?: ProviderName[]; chain?: ProviderName[]; b?: Partial<ProviderCapabilities>; a?: Partial<ProviderCapabilities> } = {}) {
+function world(start: { wholeChain?: false; registered?: ProviderName[]; chain?: ProviderName[]; b?: Partial<ProviderCapabilities>; a?: Partial<ProviderCapabilities> } = {}) {
   const state: State = {
     chain: start.chain ?? ['a', 'b'],
     registered: new Set(start.registered ?? ['a', 'b']),
@@ -58,7 +58,7 @@ function world(start: { registered?: ProviderName[]; chain?: ProviderName[]; b?:
   } as unknown as ProviderRegistry;
   const credentials = createMemoryCredentialStore();
   for (const name of ['a', 'b']) credentials.set(TENANT, name, STUB_CREDS);
-  credentials.providerChain = async () => state.chain;
+  credentials.providerChain = start.wholeChain === false ? undefined as never : async () => state.chain;
   const attempts = createMemoryAttemptLedger();
   const gateway = createPaymentsGateway({
     providers, credentials, attempts, charges: createMemoryChargeStore(), webhooks: createMemoryWebhookInbox(),
@@ -121,9 +121,9 @@ describe('a provider that becomes able while the mark is written', () => {
     expect(w.called).toEqual(['a', 'b']);
   });
 
-  it.each(CHANGES)('%s: by %s a charge with no mark calls it, as before', async (_what, method, start, change, currency) => {
+  it.each(CHANGES)('%s: by %s a charge with no mark calls it, as before', async (_what, method, start, becomeAble, currency) => {
     const w = world(start);
-    change(w.state);
+    becomeAble(w.state);
     expect(await collecting(w, { method, currency, marks: false }).charge()).toBe('b');
     expect(w.called).toEqual(['a', 'b']);
   });
@@ -166,21 +166,20 @@ describe('a chain that is not what the mark was picked from', () => {
 
   it('holds the mark too when a wrapper answers its own live list of providers', async () => {
     const live: ProviderName[] = ['a'];
-    const w = world();
-    const { charge, marked } = collecting(w, { method: 'PIX', wrap: () => ({ providersFor: async () => live }), change: () => live.push('b') });
+    const own = world();
+    const { charge, marked } = collecting(own, { method: 'PIX', wrap: () => ({ providersFor: async () => live }), change: () => live.push('b') });
     expect(await charge()).toBe('NoProviderSucceededError');
     expect(marked).toEqual([['a']]);
-    expect(w.called).toEqual(['a']);
+    expect(own.called).toEqual(['a']);
   });
 
   it('holds for a host whose credentials give no whole chain', async () => {
     const live: ProviderName[] = ['a'];
-    const w = world();
-    w.credentials.providerChain = undefined as never;
-    const { charge } = collecting(w, { method: 'PIX', wrap: () => ({ providersFor: async () => live }), change: () => live.push('b') });
+    const own = world({ wholeChain: false });
+    const { charge } = collecting(own, { method: 'PIX', wrap: () => ({ providersFor: async () => live }), change: () => live.push('b') });
     expect(await charge()).toBe('NoProviderSucceededError');
-    expect(w.called).toEqual(['a']);
-    expect(w.rows()).toEqual([DOWN]);
+    expect(own.called).toEqual(['a']);
+    expect(own.rows()).toEqual([DOWN]);
   });
 });
 
@@ -197,26 +196,26 @@ describe('`only` beside the other options of a charge', () => {
   });
 
   it('wins over a pinned provider it does not name, and lets one it names through', async () => {
-    const w = world();
-    await expect(charge(w, { provider: 'b', only: ['a'] })).rejects.toMatchObject(REFUSED);
-    expect(w.called).toEqual([]);
-    await charge(w, { provider: 'b', only: ['b'] });
-    expect(w.called).toEqual(['b']);
+    const own = world();
+    await expect(charge(own, { provider: 'b', only: ['a'] })).rejects.toMatchObject(REFUSED);
+    expect(own.called).toEqual([]);
+    await charge(own, { provider: 'b', only: ['b'] });
+    expect(own.called).toEqual(['b']);
   });
 
   it('leaves a member the walk skips by itself its own reason', async () => {
-    const w = world({ registered: ['a'] });
-    await expect(charge(w, { only: ['a'] })).rejects.toMatchObject(REFUSED);
-    expect(w.rows()).toEqual([DOWN, ['b', 'SKIPPED', 'provider b is not registered']]);
+    const own = world({ registered: ['a'] });
+    await expect(charge(own, { only: ['a'] })).rejects.toMatchObject(REFUSED);
+    expect(own.rows()).toEqual([DOWN, ['b', 'SKIPPED', 'provider b is not registered']]);
   });
 
   it('still reads back the charge an earlier attempt made under the same key', async () => {
-    const w = world({ b: { confirmation: 'MANUAL' } });
-    await w.attempts.record({
+    const own = world({ b: { confirmation: 'MANUAL' } });
+    await own.attempts.record({
       merchant: TENANT, idempotencyKey: 'order-1', reference: 'order-1', provider: 'b', attemptNo: 1, outcome: 'SUCCEEDED', providerChargeId: 'b_1',
     });
-    const again = w.gateway.charge(TENANT, { ...pixInput(), idempotencyKey: 'order-1' }, { only: ['a'] });
+    const again = own.gateway.charge(TENANT, { ...pixInput(), idempotencyKey: 'order-1' }, { only: ['a'] });
     expect(await again).toMatchObject({ provider: 'b', providerChargeId: 'b_1' });
-    expect(w.rows()).toEqual([['b', 'SUCCEEDED', undefined]]);
+    expect(own.rows()).toEqual([['b', 'SUCCEEDED', undefined]]);
   });
 });
