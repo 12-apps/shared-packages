@@ -11,6 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
 
 import { Avatar, AvatarGroup } from './Avatar';
+import { Icon } from '../../../icons/Icon';
 import { COLOR_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof Avatar> = {
@@ -96,7 +97,7 @@ export const WithInitials: Story = {
 
 export const WithIcon: Story = {
   args: {
-    icon: <Settings />,
+    icon: <Icon name="Settings" />,
     color: 'success',
   },
 };

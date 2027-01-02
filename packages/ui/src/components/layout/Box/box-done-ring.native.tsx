@@ -6,6 +6,7 @@ import { BOX_DONE_RING } from './Box.metrics';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { markHere } from '../../../tokens/words-on-fill';
 
 /**
  * `doneRing` ON NATIVE: the platform's pulse ring, run once.
@@ -22,7 +23,7 @@ export function DoneRing({ radius, testID }: { radius: number | string; testID: 
   return (
     <PulseRing
       once
-      color={theme.palette.success.main}
+      color={markHere(theme, theme.palette.success)}
       radius={radius}
       spread={BOX_DONE_RING.width}
       durationMs={BOX_DONE_RING.durationMs}

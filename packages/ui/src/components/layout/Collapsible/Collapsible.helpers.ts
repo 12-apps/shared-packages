@@ -1,6 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import { rem } from '../../../tokens/relative';
+import { markHere, wordHere } from '../../../tokens/words-on-fill';
 
 import { COLLAPSIBLE_DISABLED_OPACITY } from './Collapsible.metrics';
 
@@ -56,13 +57,16 @@ export const triggerStyles = (
   theme: Theme,
   { disabled, expanded }: { disabled: boolean; expanded: boolean },
 ) => {
-  const restingBackground = expanded ? theme.palette.action.selected : 'transparent';
+  const { selected, hover, focus } = theme.palette.action;
+  // A `<button>` takes the browser's own ink, black in any theme, unless it names one: here the theme's, held on each ground.
+  const painted = (ground: string) => ({ backgroundColor: ground, color: wordHere(theme, 'primary', ground === 'transparent' ? undefined : ground) });
+  const restingBackground = expanded ? selected : 'transparent';
 
   return {
     width: '100%',
     padding: theme.spacing(1, 2),
     border: 'none',
-    backgroundColor: restingBackground,
+    ...painted(restingBackground),
     cursor: disabled ? 'not-allowed' : 'pointer',
     display: 'flex',
     alignItems: 'center',
@@ -71,19 +75,11 @@ export const triggerStyles = (
       duration: theme.transitions.duration.short,
     }),
     opacity: disabled ? 0.6 : 1,
-    '&:hover': {
-      backgroundColor: disabled
-        ? 'transparent'
-        : expanded
-          ? theme.palette.action.selected
-          : theme.palette.action.hover,
-    },
+    '&:hover': painted(disabled ? 'transparent' : expanded ? selected : hover),
     '&:focus': {
-      outline: `${rem(theme, 2)} solid ${theme.palette.primary.main}`,
+      outline: `${rem(theme, 2)} solid ${markHere(theme, theme.palette.primary)}`,
       outlineOffset: rem(theme, 2),
     },
-    '&:active': {
-      backgroundColor: disabled ? 'transparent' : theme.palette.action.focus,
-    },
+    '&:active': painted(disabled ? 'transparent' : focus),
   };
 };

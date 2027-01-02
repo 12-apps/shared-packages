@@ -1,3 +1,4 @@
+import { ThemeContext } from '@emotion/react';
 import MuiBox from '@mui/material/Box/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
@@ -5,12 +6,16 @@ import React from 'react';
 import { useUnnamedRowWarning } from './RowButton.name';
 import { rowState } from './RowButton.state';
 import type { RowButtonProps } from './RowButton.types';
+import { useInside } from '../../../platform/on-page';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { sxRem } from '../../../tokens/relative';
+import { hoverUnderWords, markHere, roleWordHere, wordHere } from '../../../tokens/words-on-fill';
 import { focusRingSx, layoutToSx } from '../Box/Box';
+import { contentTheme } from '../Box/box-colors';
 import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { shadowSx } from '../Box/box-roles';
+import { inheritedInkSx } from '../Box/box-words';
 import { dataAttributes } from '../ChoiceRow/ChoiceRow.metrics';
 
 /**
@@ -32,13 +37,13 @@ const RESETS = {
 } as const;
 
 /** The whole row is the target: a hover wash where there is a pointer. */
-const HOVER: SxProps<Theme> = { '@media (hover: hover)': { '&:hover:not(:disabled)': { bgcolor: 'action.hover' } } };
+const hoverSx = (wash: string): SxProps<Theme> => ({ '@media (hover: hover)': { '&:hover:not(:disabled)': { bgcolor: wash } } });
 
 /** `hover="ink"`: what the row holds turns primary under the pointer, and no ground is washed. */
-const HOVER_INK: SxProps<Theme> = {
-  color: 'text.primary',
-  '@media (hover: hover)': { '&:hover:not(:disabled)': { color: 'primary.main' } },
-};
+const hoverInkSx = (inside: Theme): SxProps<Theme> => ({
+  color: wordHere(inside, 'primary'),
+  '@media (hover: hover)': { '&:hover:not(:disabled)': { color: roleWordHere(inside, inside.palette.primary) } },
+});
 
 /** `cover`: the button's hit area, stretched over the positioned box around it. With no `content` it draws no box, and with no `inset` one of no size. */
 const COVER: SxProps<Theme> = { '&::after': { content: '""', position: 'absolute', inset: 0 } };
@@ -49,7 +54,7 @@ const INLINE: SxProps<Theme> = { display: 'inline-flex' };
 /** The row's own keyboard ring, when it is not `plain` and names none. */
 const RING: SxProps<Theme> = {
   '&:focus-visible': {
-    outline: (theme: Theme) => `${sxRem(2)(theme)} solid ${theme.palette.primary.main}`,
+    outline: (theme: Theme) => `${sxRem(2)(theme)} solid ${markHere(theme, theme.palette.primary)}`,
     outlineOffset: sxRem(2),
     borderRadius: 1,
   },
@@ -58,9 +63,9 @@ const RING: SxProps<Theme> = {
 const DISABLED: SxProps<Theme> = { '&:disabled': { cursor: 'default' } };
 
 /** The states over the row's layout: `plain` keeps the caller's look, a named `focusRing` replaces the row's own, `cursor="not-allowed"` stays while disabled. */
-const statesFor = ({ plain, hover, cover, inline }: Pick<RowButtonProps, 'plain' | 'hover' | 'cover' | 'inline'>, ownRing: boolean, refuses: boolean): SxProps<Theme>[] => [
-  ...(plain || hover === 'ink' ? [] : [HOVER]),
-  ...(hover === 'ink' ? [HOVER_INK] : []),
+const statesFor = ({ plain, hover, cover, inline }: Pick<RowButtonProps, 'plain' | 'hover' | 'cover' | 'inline'>, inside: Theme, wash: string, ownRing: boolean, refuses: boolean): SxProps<Theme>[] => [
+  ...(plain || hover === 'ink' ? [] : [hoverSx(wash)]),
+  ...(hover === 'ink' ? [hoverInkSx(inside)] : []),
   ...(cover ? [COVER] : []),
   ...(inline ? [INLINE] : []),
   ...(plain || !ownRing ? [] : [RING]),
@@ -78,7 +83,11 @@ export const RowButton: React.FC<RowButtonProps> = (props) => {
   const muiTheme = useTheme();
   useUnnamedRowWarning(label, children);
   const { layout } = splitBoxProps(boxProps);
-  const resolved = layoutToSx(resolveBoxLayout(layout, uiTheme), muiTheme);
+  const box = resolveBoxLayout(layout, uiTheme, muiTheme);
+  // The words stand on the row's own ground, as in a `Box` of the same `bg`.
+  const contents = contentTheme(muiTheme, layout, box.backgroundColor);
+  const inside = useInside(contents, muiTheme);
+  const wash = hoverUnderWords(muiTheme, contents, box.backgroundColor);
   return (
     <MuiBox
       component="button"
@@ -91,9 +100,9 @@ export const RowButton: React.FC<RowButtonProps> = (props) => {
       {...rowState({ role, checked, pressed })}
       {...dataAttributes(boxProps)}
       data-testid={resolveTestId(layout)}
-      sx={[RESETS, resolved, ...shadowSx(layout, muiTheme), ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor({ plain, hover, cover, inline }, layout.focusRing === undefined, layout.cursor === 'not-allowed')] as SxProps<Theme>}
+      sx={[RESETS, layoutToSx(box, muiTheme), ...inheritedInkSx(muiTheme, contents), ...shadowSx(layout, muiTheme), ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor({ plain, hover, cover, inline }, contents, wash, layout.focusRing === undefined, layout.cursor === 'not-allowed')] as SxProps<Theme>}
     >
-      {children}
+      <ThemeContext.Provider value={inside}>{children}</ThemeContext.Provider>
     </MuiBox>
   );
 };

@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StepCardList } from "./StepCardList";
 import type { StepCardItem } from "./StepCardList.types";
+import { blend, getContrastRatio } from "../../../tokens/color";
+import { raisedEdgeColor } from "../../../tokens/raised-paper.core";
 
 const reveal = vi.hoisted(() => ({ followBlock: vi.fn(() => vi.fn()) }));
 vi.mock("../../../utils/reveal-block", async (original) => ({
@@ -322,14 +324,30 @@ describe("inks that clear 4.5:1 on the card's hover wash (FUT-6400)", () => {
     expect(inkOf(screen.getByText("Edit"))).toBe(inkOfColour(theme.palette.primary.dark, container));
   });
 
-  it("draws the change word at night as the light primary drawn halfway toward the body ink", () => {
+  it("holds the change word at 4.5:1 on the hovered card at night, a step of the primary", () => {
     const theme = themed("dark");
     render(
       <ThemeProvider theme={theme}>
         <StepCardList items={items()} />
       </ThemeProvider>,
     );
-    const css = [...document.querySelectorAll("style")].map((tag) => tag.textContent ?? "").join("\n");
-    expect(css).toContain(`color:color-mix(in srgb, ${theme.palette.primary.light} 50%, ${theme.palette.text.primary})`);
+    const ink = inkOf(screen.getByText("Edit"));
+    const hovered = blend(theme.palette.background.paper, theme.palette.common.white, theme.palette.action.hoverOpacity);
+    expect(getContrastRatio(ink, hovered)).toBeGreaterThanOrEqual(4.5);
+    expect(ink).not.toBe(inkOf(document.querySelector('[data-state="todo"] [data-marker]') as Element));
+  });
+
+  it("holds a declared 7 on the paper MUI lightens by night, at rest and hovered", () => {
+    const theme = { ...createTheme({ palette: { mode: "dark", primary: { main: "#6366f1" } } }), contrast: { text: 7 } };
+    render(
+      <ThemeProvider theme={theme}>
+        <StepCardList items={items()} />
+      </ThemeProvider>,
+    );
+    const { background, common, action } = theme.palette;
+    const lifted = raisedEdgeColor(background.paper, 1);
+    for (const ground of [lifted, blend(lifted, common.white, action.hoverOpacity)]) {
+      expect(getContrastRatio(inkOf(screen.getByText("Edit")), ground)).toBeGreaterThanOrEqual(7);
+    }
   });
 });

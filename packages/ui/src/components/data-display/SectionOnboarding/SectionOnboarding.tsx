@@ -7,6 +7,7 @@ import Collapse from '@mui/material/Collapse/index.js';
 import Stack from '@mui/material/Stack/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
+import { markHere, mutedHere } from '../../../tokens/words-on-fill';
 import React from 'react';
 
 import { EmptyState } from '../EmptyState/EmptyState';
@@ -64,13 +65,13 @@ const ConfiguredSummary: React.FC<
       alignItems={{ xs: 'flex-start', sm: 'center' }}
       data-testid={`${dataTestId}-summary`}
     >
-      <CheckCircle sx={{ color: theme.palette.success.main }} aria-hidden />
+      <CheckCircle sx={{ color: markHere(theme, theme.palette.success) }} aria-hidden />
       <Box sx={{ minWidth: 0 }}>
         <Typography variant="subtitle1" component="h3" fontWeight="medium">
           {configuredTitle ?? title}
         </Typography>
         {configuredSummary && (
-          <Typography variant="body2" color="text.secondary" component="div">
+          <Typography variant="body2" color={mutedHere(theme)} component="div">
             {configuredSummary}
           </Typography>
         )}

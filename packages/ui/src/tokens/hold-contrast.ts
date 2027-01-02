@@ -135,6 +135,9 @@ export const worstRatio = (color: string, against: readonly string[], min: numbe
 
 export const holdsAt = (fill: string, ink: string, min: number): boolean => worstRatio(ink, [fill], min) >= min;
 
+/** Whether a `shape` filled with one colour is told from the `page` around it at the theme's `min` for a mark. */
+export const standsOut = (shape: string, page: string, min: number): boolean => worstRatio(shape, [page], min) >= min;
+
 const STEPS = Array.from({ length: MAX_STEPS }, (_, index) => index + 1);
 
 /** The first of `ladder` whose `ratio` makes `min`, else the best one seen; `best`, at `bestRatio`, is what they have to beat. */
@@ -193,6 +196,10 @@ export const absoluteAway = (ink: string, { white, black }: Absolutes): string =
 /** The absolute that reads better on the worst of `grounds`: the stops of one fill may lie on both sides of the middle. */
 export const absoluteOver = (grounds: readonly string[], { white, black }: Absolutes): string =>
   worstRatio(white, grounds, 1) > worstRatio(black, grounds, 1) ? white : black;
+
+/** `color` where it reads at `min` on every one of `grounds`, else the absolute that reads better there. */
+export const heldOrAbsolute = (color: string, grounds: readonly string[], min: number, absolutes: Absolutes): string =>
+  worstRatio(color, grounds, min) < min ? absoluteOver(grounds, absolutes) : color;
 
 /** Grounds a filled surface moved, and the same ones as typed, one for one. */
 export interface MovedGrounds {

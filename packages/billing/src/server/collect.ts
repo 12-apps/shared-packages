@@ -137,6 +137,7 @@ function guarded(store: CycleStore, breakdowns: CycleBreakdownLookup | undefined
       return row;
     },
     recordRaised: (cycleId, charge) => store.recordRaised(cycleId, charge),
+    ...(store.calls ? { calls: store.calls } : {}),
   };
 }
 

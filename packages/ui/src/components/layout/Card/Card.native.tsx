@@ -13,7 +13,7 @@ import {
 
 import { CARD_ACCENT } from './Card.accent.metrics';
 import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
-import { cardGround, resolveCardProps } from './Card.helpers';
+import { cardGround, loadingOpacity, resolveCardProps } from './Card.helpers';
 import { cardLook, type CardLook } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
 import { CardInkContext } from './CardParts.native';
@@ -28,7 +28,9 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { paintedBy } from '../../../tokens/page-around';
+import { roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
+import { markHere } from '../../../tokens/words-on-fill';
 
 // The shared stories import all five names from `./Card`, which resolves here
 // under Metro and in the native Storybook; the slots live in their own file to
@@ -43,7 +45,7 @@ export interface CardAccentOptions {
 
 /** The palette slot an accent paints with: `error` is `danger` here, MUI's `error` on the web. */
 const accentColour = (theme: UiTheme, accent: CardAccent): string =>
-  theme.palette[accent === 'error' ? 'danger' : accent].main;
+  roleMark(theme, theme.palette[accent === 'error' ? 'danger' : accent]);
 
 /**
  * The accent card's look (`Card.accent.ts`) over the variant's, as the web
@@ -140,8 +142,8 @@ export function dashedCardLook(theme: UiTheme): ViewStyle {
 /** The one colour a `halo` gives the card's border and an accent's edge; no `halo`, none. */
 const haloEdge = (theme: UiTheme, halo: CardProps['halo']): ViewStyle | null => {
   if (!halo) return null;
-  const { main } = theme.palette[halo.color];
-  return { borderColor: main, borderLeftColor: main };
+  const edge = markHere(theme, theme.palette[halo.color]);
+  return { borderColor: edge, borderLeftColor: edge };
 };
 
 /** The spinner a loading card centres over itself; `role` comes from `ActivityIndicator`. */
@@ -207,7 +209,7 @@ function CardBody({ theme, look, ground, strip, ring, pulse, loading, idFor, chi
       {ring}
       {pulse ? (
         <PulseRing
-          color={theme.palette.primary.main}
+          color={markHere(theme, theme.palette.primary)}
           radius={look.radius}
           spread={CARD_PULSE.spread}
           durationMs={CARD_PULSE.durationMs}
@@ -216,7 +218,7 @@ function CardBody({ theme, look, ground, strip, ring, pulse, loading, idFor, chi
           testID={idFor('pulse')}
         />
       ) : null}
-      {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} /> : null}
+      {loading ? <Spinner color={markHere(paintedBy(theme, ground), theme.palette.primary)} testID={idFor('loading')} /> : null}
       <OnPage {...ground}>{renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}</OnPage>
     </CardInkContext.Provider>
   );
@@ -227,9 +229,9 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   const { children, loading, pulse, onClick, onPress, onFocus, onBlur, ...others } = resolved;
   const theme = useUiTheme();
   // A device paints the gradient's first stop alone.
-  const ground = cardGround(resolved, theme.mode, [theme.palette.primary.main]);
+  const ground = cardGround(resolved, theme, theme.mode, [theme.palette.primary.main]);
   // Words with no ink of their own take the card's: the page's on its paper.
-  const look = cardLook(paintedBy(theme, ground), resolved);
+  const look = cardLook(paintedBy(theme, ground), { ...resolved, section: ground.layers?.[0], faded: loadingOpacity(loading, theme, ground) });
 
   const testID = resolveTestId(others, 'card');
   const idFor = (suffix: string): string => childTestId(others, suffix, 'card');

@@ -36,7 +36,7 @@ export const ACTIONS_ROW_FROM = 600;
 export const ACTION_MIN_WIDTH = 120;
 /**
  * The web actions ARE MUI's medium `contained` and `outlined` buttons: 6px
- * 16px, or 5px 15px inside a 1px border at half alpha, 14px type, the
+ * 16px, or 5px 15px inside a 1px border, 14px type, the
  * theme's radius, a 20px start icon. The native side sizes the house
  * `Button` to these.
  */
@@ -44,7 +44,6 @@ export const ACTION_BUTTON = {
   contained: { paddingVertical: 6, paddingHorizontal: 16 },
   outlined: { paddingVertical: 5, paddingHorizontal: 15 },
   iconSize: 20,
-  outlinedBorderAlpha: 0.5,
 } as const;
 /** MUI's `theme.shadows[2]`, the elevation a contained button rests at. */
 export const MUI_CONTAINED_SHADOW = ELEVATION_SHADOWS[2];

@@ -13,12 +13,15 @@ import {
   STATUS_DOT,
   avatarAccent,
   avatarErrorPaint,
+  avatarRole,
+  spinnerMark,
 } from './Avatar.metrics';
-import { alpha } from '../../../tokens/color';
+import { glassOf, paneOf } from '../../../tokens/glass';
+import { roleHalo, roleWash } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
-const errorPaint = (theme: UiTheme) => avatarErrorPaint(theme.palette.danger.main, theme.palette.danger.contrastText);
+const errorPaint = (theme: UiTheme) => avatarErrorPaint(theme, theme.palette.danger.main, theme.palette.danger.contrastText);
 
 /** `square` is sharp, `rounded` takes a spacing unit, `circle` and `status` are round. */
 export function avatarRadius(theme: UiTheme, variant: AvatarVariant, box: number): number {
@@ -28,11 +31,11 @@ export function avatarRadius(theme: UiTheme, variant: AvatarVariant, box: number
 }
 
 /** The host's `fill`, or the accent where there is none and where a device cannot read it. */
-const groundOf = (main: string, fill: string | undefined): string => (fill && processColor(fill) != null ? fill : main);
+export const groundOf = (main: string, fill: string | undefined): string => (fill && processColor(fill) != null ? fill : main);
 
-/** The ink of the initials and of the glyph: the accent's, or the one that reads on the host's `fill`. */
-export const avatarInk = (theme: UiTheme, color: ColorValue, fill?: string): string =>
-  fillInk(theme, avatarAccent(theme, color).contrastText, fill);
+/** The ink of the initials and of the glyph: the accent's, the one that reads on the host's `fill`, or the failed portrait's. */
+export const avatarInk = (theme: UiTheme, color: ColorValue, fill?: string, imageError = false): string =>
+  imageError ? errorPaint(theme).ink : fillInk(theme, avatarAccent(theme, color).contrastText, fill);
 
 export interface AvatarSurfaceArgs {
   variant: AvatarVariant;
@@ -62,11 +65,11 @@ export function avatarSurfaceStyle(theme: UiTheme, a: AvatarSurfaceArgs): ViewSt
       ? {
           borderWidth: BORDER_WIDTH,
           borderColor: theme.palette.background.paper,
-          boxShadow: `0 0 0 1px ${alpha(theme.palette.divider, BORDER_HALO_ALPHA)}`,
+          boxShadow: `0 0 0 1px ${glassOf(paneOf(theme.palette.divider, BORDER_HALO_ALPHA))}`,
         }
       : {}),
     ...(a.glow
-      ? { boxShadow: `0 0 ${GLOW.blur}px ${GLOW.spread}px ${alpha(accent.main, GLOW.alpha)}` }
+      ? { boxShadow: `0 0 ${GLOW.blur}px ${GLOW.spread}px ${roleHalo(avatarRole(theme, a.color), GLOW.alpha)}` }
       : {}),
   };
 }
@@ -81,7 +84,7 @@ export function avatarTextStyle(
     fontFamily: theme.typography.fontFamily,
     fontSize: AVATAR_SIZES[size].fontSize,
     textAlign: 'center',
-    color: imageError ? errorPaint(theme).ink : avatarInk(theme, color, fill),
+    color: avatarInk(theme, color, fill, imageError),
   };
 }
 
@@ -97,19 +100,20 @@ export function avatarLoadingStyle(theme: UiTheme, size: AvatarSize, radius: num
     borderRadius: radius,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: alpha(theme.palette.background.paper, LOADING_OVERLAY.paperAlpha),
+    backgroundColor: glassOf(paneOf(theme.palette.background.paper, LOADING_OVERLAY.paperAlpha)),
   };
 }
 
-export function avatarSpinnerStyle(theme: UiTheme, size: AvatarSize): ViewStyle {
+/** `disc` is what the avatar paints under the overlay. */
+export function avatarSpinnerStyle(theme: UiTheme, size: AvatarSize, disc: string): ViewStyle {
   const ring = AVATAR_SIZES[size].box * SPINNER.scale;
   return {
     width: ring,
     height: ring,
     borderRadius: ring / 2,
     borderWidth: SPINNER.ringWidth,
-    borderColor: alpha(theme.palette.primary.main, SPINNER.trackAlpha),
-    borderTopColor: theme.palette.primary.main,
+    borderColor: roleWash(theme.palette.primary, SPINNER.trackAlpha),
+    borderTopColor: spinnerMark(theme, theme.palette.primary, disc),
   };
 }
 

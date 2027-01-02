@@ -1,10 +1,11 @@
 import qrcode from 'qrcode-generator';
 
 import type { QRCodeLevel } from './QRCode.base';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 
 /** The dark ink and the light ground a scanner expects; never themed, so a dark mode cannot invert it. */
-export const QR_DARK = '#000000';
-export const QR_LIGHT = '#FFFFFF';
+export const QR_DARK = ABSOLUTE_INK.black;
+export const QR_LIGHT = ABSOLUTE_INK.white;
 export const QR_DEFAULT_SIZE = 128;
 export const QR_DEFAULT_LEVEL: QRCodeLevel = 'M';
 export const QR_TEST_ID = 'qr-code';

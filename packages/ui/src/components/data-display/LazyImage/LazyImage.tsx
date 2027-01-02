@@ -17,6 +17,7 @@ import { EN_US_LAZY_IMAGE_LABELS } from '../../../copy/en-US.lazy-image';
 import { sheen } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { fieldHeight } from '../../../tokens/field-height';
+import { statedMark, statedWord } from '../../../tokens/words-on-fill';
 
 const ImageContainer = styled(Box)(() => ({
   position: 'relative',
@@ -36,6 +37,9 @@ const StyledImage = styled('img')<{
   transition: fadeIn ? `opacity ${fadeInDuration}ms ease-in-out` : 'none',
 }));
 
+/** The spinner's own ground: it may stand over a photo or a dark page. */
+const spinnerGround = (theme: Theme): string => sheen(theme, 0.8);
+
 const SpinnerOverlay = styled(Box)(({ theme }) => ({
   position: 'absolute',
   top: '50%',
@@ -44,7 +48,7 @@ const SpinnerOverlay = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  backgroundColor: sheen(theme, 0.8),
+  backgroundColor: spinnerGround(theme),
   borderRadius: '50%',
   padding: theme.spacing(1),
 }));
@@ -54,7 +58,7 @@ const FallbackContainer = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   justifyContent: 'center',
   backgroundColor: theme.palette.action.disabledBackground,
-  color: theme.palette.text.secondary,
+  color: statedWord(theme, theme.palette.text.secondary, [theme.palette.action.disabledBackground]),
   width: '100%',
   height: '100%',
   position: 'absolute',
@@ -159,7 +163,7 @@ const SpinnerIndicator: React.FC<IndicatorProps> = ({ props }) => {
         // `width`/`height`, missed here.
         size={styleLength(theme, spinnerProps.size ?? 40)}
         thickness={spinnerProps.thickness ?? 4}
-        sx={{ color: spinnerProps.color || theme.palette.primary.main }}
+        sx={{ color: statedMark(theme, spinnerProps.color || theme.palette.primary.main, [spinnerGround(theme)]) }}
         data-testid={`${props['data-testid']}-spinner`}
       />
     </SpinnerOverlay>

@@ -11,7 +11,7 @@ import React from 'react';
 
 import { CARD_ACCENT } from './Card.accent.metrics';
 import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
-import { cardGround, resolveCardProps } from './Card.helpers';
+import { cardGround, loadingOpacity, resolveCardProps } from './Card.helpers';
 import {
   CARD_CONTENT_PADDING_UNITS,
   CARD_HEADER_CHILDREN_PADDING_UNITS,
@@ -23,8 +23,10 @@ import { withHalo } from './card-halo';
 import { OnPage } from '../../../platform/on-page';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { rem } from '../../../tokens/relative';
+import { paintedBy } from '../../../tokens/page-around';
+import { roleMark } from '../../../tokens/role-paint';
 import type { UiTheme } from '../../../tokens/theme';
-import { wordInside } from '../../../tokens/words-on-fill';
+import { markHere, wordInside } from '../../../tokens/words-on-fill';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
   CardActionsProps,
@@ -61,7 +63,7 @@ export function accentCardSx(
   options: CardAccentOptions = {},
 ): SxProps<Theme> {
   const { side = 'start', dashed = false } = options;
-  const colour = theme.palette[accent].main;
+  const colour = roleMark(theme, theme.palette[accent]);
   const ground = {
     borderRadius: CARD_ACCENT.radiusFactor,
     py: CARD_ACCENT.paddingY,
@@ -105,10 +107,11 @@ export function dashedCardSx(theme: Theme, variantHover: Record<string, unknown>
     borderStyle: 'dashed',
     borderColor: theme.palette.text.secondary,
   };
-  const primaryHover = variantHover.borderColor === theme.palette.primary.main;
+  const primary = roleMark(theme, theme.palette.primary);
+  const primaryHover = variantHover.borderColor === primary;
   return {
     ...edge,
-    '&:hover': { ...variantHover, ...edge, ...(primaryHover ? { borderColor: theme.palette.primary.main } : null) },
+    '&:hover': { ...variantHover, ...edge, ...(primaryHover ? { borderColor: primary } : null) },
   };
 }
 
@@ -143,6 +146,15 @@ function cardSx(look: CardLook, theme: Theme, accentArgs: CardAccentArgs, sx: Ca
   if (Array.isArray(sx)) return [base, ...sx] as SxProps<Theme>;
   return { ...base, ...(sx as CardLook) } as SxProps<Theme>;
 }
+
+/** Where a loading card's spinner stands: in the middle, over the content. */
+const SPINNER_PLACE = {
+  position: 'absolute',
+  top: '50%',
+  left: '50%',
+  transform: 'translate(-50%, -50%)',
+  zIndex: CARD_LOADING.spinnerZIndex,
+} as const;
 
 export const Card: React.FC<CardProps> = (rawProps) => {
   const {
@@ -186,7 +198,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
   // A loading card is inert: no handlers fire and pointer events are off, so a
   // half-rendered card cannot be clicked through.
   const idle = !loading;
-  const paint = cardGround({ variant, accent, surface }, theme.palette.mode, [theme.palette.primary.main, theme.palette.secondary.main]);
+  const paint = cardGround({ variant, accent, surface }, theme, theme.palette.mode, [theme.palette.primary.main, theme.palette.secondary.main]);
   const ink = wordInside(theme, paint);
 
   return (
@@ -197,9 +209,9 @@ export const Card: React.FC<CardProps> = (rawProps) => {
       onBlur={idle ? onBlur : undefined}
       sx={cardSx(
         {
-          ...cardStyles(theme, { variant, interactive, glow, pulse, borderRadius, ink }),
+          ...cardStyles(theme, { variant, interactive, glow, pulse, borderRadius, ink, section: paint.layers?.[0] }),
           position: 'relative',
-          opacity: loading ? CARD_LOADING.opacity : 1,
+          opacity: loadingOpacity(loading, theme, paint),
           pointerEvents: loading ? 'none' : 'auto',
         },
         theme, { accent, surface, side: accentSide, dashed, overflow, halo, uiTheme }, sx,
@@ -210,14 +222,11 @@ export const Card: React.FC<CardProps> = (rawProps) => {
       {loading && (
         <Box
           sx={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            zIndex: CARD_LOADING.spinnerZIndex,
+            ...SPINNER_PLACE,
+            color: markHere(paintedBy(theme, paint), theme.palette.primary),
           }}
         >
-          <CircularProgress />
+          <CircularProgress color="inherit" />
         </Box>
       )}
       <OnPage {...paint}>{children}</OnPage>

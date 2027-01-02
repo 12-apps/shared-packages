@@ -1,6 +1,6 @@
 import type { AnimationSize, AnimationVariant, ShadowStyle, SurfaceMotion } from './AnimatedIcon.base';
-import { alpha } from '../../../tokens/color';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
+import { glassOf } from '../../../tokens/glass';
 import type { UiShadow } from '../../../tokens/shadow';
 import type { UiPalette } from '../../../tokens/theme';
 
@@ -107,7 +107,7 @@ const shadow = (offsetX: number, offsetY: number, blurRadius: number, opacity: n
   offsetY,
   blurRadius,
   spreadDistance: 0,
-  color: alpha(ABSOLUTE_INK.black, opacity),
+  color: glassOf({ color: ABSOLUTE_INK.black, share: opacity }),
 });
 
 export const ANIMATED_ICON_SHADOWS: Record<Exclude<ShadowStyle, 'none'>, readonly UiShadow[]> = {

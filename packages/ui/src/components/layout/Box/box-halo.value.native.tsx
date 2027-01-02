@@ -6,6 +6,7 @@ import { BOX_HALO } from './box-halo.metrics';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiPaletteKey } from '../../../tokens/theme';
+import { markHere } from '../../../tokens/words-on-fill';
 
 const { rest, peak, still, durationMs } = BOX_HALO;
 const EASE_IN_OUT = Easing.bezier(0.42, 0, 0.58, 1);
@@ -25,7 +26,8 @@ const aroundCorner = (radius: unknown, spread: Animated.AnimatedInterpolation<nu
  * says whether it reduces motion the ring stands still.
  */
 function BreathingRing({ color, style, testID }: BoxHaloFrame & { color: UiPaletteKey }): React.JSX.Element {
-  const { main } = useUiTheme().palette[color];
+  const theme = useUiTheme();
+  const main = markHere(theme, theme.palette[color]);
   const reduced = useReducedMotion();
   const breath = React.useRef(new Animated.Value(0)).current;
 
