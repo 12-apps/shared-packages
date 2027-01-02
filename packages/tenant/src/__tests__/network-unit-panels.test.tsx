@@ -5,8 +5,9 @@
  * and its move. Each write goes through the host's client once, the tree
  * changes in place, and every word is the host's.
  */
+import { Box } from '@12-apps/ui/layout/Box';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { TenantNetworkAddressCheck, TenantNetworkAnswer } from '../network/client-types';
 import { createWebTenantNetwork } from '../network/react';
@@ -14,6 +15,41 @@ import { UNITS, config, fakeClient, refuse, type FakeClient } from './network-sc
 
 /** The textboxes this test already found, by name. */
 const found = new Map<string, HTMLInputElement>();
+
+/** The two properties the role lookups read: what is hidden, and where a name gets a space. */
+const READ_BY_ROLES = /(display|visibility)\s*:/i;
+
+/**
+ * Only the style tags a role lookup reads reach the page. In jsdom each
+ * computed style, which every role lookup and every opened panel reads, matches
+ * the element against every rule in the head, and the head grew to about 690
+ * tags over these cases: a third of their CPU, so a busy runner took one past
+ * 5 s (FUT-9789). A tag that sets `display` or `visibility` stays, so a control
+ * the product hides by a style class is still not found by its role. The others
+ * (colour, size, space) never enter the page: assert none of them here.
+ *
+ * emotion puts a tag in the head empty and appends its rule after, so a tag
+ * enters when its text first has one of the two, at the place it asked for.
+ */
+beforeAll(() => {
+  const { head } = document;
+  const insert = head.insertBefore.bind(head);
+  vi.spyOn(head, 'insertBefore').mockImplementation((node, before) => {
+    if (!(node instanceof HTMLStyleElement)) return insert(node, before);
+    const append = node.appendChild.bind(node);
+    node.appendChild = (child) => {
+      const added = append(child);
+      if (!node.isConnected && READ_BY_ROLES.test(node.textContent)) {
+        insert(node, before?.parentNode === head ? before : null);
+      }
+      return added;
+    };
+    return node;
+  });
+});
+afterAll(() => {
+  vi.restoreAllMocks();
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -73,6 +109,19 @@ const openEdit = (id: string, name: string): HTMLElement => {
 const save = (panel: HTMLElement): void => {
   fireEvent.click(within(panel).getByTestId('tenant-network-save'));
 };
+
+describe('this file’s style tags', () => {
+  it('a control hidden by a style class is not found by its role', () => {
+    render(
+      <>
+        <Box sx={{ display: 'none' }}><button type="button">undisplayed</button></Box>
+        <Box sx={{ visibility: 'hidden' }}><button type="button">invisible</button></Box>
+        <Box sx={{ color: 'red' }}><button type="button">shown</button></Box>
+      </>,
+    );
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['shown']);
+  });
+});
 
 describe('the toolbar', () => {
   it('offers "add unit" next to "new group" only when the host turned the units on', async () => {

@@ -166,6 +166,7 @@
   "user-avatar": "src/user-avatar/index.native.ts",
   "utility/AnimatedIcon": "src/components/utility/AnimatedIcon/index.native.ts",
   "utility/AspectRatio": "src/components/utility/AspectRatio/index.native.ts",
+  "utility/Draggable": "src/components/utility/Draggable/index.native.ts",
   "utility/FixedLayer": "src/components/utility/FixedLayer/index.native.ts",
   "utility/InfiniteScroll": "src/components/utility/InfiniteScroll/index.native.ts",
   "utility/InstallPrompt": "src/components/utility/InstallPrompt/index.native.ts",

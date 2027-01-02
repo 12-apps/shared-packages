@@ -4,12 +4,16 @@ import Box from '@mui/material/Box/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React, { useEffect, useId, useRef } from 'react';
 
+import { controlPaint } from '../../../tokens/brand-fill';
 import { rem, sxRem } from '../../../tokens/relative';
+import { roleLine, roleMark, roleSelectedWord, roleWord } from '../../../tokens/role-paint';
+import { withStepInk } from '../../../tokens/role-step';
 import { followBlock } from '../../../utils/reveal-block';
 import { Card } from '../../layout/Card/Card';
 import { Text } from '../../typography/Text/Text';
 
 import type { StepCardItem, StepCardListProps, StepCardState } from './StepCardList.types';
+import { onStepCard } from './StepCardList.ink';
 import { ownWords } from '../../../platform/words-around';
 
 /** Material's `Check` glyph, drawn in place so the list pulls in no icon chunk. */
@@ -31,9 +35,19 @@ type MarkerKind = 'done' | 'current' | 'todo' | 'invalid';
 
 /** The marker's look: filled when done, outlined otherwise (red when the answer is invalid). */
 const markerLookSx: Readonly<Record<MarkerKind, object>> = {
-  done: { bgcolor: 'primary.main', color: 'primary.contrastText' },
-  invalid: { borderWidth: sxRem(2), borderStyle: 'solid', borderColor: 'error.main', color: 'error.main' },
-  current: { borderWidth: sxRem(2), borderStyle: 'solid', borderColor: 'primary.main', color: 'primary.main' },
+  done: { bgcolor: 'primary.main', color: (theme: Theme) => controlPaint(theme, 'primary', theme.palette.primary).ink },
+  invalid: {
+    borderWidth: sxRem(2),
+    borderStyle: 'solid',
+    borderColor: (theme: Theme) => onStepCard(theme, roleLine(theme, theme.palette.error), 'nonText'),
+    color: (theme: Theme) => onStepCard(theme, roleWord(theme.palette.error)),
+  },
+  current: {
+    borderWidth: sxRem(2),
+    borderStyle: 'solid',
+    borderColor: (theme: Theme) => onStepCard(theme, roleMark(theme, theme.palette.primary), 'nonText'),
+    color: (theme: Theme) => onStepCard(theme, roleWord(theme.palette.primary)),
+  },
   // The digit's own ink: `text.secondary` on the todo card's `action.hover` fill read 4.3:1 light, 2.5:1 night (FUT-6400).
   todo: { borderWidth: sxRem(2), borderStyle: 'solid', borderColor: 'divider', color: 'text.primary' },
 };
@@ -47,10 +61,12 @@ const cardLookSx: Readonly<Record<StepCardState, object>> = {
   // `visible`, not the card's `hidden`: a clipping box is the scroll container a
   // `sticky` child pins to, and a step's face may pin its own bar from inside.
   current: { p: 1.75, boxShadow: 1, overflow: 'visible' },
-  todo: { px: 1.75, py: 1.5, borderStyle: 'dashed', bgcolor: 'action.hover' },
+  todo: { p: 0, overflow: 'visible', borderStyle: 'dashed' },
 };
 
 const rowSx = { display: 'flex', alignItems: 'center', gap: 1.5 } as const;
+/** The face of a step still to come: it pads and tints the whole card, out to the far edge of its 1px border. */
+const todoRowSx = { ...rowSx, m: sxRem(-1), px: sxRem(15), py: sxRem(13), borderRadius: 'inherit', bgcolor: 'action.hover' } as const;
 const doneRowSx = { ...rowSx, alignItems: 'flex-start' } as const;
 
 /** The done card AS a button: a native one reset to read as the card. */
@@ -67,13 +83,8 @@ const doneButtonSx = {
   textAlign: 'left',
   cursor: 'pointer',
   '&:hover': { bgcolor: 'action.hover' },
-  '&:focus-visible': { outlineWidth: sxRem(2), outlineStyle: 'solid', outlineColor: 'primary.main', outlineOffset: sxRem(-2) },
+  '&:focus-visible': { outlineWidth: sxRem(2), outlineStyle: 'solid', outlineColor: (theme: Theme) => onStepCard(theme, roleMark(theme, theme.palette.primary), 'nonText'), outlineOffset: sxRem(-2) },
 } as const;
-
-/** The light step of the primary drawn halfway toward the body ink: the night "change" word on the hover wash. */
-function lightedPrimary(theme: Theme): string {
-  return `color-mix(in srgb, ${theme.palette.primary.light} 50%, ${theme.palette.text.primary})`;
-}
 
 /**
  * The visible "change" word at the card's end: a label inside the button, not a
@@ -83,9 +94,8 @@ function changeWordSx(theme: Theme): SxProps<Theme> {
   return {
     flexShrink: 0,
     alignSelf: 'center',
-    // `primary.main` on the hovered card's `action.hover` wash read 4.14:1 light and 3.74:1 night (FUT-6400):
-    // the dark step on a light page, the light step drawn toward the page's ink on a dark one.
-    color: theme.palette.mode === 'dark' ? lightedPrimary(theme) : theme.palette.primary.dark,
+    // `primary.main` on the hovered card's `action.hover` wash read 4.14:1 light and 3.74:1 night (FUT-6400).
+    color: onStepCard(theme, roleSelectedWord(withStepInk(theme, theme.palette.primary))),
     typography: 'body2',
     fontWeight: 600,
     py: 1,
@@ -232,7 +242,7 @@ function ClosedFace(props: RowProps): React.JSX.Element {
   const { item, number } = props;
   if (item.state === 'todo') {
     return (
-      <Box sx={rowSx}>
+      <Box sx={todoRowSx}>
         <Marker kind="todo" number={number} />
         {/* The page's own ink: `text.secondary` on the card's `action.hover` fill read 4.35:1 (FUT-6383). */}
         <Text as="span" size="md">

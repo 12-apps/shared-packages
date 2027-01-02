@@ -10,7 +10,7 @@ import {
   type AvatarContentPick,
 } from './Avatar.helpers';
 import type { MarkedAvatar } from './Avatar.mark';
-import { GROUP_MAX, GROUP_OVERLAP, GROUP_HOVER, BORDER_WIDTH } from './Avatar.metrics';
+import { GROUP_MAX, GROUP_OVERLAP, GROUP_HOVER, BORDER_WIDTH, FOCUS_RING } from './Avatar.metrics';
 import type { AvatarProps, ContentType } from './Avatar.types';
 import { rem } from '../../../tokens/relative';
 import { AvatarView, type AvatarViewProps } from './Avatar.view';
@@ -200,6 +200,10 @@ const AvatarGroupContainer = styled('div')<{ overlap?: number }>(({ theme, overl
     '&:first-of-type': {
       marginLeft: 0,
     },
+  },
+  // The ring of a focused avatar lies over the one beside it: a band of the card's paper under it keeps it legible there.
+  '& .MuiAvatar-root:focus-visible': {
+    boxShadow: `0 0 0 ${rem(theme, FOCUS_RING.offset + FOCUS_RING.width + BORDER_WIDTH)} ${theme.palette.background.paper} !important`,
   },
 }));
 

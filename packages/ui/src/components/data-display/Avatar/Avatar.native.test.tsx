@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Avatar, AvatarGroup } from './Avatar.native';
 import { avatarInk, avatarRadius, avatarSurfaceStyle } from './Avatar.look.native';
 import { AVATAR_SIZES, GROUP_OVERLAP, STATUS_DOT, avatarAccent, statusColor } from './Avatar.metrics';
+import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, getContrastRatio, hexToRgb } from '../../../tokens/color';
+import { worstRatio } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -233,6 +235,44 @@ describe('Avatar (native)', () => {
     expect(screen.getByTestId('p-default')).toBeInTheDocument();
   });
 
+  describe.each(['light', 'dark'] as const)('inks its glyph for the disc it lies on at 7, in %s', (mode) => {
+    const glyphOnDisc = (id: string): number => {
+      const ink = screen.getByTestId(`${id}-icon`).querySelector('svg path')?.getAttribute('fill') ?? '';
+      expect(ink).not.toBe('');
+      return getContrastRatio(ink, screen.getByTestId(id).style.backgroundColor);
+    };
+
+    it('for the broken image, whatever colour the avatar was given', async () => {
+      vi.stubGlobal('Image', ErroringImage);
+      for (const color of ['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'neutral'] as const) {
+        const { unmount } = render(
+          <UiProvider theme={{ mode, contrast: { text: 7 } }}>
+            <Avatar src="https://example.test/broken.jpg" color={color} dataTestId="b" />
+          </UiProvider>,
+        );
+        await waitFor(() => expect(screen.getByTestId('b-icon')).toBeInTheDocument());
+        expect(glyphOnDisc('b'), color).toBeGreaterThanOrEqual(7);
+        unmount();
+      }
+    });
+
+    it("for the caller's own icon with no colour of its own, and leaves a typed one", () => {
+      for (const color of ['primary', 'success', 'danger', 'neutral'] as const) {
+        const { unmount } = render(
+          <UiProvider theme={{ mode, contrast: { text: 7 } }}>
+            <Avatar icon={<Icon name="Settings" />} color={color} dataTestId="i" />
+            <Avatar icon={<Icon name="Settings" color="#123456" />} color={color} dataTestId="t" />
+          </UiProvider>,
+        );
+        const disc = screen.getByTestId('i').style.backgroundColor;
+        const best = Math.max(getContrastRatio('#000000', disc), getContrastRatio('#ffffff', disc));
+        expect(glyphOnDisc('i'), color).toBeGreaterThanOrEqual(Math.min(best, 7) - 0.01);
+        expect(screen.getByTestId('t-icon').querySelector('svg path')?.getAttribute('fill')).toBe('#123456');
+        unmount();
+      }
+    });
+  });
+
   it('covers a loading avatar with the paper wash and a spinner', () => {
     render(<Avatar fallback="a" loading dataTestId="a" />);
     const overlay = screen.getByTestId('a-loading');
@@ -281,7 +321,8 @@ describe('Avatar (native)', () => {
     expect(dot.style.width).toBe(`${Math.max(STATUS_DOT.min, AVATAR_SIZES.md.box * STATUS_DOT.scale)}px`);
     expect(dot.style.backgroundColor).toBe(paint(statusColor(theme, 'online')));
     expect(statusColor(theme, 'busy')).toBe(theme.palette.danger.main);
-    expect(statusColor(theme, 'offline')).toBe(theme.palette.grey[500]);
+    // The ramp's grey 500 is 2.68:1 on the white ring round the dot: a mark takes the step that reads there.
+    expect(worstRatio(statusColor(theme, 'offline'), [theme.palette.background.paper], 3)).toBeGreaterThanOrEqual(3);
   });
 
   it('draws no badge without a status', () => {

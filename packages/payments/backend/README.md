@@ -87,7 +87,7 @@ charge whose answer was lost must still be settled; to charge again, call
 |---|---|
 | `CHARGE` | the stored charge, in whatever state: paid, open or refused. Read `charge.snapshot.status`. One that only the provider had is stored first |
 | `NO_CHARGE` | proven: no attempt recorded under the key left a charge. As with `NO_ATTEMPT`, another process may be mid-charge: look at the age of your own row before you let it go |
-| `NO_ATTEMPT` | nothing is recorded under the key, and no provider was asked. NOT proof: an attempt is recorded only once the provider answers, so another process may be mid-charge. Decide by the age of your own row |
+| `NO_ATTEMPT` | nothing is recorded under the key, and no provider was asked. Never the answer when you pass `calls`. NOT proof: an attempt is recorded only once the provider answers, so another process may be mid-charge. Decide by the age of your own row |
 | `CANNOT_SAY` | not an answer about the money: do not charge. `reason` says what may settle it. Log `provider`, `message` and, when something was thrown, `error`: a failed lookup is NOT sent to `onProviderFailure` |
 
 | `reason` of a `CANNOT_SAY` | when | what may settle it |
@@ -101,7 +101,7 @@ charge whose answer was lost must still be settled; to charge again, call
 | `NO_CHARGE_ID` | the attempt created a charge and recorded no id for it | a person |
 | `ATTEMPT_UNPROVEN` | an attempt is recorded that proves neither a charge nor the lack of one | a person |
 | `ANOTHER_KEYS_CHARGE` | the charge found is stored under another key; it is never returned | a person |
-| `MORE_THAN_ONE_CHARGE` | two providers each hold a charge that has, or can still take, the money; `message` names them and none is stored | a person |
+| `MORE_THAN_ONE_CHARGE` | two charges each have, or can still take, the money; `message` names them and none is stored. With `calls`, also a charge found beside a stored decline | a person |
 
 An attempt that stopped with no answer is answered only by a later check of the
 SAME provider, by the same reference, that found no charge. A refusal, a skip or
@@ -120,6 +120,27 @@ A charge already stored under the key, or an attempt recorded as `SUCCEEDED` or
 about. So a `CHARGE` that is open or expired does not prove that no money was
 taken. An earlier stop at another provider, never asked about, may hold it. That
 takes two processes charging with one key at the same time.
+
+#### When you marked the call (FUT-9789)
+
+Pass `calls: { providers, firstCallAt, lastCallAt }` when you saved, before the
+call, whom you were about to charge through (see "Marking a cycle before its
+charge"). A process that died mid-charge left no attempt, so what is recorded is
+no longer the end of the ask:
+
+- every provider named is asked, from the first call to the last and around now,
+  whatever is recorded. With `NO_CHARGE`, no call in that time charged;
+- only a stored charge that was not declined answers at once. A stored decline is
+  the answer when nothing else is found. A charge found beside it is
+  `MORE_THAN_ONE_CHARGE`, for a person: the key already answers the decline;
+- a `NO_CHARGE` is not recorded for a provider that has no open stop, so the next
+  `charge` still goes to it.
+
+Known limit: a provider searched by date (Stripe) is searched 15 minutes to each
+side of every moment it is given. The calls are given as the first and the last,
+so their whole span is read, but a charge the provider stamped more than 15
+minutes after `lastCallAt`, and more than 15 minutes ago, is not found. Cut your
+provider calls well under 15 minutes.
 
 It throws only when a store of yours cannot be read: unread attempts are not
 "no attempt". An ask and a `charge` under one key take turns, so an ask made
@@ -163,6 +184,29 @@ persist the split from `recordRaised`.
 customer-initiated, for the cardholder paying from a screen. A
 customer-initiated charge on a stored card may need 3-D Secure or the CVV and
 can come back PENDING; settlement arrives by webhook as usual.
+
+#### Marking a cycle before its charge (FUT-9789)
+
+A process that dies between the provider's charge and your write leaves a cycle
+that reads as never charged. Replace it, and the new id is a new key: the
+customer can pay twice. Give `CycleStore` the optional pair `calls`:
+
+- `mark(cycleId, providers)` runs after every check that can skip and right
+  before the provider. Save the providers and the time on the cycle's own row,
+  in one statement, and return the whole mark. A mark already there is added to:
+  `firstCallAt` stays, the providers are joined, and `lastCallAt` always moves
+  forward, by at least a millisecond. Return `'no-longer-open'` or
+  `'being-processed'` to refuse: nobody is charged, and the collector returns it
+  as `skipped`. A throw charges nothing.
+- `clear(cycleId, mark)` runs when the call is proven to have charged nothing and
+  no other call was marked before it. Remove the mark only while the row carries
+  exactly that one. If it throws, the charge's answer still comes back and the
+  optional `onClearFailed(cycleId, error)` is told: log it there.
+
+While a mark is there, do not replace the cycle. Ask `gateway.resolveAttempt`
+with it as `calls` first. The providers come from `gateway.providersFor`, every
+one the charge may reach: a wrapper of your gateway must pass it through, or the
+charge is refused. With no `calls`, a cycle is charged exactly as before.
 
 The gateway answers the cycle's id with any charge already stored under it, so
 a retry can get back an earlier attempt at another amount or count. The

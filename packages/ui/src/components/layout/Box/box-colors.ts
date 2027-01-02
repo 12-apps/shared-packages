@@ -1,17 +1,18 @@
 import type { BoxBaseProps, BoxBorderColor, BoxBorderStep, BoxTint } from './Box.base';
-import { alpha, blend } from '../../../tokens/color';
 import { isBrand } from '../../../tokens/brand-fill';
 import { tintOf as typedMain } from '../../../tokens/declared-role';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { flatTint } from '../../../tokens/flat-tint';
+import { glassOf, paneOf } from '../../../tokens/glass';
 import { absoluteOver, paintedOver } from '../../../tokens/hold-contrast';
 import { type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
 import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
 import { backOnPage, fillAround, handedDown, handedTheme, isAsTyped, onWash, unwashed } from '../../../tokens/page-around';
-import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
+import { maybeOver } from '../../../tokens/role-paint';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
-import { numberOn } from '../../../tokens/words-on-fill';
+import { markHere, numberOn, statedMark } from '../../../tokens/words-on-fill';
 
 /**
  * EVERY COLOUR A BOX DRAWS, resolved once for both renderers: `box-layout.ts`
@@ -31,18 +32,9 @@ type PaperGround = keyof typeof SURFACE_SLOT | keyof typeof SOFT_ROLE;
 const isSoft = (bg: PaperGround): bg is keyof typeof SOFT_ROLE => bg in SOFT_ROLE;
 const isPaperGround = (bg: string): bg is PaperGround => bg in SURFACE_SLOT || bg in SOFT_ROLE;
 
-/** `softSignal`'s default. A palette the tokens cannot decompose (a named colour) draws the paper: the web Box writes `softSignal`'s own answer over it. */
-function softGround(paper: string, main: string): string {
-  try {
-    return blend(paper, main, SOFT_SIGNAL_OPACITY);
-  } catch {
-    return paper;
-  }
-}
-
 /** A surface, or `softSignal`'s default: the web Box paints the host's `uiSoftSignal` over it when one is stated. */
 const paperGround = (theme: UiTheme, bg: PaperGround): string =>
-  isSoft(bg) ? softGround(theme.palette.background.paper, theme.palette[SOFT_ROLE[bg]].main) : theme.palette.background[SURFACE_SLOT[bg]];
+  isSoft(bg) ? flatTint(theme.palette.background.paper, theme.palette[SOFT_ROLE[bg]].main) : theme.palette.background[SURFACE_SLOT[bg]];
 
 /** How much of the body ink `inverse-opaque` mixes into the paper. */
 const INVERSE_OPAQUE_STRENGTH = 0.9;
@@ -118,12 +110,18 @@ export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, 
   // The body ink as a solid ground: dark by day, light by night (`Text`'s `ink="inverse"` reads on it).
   if (bg === 'inverse') return theme.palette.text.primary;
   // The same ink flattened onto the paper, so nothing shows through a floating layer.
-  if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
+  if (bg === 'inverse-opaque') return flatTint(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
   // The theme's own action grounds, not a tint that approximates them.
   // Or the colour it draws its lines in, as a ground: what a gap shows of it reads as a line.
   if (isOwnGround(bg)) return bg === 'divider' ? theme.palette.divider : theme.palette.action[bg];
   if (isPaperGround(bg)) return paperGround(theme, bg);
   return step === 'solid' ? solidFill(theme, bg) : theme.palette[bg].main;
+}
+
+/** What a Box paints inside its border, where the border is read beside it too: a wash, or the page's own paper. A role's fill is its own edge. */
+export function groundInside(theme: UiTheme, { bg, bgStep, tint }: Pick<BoxBaseProps, 'bg' | 'bgStep' | 'tint'>): string | undefined {
+  if (tint !== undefined) return tintOf(theme, tint);
+  return bg === undefined || bg === 'transparent' || (!WASHES.includes(bg) && leavesThePage(bg, theme)) ? undefined : background(theme, bg, bgStep);
 }
 
 /** The theme inks a tint or a border may name: the body ink, the secondary one and (a border only) the disabled one. */
@@ -133,22 +131,47 @@ const isTextInk = (color: string): color is keyof typeof TEXT_INK => color in TE
 
 /** The wash's colour at its alpha: `alpha` from the tokens, the same string on both renderers. */
 export function tintOf(theme: UiTheme, tint: BoxTint): string {
-  return alpha(isTextInk(tint.color) ? theme.palette.text[TEXT_INK[tint.color]] : theme.palette[tint.color].main, tint.alpha);
+  return glassOf(paneOf(isTextInk(tint.color) ? theme.palette.text[TEXT_INK[tint.color]] : theme.palette[tint.color].main, tint.alpha));
 }
 
-/** `borderAlpha` on a colour that takes one; a number that is not finite draws the colour as it is. */
-const atAlpha = (color: string, borderAlpha: number | undefined): string =>
-  borderAlpha === undefined || !Number.isFinite(borderAlpha) ? color : alpha(color, borderAlpha);
+/** An edge at the alpha asked for it: drawn faint on purpose, it is as the caller asked, and so is the disabled ink. Undefined for an edge that is calculated. */
+const asAsked = (color: BoxBorderColor, typed: string, borderAlpha: number | undefined): string | undefined => {
+  if (borderAlpha !== undefined && Number.isFinite(borderAlpha)) return glassOf(paneOf(typed, borderAlpha));
+  return color === 'text-disabled' ? typed : undefined;
+};
+
+/** The colours of a line that tell no state: the divider, a field's edge, none. */
+type PlainLine = 'divider' | 'on-sunken' | 'field' | 'transparent';
+
+const isPlainLine = (color: BoxBorderColor): color is PlainLine =>
+  color === 'divider' || color === 'on-sunken' || color === 'field' || color === 'transparent';
+
+function plainLine({ palette }: UiTheme, color: PlainLine): string {
+  if (color === 'transparent') return 'transparent';
+  return color === 'field' ? resolveFieldEdge(palette.divider, palette.background.paper) : palette.divider;
+}
+
+/** How a line is asked for: its step, its own `alpha`, what the Box paints `inside` it, and the theme that carries what is painted `around`. */
+interface LineLook {
+  step?: BoxBorderStep;
+  alpha?: number;
+  inside?: string;
+  around?: InkTheme;
+}
 
 /**
  * A border or ring colour: the divider, a theme ink, none (`transparent`), or
  * a palette slot's step (`main` unless named). `borderAlpha` sets the alpha of
  * an ink or a palette step, and of nothing else. `on-sunken` is the divider
  * here: the web Box draws the host's `borderOnSunken` over it on a border.
+ * A line in a colour tells a state (picked, focused), so it is held at the theme's `nonText` on what lies around the Box,
+ * and on the wash or the paper the Box paints `inside` its border.
  */
-export function borderColorOf(theme: UiTheme, color: BoxBorderColor, step: BoxBorderStep = 'main', borderAlpha?: number): string {
-  if (color === 'divider' || color === 'on-sunken') return theme.palette.divider;
-  if (color === 'field') return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
-  if (color === 'transparent') return 'transparent';
-  return atAlpha(isTextInk(color) ? theme.palette.text[TEXT_INK[color]] : theme.palette[color][step], borderAlpha);
+export function borderColorOf(theme: UiTheme, color: BoxBorderColor, { step = 'main', alpha: borderAlpha, inside, around = theme }: LineLook = {}): string {
+  if (isPlainLine(color)) return plainLine(theme, color);
+  const typed = isTextInk(color) ? theme.palette.text[TEXT_INK[color]] : theme.palette[color][step];
+  const asked = asAsked(color, typed, borderAlpha);
+  if (asked !== undefined) return asked;
+  const over = inside === undefined ? [] : [maybeOver(inside)];
+  return !isTextInk(color) && step === 'main' ? markHere(around, theme.palette[color], over) : statedMark(around, typed, over);
 }

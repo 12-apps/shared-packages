@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { CAMERA_CHROME } from '../../../tokens/ink.core';
+
 /**
  * THE CONTRACT BOTH `QrCamera` RENDERERS HONOUR. No MUI, no DOM and no
  * react-native: this file ships in both declaration outputs.
@@ -74,13 +76,7 @@ export interface QrCameraPalette {
  * The defaults: white on black, the waiting frame white at 35% over black, the
  * veil black at 45% and the found wash white at 14%.
  */
-export const DEFAULT_QR_CAMERA_PALETTE: QrCameraPalette = {
-  ground: '#000000',
-  aim: '#FFFFFF',
-  aimIdle: '#595959',
-  veil: 'rgba(0, 0, 0, 0.45)',
-  wash: 'rgba(255, 255, 255, 0.14)',
-};
+export const DEFAULT_QR_CAMERA_PALETTE: QrCameraPalette = CAMERA_CHROME;
 
 export interface QrCameraBaseProps {
   /** The camera runs while `true`. Going `false` stops it and turns the lens off. */

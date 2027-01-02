@@ -20,6 +20,8 @@ import { tapReach } from '../../../platform/tap-reach';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { backOnPage } from '../../../tokens/page-around';
+import { markHere, mutedHere, statedMark } from '../../../tokens/words-on-fill';
 import { Popover } from '../../data-display/Popover/Popover.native';
 import { HeaderButton } from '../../form/HeaderButton/HeaderButton.native';
 import { CurrentCrumbInk } from '../../navigation/Breadcrumbs/Breadcrumbs.current.native';
@@ -68,7 +70,8 @@ export const DashboardInfo = ({ title, children, ariaLabel }: DashboardInfoProps
   const { focused, handlers } = useFocusRing();
   const { icon, pad, tap, paper, paperShare, padX, padY, headGap, titleWeight, bodySize } = DASHBOARD_INFO;
   const inset = { paddingHorizontal: theme.spacing(padX), paddingVertical: theme.spacing(padY) };
-  const ink = theme.palette.text.secondary;
+  // The summary opens on a paper of its own, whatever the trigger stands on.
+  const page = backOnPage(theme);
   return (
     <>
       <Pressable
@@ -86,10 +89,10 @@ export const DashboardInfo = ({ title, children, ariaLabel }: DashboardInfoProps
           backgroundColor: pressed ? theme.palette.action.hover : 'transparent',
           outlineStyle: 'solid',
           outlineWidth: focused ? 2 : 0,
-          outlineColor: theme.palette.primary.main,
+          outlineColor: markHere(theme, theme.palette.primary),
         })}
       >
-        <Icon name="InfoOutlined" size={icon} color={ink} />
+        <Icon name="InfoOutlined" size={icon} color={statedMark(theme, theme.palette.text.secondary)} />
       </Pressable>
       <Popover
         open={open}
@@ -108,16 +111,16 @@ export const DashboardInfo = ({ title, children, ariaLabel }: DashboardInfoProps
               alignItems: 'center',
               gap: theme.spacing(headGap),
               borderBottomWidth: 1,
-              borderBottomColor: theme.palette.divider,
+              borderBottomColor: page.palette.divider,
             }}
           >
-            <Icon name="InfoOutlined" size={icon} color={ink} />
+            <Icon name="InfoOutlined" size={icon} color={page.palette.text.secondary} />
             <View style={{ flexShrink: 1 }}>
-              {renderTextChildren(title, { ...muiTypeStyle(theme, 'body1'), fontWeight: titleWeight, color: theme.palette.text.primary })}
+              {renderTextChildren(title, { ...muiTypeStyle(theme, 'body1'), fontWeight: titleWeight, color: page.palette.text.primary })}
             </View>
           </View>
           <View style={inset}>
-            {renderTextChildren(children, { ...muiTypeStyle(theme, 'body1', bodySize), color: ink })}
+            {renderTextChildren(children, { ...muiTypeStyle(theme, 'body1', bodySize), color: mutedHere(page) })}
           </View>
         </View>
       </Popover>

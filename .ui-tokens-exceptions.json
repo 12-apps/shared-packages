@@ -116,14 +116,6 @@
   "packages/ui/src/components/data-display/AlertDialog/AlertDialog.tsx — colour-mix ×5": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/AlertDialog/AlertDialog.tsx — ground-not-token ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/AlertDialog/AlertDialog.tsx — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Avatar/Avatar.look.native.ts — colour-mix ×4": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Avatar/Avatar.look.native.ts — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Avatar/Avatar.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Avatar/Avatar.tsx — no-story ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Avatar/Avatar.view.tsx — colour-mix ×9": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Avatar/Avatar.view.tsx — ground-not-token ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/Avatar/Avatar.view.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/CardKit/list-card-parts.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Carousel/Carousel.counter.native.tsx — fixed-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Carousel/Carousel.look.ts — colour-mix ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Carousel/Carousel.look.ts — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
@@ -184,18 +176,11 @@
   "packages/ui/src/components/data-display/DataViews/DataViewsGrid.native.tsx — no-story ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/DataViews/DataViewsGrid.tsx — no-story ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/DataViews/save-view-preview.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/DateTimeDisplay/DateTimeDisplay.tsx — no-story ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/DayRuler/DayRuler.footer.styles.ts — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/DayRuler/DayRuler.styles.native.ts — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/DayRuler/DayRuler.styles.native.ts — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/DayRuler/DayRuler.styles.ts — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/DayRuler/DayRuler.styles.ts — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/EmptyState/EmptyState.native.tsx — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/EmptyState/EmptyState.native.tsx — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/EmptyState/EmptyState.tsx — no-story ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/EmptyState/EmptyState.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/ErrorState/ErrorState.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/ErrorState/ErrorState.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/HoverCard/HoverCard.content.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/HoverCard/HoverCard.look.native.ts — colour-mix ×4": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/HoverCard/HoverCard.styles.ts — colour-mix ×6": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
@@ -210,17 +195,12 @@
     "kind": "exempt",
     "why": "threshold is the IntersectionObserver visibility ratio between 0 and 1, not a length; the rule matches the key name only"
   },
-  "packages/ui/src/components/data-display/LazyImage/LazyImage.indicators.native.tsx — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/LazyImage/LazyImage.indicators.native.tsx — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/LazyImage/LazyImage.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Lightbox/Lightbox.paint.native.ts — colour-mix ×6": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Lightbox/Lightbox.paint.native.ts — contrast-call ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Lightbox/LightboxMedia.tsx — raw-length ×2": {
     "kind": "exempt",
     "why": "panOffset is a pointer-drag delta measured in screen px at runtime and written back as a translate, not a design size"
   },
-  "packages/ui/src/components/data-display/LoadingState/LoadingState.native.tsx — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/LoadingState/LoadingState.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/MapPreview/MapPreview.constants.ts — raw-number-length ×2": {
     "kind": "exempt",
     "why": "HEATMAP_VIEWBOX is an SVG viewBox extent in user units, not a CSS length; the overlay scales with the box it is drawn in"
@@ -244,10 +224,6 @@
     "kind": "exempt",
     "why": "QR_DEFAULT_SIZE is the default of the public design-px size prop; the web renderer converts it through rem(theme, size) where it is drawn"
   },
-  "packages/ui/src/components/data-display/QRCode/QRCode.matrix.ts — raw-color ×2": {
-    "kind": "exempt",
-    "why": "a QR code is black modules on a white ground for every theme, night mode included: a scanner needs that contrast, so the two colours are part of the code, not the palette"
-  },
   "packages/ui/src/components/data-display/ScheduleGrid/block-paint.native.ts — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/ScheduleGrid/schedule-tones.base.ts — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/ScheduleGrid/schedule-tones.base.ts — contrast-math ×4": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
@@ -258,9 +234,6 @@
     "kind": "exempt",
     "why": "scrollTo({ left: target, behavior: 'instant' }) — `left` is a SCROLL OFFSET measured at runtime (the header's scrollLeft plus a column's getBoundingClientRect distance from the pinned names), not a drawn length; it is already in the page's px, so routing it through the theme's rem scale would misplace the column (FUT-3831)"
   },
-  "packages/ui/src/components/data-display/SectionOnboarding/SectionOnboarding.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/SectionOnboarding/SectionOnboarding.tsx — no-story ×5": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/SectionOnboarding/SectionOnboarding.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Sheet/Sheet.hooks.ts — raw-length ×2": {
     "kind": "exempt",
     "why": "the snap height is window.innerHeight times the snap fraction, measured at runtime and written to the element while dragging"
@@ -283,14 +256,6 @@
     "kind": "exempt",
     "why": "velocityThreshold is a drag speed in px per ms compared with the pointer's measured speed, and currentHeight is the viewport-measured snap height"
   },
-  "packages/ui/src/components/data-display/StatCard/stat-card-delta.ts — colour-mix ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/StatCard/stat-card-delta.ts — contrast-call ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/StatusMark/StatusMark.native.tsx — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/StepCardList/StepCardList.native.tsx — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/StepCardList/StepCardList.native.tsx — role-ink ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/StepCardList/StepCardList.tsx — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/StepCardList/StepCardList.tsx — passed-colour ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/data-display/StepCardList/StepCardList.tsx — role-ink ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/data-display/Stepper/Stepper.dense.ts — raw-font-size ×1": {
     "kind": "exempt",
     "why": "`dense` fits a card whose width does not follow the text size, so its 11px labels stay px: in rem they pushed the last step out of the card, measured at 320 wide with a root font of 20px (15 of its 57px cut) and 24px (the whole step), and at 390 wide with 32px (the whole step). The live card drew 11px fixed before it moved to this Stepper (FUT-7316)"
@@ -332,11 +297,6 @@
   "packages/ui/src/components/feedback/Modal/Modal.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/feedback/Modal/Modal.styles.ts — colour-mix ×5": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/feedback/Modal/Modal.styles.ts — ground-not-token ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/feedback/SequenceResolver/SequenceResolver.look.native.ts — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/feedback/SequenceResolver/SequenceResolver.look.native.ts — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/feedback/SequenceResolver/SequenceResolver.look.native.ts — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/feedback/SequenceResolver/SequenceResolver.parts.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/feedback/SequenceResolver/SequenceResolver.styles.ts — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/feedback/StackedModal/StackedModal.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/feedback/StackedModal/StackedModal.styles.ts — colour-mix ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/feedback/StackedModal/StackedModal.styles.ts — ground-not-token ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
@@ -503,13 +463,10 @@
   "packages/ui/src/components/layout/Accordion/Accordion.styles.ts — ground-not-token ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Accordion/Accordion.tsx — colour-mix ×4": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Accordion/Accordion.tsx — ground-not-token ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Box/box-colors.ts — colour-mix ×4": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Box/box-done-ring.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Box/box-grid.ts — raw-number-length ×1": {
     "kind": "exempt",
     "why": "the native grid cell's row floor in dp (nativeGridCells, read only by Box.native); the web writes the same track through rem in Box.tsx (gridSx)"
   },
-  "packages/ui/src/components/layout/Box/box-layout.ts — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Box/box-layout.ts — raw-number-length ×5": {
     "kind": "exempt",
     "why": "the platform-neutral resolver shared with Box.native (dp on native); radius is theme.radius, width/height/minHeight/flexBasis are converted at the web read in Box.tsx, and the border and outline widths and offset are px on both renderers like the 1px hairline (Box.tsx writes them through PX_KEYS)"
@@ -518,27 +475,16 @@
     "kind": "exempt",
     "why": "`px(N)` is px by contract, as a Box's `px(N)` is (box-px.ts): a QR code's side and a corner seal's offsets sit against drawings of a fixed size, and through rem they would grow or move with the reader's text size; a plain number still goes through rem"
   },
-  "packages/ui/src/components/layout/Box/box-roles.ts — colour-mix ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Box/box-roles.ts — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Box/Box.tsx — colour-mix ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Box/Box.tsx — raw-length ×2": {
     "kind": "exempt",
     "why": "spacing, gap, radius and border are already the host MUI theme's own px (read through uiThemeFromMui, the same basis as sx spacing keys); through rem they would scale twice; a `px(N)` offset or minHeight is a measured px by contract and is written by the same helper (box-px.ts); and maxHeight's viewportMinus is raw px by contract, as MUI's own maxHeight number is"
   },
-  "packages/ui/src/components/layout/Box/Box.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Card/Card.look.native.ts — colour-mix ×12": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Card/Card.look.native.ts — ground-not-token ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Card/Card.look.native.ts — palette-ramp ×3": "grandfathered: raw value that predates the gate (FUT-2585)",
   "packages/ui/src/components/layout/Card/Card.look.native.ts — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Card/Card.metrics.ts — colour-mix ×7": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Card/Card.native.tsx — role-ink ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Card/Card.styles.ts — colour-mix ×7": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Card/Card.styles.ts — ground-not-token ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
+  "packages/ui/src/components/layout/Card/Card.styles.ts — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Card/Card.tsx — raw-jsx-size ×1": {
     "kind": "exempt",
     "why": "MUI forwards CardMedia's height to the DOM as an HTML height attribute, which is px-only and ignored by a div; moving it into CSS would change what renders"
   },
-  "packages/ui/src/components/layout/Collapsible/Collapsible.tsx — no-story ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Collapsible/Collapsible.tsx — raw-number-length ×2": {
     "kind": "exempt",
     "why": "the content's runtime-measured scrollHeight, animated as an explicit height; a measurement of the content, not a design size"
@@ -569,7 +515,6 @@
     "kind": "exempt",
     "why": "the box's live size is the dragged size in real pixels; its start and clamp come from remPx and the rest is pointer movement"
   },
-  "packages/ui/src/components/layout/RowButton/RowButton.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/ScrollArea/ScrollArea.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/ScrollArea/ScrollArea.stories.tsx — passed-colour ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/ScrollArea/ScrollArea.styles.ts — colour-mix ×7": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
@@ -588,7 +533,6 @@
   "packages/ui/src/components/layout/ScrollArea/ScrollToTopButton.native.tsx — contrast-call ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/ScrollArea/ScrollToTopButton.native.tsx — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/ScrollArea/ScrollToTopButton.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Separator/Separator.native.tsx — raw-color ×2": "grandfathered: raw value that predates the gate (FUT-2585)",
   "packages/ui/src/components/layout/SettingCard/SettingCard.body.native.tsx — passed-colour ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/SettingCard/SettingCard.look.native.ts — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/SettingCard/SettingCard.styles.ts — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
@@ -622,10 +566,6 @@
     "kind": "exempt",
     "why": "spacing: 1 is the Stack spacing-unit default (a theme.spacing multiple) shared by web and native, not a px length"
   },
-  "packages/ui/src/components/layout/Skeleton/Skeleton.native.tsx — colour-mix ×5": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Skeleton/Skeleton.native.tsx — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Skeleton/Skeleton.styles.ts — colour-mix ×4": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/layout/Skeleton/Skeleton.styles.ts — ground-not-token ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/layout/Skeleton/Skeleton.tsx — raw-jsx-size ×2": {
     "kind": "exempt",
     "why": "a width or height of 0 is handed to MUI's Skeleton as the number 0, not '0rem': MUI reads a falsy size as 'size from children', and a rem string would be truthy; every other number goes through rem"
@@ -647,10 +587,6 @@
   "packages/ui/src/components/media/HtmlFrame/HtmlFrame.tsx — raw-length ×1": {
     "kind": "exempt",
     "why": "a size spelled px(N) is real px by contract: a mail is tried at a phone's own width, and through rem it would grow with the reader's text size past the mail's breakpoint; a plain number still goes through rem"
-  },
-  "packages/ui/src/components/media/QrCamera/QrCamera.base.ts — raw-color ×5": {
-    "kind": "exempt",
-    "why": "QrCamera's DEFAULT pane roles (FUT-6993): a camera pane is dark in light AND dark mode by decision (a code reads best on a dark surround), so its ground, frame, veil and wash are not the page's palette roles; they are the fallback a host overrides through the `palette` prop with its own roles, and the same values serve the native renderer, which has no MUI theme to read them from"
   },
   "packages/ui/src/components/media/QrCamera/use-qr-camera.ts — layout-constant ×1": {
     "kind": "exempt",
@@ -784,16 +720,6 @@
   "packages/ui/src/components/typography/Text/Text.native.tsx — colour-mix ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/typography/Text/Text.stories.tsx — passed-colour ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/typography/Text/Text.tsx — colour-mix ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/utility/AnimatedIcon/AnimatedIcon.base.ts — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/utility/AnimatedIcon/AnimatedIcon.base.ts — contrast-call ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/utility/AnimatedIcon/AnimatedIcon.base.ts — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/utility/AnimatedIcon/AnimatedIcon.layers.native.tsx — colour-mix ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/utility/AnimatedIcon/AnimatedIcon.metrics.ts — colour-mix ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/utility/AnimatedIcon/AnimatedIcon.native.tsx — colour-mix ×3": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/utility/AnimatedIcon/AnimatedIcon.native.tsx — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/utility/AnimatedIcon/AnimatedIcon.styles.ts — colour-mix ×5": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/utility/AnimatedIcon/AnimatedIcon.styles.ts — ground-not-token ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/utility/AnimatedIcon/AnimatedIcon.styles.ts — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/utility/FixedLayer/fixed-layer-room.ts — raw-length ×1": {
     "kind": "exempt",
     "why": "the room is the layer's measured height in screen px, published as a CSS variable the page pads its end with; a runtime measurement, not a design size"
@@ -802,9 +728,6 @@
     "kind": "exempt",
     "why": "left and width are the page column's content box, measured at runtime with getBoundingClientRect and getComputedStyle, written to a position: fixed layer so it lines up with the column; a runtime measurement, not a design size"
   },
-  "packages/ui/src/components/utility/InstallPrompt/InstallPrompt.styles.ts — colour-mix ×2": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/utility/InstallPrompt/InstallPrompt.styles.ts — ground-not-token ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
-  "packages/ui/src/components/utility/InstallPrompt/InstallPrompt.styles.ts — role-ink ×1": "grandfathered: a colour decided outside the theme before the check (FUT-8228)",
   "packages/ui/src/components/utility/Overflow/overflow.ts — raw-number-length ×1": {
     "kind": "exempt",
     "why": "useMeasuredWidth returns the ResizeObserver contentRect width, the live container measurement the fit algorithm prices against"
