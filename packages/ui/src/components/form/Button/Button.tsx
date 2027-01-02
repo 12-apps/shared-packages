@@ -85,10 +85,11 @@ const StyledButton = styled(MuiButton, { shouldForwardProp: (prop) => prop !== '
   return ground ? ground(own, over) : { ...own, ...over };
 });
 
-/** `shape` and `borderStyle`, over the variant's own corner and line; MUI's disabled rule redraws the line. */
-const edgeSx = (ends: ButtonProps['shape'], borderStyle: ButtonProps['borderStyle']) => (theme: Theme): CSSObject => ({
+/** `shape`, `borderStyle` and `borderColor`, over the variant's own corner and line; MUI's disabled rule redraws the line. */
+const edgeSx = ({ ends, borderStyle, borderColor }: { ends: ButtonProps['shape'] } & Pick<ButtonProps, 'borderStyle' | 'borderColor'>) => (theme: Theme): CSSObject => ({
   ...(ends ? { borderRadius: rem(theme, BUTTON_PILL_RADIUS) } : {}),
   ...(borderStyle ? { borderStyle, '&:hover, &.Mui-disabled': { borderStyle } } : {}),
+  ...(borderColor ? { borderColor: theme.palette[borderColor] } : {}),
 });
 
 /** Our six variants collapse onto MUI's three; only outline and text differ. */
@@ -261,7 +262,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ripple,
       active,
       underline,
-      shape: ends, borderStyle,
+      shape: ends, borderStyle, borderColor,
       weight, minTapHeight, minTapWidth, inline, labelAlign,
       tapSize, labelSize, paddingX, paddingY, dense, equalPart, noWrap, flex, below, ground,
       // The web label already wraps: nothing to do, and it never reaches the element.
@@ -312,7 +313,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         startIcon={iconPosition === 'left' ? iconWithTestId : undefined}
         endIcon={iconPosition === 'right' ? iconWithTestId : undefined}
         onClick={press.onClick}
-        sx={[inline ? buttonInline(minTapWidth) : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight, iconOnly), buttonShape(size, shape), ...buttonBelow(size, below, shape), labelStyles(size, shape), edgeSx(ends, borderStyle)]}
+        sx={[inline ? buttonInline(minTapWidth) : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight, iconOnly), buttonShape(size, shape), ...buttonBelow(size, below, shape), labelStyles(size, shape), edgeSx({ ends, borderStyle, borderColor })]}
         data-testid={ownTestId}
         data-variant={variant}
         {...props}
