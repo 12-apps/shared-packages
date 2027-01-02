@@ -38,8 +38,8 @@ wearsItsPaints(nativeShell, useUiTheme, {
     ...Object.fromEntries(VARIANTS.flatMap(circles)),
     "a step's ring": { on: 'default', part: circle(1), by: OUTLINE, state: 'focus-visible', is: (theme) => stepMark(theme, theme.palette.primary), mark: true },
     'the line after a step that is done': { on: 'default', part: line(0), by: GROUND, is: (theme) => stepMark(theme, theme.palette.primary), mark: true },
-    'the line after a step that is not': { on: 'default', part: line(2), by: GROUND, is: pendingLine },
+    'the line after a step that is not': { on: 'default', part: line(2), by: GROUND, is: (theme) => pendingLine(theme, theme.palette.primary) },
     'the line down after a step that is done': { on: 'down', part: line(0), by: GROUND, is: (theme) => stepMark(theme, theme.palette.primary), mark: true },
-    'the line down after a step that is not': { on: 'down', part: line(2), by: GROUND, is: pendingLine },
+    'the line down after a step that is not': { on: 'down', part: line(2), by: GROUND, is: (theme) => pendingLine(theme, theme.palette.primary) },
   },
 });
