@@ -71,7 +71,7 @@ export const headerPaint = (theme: RendererTheme) => {
       ground: focused,
       ink: statedWord(theme, text.primary, [focused]),
       icon: statedMark(theme, text.secondary, [focused]),
-      marked: statedMark(theme, primary.main, [focused]),
+      marked: markHere(theme, primary, [focused]),
       ring: markBeside(theme, primary, focused),
     },
     icon: markUnder(theme, text.secondary, layers),
