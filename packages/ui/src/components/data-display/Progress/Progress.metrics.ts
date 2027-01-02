@@ -1,6 +1,6 @@
 import type { ProgressBaseProps, ProgressDiameter, ProgressSize, ProgressTrackColor } from './Progress.base';
 import { progressFraction } from './Progress.helpers';
-import { GREY, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
+import { contrastText, GREY, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 /**
@@ -109,9 +109,14 @@ export const LINEAR_INDETERMINATE = { width: 0.35, durationMs: 2100 } as const;
  * always drawn it from three greys; `danger` is MUI's `error`, which is what
  * the shared theme calls `danger`. Same colours here.
  */
-export function progressPalette(theme: UiTheme, color: ColorValue): Pick<UiPaletteColor, 'light' | 'main' | 'dark'> {
+export function progressPalette(theme: UiTheme, color: ColorValue): UiPaletteColor {
   if (color === 'neutral') {
-    return { light: GREY[300], main: GREY[500], dark: GREY[700] };
+    return {
+      light: GREY[300],
+      main: GREY[500],
+      dark: GREY[700],
+      contrastText: contrastText(GREY[500]),
+    };
   }
   return theme.palette[color];
 }

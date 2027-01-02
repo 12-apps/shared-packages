@@ -1,10 +1,11 @@
 import type { PaletteColor, CSSObject, Theme } from '@mui/material/styles/index.js';
-import { keyframes } from '@mui/material/styles/index.js';
+import { alpha, keyframes } from '@mui/material/styles/index.js';
 
-import { progressPaint } from './Progress.paint';
 import {
   BAR_GLOW,
   CIRCULAR_GLOW,
+  GLASS_BAR_ALPHA,
+  GLASS_BAR_BORDER_ALPHA,
   GLASS_BLUR_PX,
   GLOW_BRIGHTNESS,
   PROGRESS_SIZES,
@@ -71,17 +72,18 @@ export const barVariantStyles = (
   variant: ProgressVariant | undefined,
   colorPalette: PaletteColor,
 ): CSSObject => {
-  const paint = progressPaint(theme, colorPalette);
   switch (variant) {
     case 'linear':
-      return { backgroundColor: paint.fill };
+      return { backgroundColor: colorPalette.main };
     case 'gradient':
-      return { background: paint.run };
+      return {
+        background: `linear-gradient(90deg, ${colorPalette.main} 0%, ${colorPalette.dark || colorPalette.main} 100%)`,
+      };
     case 'glass':
       return {
-        backgroundColor: paint.glass.fill,
+        backgroundColor: alpha(colorPalette.main, GLASS_BAR_ALPHA),
         backdropFilter: `blur(${rem(theme, GLASS_BLUR_PX)})`,
-        border: `1px solid ${paint.glass.line}`,
+        border: `1px solid ${alpha(colorPalette.main, GLASS_BAR_BORDER_ALPHA)}`,
       };
     default:
       return {};
@@ -97,7 +99,7 @@ export const barEmphasisStyles = (
   pulse?: boolean,
 ): CSSObject => ({
   ...(glow && {
-    boxShadow: `${rems(theme, 0, 0, BAR_GLOW.blur, BAR_GLOW.spread)} ${progressPaint(theme, colorPalette).glow(BAR_GLOW.alpha)}`,
+    boxShadow: `${rems(theme, 0, 0, BAR_GLOW.blur, BAR_GLOW.spread)} ${alpha(colorPalette.main, BAR_GLOW.alpha)}`,
     filter: `brightness(${GLOW_BRIGHTNESS})`,
   }),
   ...(pulse && {
@@ -112,7 +114,7 @@ export const circularEmphasisStyles = (
   pulse?: boolean,
 ): CSSObject => ({
   ...(glow && {
-    filter: `drop-shadow(${rems(theme, 0, 0, CIRCULAR_GLOW.blur)} ${progressPaint(theme, colorPalette).glow(CIRCULAR_GLOW.alpha)})`,
+    filter: `drop-shadow(${rems(theme, 0, 0, CIRCULAR_GLOW.blur)} ${alpha(colorPalette.main, CIRCULAR_GLOW.alpha)})`,
   }),
   ...(pulse && {
     animation: `${pulseAnimation} ${PULSE.durationMs / 1000}s infinite`,

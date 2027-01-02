@@ -4,7 +4,6 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Progress } from './Progress';
-import { progressPaint } from './Progress.paint';
 
 const theme = createTheme();
 const themed = (ui: React.ReactElement, spacing = 8): React.ReactElement => (
@@ -21,8 +20,7 @@ describe('Progress as a dial (web)', () => {
       theme.palette.info.main,
     ]);
     rerender(themed(<Progress variant="circular" value={40} color="warning" track />));
-    // MUI's own orange makes 2.9 over the tint of the track: a darker step tells how far the arc got.
-    expect(circles(container)[1]).toHaveAttribute('stroke', progressPaint(theme, theme.palette.warning).fill);
+    expect(circles(container)[1]).toHaveAttribute('stroke', theme.palette.warning.main);
   });
 
   it('writes it with no track too', () => {

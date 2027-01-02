@@ -4,10 +4,9 @@ import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { CIRCULAR_VIEWBOX, circularRadius } from './Progress.metrics';
-import { progressPaint } from './Progress.paint';
 import { getColorFromTheme, getSizeStyles } from './Progress.styles';
 import type { ProgressProps, ProgressSize, ProgressTrackColor } from './Progress.types';
-import { mutedHere } from '../../../tokens/words-on-fill';
+import { wordHere } from '../../../tokens/words-on-fill';
 
 export type RootStyling = Pick<ProgressProps, 'className' | 'style' | 'sx'>;
 
@@ -103,14 +102,13 @@ export const TrackedDial: React.FC<
 /** The caller's content, or the label, over the dial's middle; `diameter` sizes it to a dial at the start. */
 export const DialCentre: React.FC<
   Pick<ProgressProps, 'value' | 'centerContent'> & {
-    color: string;
     size: ProgressSize;
     showLabel: boolean;
     displayLabel: string;
     dataTestId: string;
     diameter?: string;
   }
-> = ({ size, showLabel, displayLabel, value, color, dataTestId, centerContent, diameter }) => {
+> = ({ size, showLabel, displayLabel, value, dataTestId, centerContent, diameter }) => {
   if (centerContent == null && (!showLabel || value === undefined)) return null;
 
   return (
@@ -130,7 +128,7 @@ export const DialCentre: React.FC<
       {centerContent ?? <Typography
         variant="caption"
         component="div"
-        sx={{ color: (theme) => progressPaint(theme, getColorFromTheme(theme, color)).word(mutedHere(theme), displayLabel), fontSize: getSizeStyles(size).fontSize, fontWeight: 600 }}
+        sx={{ color: (theme) => wordHere(theme, 'secondary'), fontSize: getSizeStyles(size).fontSize, fontWeight: 600 }}
         data-testid={`${dataTestId}-label`}
       >
         {displayLabel}

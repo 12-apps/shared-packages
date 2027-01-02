@@ -34,7 +34,6 @@ import {
   diameterSteps,
   progressPalette,
 } from './Progress.metrics';
-import { progressPaint } from './Progress.paint';
 import type { TimedFill } from './Progress.timed';
 import type {
   ProgressBaseProps,
@@ -49,7 +48,6 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
-import { mutedHere } from '../../../tokens/words-on-fill';
 
 type ValueAria = Pick<ViewProps, 'aria-valuenow' | 'aria-valuemin' | 'aria-valuemax'>;
 
@@ -96,14 +94,13 @@ function ProgressLabel({
   size,
   label,
   testID,
-  dial,
+  muted = false,
   spaced = false,
 }: {
   size: ProgressSize;
   label: string;
   testID: string;
-  /** The colour of the dial it is written in the middle of. */
-  dial?: ColorValue;
+  muted?: boolean;
   spaced?: boolean;
 }): React.JSX.Element {
   const theme = useUiTheme();
@@ -111,8 +108,7 @@ function ProgressLabel({
     <RNText
       testID={testID}
       style={[
-        labelStyle(theme, size, dial !== undefined),
-        dial ? { color: progressPaint(theme, progressPalette(theme, dial)).word(mutedHere(theme), label) } : null,
+        labelStyle(theme, size, muted),
         spaced ? { marginTop: theme.spacing(LABEL_MARGIN_TOP_UNITS) } : null,
       ]}
     >
@@ -241,7 +237,7 @@ function CircularView({
             <CircularDial
               diameter={diameter}
               thickness={thickness}
-              stroke={progressPaint(theme, progressPalette(theme, color)).fill}
+              stroke={progressPalette(theme, color).main}
               strokeLinecap={circularLineCap(roundCap, value)}
               strokeDasharray={circularCircumference(thickness)}
               strokeDashoffset={
@@ -258,7 +254,7 @@ function CircularView({
           </View>
         ) : showLabel && !indeterminate ? (
           <View style={[StyleSheet.absoluteFill, styles.centre]}>
-            <ProgressLabel size={size} label={displayLabel} testID={`${testID}-label`} dial={color} />
+            <ProgressLabel size={size} label={displayLabel} testID={`${testID}-label`} muted />
           </View>
         ) : null}
       </View>

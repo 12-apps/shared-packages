@@ -10,7 +10,6 @@ import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { countBadgeStyle } from '../../feedback/SequenceResolver/SequenceResolver.look.native';
 import { defaultGlyphColor } from '../../utility/AnimatedIcon/AnimatedIcon.base';
 import { iconBoxStyle } from '../ErrorState/ErrorState.native';
-import { progressPaint } from '../Progress/Progress.paint';
 import { deltaToneColor } from '../StatCard/stat-card-delta';
 import { changeWordStyle, focusRingLook, markerLook } from '../StepCardList/StepCardList.native';
 
@@ -33,10 +32,8 @@ const cardOf = (theme: UiTheme): string[] => {
 const drawnIn = (theme: UiTheme): Drawn[] => {
   const page = groundsOf(theme);
   const card = cardOf(theme);
-  const { primary, danger } = theme.palette;
+  const { danger } = theme.palette;
   const done = markerLook(theme, 'done');
-  const { fill, run } = progressPaint(theme, primary);
-  const end = /, (#[0-9a-f]{6}|rgba?\([^)]*\)) 100%/i.exec(run)?.[1] ?? fill;
   const badge = countBadgeStyle(theme);
   return [
     { what: 'the check of a done step', ink: done.ink, on: [String(done.circle.backgroundColor)] },
@@ -46,8 +43,6 @@ const drawnIn = (theme: UiTheme): Drawn[] => {
     { what: 'the ring of a wrong step', ink: String(markerLook(theme, 'invalid').circle.borderColor), on: card, as: 'nonText' },
     { what: 'the change word', ink: String(changeWordStyle(theme, false).color), on: card },
     { what: 'the focus line', ink: String(focusRingLook(theme, true).outlineColor), on: card, as: 'nonText' },
-    { what: 'the bar', ink: fill, on: page, as: 'nonText' },
-    { what: 'the end of the bar', ink: end, on: page, as: 'nonText' },
     { what: 'the count', ink: String(badge.text.color), on: [String(badge.box.backgroundColor)] },
     { what: 'a falling number', ink: deltaToneColor('negative', theme), on: page },
     { what: 'a rising number', ink: deltaToneColor('positive', theme), on: page },

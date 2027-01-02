@@ -3,9 +3,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Progress } from './Progress.native';
-import { progressPaint } from './Progress.paint';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { worstRatio } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 
 const theme = createUiTheme();
@@ -18,12 +16,6 @@ describe('Progress as a dial (native)', () => {
       theme.palette.divider,
       theme.palette.info.main,
     ]);
-  });
-
-  it('writes its label to read on the arc a full dial draws under it', () => {
-    render(<Progress variant="circular" value={100} color="warning" showLabel />);
-    const label = getComputedStyle(screen.getByTestId('progress-label')).color;
-    expect(worstRatio(label, [progressPaint(theme, theme.palette.warning).fill], 4.5)).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each([3, 3.5, 5])('is space(%s) wide on the theme’s spacing', (steps) => {

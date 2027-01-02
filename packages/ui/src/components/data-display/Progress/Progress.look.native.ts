@@ -1,33 +1,32 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import type { ProgressSize, ProgressVariant } from './Progress.base';
-import { progressPaint, type ProgressRole } from './Progress.paint';
 import {
   BAR_GLOW,
   CIRCULAR_GLOW,
+  GLASS_BAR_ALPHA,
+  GLASS_BAR_BORDER_ALPHA,
   LABEL_FONT_WEIGHT,
   PROGRESS_SIZES,
   SEGMENT_GLOW,
+  TRACK_ALPHA,
   progressPalette,
 } from './Progress.metrics';
 import { timedTrack, type TimedFill } from './Progress.timed';
 import { MUI_TYPE } from '../../../tokens/mui-type';
-import type { UiTheme } from '../../../tokens/theme';
+import { alpha } from '../../../tokens/color';
+import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
-import { mutedHere, wordHere } from '../../../tokens/words-on-fill';
+import { wordHere } from '../../../tokens/words-on-fill';
 
-/** `0 0 <blur>px <spread>px` in the role's glow, the string both renderers write. */
+/** `0 0 <blur>px <spread>px alpha(main, a)`, the string both renderers write. */
 const glowShadow = (
-  theme: UiTheme,
-  role: ProgressRole,
+  main: string,
   { blur, spread, alpha: a }: { blur: number; spread: number; alpha: number },
-): string => `0 0 ${blur}px ${spread}px ${progressPaint(theme, role).glow(a)}`;
+): string => `0 0 ${blur}px ${spread}px ${alpha(main, a)}`;
 
-/** The track's colour: what the caller named, else the tint of the bar's own role. */
-const trackPaint = (theme: UiTheme, color: ColorValue, name: ColorValue | 'divider' | undefined): string => {
-  if (name === undefined) return progressPaint(theme, progressPalette(theme, color)).track;
-  return name === 'divider' ? theme.palette.divider : progressPalette(theme, name).main;
-};
+const trackPaint = (theme: UiTheme, name: ColorValue | 'divider'): string =>
+  name === 'divider' ? theme.palette.divider : progressPalette(theme, name).main;
 
 /** The unfilled track a linear bar runs in. */
 export function trackStyle(
@@ -42,7 +41,9 @@ export function trackStyle(
     width: '100%',
     height,
     borderRadius: height / 2,
-    backgroundColor: trackPaint(theme, color, name),
+    backgroundColor: name
+      ? trackPaint(theme, name)
+      : alpha(progressPalette(theme, color).main, TRACK_ALPHA),
     // The bar inherits the track's radius on the web; here it is clipped to it.
     overflow: 'hidden',
   };
@@ -52,16 +53,18 @@ export function trackStyle(
  * What the web's `barVariantStyles` paint. `gradient` is the one honest gap:
  * React Native core has no gradient fill, so it takes the first stop.
  */
-function barPaint(variant: ProgressVariant, { fill, glass }: ReturnType<typeof progressPaint>): ViewStyle {
+function barPaint(variant: ProgressVariant, palette: UiPaletteColor): ViewStyle {
   switch (variant) {
+    case 'gradient':
+      return { backgroundColor: palette.main };
     case 'glass':
       return {
-        backgroundColor: glass.fill,
+        backgroundColor: alpha(palette.main, GLASS_BAR_ALPHA),
         borderWidth: 1,
-        borderColor: glass.line,
+        borderColor: alpha(palette.main, GLASS_BAR_BORDER_ALPHA),
       };
     default:
-      return { backgroundColor: fill };
+      return { backgroundColor: palette.main };
   }
 }
 
@@ -75,15 +78,15 @@ export function barStyle(
   return {
     height: '100%',
     borderRadius: height / 2,
-    ...barPaint(a.variant, progressPaint(theme, palette)),
-    ...(a.glow ? { boxShadow: glowShadow(theme, palette, BAR_GLOW) } : {}),
+    ...barPaint(a.variant, palette),
+    ...(a.glow ? { boxShadow: glowShadow(palette.main, BAR_GLOW) } : {}),
   };
 }
 
 /** A bar that fills by itself: a straight moving edge, in the muted ink while it is held. */
 export const timedBarStyle = (theme: UiTheme, paused: boolean | undefined): ViewStyle => ({
   borderRadius: 0,
-  ...(paused ? { backgroundColor: mutedHere(theme) } : {}),
+  ...(paused ? { backgroundColor: theme.palette.text.secondary } : {}),
 });
 
 /** One segment of the segmented variant: filled with the hue, or a tenth of it. */
@@ -92,20 +95,20 @@ export function segmentStyle(
   a: { size: ProgressSize; color: ColorValue; filled: boolean; glow: boolean },
 ): ViewStyle {
   const palette = progressPalette(theme, a.color);
-  const { fill, track } = progressPaint(theme, palette);
   const { height } = PROGRESS_SIZES[a.size];
   return {
     flex: 1,
     height,
     borderRadius: height / 2,
-    backgroundColor: a.filled ? fill : track,
-    ...(a.glow && a.filled ? { boxShadow: glowShadow(theme, palette, SEGMENT_GLOW) } : {}),
+    backgroundColor: a.filled ? palette.main : alpha(palette.main, TRACK_ALPHA),
+    ...(a.glow && a.filled ? { boxShadow: glowShadow(palette.main, SEGMENT_GLOW) } : {}),
   };
 }
 
 /** The circular arc's glow: the web's `drop-shadow`, as a box shadow round the dial. */
 export function circularGlowStyle(theme: UiTheme, color: ColorValue): ViewStyle {
-  return { boxShadow: `0 0 ${CIRCULAR_GLOW.blur}px ${progressPaint(theme, progressPalette(theme, color)).glow(CIRCULAR_GLOW.alpha)}` };
+  const main = progressPalette(theme, color).main;
+  return { boxShadow: `0 0 ${CIRCULAR_GLOW.blur}px ${alpha(main, CIRCULAR_GLOW.alpha)}` };
 }
 
 /**
@@ -122,6 +125,6 @@ export function labelStyle(theme: UiTheme, size: ProgressSize, muted = false): T
     letterSpacing: fontSize * caption.letterSpacingEm,
     fontWeight: String(LABEL_FONT_WEIGHT) as TextStyle['fontWeight'],
     textAlign: 'center',
-    color: muted ? mutedHere(theme) : wordHere(theme, 'primary'),
+    color: wordHere(theme, muted ? 'secondary' : 'primary'),
   };
 }
