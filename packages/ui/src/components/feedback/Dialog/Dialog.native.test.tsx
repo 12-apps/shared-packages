@@ -383,6 +383,14 @@ describe('Dialog (native)', () => {
     });
   });
 
+  it('breaks a long subtitle word inside the header, as React Native text does', () => {
+    const name = 'W'.repeat(60);
+    render(<DialogHeader title="Review" subtitle={name} />);
+    const subtitle = screen.getByText(name);
+    expect(getComputedStyle(subtitle).wordWrap).toBe('break-word');
+    expect(subtitle.parentElement).toHaveStyle({ flexShrink: '1' });
+  });
+
   it('reads the provider theme', () => {
     render(
       <UiProvider theme={{ mode: 'dark' }}>

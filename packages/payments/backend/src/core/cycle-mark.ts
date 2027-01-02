@@ -17,6 +17,7 @@ import {
   UnknownProviderError,
   UnsupportedOperationError,
 } from './errors';
+import type { ChargeOptions } from './gateway';
 import type { ChargeSnapshot, ProviderName } from './types';
 
 /** The calls a cycle is marked with: everyone they may have reached, and when. */
@@ -70,20 +71,24 @@ const NOTHING_CHARGED = [
  * refusal comes back as it is, with nobody called. A store with no `calls`
  * charges as it always did, and nobody is asked who would be called. `since` is
  * the moment before the charge.
+ *
+ * `charge` is given the providers this call was marked with and must send a new
+ * charge to no other ({@link onlyThrough}): the chain is read once, for the
+ * mark and the walk.
  */
 export async function chargeMarked<Charged extends { snapshot: ChargeSnapshot }>(
   store: CycleCollectionDeps['cycles'],
   cycleId: string,
   providersOf: () => Promise<readonly ProviderName[]>,
-  charge: () => Promise<Charged>,
+  charge: (marked?: readonly ProviderName[]) => Promise<Charged>,
 ): Promise<(Charged & { since: Date }) | MarkRefusal> {
   const { calls } = store;
-  const chargeNow = async () => {
+  const chargeNow = async (marked?: readonly ProviderName[]) => {
     const since = new Date();
-    return { ...(await charge()), since };
+    return { ...(await charge(marked)), since };
   };
   if (!calls) return chargeNow();
-  const providers = await providersOf();
+  const providers = [...(await providersOf())];
   // A mark naming nobody could never be asked about.
   if (providers.length === 0) throw new NoProviderSucceededError([]);
   const mark = await calls.mark(cycleId, providers);
@@ -95,7 +100,7 @@ export async function chargeMarked<Charged extends { snapshot: ChargeSnapshot }>
   };
   let charged: Charged & { since: Date };
   try {
-    charged = await chargeNow();
+    charged = await chargeNow(providers);
   } catch (error) {
     if (NOTHING_CHARGED.some((proof) => error instanceof proof)) await clear();
     throw error;
@@ -103,6 +108,16 @@ export async function chargeMarked<Charged extends { snapshot: ChargeSnapshot }>
   if (charged.snapshot.status === 'DECLINED') await clear();
   return charged;
 }
+
+/**
+ * The gateway's options for a charge that calls only `marked`; none for a cycle
+ * with no mark. It walks `chain`, the answer `marked` was picked from, so a
+ * member left out of the mark is skipped and REPORTED by the walk as always, an
+ * unregistered one too, and `only` stops one that became able since. A host that
+ * gives no `chain` walks the marked only.
+ */
+export const onlyThrough = (marked?: readonly ProviderName[], chain = marked): [] | [Pick<ChargeOptions, 'chain' | 'only'>] =>
+  (chain ? [{ chain, only: marked }] : []);
 
 /** What the charge answered matters more than a mark that stays, so nothing here throws. */
 async function clearOrTell(calls: CycleCalls, cycleId: string, mark: CallMark): Promise<void> {

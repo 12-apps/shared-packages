@@ -145,6 +145,14 @@ export interface ChargeOptions<P extends string = string> {
    * nobody is there to press "Confirmar". Absent: the whole chain.
    */
   confirmation?: 'AUTOMATIC';
+  /** Walk THIS chain, read a moment ago, instead of reading the merchant's again. One switched off since is still refused. */
+  chain?: readonly ProviderName[];
+  /**
+   * Send a NEW charge to these providers only, whatever the chain or `provider`
+   * says: any other is skipped and reported, and none left is
+   * `NoProviderSucceededError`. A charge an earlier attempt made is still read back.
+   */
+  only?: readonly ProviderName[];
 }
 
 export interface PaymentsGateway<P extends string = string>
@@ -232,8 +240,14 @@ export interface PaymentsGateway<P extends string = string>
   stillWalkedPast?(merchant: MerchantRef, idempotencyKey: string): Promise<ProviderName[]>;
   /** The first provider of the chain charging `currency` by `method`, or null (`core/currency.ts`). */
   providerFor?(merchant: MerchantRef, currency: string, method: ChargeInput['method']): Promise<ProviderName | null>;
-  /** EVERY provider a `charge` like this may reach, in order; `cardOwner` holds the saved card it uses. Calls nobody. */
-  providersFor?(merchant: MerchantRef, charge: { method: ChargeInput['method']; currency: string; cardOwner?: ProviderName }): Promise<ProviderName[]>;
+  /**
+   * EVERY provider a `charge` like this may reach, in order; `cardOwner` holds
+   * the saved card it uses, `chain` is the merchant's when already read. Calls nobody.
+   */
+  providersFor?(
+    merchant: MerchantRef,
+    charge: { method: ChargeInput['method']; currency: string; cardOwner?: ProviderName; chain?: readonly ProviderName[] },
+  ): Promise<ProviderName[]>;
   /**
    * Full inbound-webhook pipeline for a delivery already attributed to a
    * merchant (hosts attribute via the webhook URL, e.g. a per-merchant

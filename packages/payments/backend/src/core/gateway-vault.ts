@@ -197,8 +197,8 @@ export function vaultMethods(
     },
     providerFor: async (merchant, currency, method) =>
       firstInCurrency(config.providers, await config.credentials.providerChain(merchant), method, currency),
-    async providersFor(merchant, { method, currency, cardOwner }) {
-      const able = allInCurrency(config.providers, await config.credentials.providerChain(merchant), method, currency);
+    async providersFor(merchant, { method, currency, cardOwner, chain }) {
+      const able = allInCurrency(config.providers, chain ?? (await config.credentials.providerChain(merchant)), method, currency);
       if (method !== 'CARD' || !cardOwner) return able;
       return able.filter((name) => mayChargeCardOf(cardOwner, name, config.providers.get(name).capabilities));
     },
