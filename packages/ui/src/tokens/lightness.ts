@@ -38,7 +38,7 @@ const scaleOf = (color: string): { from: number; at: (lightness: number) => stri
 };
 
 /** The steps of `color` to one end of the scale, the first one nearest; the last is white or black. */
-const stepsOf = (color: string, toward: Toward): string[] => {
+export const stepsOf = (color: string, toward: Toward): string[] => {
   const { from, at } = scaleOf(color);
   const [way, room] = toward === 'lighter' ? [1, 1 - from] : [-1, from];
   return Array.from({ length: Math.ceil(room * SCALE) }, (_, i) => at(Math.min(1, Math.max(0, from + (way * (i + 1)) / SCALE))));

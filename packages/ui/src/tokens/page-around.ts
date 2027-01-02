@@ -1,4 +1,4 @@
-import { alpha } from './color';
+import { alpha, shareOf } from './color';
 import { paintedOver } from './hold-contrast';
 import { remember } from './remember';
 
@@ -187,7 +187,7 @@ const onOwnGround = <T extends Glazed>(theme: T, own: readonly string[]): T =>
 
 /** What a part lets a fill through: the layers it states, or its see-through paper. */
 const seeThrough = (theme: Glazed, { paper, layers }: PartPaint): PartPaint['layers'] =>
-  layers ?? (paper && [paper.map((share) => alpha(theme.palette.background.paper, share))]);
+  layers ?? (paper && [paper.map((share) => shareOf(theme.palette.background.paper, share))]);
 
 /**
  * `theme` for a part that lets the fill, or the gradient Card, around it show: calculated on the mix, where it says what it

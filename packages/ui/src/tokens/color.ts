@@ -165,6 +165,13 @@ export function alpha(color: string, value: number): string {
   return recomposeColor({ type, values });
 }
 
+/**
+ * `share` of a colour: {@link alpha}, or the same share taken by the browser where this file cannot read the colour (a
+ * variable, a name, a `color()`): it is painted as the host wrote it, and nothing throws.
+ */
+export const shareOf = (color: string, share: number): string =>
+  isReadable(color) ? alpha(color, share) : `color-mix(in srgb, ${color} ${share * 100}%, transparent)`;
+
 /** The colour moved `coefficient` (0 to 1) of the way towards black. */
 export function darken(color: string, coefficient: number): string {
   const decomposed = decomposeColor(color);

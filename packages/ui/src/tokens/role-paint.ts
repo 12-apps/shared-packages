@@ -1,5 +1,5 @@
 import type { UiSolvedColor } from './brand-palette.types';
-import { alpha, isReadable } from './color';
+import { alpha, shareOf, isReadable } from './color';
 import { resolveContrast } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
 import { inkOn, laidOver, worstRatio } from './hold-contrast';
@@ -84,7 +84,7 @@ const solvedWash = (role: PaintedRole): string | undefined => {
  * The role's faint TINT over the page. `strength` is the share of `main` an unsolved theme paints there. A solved theme
  * states ONE tint, whatever the strength: a control whose tint grows under a press asks {@link rolePressedWash} for it.
  */
-export const roleWash = (role: PaintedRole, strength: number): string => solvedWash(role) ?? alpha(role.main, strength);
+export const roleWash = (role: PaintedRole, strength: number): string => solvedWash(role) ?? shareOf(role.main, strength);
 
 /** The strengths a tint is painted at, at rest and under a press. */
 export interface WashStep {
@@ -103,11 +103,11 @@ export const pressedGround = (ground: string, ink: string, { rest, pressed }: Wa
 /** {@link roleWash} under a press: a step past a solved tint, and the stronger share of an unsolved `main`. */
 export const rolePressedWash = (role: PaintedRole, step: WashStep): string => {
   const wash = solvedWash(role);
-  return wash === undefined ? alpha(role.main, step.pressed) : pressedGround(wash, roleWashWord(role), step);
+  return wash === undefined ? shareOf(role.main, step.pressed) : pressedGround(wash, roleWashWord(role), step);
 };
 
 /** The same tint over the card. `unsolved` is what a theme that solved none paints there, where that is not the faint tint. */
-export const roleBannerWash = (role: PaintedRole, strength: number, unsolved = alpha(role.main, strength)): string => {
+export const roleBannerWash = (role: PaintedRole, strength: number, unsolved = shareOf(role.main, strength)): string => {
   const solved = solvedOf(role);
   return solved?.bannerWash ?? solved?.ground ?? unsolved;
 };
@@ -115,12 +115,12 @@ export const roleBannerWash = (role: PaintedRole, strength: number, unsolved = a
 /** The decorative line round a tint over the card. */
 export const roleBannerLine = (role: PaintedRole, strength: number): string => {
   const solved = solvedOf(role);
-  return solved?.bannerBorder ?? solved?.border ?? alpha(role.main, strength);
+  return solved?.bannerBorder ?? solved?.border ?? shareOf(role.main, strength);
 };
 
 /** The line that alone tells a small part from what lies around it (a pill, an outlined label): the role's {@link roleLine} where one is solved. */
 export const roleEdge = (theme: GroundedTheme, role: PaintedRole, strength: number): string =>
-  solvedOf(role) ? roleLine(theme, role) : alpha(role.main, strength);
+  solvedOf(role) ? roleLine(theme, role) : shareOf(role.main, strength);
 
 /**
  * Roles run into one another as a GROUND, at `angle` degrees: tints ({@link roleWash}), or the exact `main`s of a ring no
@@ -135,7 +135,7 @@ export const roleDial = (percent: number, fill: string, rest: string): string =>
 };
 
 /** The role's exact `main` at a `share` of itself, as it was drawn before the tokens existed: a bar painted in it, or what a calculated colour may not read under. */
-export const roleTyped = (role: PaintedRole, share: number): string => alpha(role.main, share);
+export const roleTyped = (role: PaintedRole, share: number): string => shareOf(role.main, share);
 
 /** The role's glow round a control: decoration. It marks no focus on its own, so a focused control draws a {@link roleMark} line too. */
-export const roleHalo = (role: PaintedRole, strength: number): string => alpha(solvedOf(role)?.mark ?? role.main, strength);
+export const roleHalo = (role: PaintedRole, strength: number): string => shareOf(solvedOf(role)?.mark ?? role.main, strength);
