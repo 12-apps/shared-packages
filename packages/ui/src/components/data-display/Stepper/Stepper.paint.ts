@@ -1,8 +1,8 @@
 import { controlPaint } from '../../../tokens/brand-fill';
 import type { InkChoices } from '../../../tokens/ink-over';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
-import { roleWord, roleWordOver } from '../../../tokens/role-paint';
-import { stepFills, stepInkOver } from '../../../tokens/step-tones';
+import { roleWord } from '../../../tokens/role-paint';
+import { stepDigit, stepFills } from '../../../tokens/step-tones';
 import { markHere, statedWord } from '../../../tokens/words-on-fill';
 import { idleLine } from '../../navigation/quiet-and-lit';
 
@@ -14,7 +14,7 @@ import { idleLine } from '../../navigation/quiet-and-lit';
  */
 export function circlePaint(theme: RendererTheme, lit: boolean, inks?: InkChoices) {
   const { primary, text } = theme.palette;
-  const on = (fill: string, ink: string) => ({ backgroundColor: fill, color: roleWordOver(theme, { main: stepInkOver(theme, fill, ink, inks) }, fill) });
+  const on = (fill: string, ink: string) => ({ backgroundColor: fill, color: stepDigit(theme, fill, ink, { inks }) });
   if (lit) {
     const { fill, ink } = controlPaint(theme, 'primary', primary);
     return { rest: { backgroundColor: fill, color: ink }, hover: on(primary.dark, primary.contrastText) };

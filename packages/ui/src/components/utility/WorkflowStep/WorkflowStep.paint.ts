@@ -4,7 +4,7 @@ import { neutralTones } from '../../../tokens/neutral-tones';
 import { augmentColor } from '../../../tokens/palette-role';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import { type PaintedRole, roleLine, roleWordOver } from '../../../tokens/role-paint';
-import { stepFills, stepInkOver } from '../../../tokens/step-tones';
+import { stepDigit, stepFills } from '../../../tokens/step-tones';
 import { markHere, statedWord, wordHere } from '../../../tokens/words-on-fill';
 import { idleLine } from '../../navigation/quiet-and-lit';
 
@@ -61,7 +61,7 @@ function pendingColors(theme: RendererTheme, { variant, isDisabled }: StepState,
   return {
     backgroundColor: fill,
     borderColor: night && variant === 'outlined' ? neutralTones(theme).track : fill,
-    textColor: wordOn(theme, { main: stepInkOver(theme, fill, theme.palette.text.secondary, inks) }, fill, isDisabled),
+    textColor: stepDigit(theme, fill, theme.palette.text.secondary, { inks, off: isDisabled }),
   };
 }
 

@@ -105,7 +105,7 @@ const isSolid = ({ variant, selected }: TabPlace): boolean => selected && varian
 export const countLook = (theme: RendererTheme, tone: Tone, alarm: Parameters<typeof alarmLook>[1], place: TabUnder, onPaper = isSolid(place)): Look => {
   const { action, background, text, warning } = theme.palette;
   if (tone === 'danger') return alarmLook(theme, alarm);
-  const ink = tone === 'warning' ? warning.dark : text.secondary;
+  const ink = tone === 'warning' ? roleWord(warning) : text.secondary;
   // Over the page's paper the wash is the page's.
   const onPage = (): string => (tone === 'warning' ? roleWash(warning, COUNT_PILL.warningWash) : action.selected);
   const here = (): string => (tone === 'warning' ? washHere(theme, warning, COUNT_PILL.warningWash) : plainWash(theme, 'selected'));
