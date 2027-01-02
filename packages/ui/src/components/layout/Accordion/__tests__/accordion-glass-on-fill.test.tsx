@@ -83,8 +83,9 @@ it('the word of a closed glass panel reads on the open glass too, which comes un
   const ground = pageIn().stated(at(true), 'background', 'background-color') as string;
   const ink = pageIn().stated(at(false), 'color') as string;
   const fill = pageIn().stated(screen.getByTestId('fill'), 'background', 'background-color') as string;
-  const card = pageIn().stated(screen.getByTestId('card'), 'background', 'background-image') as string;
-  const under = seenOver(card.match(/rgba?\([^)]*\)/gu) ?? [], [fill]);
+  // The card has one glass at rest and one under a pointer.
+  const card = [[], ['hover']].map((states) => pageIn(states as State[]).stated(screen.getByTestId('card'), 'background', 'background-color') as string);
+  const under = card.flatMap((glass) => seenOver([glass], [fill]));
   expect(worstRatio(ink, seenOver([ground], under), 4.5)).toBeGreaterThanOrEqual(4.5);
 });
 
