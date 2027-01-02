@@ -47,10 +47,10 @@ const selectedGround = ({ current, edge }: Paint): CSSObject => ({
   color: current.ink,
   '&:not(.Mui-disabled)': { borderColor: edge } });
 
-/** A page under the keyboard's focus. It outweighs MUI's own rule, which comes before or after ours by what was drawn first. */
+/** A page under the keyboard's focus; one that is off takes none. It outweighs MUI's own rule, which comes before or after ours by what was drawn first. */
 const focusedPage = ({ idle, focus }: Paint): CSSObject => ({
-  '&.MuiPaginationItem-root.Mui-focusVisible': { backgroundColor: idle.focus.ground, color: idle.focus.ink },
-  '&.MuiPaginationItem-root.Mui-selected.Mui-focusVisible': { backgroundColor: focus.ground, color: focus.ink } });
+  '&.MuiPaginationItem-root.Mui-focusVisible:not(.Mui-disabled)': { backgroundColor: idle.focus.ground, color: idle.focus.ink },
+  '&.MuiPaginationItem-root.Mui-selected.Mui-focusVisible:not(.Mui-disabled)': { backgroundColor: focus.ground, color: focus.ink } });
 
 // One variant applies at a time, so a lookup replaces the mutually exclusive
 // spreads.
