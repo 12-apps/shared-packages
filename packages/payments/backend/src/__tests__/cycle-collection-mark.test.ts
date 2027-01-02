@@ -60,8 +60,8 @@ function world(options: Options = {}) {
   const cycle = { ...CYCLE, amount: { ...CYCLE.amount, currency: options.currency ?? 'BRL' } };
   const deps = {
     gateway: {
-      async charge(_merchant: MerchantRef, input: { method: string }, pin?: { provider: string }) {
-        happened.push(`charge ${input.method}${pin ? ` at ${pin.provider}` : ''}`);
+      async charge(_merchant: MerchantRef, input: { method: string }, pin?: { provider?: string }) {
+        happened.push(`charge ${input.method}${pin?.provider ? ` at ${pin.provider}` : ''}`);
         const answer = options.charge ?? 'PENDING';
         if (answer instanceof Error) throw answer;
         const snapshot = { provider: 'stripe', providerChargeId: 'pi_1', status: answer, amount: cycle.amount, method: input.method };

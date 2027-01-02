@@ -29,6 +29,9 @@ export function columnsAt(columns: number, options: readonly RadioOption[], widt
   return width !== null && width >= RADIO_ONE_COLUMN_BELOW ? asked : 1;
 }
 
+/** The `tiles` look, in px: the radio's icon (its ring is 20/24 of it) and padding, the two text sizes, and the fade of a disabled tile. */
+export const TILE = { minHeight: 48, icon: 18, inset: 4, label: 14, note: 12, lineHeight: 1.3, disabledOpacity: 0.45 } as const;
+
 /** The wash that grows from a card's centre, at its strongest. */
 export const CARD_WASH = 0.1;
 

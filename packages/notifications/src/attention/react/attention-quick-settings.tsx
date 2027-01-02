@@ -3,13 +3,17 @@
  * a sheet's header, opening the same choices in a popover — headings short,
  * no hints. One store behind both, so a change in either is the other's too.
  */
-import { useState, type JSX, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type JSX, type ReactNode } from 'react';
 
 import { Popover } from '@12-apps/ui/data-display/Popover';
-import { Box } from '@12-apps/ui/mui/Box';
+import { GlyphIcon } from '@12-apps/ui/icons/GlyphIcon';
+import { Box } from '@12-apps/ui/layout/Box';
+import { BoxButton } from '@12-apps/ui/layout/BoxButton';
+import { useUiColor } from '@12-apps/ui/provider';
+import { Text } from '@12-apps/ui/typography/Text';
 
 import { useCanVibrate } from './alerts';
-import { FLOATING_MARGIN_PX, FLOATING_PAPER } from './floating';
+import { inheritedTracking } from './inherited-tracking';
 import type { AttentionPreferencesMessages } from './messages';
 import { Action, Choices, Hint, type AttentionPushState } from './preferences-parts';
 import {
@@ -24,43 +28,15 @@ interface PanelParts {
   readonly messages: AttentionPreferencesMessages;
 }
 
-/** A bell with waves (something on) or struck through (everything off). */
-function AlertsGlyph({ on }: { readonly on: boolean }): JSX.Element {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      aria-hidden
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M8 17V11a4 4 0 0 1 8 0v6l1.5 1.5h-11zM10.5 20.5h3" />
-      {on ? (
-        <path d="M4.5 8.5a6 6 0 0 0 0 6M2 6.5a9 9 0 0 0 0 10M19.5 8.5a6 6 0 0 1 0 6M22 6.5a9 9 0 0 1 0 10" />
-      ) : (
-        <path d="M4 4l16 16" />
-      )}
-    </svg>
-  );
-}
+const BELL = 'M8 17V11a4 4 0 0 1 8 0v6l1.5 1.5h-11zM10.5 20.5h3';
 
-const TRIGGER_SX = {
-  flexShrink: 0,
-  borderRadius: '50%',
-  border: 1,
-  borderColor: 'divider',
-  bgcolor: 'background.paper',
-  color: 'text.primary',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  cursor: 'pointer',
-  '&:focus-visible': { outline: 2, outlineStyle: 'solid', outlineColor: 'primary.main', outlineOffset: 2 },
+/** A bell with waves (something on) or struck through (everything off). */
+const ALERTS_ON = {
+  name: 'alerts-on',
+  strokeWidth: 2,
+  paths: [BELL, 'M4.5 8.5a6 6 0 0 0 0 6M2 6.5a9 9 0 0 0 0 10M19.5 8.5a6 6 0 0 1 0 6M22 6.5a9 9 0 0 1 0 10'],
 } as const;
+const ALERTS_OFF = { name: 'alerts-off', strokeWidth: 2, paths: [BELL, 'M4 4l16 16'] } as const;
 
 /** Is any channel on, as far as this device can honour it? */
 function anyOn(
@@ -83,17 +59,10 @@ function QuickGroup({
   readonly children: ReactNode;
 }): JSX.Element {
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 0.5,
-        ...(first ? {} : { borderTop: 1, borderColor: 'divider', pt: 1 }),
-      }}
-    >
-      <Box component="strong" sx={{ fontSize: 13 }}>
+    <Box direction="column" gap={0.5} {...(first ? {} : { bordered: 'top', pt: 1 })}>
+      <Text as="strong" size={13} weight="bold" lineHeight={1.5} tracking={inheritedTracking(13)}>
         {title}
-      </Box>
+      </Text>
       {children}
     </Box>
   );
@@ -104,23 +73,10 @@ function QuickChoices({
   preferences,
   messages,
   push,
-  maxHeight,
-}: PanelParts & { readonly push?: AttentionPushState; readonly maxHeight?: number }): JSX.Element {
+}: PanelParts & { readonly push?: AttentionPushState }): JSX.Element {
   const vibrates = useCanVibrate();
   return (
-    <Box
-      role="group"
-      aria-label={messages.quickLabel}
-      sx={{
-        p: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1,
-        width: 'min(276px, calc(100vw - 24px))',
-        boxSizing: 'border-box',
-        ...(maxHeight === undefined ? {} : { maxHeight, overflowY: 'auto' }),
-      }}
-    >
+    <Box role="group" aria-label={messages.quickLabel} p={1} direction="column" gap={1} width="px(276)" maxWidth="100%">
       <QuickGroup title={messages.sound.shortTitle} first>
         <Choices
           channel="sound"
@@ -166,24 +122,17 @@ function QuickChoices({
 
 /** The air between the bell and the choices it drops. */
 const DROP_GAP_PX = 8;
-/** Under this much room below the bell, the choices may rise as a popover does. */
-const MIN_ROOM_PX = 200;
-
+/** The room kept between the choices and the window's edge. */
+const EDGE_GAP_PX = 8;
 /**
- * Where the choices drop: under the bell, lined up with its right edge, and
- * no taller than the room left beneath it — so they scroll there rather than
- * rise over the bell and the header they belong to.
+ * The choices are no taller than the room left under the bell, so they scroll
+ * there rather than rise over it and the header it belongs to. Under this much
+ * room they may rise, as a popover does.
  */
-function dropUnder(
-  anchor: HTMLElement | null,
-  rightEdge: ((anchor: HTMLElement) => number | null) | undefined,
-): { readonly top: number; readonly left: number; readonly room: number | undefined } | null {
-  if (anchor === null) return null;
-  const rect = anchor.getBoundingClientRect();
-  const top = rect.bottom + DROP_GAP_PX;
-  const room = window.innerHeight - top - FLOATING_MARGIN_PX;
-  return { top, left: rightEdge?.(anchor) ?? rect.right, room: room >= MIN_ROOM_PX ? room : undefined };
-}
+const FIT = { from: 200 } as const;
+
+/** The bell as the renderer draws it: the `<button>` in a browser, the view on a device. */
+type Bell = ComponentRef<typeof BoxButton>;
 
 export interface AttentionQuickSettingsProps {
   readonly store: AttentionPreferencesStore;
@@ -199,7 +148,7 @@ export interface AttentionQuickSettingsProps {
    * control, say, so they hang under the whole row of round buttons. Omitted,
    * the bell's own right edge.
    */
-  readonly rightEdge?: (anchor: HTMLElement) => number | null;
+  readonly rightEdge?: (anchor: Bell) => number | null;
 }
 
 export function AttentionQuickSettings({
@@ -210,41 +159,49 @@ export function AttentionQuickSettings({
   rightEdge,
 }: AttentionQuickSettingsProps): JSX.Element {
   const preferences = useAttentionPreferences(store);
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const bell = useRef<Bell>(null);
+  const [anchor, setAnchor] = useState<Bell | null>(null);
+  const ink = useUiColor('text.primary');
   const on = anyOn(preferences, push, useCanVibrate());
-  const drop = dropUnder(anchor, rightEdge);
   return (
     <>
-      <Box
-        component="button"
+      <BoxButton
+        ref={bell}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={anchor !== null}
         aria-label={messages.quickLabel}
         data-testid="attention-quick-settings"
         data-on={on}
-        onClick={(event: MouseEvent<HTMLElement>) => setAnchor(event.currentTarget)}
-        sx={{ ...TRIGGER_SX, width: size, height: size }}
+        onClick={() => setAnchor(bell.current)}
+        width={`px(${size})`}
+        height={`px(${size})`}
+        p={0}
+        shrink={0}
+        align="center"
+        justify="center"
+        bordered
+        bg="paper"
+        radius="50%"
+        cursor="pointer"
+        focusRing={{ width: 2, color: 'primary', offset: 2 }}
       >
-        <AlertsGlyph on={on} />
-      </Box>
+        <GlyphIcon glyph={on ? ALERTS_ON : ALERTS_OFF} size="px(20)" color={ink} />
+      </BoxButton>
       <Popover
-        open={drop !== null}
-        anchorReference="anchorPosition"
-        anchorPosition={drop === null ? undefined : { top: drop.top, left: drop.left }}
+        variant="raised"
+        open={anchor !== null}
+        anchorEl={anchor}
         onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        marginThreshold={FLOATING_MARGIN_PX}
-        PaperProps={FLOATING_PAPER}
+        anchorX={() => (anchor === null ? null : (rightEdge?.(anchor) ?? null))}
+        edgeGap={EDGE_GAP_PX}
+        fit={FIT}
+        paperStyle={{ marginTop: DROP_GAP_PX }}
         dataTestId="attention-quick-settings-panel"
       >
-        <QuickChoices
-          store={store}
-          preferences={preferences}
-          messages={messages}
-          push={push}
-          maxHeight={drop?.room}
-        />
+        <QuickChoices store={store} preferences={preferences} messages={messages} push={push} />
       </Popover>
     </>
   );

@@ -179,10 +179,11 @@ export function paintFor(
 
 type ResolvedProps = ReturnType<typeof resolveButtonProps<ButtonProps>>;
 
-/** The corner and, when asked, the border line: `shape` and `borderStyle`. */
-const edgesOf = (theme: UiTheme, shape: ButtonProps['shape'], borderStyle: ButtonProps['borderStyle']) => ({
+/** The corner and, when asked, the border line: `shape`, `borderStyle` and, on a live button, `borderColor`. */
+const edgesOf = (theme: UiTheme, { shape, borderStyle, borderColor }: ResolvedProps, greyed: boolean) => ({
   radius: shape === 'pill' ? BUTTON_PILL_RADIUS : theme.radius.field,
   line: borderStyle ? { borderStyle } : null,
+  rest: borderColor && !greyed ? { borderColor: theme.palette[borderColor] } : null,
 });
 
 interface ButtonLook {
@@ -259,7 +260,7 @@ const roomStyle = ({ fullWidth, flex }: ResolvedProps): ViewStyle | null => {
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity, labelFontSize?: number): ButtonLook {
-  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, minTapWidth, inline, labelAlign, tapSize, paddingX, paddingY, dense, equalPart, style, ground, shape, borderStyle } = props;
+  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, minTapWidth, inline, labelAlign, tapSize, paddingX, paddingY, dense, equalPart, style, ground } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -271,7 +272,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const paint = greyed ? disabledPaint(theme, variant, live.on) : live.paint;
   const waiting = waitingPaint(theme, activity, palette, color);
   // The theme's one field radius, so a button and the input beside it agree; `pill` rounds the ends whole.
-  const { radius, line } = edgesOf(theme, shape, borderStyle);
+  const { radius, line, rest } = edgesOf(theme, props, greyed);
   const overflow = overflowOf(Boolean(pulse || glow));
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
   // `minTapHeight` and `inline`: floors under the size's own height (Button.native.tap.ts).
@@ -295,6 +296,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
       ...shaping,
       paint.container,
       waiting?.container,
+      rest,
       state.pressed && !inactive ? pressedLook(paint, own, variant, pressesOnALine({ ...props, sides: paddingX })) : null,
       line,
       glowing,
@@ -337,7 +339,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, minTapWidth: _mw, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, labelSize: _ls, paddingX: _px, paddingY: _py, dense: _de, equalPart: _eq, flex: _fl, below: _b, ground: _gr, shape: _sh, borderStyle: _bs, noWrap, wrapLabel, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, minTapWidth: _mw, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, labelSize: _ls, paddingX: _px, paddingY: _py, dense: _de, equalPart: _eq, flex: _fl, below: _b, ground: _gr, shape: _sh, borderStyle: _bs, borderColor: _bc, noWrap, wrapLabel, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {

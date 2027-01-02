@@ -7,9 +7,11 @@
  */
 import type { JSX, ReactNode } from 'react';
 
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Text } from '@12-apps/ui/typography/Text';
 
 import { playAttentionSound, useCanVibrate, vibrateFor, type AttentionSounds } from './alerts';
+import { inheritedTracking } from './inherited-tracking';
 import type { AttentionPreferencesMessages } from './messages';
 import { Action, Choices, Hint, type AttentionPushState } from './preferences-parts';
 import {
@@ -33,17 +35,11 @@ function Section({
   readonly children: ReactNode;
 }): JSX.Element {
   return (
-    <Box
-      component="section"
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1,
-        ...(first ? {} : { borderTop: 1, borderColor: 'divider', pt: 1.75 }),
-      }}
-    >
-      <Box component="h3" sx={{ m: 0, fontSize: 15, fontWeight: 700 }}>
-        {title}
+    <Box component="section" direction="column" gap={1} {...(first ? {} : { bordered: 'top', pt: 1.75 })}>
+      <Box component="h3" m={0} direction="column">
+        <Text size={15} weight="bold" lineHeight={1.5} tracking={inheritedTracking(15)}>
+          {title}
+        </Text>
       </Box>
       <Hint>{description}</Hint>
       {children}
@@ -155,7 +151,7 @@ export function AttentionPreferencesPanel({
   const preferences = useAttentionPreferences(store);
   const parts = { store, preferences, messages };
   return (
-    <Box data-testid="attention-preferences" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Box data-testid="attention-preferences" direction="column" gap={2}>
       <SoundSection {...parts} sounds={sounds} />
       <VibrationSection {...parts} />
       {push !== undefined && <PushSection {...parts} push={push} />}

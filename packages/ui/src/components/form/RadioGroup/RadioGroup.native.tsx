@@ -9,8 +9,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import type { RadioOption } from './RadioGroup.base';
-import { columnsAt, hasLongLabel } from './RadioGroup.metrics';
+import type { RadioGroupVariant, RadioOption } from './RadioGroup.base';
+import { columnsAt, hasLongLabel, TILE } from './RadioGroup.metrics';
 import type { RadioGroupProps } from './RadioGroup.types.native';
 import type { PressOperated } from '../../../platform/control-press';
 import { resolveTestId } from '../../../platform/test-id';
@@ -21,7 +21,7 @@ import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 import { renderTextChildren } from '../../../platform/text-children';
-import { wordHere } from '../../../tokens/words-on-fill';
+import { mutedHere, wordHere } from '../../../tokens/words-on-fill';
 
 /**
  * MUI's radio glyph per size: the ring MUI's 24-unit icon draws at 20 units,
@@ -38,16 +38,18 @@ const testId = (base: string | undefined, suffix: string): string | undefined =>
 interface GlyphProps {
   chosen: boolean;
   off: boolean;
-  fill: UiPaletteColor;
+  /** The chosen radio's colour. */
+  mark: string;
   theme: UiTheme;
   ring: number;
+  target: number;
   testID?: string;
 }
 
-function Glyph({ chosen, off, fill, theme, ring, testID }: GlyphProps) {
-  const ink = off ? theme.palette.text.disabled : chosen ? fill.main : theme.palette.text.secondary;
+function Glyph({ chosen, off, mark, theme, ring, target, testID }: GlyphProps) {
+  const ink = off ? theme.palette.text.disabled : chosen ? mark : theme.palette.text.secondary;
   return (
-    <View testID={testID} style={{ width: TARGET, height: TARGET, alignItems: 'center', justifyContent: 'center' }}>
+    <View testID={testID} style={{ width: target, height: target, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ width: ring, height: ring, borderRadius: ring / 2, borderWidth: 2, borderColor: ink, alignItems: 'center', justifyContent: 'center' }}>
         {chosen ? <View style={{ width: ring / 2, height: ring / 2, borderRadius: ring / 4, backgroundColor: ink }} /> : null}
       </View>
@@ -61,18 +63,59 @@ interface RowLook {
   note: (off: boolean) => TextStyle;
   /** Whether the label and the description share one line, the description at its right edge. */
   inline: boolean;
+  /** The chosen radio's colour, the radio's own ring and target where the look states them, and the room between options. */
+  mark: string;
+  ring?: number;
+  target: number;
+  gap: number;
 }
 
-function lookFor(theme: UiTheme, fill: UiPaletteColor, rows: boolean): RowLook {
+/** The `tiles` look: a washed, rounded tile with a small radio, the description tight under the label; a disabled one fades whole. */
+function tilesLook(theme: UiTheme, mark: string): RowLook {
+  const words = (size: number, color: string): TextStyle => ({
+    fontSize: size,
+    lineHeight: size * TILE.lineHeight,
+    fontFamily: theme.typography.fontFamily,
+    color,
+  });
+  return {
+    row: (_chosen, off) => ({
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: TILE.minHeight,
+      paddingHorizontal: theme.spacing(1),
+      paddingVertical: theme.spacing(0.5),
+      borderRadius: theme.spacing(1),
+      backgroundColor: theme.palette.action.hover,
+      opacity: off ? TILE.disabledOpacity : 1,
+    }),
+    label: () => ({ ...words(TILE.label, wordHere(theme, 'primary')), marginLeft: theme.spacing(0.5) }),
+    note: (off) => ({
+      ...words(TILE.note, off ? wordHere(theme, 'primary') : mutedHere(theme)),
+      marginLeft: theme.spacing(0.5),
+    }),
+    inline: false,
+    mark,
+    ring: (TILE.icon * 20) / 24,
+    target: TILE.icon + 2 * TILE.inset,
+    gap: theme.spacing(1),
+  };
+}
+
+function lookFor(theme: UiTheme, fill: UiPaletteColor, variant: RadioGroupVariant, neutral: boolean): RowLook {
+  if (variant === 'tiles') return tilesLook(theme, neutral ? wordHere(theme, 'primary') : fill.main);
   const body = theme.typography.sizes.md;
   const caption = theme.typography.sizes.xs;
   const family = theme.typography.fontFamily;
-  if (!rows) {
+  if (variant !== 'rows') {
     return {
       row: () => ({ flexDirection: 'row', alignItems: 'center' }),
       label: (off) => ({ fontSize: body.fontSize, fontFamily: family, color: off ? theme.palette.text.disabled : wordHere(theme, 'primary') }),
       note: () => ({ fontSize: caption.fontSize, fontFamily: family, color: wordHere(theme, 'secondary') }),
       inline: false,
+      mark: fill.main,
+      target: TARGET,
+      gap: theme.spacing(1),
     };
   }
   return {
@@ -101,6 +144,9 @@ function lookFor(theme: UiTheme, fill: UiPaletteColor, rows: boolean): RowLook {
         : {}),
     }),
     inline: true,
+    mark: fill.main,
+    target: TARGET,
+    gap: theme.spacing(1.25),
   };
 }
 
@@ -111,7 +157,6 @@ interface OptionProps {
   /** Whether this option's description is drawn. */
   noted: boolean;
   look: RowLook;
-  fill: UiPaletteColor;
   theme: UiTheme;
   ring: number;
   dataTestId?: string;
@@ -120,7 +165,7 @@ interface OptionProps {
 }
 
 /** One option: a `radio` that says whether it is checked, named by its label and description. */
-function Option({ option, index, chosen, noted, look, fill, theme, ring, dataTestId, onPick, hold }: OptionProps) {
+function Option({ option, index, chosen, noted, look, theme, ring, dataTestId, onPick, hold }: OptionProps) {
   const off = option.disabled === true;
   const note = noted && option.description !== undefined ? option.description : null;
   return (
@@ -135,7 +180,7 @@ function Option({ option, index, chosen, noted, look, fill, theme, ring, dataTes
       {...hold}
       style={look.row(chosen, off)}
     >
-      <Glyph chosen={chosen} off={off} fill={fill} theme={theme} ring={ring} testID={testId(dataTestId, `radio-${index}`)} />
+      <Glyph chosen={chosen} off={off} mark={look.mark} theme={theme} ring={look.ring ?? ring} target={look.target} testID={testId(dataTestId, `radio-${index}`)} />
       {renderTextChildren(option.icon, { color: look.label(off).color })}
       <View style={look.inline ? { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing(1) } : { flexShrink: 1 }}>
         <RNText testID={testId(dataTestId, `label-${index}`)} style={look.label(off)}>
@@ -161,7 +206,7 @@ function Line({ children, error, theme, testID, below }: { children: React.React
 
 /**
  * The native `RadioGroup`: the same options, values and test ids as the web's
- * default and `rows` variants, as a `radiogroup` of `radio`s that say whether
+ * default, `rows` and `tiles` variants, as a `radiogroup` of `radio`s that say whether
  * they are checked. `cards`, `buttons` and `segments` draw the default look
  * here (NATIVE-NOTES.md).
  */
@@ -242,7 +287,7 @@ function OptionsLaidOut({ options, columns, direction, gap, label, testID, rende
 
 /**
  * The native `RadioGroup`: the same options, values and test ids as the web's
- * default and `rows` variants, as a `radiogroup` of `radio`s that say whether
+ * default, `rows` and `tiles` variants, as a `radiogroup` of `radio`s that say whether
  * they are checked. `cards`, `buttons` and `segments` draw the default look
  * here (NATIVE-NOTES.md).
  */
@@ -251,10 +296,8 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
   const { options, value, onChange, label, error, helperText, showDescriptions, dataTestId } = props;
   const theme = useUiTheme();
   const fill = theme.palette[props.color] ?? theme.palette.primary;
-  const rows = props.variant === 'rows';
-  const look = lookFor(theme, fill, rows);
+  const look = lookFor(theme, fill, props.variant, props.color === 'neutral');
   const { narrow, columns, onLayout } = useWidthLayout(props);
-  const gap = theme.spacing(rows ? 1.25 : 1);
 
   const pick = (option: RadioOption, event: GestureResponderEvent) => {
     if (option.disabled || !onChange) return;
@@ -269,7 +312,6 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
       chosen={option.value === value}
       noted={showDescriptions && !(narrow && option.disabled !== true)}
       look={look}
-      fill={fill}
       theme={theme}
       ring={GLYPH[props.size]}
       dataTestId={dataTestId}
@@ -290,7 +332,7 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
         options={options}
         columns={columns}
         direction={props.direction}
-        gap={gap}
+        gap={look.gap}
         label={props['aria-label'] ?? label}
         testID={testId(dataTestId, 'group')}
         renderOption={renderOption}
