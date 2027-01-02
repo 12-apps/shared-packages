@@ -1,5 +1,6 @@
 import { keyframes } from '@mui/material/styles/index.js';
 
+import { background } from './box-colors';
 import { GROWING_HALO, type GrowingHaloOptions, type GrowingHaloPace } from './box-growing-halo.metrics';
 import type { BoxHalo } from './box-halo';
 import type { UiPaletteKey } from '../../../tokens/theme';
@@ -13,13 +14,13 @@ const growth = ({ scale, alpha }: GrowingHaloPace) => keyframes`
 `;
 
 /**
- * Discs in the role's `main` that grow out of the box and fade, for as long as
+ * Discs in the role's `main`, or the `step` named, that grow out of the box and fade, for as long as
  * the box has it. Hand it to an EMPTY box laid behind what it marks, with a
  * `position` and the corners of it: the discs fill that box and take its
  * corners, no room and no press. A person who asked for less motion gets none,
  * so what it marks says the same in its own look.
  */
-export function growingHalo(color: UiPaletteKey, { pace = 'soft', from = 'center' }: GrowingHaloOptions = {}): BoxHalo {
+export function growingHalo(color: UiPaletteKey, { pace = 'soft', from = 'center', step = 'main' }: GrowingHaloOptions = {}): BoxHalo {
   const look = GROWING_HALO[pace];
   return {
     color,
@@ -31,7 +32,7 @@ export function growingHalo(color: UiPaletteKey, { pace = 'soft', from = 'center
         inset: 0,
         borderRadius: 'inherit',
         pointerEvents: 'none',
-        backgroundColor: theme.palette[color].main,
+        backgroundColor: background(theme, color, step),
         transformOrigin: from === 'center' ? 'center' : `${from} center`,
         // Not seen before its turn, nor at all for a person who asked for less motion.
         opacity: 0,

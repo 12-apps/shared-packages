@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import * as ReactNative from 'react-native';
 import { describe, expect, it } from 'vitest';
@@ -49,6 +49,22 @@ describe.each(['light', 'dark'] as const)('a Box drawn as a marker (native, %s)'
     const onWhite = asComputed(mode === 'dark' ? mix(palette.warning.main, '#000', 0.35) : palette.warning.main);
     expect(edge).toBe(onWhite);
     expect(getComputedStyle(screen.getByTestId('role')).color).toBe(onWhite);
+    expect(getComputedStyle(screen.getByTestId('body')).color).toBe(asComputed('rgba(0, 0, 0, 0.87)'));
+  });
+
+  it('draws a fill a step deeper, and words and edges in that colour on white', () => {
+    const deep = mix(palette.warning.main, '#000', 0.22);
+    expect(draw({ bg: 'warning', bgStep: 'deep' }).backgroundColor).toBe(asComputed(deep));
+    cleanup();
+    const edge = draw(
+      { bg: 'white', bordered: true, borderColor: 'warning', borderStep: 'deepOnWhite' },
+      <>
+        <Text color="warning" ink="deepOnWhite" testID="role">3</Text>
+        <Text ink="deepOnWhite" testID="body">3</Text>
+      </>,
+    ).borderTopColor;
+    const onWhite = asComputed(mode === 'dark' ? mix(deep, '#000', 0.35) : deep);
+    expect([edge, getComputedStyle(screen.getByTestId('role')).color]).toEqual([onWhite, onWhite]);
     expect(getComputedStyle(screen.getByTestId('body')).color).toBe(asComputed('rgba(0, 0, 0, 0.87)'));
   });
 

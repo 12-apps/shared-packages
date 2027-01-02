@@ -30,6 +30,22 @@ export const OnAWhiteThatStays: Story = {
   ),
 };
 
+/** `bgStep="deep"`: a state one step past the role's own fill, with its mark on white in the same colour (`deepOnWhite`). */
+export const ADeeperStep: Story = {
+  render: () => (
+    <Box direction="row" gap={2} align="center">
+      {(['main', 'deep'] as const).map((step) => (
+        <Box key={step} bg="warning" bgStep={step} width="px(64)" height="px(64)" radius="50%" align="center" justify="center">
+          <Text color="warning" ink="onFillAsTyped" weight="bold">7 min</Text>
+        </Box>
+      ))}
+      <Box bg="white" width="px(40)" height="px(40)" radius={20} bordered borderWidth={1.5} borderColor="warning" borderStep="deepOnWhite" align="center" justify="center">
+        <Text color="warning" ink="deepOnWhite" weight="bold">+3</Text>
+      </Box>
+    </Box>
+  ),
+};
+
 /** `ground` under a see-through fill, and `bordered` on three edges: a tab that grows from the right edge of the screen. */
 export const TabOnAnEdge: Story = {
   render: () => (

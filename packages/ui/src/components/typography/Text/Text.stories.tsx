@@ -613,7 +613,7 @@ export const InkSteps: Story = {
   ),
 };
 
-/** The inks with no contrast rule: `darkAsTyped` next to `dark`, which the rule may move; `onFillAsTyped` on the role's fill; `onWhite` on a white that stays by night. Only for a colour a screen already draws. */
+/** The inks with no contrast rule: `darkAsTyped` next to `dark`, which the rule may move; `onFillAsTyped` on the role's fill; `onWhite` and `deepOnWhite` on a white that stays by night. Only for a colour a screen already draws. */
 export const InkAsTyped: Story = {
   render: () => (
     <LayoutBox gap={0.5}>
@@ -621,6 +621,7 @@ export const InkAsTyped: Story = {
       <Text color="warning" ink="darkAsTyped" size={20} weight="bold">warning · darkAsTyped</Text>
       <LayoutBox bg="warning" px={1}><Text color="warning" ink="onFillAsTyped" size={20} weight="bold">warning · onFillAsTyped</Text></LayoutBox>
       <LayoutBox bg="white" px={1}><Text color="warning" ink="onWhite" size={20} weight="bold">warning · onWhite</Text></LayoutBox>
+      <LayoutBox bg="white" px={1}><Text color="warning" ink="deepOnWhite" size={20} weight="bold">warning · deepOnWhite</Text></LayoutBox>
     </LayoutBox>
   ),
 };

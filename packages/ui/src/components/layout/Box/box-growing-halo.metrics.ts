@@ -1,3 +1,5 @@
+import type { BoxBackgroundStep } from './Box.base';
+
 /** How a `growingHalo` asks for the eye, from the quietest to the most pressing. */
 export type HaloPace = 'soft' | 'strong' | 'urgent';
 
@@ -29,4 +31,6 @@ export interface GrowingHaloOptions {
   pace?: HaloPace;
   /** Defaults to `center`. */
   from?: HaloOrigin;
+  /** The role's step the discs are filled with, as a `Box`'s `bgStep`. Defaults to `main`. */
+  step?: BoxBackgroundStep;
 }

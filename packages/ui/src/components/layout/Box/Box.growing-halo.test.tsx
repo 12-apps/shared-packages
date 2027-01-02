@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Box } from './Box';
 import { growingHalo, type GrowingHaloOptions } from '../../../box-extras';
+import { mix } from '../../../tokens/color';
 
 const theme = createTheme();
 
@@ -32,6 +33,10 @@ describe('growingHalo (web)', () => {
     for (const line of ['position:absolute', 'inset:0', 'border-radius:inherit', 'pointer-events:none', `background-color:${theme.palette.warning.main}`]) {
       expect(disc).toContain(line);
     }
+  });
+
+  it('takes the deeper step of the role where one is named', () => {
+    expect(moving(draw({ step: 'deep' }).first)).toContain(`background-color:${mix(theme.palette.warning.main, '#000', 0.22)}`);
   });
 
   it('is one slow faint disc by default', () => {

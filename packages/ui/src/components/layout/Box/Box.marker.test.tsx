@@ -1,5 +1,5 @@
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -85,6 +85,22 @@ describe.each(['light', 'dark'] as const)('a Box drawn as a marker (web, %s)', (
     };
     expect(inkWith('#160605')).toEqual(Array(3).fill('rgba(22, 6, 5, 0.87)'));
     expect(inkWith('var(--ink)')).toEqual(Array(3).fill('rgba(0, 0, 0, 0.87)'));
+  });
+
+  it('draws a fill a step deeper, and words and edges in that colour on white', () => {
+    const deep = mix(palette.warning.main, '#000', 0.22);
+    expect(draw({ bg: 'warning', bgStep: 'deep' }).backgroundColor).toBe(asComputed(deep));
+    cleanup();
+    const edge = draw(
+      { bg: 'white', bordered: true, borderColor: 'warning', borderStep: 'deepOnWhite' },
+      <>
+        <Text color="warning" ink="deepOnWhite" dataTestId="role">3</Text>
+        <Text ink="deepOnWhite" dataTestId="body">3</Text>
+      </>,
+    ).borderTopColor;
+    const onWhite = asComputed(mode === 'dark' ? mix(deep, '#000', 0.35) : deep);
+    expect([edge, getComputedStyle(screen.getByTestId('role')).color]).toEqual([onWhite, onWhite]);
+    expect(getComputedStyle(screen.getByTestId('body')).color).toBe(asComputed('rgba(0, 0, 0, 0.87)'));
   });
 
   it('draws the ink of a fill as the theme types it', () => {

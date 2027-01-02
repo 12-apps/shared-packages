@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Animated } from 'react-native';
 
+import { background } from './box-colors';
 import { GROWING_HALO, type GrowingHaloOptions, type GrowingHaloPace, type HaloOrigin } from './box-growing-halo.metrics';
 import { HALO_CORNERS, type BoxHalo, type BoxHaloFrame } from './box-halo';
 import { CSS_EASINGS } from '../../../platform/css-easing.native';
@@ -63,7 +64,7 @@ interface GrowingDiscsProps extends BoxHaloFrame, Required<GrowingHaloOptions> {
 }
 
 /** Nothing for a person who asked for less motion, nor before the device says whether they did. */
-function GrowingDiscs({ color, pace, from, style, testID }: GrowingDiscsProps): React.JSX.Element | null {
+function GrowingDiscs({ color, pace, from, step, style, testID }: GrowingDiscsProps): React.JSX.Element | null {
   const theme = useUiTheme();
   const reduced = useReducedMotion();
   const { delaysMs, ...look } = GROWING_HALO[pace];
@@ -72,13 +73,13 @@ function GrowingDiscs({ color, pace, from, style, testID }: GrowingDiscsProps): 
   return (
     <>
       {delaysMs.map((delayMs, index) => (
-        <Disc key={`${pace}-${delayMs}`} {...look} delayMs={delayMs} fill={theme.palette[color].main} from={from} corners={corners} testID={index === 0 ? testID : `${testID}-${index + 1}`} />
+        <Disc key={`${pace}-${delayMs}`} {...look} delayMs={delayMs} fill={background(theme, color, step)} from={from} corners={corners} testID={index === 0 ? testID : `${testID}-${index + 1}`} />
       ))}
     </>
   );
 }
 
 /** The native `growingHalo`: the same discs as views that fill the box. */
-export function growingHalo(color: UiPaletteKey, { pace = 'soft', from = 'center' }: GrowingHaloOptions = {}): BoxHalo {
-  return { color, ring: (frame) => <GrowingDiscs color={color} pace={pace} from={from} {...frame} /> };
+export function growingHalo(color: UiPaletteKey, { pace = 'soft', from = 'center', step = 'main' }: GrowingHaloOptions = {}): BoxHalo {
+  return { color, ring: (frame) => <GrowingDiscs color={color} pace={pace} from={from} step={step} {...frame} /> };
 }

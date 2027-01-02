@@ -12,6 +12,7 @@ import { Box } from './Box.native';
 import type { BoxProps } from './Box.types.native';
 import { growingHalo, type GrowingHaloOptions } from '../../../box-extras/index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { mix } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 vi.hoisted(() => vi.stubEnv('NODE_ENV', 'development'));
@@ -50,6 +51,11 @@ describe('growingHalo (native)', () => {
     expect([style.position, style.pointerEvents, style.top, style.left]).toEqual(['absolute', 'none', '0px', '0px']);
     expect(style.backgroundColor).toBe(asCss(ui.palette.warning.main));
     expect(style.borderTopLeftRadius).toBe('50%');
+  });
+
+  it('takes the deeper step of the role where one is named', async () => {
+    await show({ step: 'deep' });
+    expect(discs()[0]!.style.backgroundColor).toBe(asCss(mix(ui.palette.warning.main, '#000', 0.22)));
   });
 
   it('follows a corner of its own', async () => {

@@ -205,11 +205,19 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
   return neutralPlan(color, ink, source);
 }
 
-/** The inks no contrast rule moves: a role's `darkAsTyped` and `onFillAsTyped`, `onWhite`, and the words of a control that is off (`disabled`). Undefined for any other. */
-function asTyped(color: ColorValue, ink: TextInk, { mode, ...source }: InkSource): string | undefined {
+/** A word on a fixed white: in the role's colour, or its deep step; in the page's black with no role. Undefined for any other ink. */
+function whiteInk(ink: TextInk, { mode, theme, role }: InkSource): string | undefined {
+  const white = { ...theme?.palette, mode };
+  if (ink === 'onWhite') return onWhiteGround(white, role?.main);
+  return ink === 'deepOnWhite' ? onWhiteGround(white, role && deepStep(role.main)) : undefined;
+}
+
+/** The inks no contrast rule moves: a role's `darkAsTyped` and `onFillAsTyped`, the two on white, and the words of a control that is off (`disabled`). Undefined for any other. */
+function asTyped(color: ColorValue, ink: TextInk, source: InkSource): string | undefined {
   if (ink === 'disabled') return source.text.disabled;
   const role = color === 'neutral' || color === 'secondary' ? undefined : source.role;
-  if (ink === 'onWhite') return onWhiteGround({ ...source.theme?.palette, mode }, role?.main);
+  const white = whiteInk(ink, { ...source, role });
+  if (white !== undefined) return white;
   if (ink === 'darkAsTyped') return role?.dark;
   return ink === 'onFillAsTyped' ? role?.contrastText : undefined;
 }

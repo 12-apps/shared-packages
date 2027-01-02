@@ -98,15 +98,15 @@ export type BoxBorderSide = 'top' | 'right' | 'bottom' | 'left';
  * `on-sunken` is the edge of a `raised` card on the `sunken` ground (the host's `uiSurfaces.borderOnSunken`, else the divider); `text-disabled` the disabled ink.
  */
 export type BoxBorderColor = 'divider' | 'field' | 'on-sunken' | 'text' | 'text-secondary' | 'text-disabled' | 'transparent' | UiPaletteKey;
-/** Which step of a palette slot a border draws: `main`, `light` or `dark`; or `onWhite`, the colour (or `text`) as `Text`'s `ink="onWhite"` draws it. */
-export type BoxBorderStep = 'main' | 'light' | 'dark' | 'onWhite';
+/** Which step of a palette slot a border draws: `main`, `light` or `dark`; or `onWhite` / `deepOnWhite`, the colour (or `text`) as `Text`'s ink of that name draws it. */
+export type BoxBorderStep = 'main' | 'light' | 'dark' | 'onWhite' | 'deepOnWhite';
 /**
  * Which fill a palette `bg` paints: `main`, the role's own colour, or `solid`,
  * the fill a native solid `Button` paints at rest (a brand's colour as typed, a
  * signal's stepped until its ink reads), for a badge or a pill whose text takes
- * `Text`'s `ink="onSolid"`.
+ * `Text`'s `ink="onSolid"`, or `deep`, `main` with 22% black, for a state one step past it.
  */
-export type BoxBackgroundStep = 'main' | 'solid';
+export type BoxBackgroundStep = 'main' | 'solid' | 'deep';
 /** How thick `bordered` draws, in px: none (`0`), the hairline, a frame that reads from across a room, or a stripe down one edge. */
 export type BoxBorderWidth = 0 | 1 | 1.5 | 2 | 3 | 4 | 5 | 6 | 8;
 /** The point a `scale` grows from: a corner, the middle of an edge, or the centre. */
@@ -223,7 +223,7 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps, BoxGroupPro
   borderColor?: BoxBorderColor;
   /**
    * The step of a palette `borderColor` to draw (`'light'`: a stripe that reads on a dark ground); `main` by default.
-   * Nothing for `divider`, `field`, `on-sunken`, `transparent` and, but for `onWhite` on `text`, the three inks.
+   * Nothing for `divider`, `field`, `on-sunken`, `transparent` and, but for the two on white on `text`, the three inks.
    */
   borderStep?: BoxBorderStep;
   /** The alpha, 0 to 1, the border's colour (at its `borderStep`) is drawn at. Nothing for `divider`, `field`, `on-sunken` and `transparent`, nor without `bordered`; never on a ring. */
