@@ -1,3 +1,4 @@
+import { controlPaint, type SolidPaint } from '../../../tokens/brand-fill';
 import { brandRamp } from '../../../tokens/brand-ramp';
 import type { InkLayer, InkTheme } from '../../../tokens/ink-for';
 import { type Glass, glassOf } from '../../../tokens/glass';
@@ -88,14 +89,22 @@ const seeThrough = (theme: BarTheme, { variant, washed, glass, layers = 1 }: Bar
   return { ...grounds, ...plainInk(theme, { ink: primary, typed: primary, own: washed(primary), laid }) };
 };
 
+/** A brand's fill as the store typed it, under the ink that reads on it; a status is the package's own to move. */
+const solidOf = (theme: BarTheme, { color = 'neutral', role }: BarRequest): Pick<SolidPaint, 'fill' | 'ink'> =>
+  controlPaint(theme, color === 'neutral' ? 'primary' : color, role, () => {
+    const { main, contrastText } = solidGround(theme, role);
+    return { fill: main, ink: contrastText, hover: main };
+  });
+
 /** The fills of a bar painted in a role: one colour, or the two ends of its gradient, each held under the one ink. */
-const filled = (theme: BarTheme, { variant, gradient, role }: BarRequest): Required<Pick<BarPaint, 'ground' | 'own' | 'ink'>> => {
+const filled = (theme: BarTheme, request: BarRequest): Required<Pick<BarPaint, 'ground' | 'own' | 'ink'>> => {
+  const { variant, gradient, role } = request;
   if (variant === 'gradient' && gradient) {
     const { light, dark, hover = dark, runInk } = brandRamp(theme, 'primary', role);
     return { ground: light, own: [light, hover], ink: runInk };
   }
-  const { main, contrastText } = solidGround(theme, role);
-  return { ground: main, own: [main], ink: contrastText };
+  const { fill, ink } = solidOf(theme, request);
+  return { ground: fill, own: [fill], ink };
 };
 
 const painted = (theme: BarTheme, request: BarRequest): Omit<BarPaint, 'line' | 'glow'> => {
@@ -110,13 +119,13 @@ const painted = (theme: BarTheme, request: BarRequest): Omit<BarPaint, 'line' | 
   return { ground, inner: ground, own, ink, wash };
 };
 
-const lineOf = (theme: BarTheme, { variant, color, role, ...props }: BarRequest): string => {
+const lineOf = (theme: BarTheme, request: BarRequest): string => {
+  const { variant, color, role } = request;
   const { divider } = theme.palette;
   if (variant === 'glass') return shareOf(divider, GLASS.line);
   if (color === 'neutral') return divider;
-  if (letsThrough({ variant, ...props })) return markHere(theme, role);
-  const { main, outline } = solidGround(theme, role);
-  return outline ?? main;
+  if (letsThrough(request)) return markHere(theme, role);
+  return solidGround(theme, role).outline ?? solidOf(theme, request).fill;
 };
 
 export const barPaint = (theme: BarTheme, { color = 'neutral', ...props }: BarRequest): BarPaint => {

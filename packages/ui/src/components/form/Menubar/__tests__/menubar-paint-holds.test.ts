@@ -1,4 +1,5 @@
 /** What the `Menubar` paints where the package's faint washes and glass hide a slip: strong washes, a store's own greys, and a gradient's stops (FUT-8241). */
+import { createTheme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
 import { SETTINGS } from '../../../../test-utils/__tests__/contrast-grid';
@@ -58,6 +59,21 @@ describe.each(SETTINGS)('$name', ({ theme, text }) => {
     for (const { ink } of [barPaint(card, request({ transparent: true })), groupPaint(card, faint)]) {
       for (const stop of stops) expect(exactSeen(ink, stop)).toBeGreaterThanOrEqual(Math.min(text, best) - 0.005);
     }
+  });
+});
+
+describe.each(['light', 'dark'] as const)('a plain MUI theme, %s', (mode) => {
+  // White reads at 4.47 on this primary: the ink gives way, and the fill does not.
+  const theme = createTheme({ palette: { mode, primary: { main: '#6366f1' }, secondary: { main: '#8b5cf6' } } });
+
+  it.each(['primary', 'secondary'] as const)("never moves the store's %s, and puts the ink on it that reads", (color) => {
+    const role = theme.palette[color];
+    for (const variant of ['default', 'bordered', 'gradient'] as const) {
+      const { ground, own, ink } = barPaint(theme, { variant, color, role, washed: faint });
+      expect([ground, own]).toEqual([role.main, [role.main]]);
+      expect(exactSeen(ink, role.main)).toBeGreaterThanOrEqual(4.495);
+    }
+    expect(barPaint(theme, { variant: 'bordered', color, role, washed: faint }).line).toBe(role.main);
   });
 });
 
