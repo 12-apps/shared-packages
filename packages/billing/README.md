@@ -128,7 +128,9 @@ already carries a provider charge is skipped by the collector and never
 checked); otherwise
 `BillingBreakdownError` is thrown and nothing reaches the provider. The amount
 charged is always the row's, unchanged. `./server` re-exports
-`BillingBreakdownError` for the host's catch.
+`BillingBreakdownError` for the host's catch. A store's `calls` pair (the mark
+saved before a charge, see `@12-apps/payments-backend`) is reached through the
+same check.
 
 ## Pricing per unit
 

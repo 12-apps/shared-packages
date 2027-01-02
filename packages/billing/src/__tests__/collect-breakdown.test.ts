@@ -57,10 +57,11 @@ const SUMS: CycleCharge = {
   ],
 };
 
-function collection(breakdown: CycleCharge | null, providerChargeId: string | null = null) {
+function collection(breakdown: CycleCharge | null, providerChargeId: string | null = null, calls?: CycleStore["calls"]) {
   const quoteInstallments = vi.fn(async () => []);
   const gateway = fakeGateway({
     quoteInstallments,
+    providersFor: vi.fn(async () => ["acquirer-a"]),
     charge: vi.fn(async () => ({
       provider: "acquirer-a",
       providerChargeId: "chg-1",
@@ -71,6 +72,7 @@ function collection(breakdown: CycleCharge | null, providerChargeId: string | nu
   const store = {
     read: async () => ({ cycle: CYCLE, providerChargeId }),
     recordRaised: vi.fn(async () => undefined),
+    ...(calls ? { calls } : {}),
   } as unknown as CycleStore;
   const breakdowns: CycleBreakdownLookup = vi.fn(async () => breakdown);
   const deps = {
@@ -174,5 +176,28 @@ describe("a row the collector skips as already charged", () => {
     expect(await rejectedName(() => collect.collectByPush("cycle-1"))).toBeNull();
     expect(breakdowns).not.toHaveBeenCalled();
     expect(gateway.charge).not.toHaveBeenCalled();
+  });
+});
+
+describe("a host that marks a cycle before its provider is called (FUT-9789)", () => {
+  const calls = () => ({
+    mark: vi.fn(async (_cycleId: string, _providers: readonly string[]) => "being-processed" as const),
+    clear: vi.fn(async () => undefined),
+  });
+
+  it("is asked through the breakdown guard, by card and by push", async () => {
+    const pair = calls();
+    const { collect, gateway } = collection(SUMS, null, pair);
+    await expect(collect.collectByCard("cycle-1")).resolves.toEqual({ skipped: "being-processed", snapshot: null });
+    await expect(collect.collectByPush("cycle-1")).resolves.toEqual({ skipped: "being-processed", snapshot: null });
+    expect(pair.mark.mock.calls).toEqual([["cycle-1", ["acquirer-a"]], ["cycle-1", ["acquirer-a"]]]);
+    expect(gateway.charge).not.toHaveBeenCalled();
+  });
+
+  it("is not asked for a cycle whose breakdown mismatches", async () => {
+    const pair = calls();
+    const { collect } = collection({ ...SUMS, amountCents: 29_900 }, null, pair);
+    expect(await rejectedName(() => collect.collectByPush("cycle-1"))).toBe("BillingBreakdownError");
+    expect(pair.mark).not.toHaveBeenCalled();
   });
 });
