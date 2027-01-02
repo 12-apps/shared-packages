@@ -8,9 +8,6 @@ import type { AttentionDockPosition } from './preferences';
 
 const placeNothing = (): void => undefined;
 
-export function useClearOfControls(
-  _side: 'left' | 'right',
-  _onClear: ((position: AttentionDockPosition) => void) | undefined,
-): (dock: unknown) => void {
-  return placeNothing;
-}
+type OnClear = ((position: AttentionDockPosition) => void) | undefined;
+
+export const useClearOfControls: (side: 'left' | 'right', onClear: OnClear) => (dock: unknown) => void = () => placeNothing;
