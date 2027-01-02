@@ -203,11 +203,11 @@ function doneRingSx(theme: Theme, shadow?: string) {
 }
 
 /** The ring around the box, over its own `shadow` or its lift's: its `halo`, which draws itself, or its `doneRing`. */
-function ringSx({ halo, doneRing, shadow, hover }: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>, lifted: boolean) {
+function ringSx({ halo, doneRing, hover, ...lit }: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>, lifted: boolean) {
   const haloSx = halo?.sx;
   if (!haloSx && !doneRing) return false;
   const ring = (under?: string) => (haloSx ? haloSx(uiTheme, (px) => rem(theme, px), under) : doneRingSx(theme, under));
-  const own = shadowCssOf(shadow, theme);
+  const own = shadowCssOf(lit, theme);
   return hover?.lift ? ringOverLift(ring, own, lifted, theme) : ring(own);
 }
 

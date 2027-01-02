@@ -29,6 +29,9 @@ describe('Box (web): shadow', () => {
     ['md-soft', '0 2px 8px', 0.2],
     ['md', '0 2px 8px', 0.22],
     ['md-strong', '0 2px 8px', 0.25],
+    ['md-left', '-2px 0 6px', 0.22],
+    ['md-right', '2px 0 6px', 0.22],
+    ['lg', '0 12px 18px', 0.3],
   ])('draws %s as %s at %d of the black, on a Box and on a RowButton', (shadow, shape, strength) => {
     render(
       <>
@@ -52,6 +55,18 @@ describe('Box (web): shadow', () => {
     const ink = alpha('#1b0f14', 0.22);
     expect(getComputedStyle(box()).boxShadow).toContain(ink);
     expect(getComputedStyle(screen.getByTestId('row')).boxShadow).toContain(ink);
+  });
+
+  it.each(['light', 'dark'] as const)('takes the host\'s body ink in %s with shadowColor, and draws nothing with no shadow', (mode) => {
+    const theme = branded(mode);
+    render(
+      <ThemeProvider theme={theme}>
+        <Box shadow="lg" shadowColor="text" dataTestId="box" />
+        <Box shadowColor="text" dataTestId="unlit" />
+      </ThemeProvider>,
+    );
+    expect(getComputedStyle(box()).boxShadow).toBe(`0 12px 18px ${alpha(theme.palette.text.primary, 0.3)}`);
+    expect(getComputedStyle(screen.getByTestId('unlit')).boxShadow).toBe('');
   });
 
   it('stays under the doneRing, in every frame of it', () => {

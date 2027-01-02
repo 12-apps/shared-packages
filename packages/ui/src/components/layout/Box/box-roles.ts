@@ -38,12 +38,12 @@ function transitionSx(transition: BoxBaseProps['transition']) {
   return transition && { [MOTION]: { transition: properties[transition].map((property) => `${property} ${durationMs}ms ease`).join(', ') } };
 }
 
-/** `shadow` in the host's own black. */
-export const shadowCssOf = (shadow: BoxBaseProps['shadow'], theme: Theme): string | undefined =>
-  shadow === undefined ? undefined : shadowOf(shadow, (strength) => shadowInk(theme, strength));
+/** `shadow` in the host's own black, or its body ink. */
+export const shadowCssOf = (props: Pick<BoxBaseProps, 'shadow' | 'shadowColor'>, theme: Theme): string | undefined =>
+  shadowOf(props, theme, (strength) => shadowInk(theme, strength));
 
-export function shadowSx({ shadow }: Pick<BoxBaseProps, 'shadow'>, theme: Theme): SxProps<Theme>[] {
-  return shadow === undefined ? [] : [{ boxShadow: shadowCssOf(shadow, theme) }];
+export function shadowSx(props: Pick<BoxBaseProps, 'shadow' | 'shadowColor'>, theme: Theme): SxProps<Theme>[] {
+  return props.shadow === undefined ? [] : [{ boxShadow: shadowCssOf(props, theme) }];
 }
 
 /** `raised` and `sunken` as the host's named surfaces, which only the MUI theme carries. */

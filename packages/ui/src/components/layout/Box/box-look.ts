@@ -1,4 +1,5 @@
-import { BOX_SHADOW } from './Box.metrics';
+import { BOX_SHADOW, type BoxShadowStep } from './Box.metrics';
+import { alpha } from '../../../tokens/color';
 import { drop, shadowListCss } from '../../../tokens/shadow';
 
 /**
@@ -7,17 +8,28 @@ import { drop, shadowListCss } from '../../../tokens/shadow';
  */
 
 /**
- * The shadow under a box, straight down, in the theme's black: `xs` a card that
+ * The shadow under a box, in the theme's black: `xs` a card that
  * barely lifts, `sm` a control over a photo, and one larger lift at four
  * strengths, `md-faint`, `md-soft`, `md` and `md-strong`, with `md-tight`, as high
- * and closer to the edge, for a small disc or a pill.
+ * and closer to the edge, for a small disc or a pill. `lg` is a box held up off
+ * the page, one being dragged. They fall straight down, but for `md-left` and
+ * `md-right`, which fall to that side: a tab flush with the other edge of the screen.
  */
 export type BoxShadow = keyof typeof BOX_SHADOW;
 
-/** A shadow step as both renderers write it, its ink given by the caller at the step's strength. */
-export function shadowOf(step: BoxShadow, inkAt: (strength: number) => string): string {
-  const { y, blur, strength } = BOX_SHADOW[step];
-  return shadowListCss(drop(y, blur, inkAt(strength)));
+/**
+ * A box's shadow as both renderers write it, and nothing for a box with none:
+ * in the black the caller gives, or the theme's body ink with `shadowColor`.
+ */
+export function shadowOf(
+  { shadow, shadowColor }: Pick<BoxLookProps, 'shadow' | 'shadowColor'>,
+  theme: { palette: { text: { primary: string } } },
+  blackAt: (strength: number) => string,
+): string | undefined {
+  if (shadow === undefined) return undefined;
+  const { x = 0, y, blur, strength }: BoxShadowStep = BOX_SHADOW[shadow];
+  const ink = shadowColor === 'text' ? alpha(theme.palette.text.primary, strength) : blackAt(strength);
+  return shadowListCss(drop(y, blur, ink).map((fall) => ({ ...fall, offsetX: x })));
 }
 
 /** `bgFade`: how much of the ground is there at the top, at 40% of the height, and from where it is solid. */
@@ -33,6 +45,8 @@ export const BOX_FADED_OPACITY = 0.4;
 export interface BoxLookProps {
   /** A shadow under the box (see {@link BoxShadow}), which follows its `radius`. None by default. */
   shadow?: BoxShadow;
+  /** `text` draws the `shadow` in the theme's body ink, dark by day and a pale edge by night, where black would not be seen. Nothing without `shadow`. */
+  shadowColor?: 'text';
   /**
    * Fades the ground in from the top: nothing at the top edge, almost all of it
    * at 40% of the height, solid from 78%. For words over the foot of a photo;

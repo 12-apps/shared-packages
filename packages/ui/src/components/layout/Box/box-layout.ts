@@ -254,15 +254,16 @@ function placementLayout(props: BoxBaseProps, theme: UiTheme, around: InkTheme):
   }
   if (props.zIndex !== undefined) layout.zIndex = layerOf(theme, props.zIndex);
   if (props.outline !== undefined) Object.assign(layout, ringLayout(props.outline, theme, around));
-  return { ...layout, ...lookLayout(props) };
+  return { ...layout, ...lookLayout(props, theme) };
 }
 
 /** How see-through, how grey and how lifted the box is and how large it is drawn: `opacity` within 0-1 and a finite `scale` above 0. */
-function lookLayout({ opacity, grayscale, shadow, scale }: BoxBaseProps): BoxLayout {
+function lookLayout({ opacity, grayscale, scale, ...lit }: BoxBaseProps, theme: UiTheme): BoxLayout {
+  const boxShadow = shadowOf(lit, theme, shadowAt);
   return {
     ...(opacity === undefined || Number.isNaN(opacity) ? {} : { opacity: Math.min(1, Math.max(0, opacity)) }),
     ...(grayscale ? { filter: BOX_GREYS[grayscale === 'faded' ? 'faded' : 'greys'] } : {}),
-    ...(shadow === undefined ? {} : { boxShadow: shadowOf(shadow, shadowAt) }),
+    ...(boxShadow === undefined ? {} : { boxShadow }),
     ...(scale === undefined || !Number.isFinite(scale) || scale <= 0 ? {} : { scale }),
   };
 }
