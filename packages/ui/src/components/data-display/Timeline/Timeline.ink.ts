@@ -1,5 +1,6 @@
 import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import { celebrationPaint } from '../../../tokens/celebration';
+import { isReadable } from '../../../tokens/color';
 import { glassOf, paneOf } from '../../../tokens/glass';
 import type { InkLayer, InkTheme } from '../../../tokens/ink-for';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
@@ -52,8 +53,9 @@ export const dotInk = (theme: TimelineTheme, color?: string, flat = false) => {
   const { background, primary, text } = theme.palette;
   const mark = brandMark(theme);
   const markOver = (ink: string, fills: readonly string[]): string => statedMark(theme, ink, [fills]);
-  /** The brand's own end, held under the glyph the brand itself carries. */
-  const end = mark === primary.main ? markOver(primary.light, [markOver(background.paper, [mark])]) : mark;
+  /** The brand's own end, held under the glyph the brand itself carries; as typed beside a brand no ratio can be read from. */
+  const brandEnd = isReadable(mark) ? markOver(primary.light, [markOver(background.paper, [mark])]) : primary.light;
+  const end = mark === primary.main ? brandEnd : mark;
   const stops = color ? [color, glassOf(paneOf(color, M.dot.endAlpha))] : [mark, end];
   const [fill = mark] = stops;
   const seen = flat ? [fill] : stops;

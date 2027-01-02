@@ -1,5 +1,5 @@
 import { ABSOLUTE_INK } from './absolute-ink.core';
-import { alpha } from './color';
+import { shareOf } from './color';
 import { resolveContrast } from './contrast.core';
 import { worstRatio } from './hold-contrast';
 import { inkOnData } from './ink-among';
@@ -19,7 +19,7 @@ const HINT_SHARE = 0.92;
 export const hintPaint = (theme: InkTheme & RendererTheme, paints: Paints = []): { backgroundColor: string; color: string } => {
   const { strong, inverseSurface } = neutralTones(theme);
   const { text } = resolveContrast(theme.contrast);
-  const own = { backgroundColor: alpha(strong, HINT_SHARE), color: ABSOLUTE_INK.white };
+  const own = { backgroundColor: shareOf(strong, HINT_SHARE), color: ABSOLUTE_INK.white };
   const seen = [...groundPainted(theme, [own.backgroundColor]), ...groundPainted(theme, [...paints, own.backgroundColor])];
   return worstRatio(own.color, seen, text) >= text ? own : { backgroundColor: inverseSurface, color: inkOnData(theme, inverseSurface, []) };
 };
