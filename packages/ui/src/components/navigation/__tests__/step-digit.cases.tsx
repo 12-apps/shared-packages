@@ -5,7 +5,7 @@
 import type * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { readIn, SETTINGS, type Setting, type Shell } from '../../../test-utils/contrast-grid';
+import { readIn, SETTINGS, type Setting, type Shell } from '../../../test-utils/__tests__/contrast-grid';
 import { stepperDraws } from '../../data-display/Stepper/__tests__/stepper-ink.cases';
 import type { StepperBaseProps } from '../../data-display/Stepper/Stepper.base';
 import { workflowStepDraws } from '../../utility/WorkflowStep/__tests__/workflowStep-ink.cases';

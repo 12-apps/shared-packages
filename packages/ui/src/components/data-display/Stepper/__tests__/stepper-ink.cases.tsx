@@ -1,6 +1,6 @@
 import type * as React from 'react';
 
-import type { Draws } from '../../../../test-utils/contrast-grid';
+import type { Draws } from '../../../../test-utils/__tests__/contrast-grid';
 import type { Step, StepperBaseProps } from '../Stepper.base';
 
 const STEPS: Step[] = [

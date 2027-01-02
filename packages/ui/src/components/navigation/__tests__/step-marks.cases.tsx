@@ -6,8 +6,8 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { SETTINGS, type Setting, type Shell } from '../../../test-utils/contrast-grid';
-import { lineOn } from '../../../test-utils/painted-words';
+import { SETTINGS, type Setting, type Shell } from '../../../test-utils/__tests__/contrast-grid';
+import { lineOn } from '../../../test-utils/__tests__/painted-words';
 import { getContrastRatio } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
 import { connectorInk } from '../../data-display/Stepper/Stepper.paint';

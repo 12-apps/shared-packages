@@ -2,13 +2,13 @@
 import { fireEvent } from '@testing-library/react';
 
 import type { Shell } from './contrast-grid';
-import { Box } from '../components/layout/Box/Box.native';
-import { Card } from '../components/layout/Card/Card.native';
-import { Drawer } from '../components/layout/Drawer/Drawer.native';
-import { Panel } from '../components/layout/Panel/Panel.native';
-import type { NavigationBinding } from '../components/navigation/Link/Link.base';
-import { NavigationProvider } from '../components/navigation/Link/navigation-context';
-import { UiProvider } from '../provider/UiProvider.native';
+import { Box } from '../../components/layout/Box/Box.native';
+import { Card } from '../../components/layout/Card/Card.native';
+import { Drawer } from '../../components/layout/Drawer/Drawer.native';
+import { Panel } from '../../components/layout/Panel/Panel.native';
+import type { NavigationBinding } from '../../components/navigation/Link/Link.base';
+import { NavigationProvider } from '../../components/navigation/Link/navigation-context';
+import { UiProvider } from '../../provider/UiProvider.native';
 
 /** A router that goes nowhere: a native link asks for one. */
 const NOWHERE: NavigationBinding = {

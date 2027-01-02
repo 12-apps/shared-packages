@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { createUiTheme } from '../../../../tokens/theme';
-import type { Shell } from '../../../../test-utils/contrast-grid';
-import { lineOn, readingsUnder } from '../../../../test-utils/painted-words';
+import type { Shell } from '../../../../test-utils/__tests__/contrast-grid';
+import { lineOn, readingsUnder } from '../../../../test-utils/__tests__/painted-words';
 import type { PaginationBaseProps } from '../Pagination.base';
 
 /** The current page's fill, and the dot, take the `color` the caller picks. */

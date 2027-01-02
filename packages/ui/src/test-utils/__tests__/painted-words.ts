@@ -5,9 +5,9 @@
  * the heavier one last. A state is asked for by name, and `:hover` or `:focus-visible` then matches as if it were so.
  * Both renderers write a style sheet and inline styles, so one reading serves the web and native.
  */
-import { alpha, decomposeColor } from '../tokens/color';
-import { paintedOver } from '../tokens/hold-contrast';
-import { exactSeen } from '../tokens/__tests__/measure';
+import { alpha, decomposeColor } from '../../tokens/color';
+import { paintedOver } from '../../tokens/hold-contrast';
+import { exactSeen } from '../../tokens/__tests__/measure';
 
 /** A pseudo-class that holds for every part asked about. */
 export type State = 'hover' | 'focus-visible' | 'active';

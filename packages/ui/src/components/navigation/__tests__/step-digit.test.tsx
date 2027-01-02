@@ -1,5 +1,5 @@
 import { keepsItsStrongestDigit } from './step-digit.cases';
-import { webShell } from '../../../test-utils/contrast-shell';
+import { webShell } from '../../../test-utils/__tests__/contrast-shell';
 import { Stepper } from '../../data-display/Stepper/Stepper';
 import { WorkflowStep } from '../../utility/WorkflowStep/WorkflowStep';
 

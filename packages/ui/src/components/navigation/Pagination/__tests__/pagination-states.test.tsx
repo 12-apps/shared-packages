@@ -2,8 +2,8 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { webShell } from '../../../../test-utils/contrast-shell';
-import { pageIn, readingsUnder, type State } from '../../../../test-utils/painted-words';
+import { webShell } from '../../../../test-utils/__tests__/contrast-shell';
+import { pageIn, readingsUnder, type State } from '../../../../test-utils/__tests__/painted-words';
 import { createUiTheme } from '../../../../tokens/theme';
 import { Pagination } from '../Pagination';
 import type { PaginationVariant } from '../Pagination.base';

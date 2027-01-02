@@ -1,6 +1,6 @@
 import type * as React from 'react';
 
-import type { Draws } from '../../../../test-utils/contrast-grid';
+import type { Draws } from '../../../../test-utils/__tests__/contrast-grid';
 import type { AccordionActionsBaseProps, AccordionBaseProps, AccordionDetailsBaseProps, AccordionSummaryBaseProps } from '../Accordion.base';
 
 interface Parts {

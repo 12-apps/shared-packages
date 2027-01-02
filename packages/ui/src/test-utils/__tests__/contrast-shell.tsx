@@ -1,11 +1,11 @@
 /** The web's own surfaces, for the cases both renderers run ({@link Shell}). */
 import type { Shell } from './contrast-grid';
-import { ForgetsItsRules } from '../components/form/Button/__tests__/button-css';
-import { Box } from '../components/layout/Box/Box';
-import { Card } from '../components/layout/Card/Card';
-import { Drawer } from '../components/layout/Drawer/Drawer';
-import { Panel } from '../components/layout/Panel/Panel';
-import { UiProvider } from '../provider/UiProvider';
+import { ForgetsItsRules } from '../../components/form/Button/__tests__/button-css';
+import { Box } from '../../components/layout/Box/Box';
+import { Card } from '../../components/layout/Card/Card';
+import { Drawer } from '../../components/layout/Drawer/Drawer';
+import { Panel } from '../../components/layout/Panel/Panel';
+import { UiProvider } from '../../provider/UiProvider';
 
 export const webShell: Shell = {
   wrap: (theme, children) => (

@@ -2,7 +2,7 @@ import type * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { workflowStepDraws } from './workflowStep-ink.cases';
-import { readIn, SETTINGS, type Shell } from '../../../../test-utils/contrast-grid';
+import { readIn, SETTINGS, type Shell } from '../../../../test-utils/__tests__/contrast-grid';
 import type { WorkflowStepBaseProps } from '../WorkflowStep.base';
 
 /** The number in each circle (done, current, failed, ahead) and a description, in the theme's own colours at half strength. */

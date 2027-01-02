@@ -9,8 +9,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { pageIn, readingsUnder, type Reading, type State } from './painted-words';
 // `.js`, spelled out: under the native lane `./brand-palette` finds its `.native` file, which names itself and comes back empty.
-import { solveBrandPalette } from '../tokens/brand-palette.js';
-import { createUiTheme, type UiTheme } from '../tokens/theme';
+import { solveBrandPalette } from '../../tokens/brand-palette.js';
+import { createUiTheme, type UiTheme } from '../../tokens/theme';
 
 export interface Shell {
   wrap: (theme: UiTheme, children: React.ReactNode) => React.ReactElement;
