@@ -81,11 +81,17 @@ describe('Popover with none of the four', () => {
 });
 
 describe('Popover edgeGap', () => {
-  it('is the least distance to the edges, and what the paper is capped by', () => {
+  it('is the least distance to the edges, and under 16 caps the width and not the height', () => {
     Object.assign(anchorBox, { left: 390, top: 560 });
     open({ edgeGap: 8 });
     expect(place()).toEqual([`${400 - 8 - PAPER.width}px`, `${600 - 8 - PAPER.height}px`]);
-    expect(maxHeight()).toBe('calc(100% - 1rem)');
+    expect(maxHeight()).toBe('calc(100% - 2rem)');
+    expect(getComputedStyle(paper()).maxWidth).toContain('calc(100% - 1rem)');
+  });
+
+  it('over 16 lowers the cap with it', () => {
+    open({ edgeGap: 24 });
+    expect(maxHeight()).toBe('calc(100% - 3rem)');
   });
 });
 
@@ -109,6 +115,17 @@ describe('Popover fit', () => {
     expect(maxHeight()).toContain(`${600 - 8 - 130 + 2}px`);
   });
 
+  it('scrolls the content and not the paper, whose own scrollbar would square its corners', () => {
+    const again = open({ fit: true });
+    const content = (): CSSStyleDeclaration => getComputedStyle(screen.getByText('content'));
+    expect(getComputedStyle(paper()).boxSizing).toBe('border-box');
+    expect(getComputedStyle(paper()).display).toBe('flex');
+    expect(content().overflowY).toBe('auto');
+    expect(content().minHeight).toBe('0');
+    again({ fit: false });
+    expect(content().overflowY).not.toBe('auto');
+  });
+
   it('draws no border to add to a bare paper', () => {
     open({ fit: true, edgeGap: 8, variant: 'bare' });
     expect(maxHeight()).toContain(`${600 - 8 - 130}px`);
@@ -118,7 +135,7 @@ describe('Popover fit', () => {
     const again = open({ fit: { from: 462 }, edgeGap: 8 });
     expect(maxHeight()).toContain('464px');
     again({ fit: { from: 463 } });
-    expect(maxHeight()).toBe('calc(100% - 1rem)');
+    expect(maxHeight()).toBe('calc(100% - 2rem)');
   });
 });
 

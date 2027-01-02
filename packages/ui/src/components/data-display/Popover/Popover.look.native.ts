@@ -6,7 +6,9 @@ import {
   POPOVER_EDGE_GAP,
   POPOVER_ELEVATION,
   POPOVER_MAX_WIDTH,
+  POPOVER_RAISED_RADIUS,
   POPOVER_RAISED_SHADOW,
+  tallestGap,
 } from './Popover.metrics';
 import type { BoxSize } from '../../../platform/anchor-placement';
 import { widthCap } from '../../../platform/width-cap';
@@ -25,7 +27,7 @@ function surface(theme: UiTheme, variant: PopoverVariant): ViewStyle {
       backgroundColor: background.paper,
       borderWidth: POPOVER_BORDER.width,
       borderColor: divider,
-      borderRadius: theme.radius.md,
+      borderRadius: POPOVER_RAISED_RADIUS,
       boxShadow: `0 ${y}px ${blur}px ${inkShadow(theme, share)}`,
     };
   }
@@ -49,7 +51,7 @@ function lengthOf(value: PopoverPaperLength, whole: number, window: BoxSize): nu
 
 /** Every cap that was asked for, and the window's own: the narrowest wins. */
 function caps({ paperStyle: paper, maxWidth, window, covered = 0, edgeGap = POPOVER_EDGE_GAP, room: side = Infinity }: PopoverLookArgs): ViewStyle {
-  const room = { width: window.width - 2 * edgeGap, height: window.height - covered - 2 * edgeGap };
+  const room = { width: window.width - 2 * edgeGap, height: window.height - covered - 2 * tallestGap(edgeGap) };
   const width = paper.maxWidth === undefined ? room.width : lengthOf(paper.maxWidth, window.width, window);
   const height = paper.maxHeight === undefined ? room.height : lengthOf(paper.maxHeight, window.height, window);
   return {

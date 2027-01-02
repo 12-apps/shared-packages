@@ -13,7 +13,7 @@ A flexible popover component built on top of Material-UI's Popover, providing en
   - `glass`: Glassmorphism effect with backdrop blur and transparency
   - `arrow`: Enhanced popover with stronger shadows (intended for arrow variants)
   - `bare`: no ground, border, corners, shadow or clipping, for content that draws its own box
-  - `raised`: the theme's raised surface, a whole divider edge and a long, soft shadow in the theme's ink, for a panel that floats over a page of the same paper
+  - `raised`: the theme's raised surface, a whole divider edge, a 12px corner and a long, soft shadow in the theme's ink, for a panel that floats over a page of the same paper
 
 ### `glow` (optional)
 
@@ -53,7 +53,8 @@ A flexible popover component built on top of Material-UI's Popover, providing en
 Where the paper stands beside its anchor, with the same meaning on the web and on a device. With none of them the paper
 stands as `anchorOrigin` and `transformOrigin` say. Under `nonModal` they do nothing.
 
-- `edgeGap`: `number`, default `16`. The least distance kept from every edge of the window.
+- `edgeGap`: `number`, default `16`. The least distance kept from every edge of the window. Under 16 the paper
+  may be wider and stand nearer to an edge, and is no taller for it: its height keeps the window's less 32.
 - `flip`: `boolean`. Write the corners and the gap (`paperStyle.marginTop`) for an anchor in the upper half of the
   window; an anchor whose top is in the lower half gets their mirror. The side never depends on what the paper holds, so
   the paper does not change sides while it grows.

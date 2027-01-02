@@ -18,10 +18,11 @@ describe.each(['light', 'dark'] as const)('Popover raised (web), %s', (mode) => 
   };
   const flat = (colour: string): string => colour.replaceAll(' ', '');
 
-  it('draws the raised surface, the whole divider and a shadow in the ink', () => {
+  it('draws the raised surface, the whole divider, a round corner and a shadow in the ink', () => {
     const style = paper({ variant: 'raised' }, { uiSurfaces: { raised: 'rgb(1, 2, 3)' } });
     expect(style.backgroundColor).toBe('rgb(1, 2, 3)');
     expect(flat(style.borderTopColor)).toBe(flat(theme.palette.divider));
+    expect(style.borderTopLeftRadius || style.borderRadius).toBe('0.75rem');
     expect(flat(style.boxShadow)).toContain(flat(alpha(theme.palette.text.primary, 0.22)));
   });
 

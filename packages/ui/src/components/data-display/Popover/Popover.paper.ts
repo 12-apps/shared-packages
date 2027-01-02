@@ -1,7 +1,7 @@
 import { type SxProps, type Theme } from '@mui/material/styles/index.js';
 
 import type { PopoverPaperLength, PopoverPaperStyle, PopoverVariant } from './Popover.base';
-import { POPOVER_EDGE_GAP, POPOVER_MAX_WIDTH, POPOVER_RAISED_SHADOW } from './Popover.metrics';
+import { POPOVER_EDGE_GAP, POPOVER_MAX_WIDTH, POPOVER_RAISED_RADIUS, POPOVER_RAISED_SHADOW, tallestGap } from './Popover.metrics';
 import { rem, rems } from '../../../tokens/relative';
 import { inkShadow } from '../../../tokens/shadow';
 import { surfaces } from '../../../tokens/surfaces';
@@ -52,10 +52,11 @@ const BARE = {
   overflow: 'visible',
 } as const;
 
-/** `raised`: the host's raised surface, a whole divider edge and a long, soft shadow in the theme's ink. */
+/** `raised`: the host's raised surface, a whole divider edge, a round corner and a long, soft shadow in the theme's ink. */
 const raised = (theme: Theme) => ({
   backgroundColor: surfaces(theme).raised,
   border: `1px solid ${theme.palette.divider}`,
+  borderRadius: rem(theme, POPOVER_RAISED_RADIUS),
   boxShadow: `${rems(theme, 0, POPOVER_RAISED_SHADOW.y, POPOVER_RAISED_SHADOW.blur)} ${inkShadow(theme, POPOVER_RAISED_SHADOW.alpha)}`,
 });
 
@@ -91,6 +92,16 @@ export function modalPaperSx({ variant, cap, paperStyle }: PopoverPaperArgs): Sx
   ];
 }
 
+/**
+ * The content scrolls in the room, not the paper: a paper's own scrollbar is
+ * drawn square over its round corners, and outside the content's width.
+ */
+const SCROLLS_INSIDE = {
+  display: 'flex',
+  flexDirection: 'column',
+  '& > :only-child': { minHeight: 0, overflowY: 'auto' },
+} as const;
+
 export interface PlacedPaperArgs extends PopoverPaperArgs {
   /** The least room to the window's edges, in design px. */
   edge: number | undefined;
@@ -103,14 +114,17 @@ export function placedPaperSx({ variant, cap, paperStyle = {}, edge, room }: Pla
   const { marginTop: _inThePlace, maxWidth: width, maxHeight: height, ...rest } = paperStyle;
   return [
     ...modalPaperSx({ variant, cap, paperStyle: rest }),
+    ...(room === undefined ? [] : [SCROLLS_INSIDE]),
     (theme: Theme) => ({
+      // The caps count the paper's edge, whatever the host's reset says.
+      boxSizing: 'border-box',
       maxWidth: narrowest(
         windowRoom(theme, '100%', edge),
         popoverCap(theme, cap),
         ...(width === undefined ? [] : [lengthOf(theme, width)]),
       ),
       maxHeight: narrowest(
-        windowRoom(theme, '100%', edge),
+        windowRoom(theme, '100%', tallestGap(edge)),
         ...(height === undefined ? [] : [lengthOf(theme, height)]),
         ...(room === undefined ? [] : [room]),
       ),

@@ -46,7 +46,7 @@ export type PopoverVariant = 'default' | 'glass' | 'arrow' | 'bare' | 'raised';
  * `transformOrigin` say, 16px from the window's edges.
  */
 export interface PopoverPlaceProps {
-  /** The least distance kept from every edge of the window, in design px. Default 16. */
+  /** The least distance kept from every edge of the window, in design px. Default 16; less lets the paper nearer and wider, not taller. */
   edgeGap?: number;
   /**
    * Write the corners and the gap for an anchor in the window's upper half: one

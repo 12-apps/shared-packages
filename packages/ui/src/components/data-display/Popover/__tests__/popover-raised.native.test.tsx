@@ -25,9 +25,10 @@ describe.each(['light', 'dark'] as const)('Popover raised (native), %s', (mode) 
     return getComputedStyle(screen.getByTestId('pop-paper'));
   };
 
-  it('draws the whole divider and a long shadow', () => {
+  it('draws the whole divider, a round corner and a long shadow', () => {
     const style = paper('raised');
     expect(style.borderTopColor).toBe(asRead(theme.palette.divider));
+    expect(style.borderTopLeftRadius).toBe('12px');
     expect(style.boxShadow).toContain('10px 28px');
   });
 

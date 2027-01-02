@@ -42,7 +42,12 @@ describe('Popover placing (native)', () => {
   it('keeps edgeGap from every edge', async () => {
     draw({ anchorEl: anchorAt(390, 560), edgeGap: 8 });
     await landsAt(400 - 8 - PAPER.width, 600 - 8 - PAPER.height);
-    expect(maxHeight()).toBe('584px');
+    expect(maxHeight()).toBe('568px');
+  });
+
+  it('a gap over 16 lowers the cap with it', () => {
+    draw({ edgeGap: 24 });
+    expect(maxHeight()).toBe('552px');
   });
 
   it('flip: under an anchor in the upper half, over one in the lower half', async () => {
@@ -63,7 +68,7 @@ describe('Popover placing (native)', () => {
   it('fit from: the window alone caps it when the room is less', async () => {
     draw({ fit: { from: 463 }, edgeGap: 8 });
     await landsAt(50, 130);
-    expect(maxHeight()).toBe('584px');
+    expect(maxHeight()).toBe('568px');
   });
 
   it('anchorX: holds the corner to the x it answers', async () => {
