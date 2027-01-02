@@ -146,6 +146,15 @@ describe('Draggable, a press', () => {
     expect(onDrop.mock.calls[0]?.[0]).toMatchObject({ left: 390 - 64 - 8, top: 844 - 64 - 8 });
   });
 
+  it('is drawn inside the screen and its margin while the finger is past the edge', () => {
+    setup({ margin: 8 });
+    point(button(), 'pointerdown', [310, 510]);
+    point(button(), 'pointermove', [-500, -500]);
+    expect(getComputedStyle(box())).toMatchObject({ left: '8px', top: '8px' });
+    point(button(), 'pointermove', [900, 2000]);
+    expect(getComputedStyle(box())).toMatchObject({ left: `${390 - 64 - 8}px`, top: `${844 - 64 - 8}px` });
+  });
+
   it('with a second finger follows the first alone', () => {
     const { onDrop } = setup();
     point(button(), 'pointerdown', [310, 510], { pointerType: 'touch' });

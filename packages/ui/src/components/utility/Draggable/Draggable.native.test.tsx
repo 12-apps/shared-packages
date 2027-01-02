@@ -130,6 +130,15 @@ describe('Draggable (native), a press', () => {
     expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ left: 370 - 64 - 8, top: 764 - 64 - 8 }));
   });
 
+  it('is drawn inside the safe area and its margin while the finger is past the edge', () => {
+    const { finger } = setup({ margin: 8 });
+    finger.down(button(), 340, 420);
+    finger.move(button(), -500, -500);
+    expect(styleOf()).toMatchObject({ left: `${INSETS.left + 8}px`, top: `${INSETS.top + 8}px` });
+    finger.move(button(), 900, 1900);
+    expect(styleOf()).toMatchObject({ left: `${INSETS.left + 370 - 64 - 8}px`, top: `${INSETS.top + 764 - 64 - 8}px` });
+  });
+
   it('with a second finger follows the first alone', () => {
     const { onDrop, hand } = setup();
     hand.down(1, button(), 340, 420);

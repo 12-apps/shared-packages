@@ -181,6 +181,9 @@ const dataSetOf = (props: object): object => ({
   ),
 });
 
+/** Whether a press between the controls goes to the page: never on a box that is the control. */
+const passesThrough = ({ pressThrough, onPress }: DraggableBaseProps): boolean => pressThrough === true && onPress === undefined;
+
 function useBoxStyle(props: DraggableBaseProps, resting: Resting, ground: Ground, drop: DraggableDrop | null): ViewStyle[] {
   const theme = useUiTheme();
   const corner = drop && drawnAt(drop, props.draggedSize, resting.margin);
@@ -189,7 +192,7 @@ function useBoxStyle(props: DraggableBaseProps, resting: Resting, ground: Ground
     : { ...across(resting, ground), ...down(resting, ground) };
   return [
     { position: 'absolute', zIndex: props.zIndex ?? theme.zIndex.drawer, alignItems: 'center' },
-    props.pressThrough && !props.onPress ? styles.pressThrough : {},
+    passesThrough(props) ? styles.pressThrough : {},
     { flexDirection: props.direction ?? 'row', gap: props.gap ?? 0 },
     physical(place),
     props.onDrop ? handStyle(drop !== null) : {},
