@@ -15,7 +15,7 @@ import { GroundFill } from './GroundFill.native';
 import { CentreMarker, MapMarkers, useBounce } from './MapMarkers.native';
 import { HeatmapOverlay, RouteOverlay } from './MapOverlays.native';
 import { mapHeight } from './mapPosition.native';
-import type { MapPreviewProps } from './MapPreview.types.native';
+import type { MapPreviewProps } from './MapPreview.props.native';
 import { resolveMapCopy, resolveMapPreviewProps, type ResolvedMapPreviewProps } from './mapProps';
 import { MapSurface } from './MapSurface.native';
 import { useDrawnHeight } from './useDrawnHeight.native';

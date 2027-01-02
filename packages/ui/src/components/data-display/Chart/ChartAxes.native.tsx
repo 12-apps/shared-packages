@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { CARTESIAN } from './Chart.metrics';
-import type { ChartProps } from './Chart.types.native';
+import type { ChartProps } from './Chart.props.native';
 import type { AxisTick, CartesianLayout } from './chart-cartesian';
 import { gridInk, RECHARTS_INK } from './chart-look.native';
 import type { Side } from './chart-polar';

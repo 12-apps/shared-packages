@@ -3,7 +3,7 @@ import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Calendar } from './Calendar.native';
-import type { CalendarProps } from './Calendar.types.native';
+import type { CalendarProps } from './Calendar.props.native';
 import { Text } from '../../typography/Text/Text.native';
 
 /** The least width the title between the two arrows may be squeezed to. */

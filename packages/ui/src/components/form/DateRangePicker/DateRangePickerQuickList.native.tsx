@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Pressable, ScrollView, Text as RNText, View } from 'react-native';
 
 import { quickEntries, quickEntry, quickLabel, quickReason, type EntryState } from './DateRangePicker.look.native';
-import type { ResolvedQuickRange } from './DateRangePicker.types.native';
+import type { ResolvedQuickRange } from './DateRangePicker.props.native';
 import { webAria } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';

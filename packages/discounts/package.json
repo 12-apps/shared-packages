@@ -11,14 +11,26 @@
     "./pt-BR": "./src/engine/pt-BR.ts",
     "./server": "./src/server/index.ts",
     "./server/pt-BR": "./src/server/pt-BR.ts",
-    "./react": "./src/react/index.ts",
-    "./react/pt-BR": "./src/react/pt-BR.ts",
+    "./react": {
+      "react-native": "./src/react/index.ts",
+      "default": "./src/react/index.ts"
+    },
+    "./react/pt-BR": {
+      "react-native": "./src/react/pt-BR.ts",
+      "default": "./src/react/pt-BR.ts"
+    },
     "./manifest": "./src/manifest/index.ts",
     "./manifest/server": "./src/manifest/server.ts",
-    "./manifest/web": "./src/manifest/web.ts",
+    "./manifest/web": {
+      "react-native": "./src/manifest/web.ts",
+      "default": "./src/manifest/web.ts"
+    },
     "./en-US": "./src/engine/en-US.ts",
     "./server/en-US": "./src/server/en-US.ts",
-    "./react/en-US": "./src/react/en-US.ts",
+    "./react/en-US": {
+      "react-native": "./src/react/en-US.ts",
+      "default": "./src/react/en-US.ts"
+    },
     "./locales": "./src/locales.ts",
     "./package.json": "./package.json",
     "./e2e": {
@@ -29,7 +41,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.e2e.json",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
     "clean": "rm -rf node_modules coverage dist",
     "dev": "storybook dev -p 6009",
     "lint": "eslint src --max-warnings 0",
@@ -38,20 +50,20 @@
     "storybook:build": "storybook build",
     "test": "node ../../scripts/vitest-with-teardown.mjs run && node ../../scripts/vitest-with-teardown.mjs run --config vitest.native.config.ts",
     "test:watch": "vitest watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json"
   },
   "dependencies": {
     "@12-apps/app-shell": "workspace:*",
     "@12-apps/forms-core": "workspace:*",
     "@12-apps/shared-helpers": "workspace:*",
     "@12-apps/ui": "workspace:*",
-    "@mui/icons-material": "^6.5.0",
     "zod": "^4.3.5"
   },
   "peerDependencies": {
     "@12-apps/wiring": ">=1.3.0",
     "react": ">=19.0.0",
     "react-dom": ">=19.0.0",
+    "react-native": ">=0.79.0",
     "react-router-dom": ">=7.0.0",
     "@playwright/test": ">=1.55.0",
     "playwright-bdd": ">=8.3.0"
@@ -64,6 +76,9 @@
       "optional": true
     },
     "react-dom": {
+      "optional": true
+    },
+    "react-native": {
       "optional": true
     },
     "react-router-dom": {

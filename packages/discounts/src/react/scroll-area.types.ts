@@ -77,6 +77,8 @@ export interface FormReveal<ListProps> {
   listProps: ListProps;
   /** What the submit bar carries: a device's key for `bar()`; nothing in a browser. */
   barProps: { revealKey?: number };
+  /** What the face of the step the chips go to carries: a device's key when the chip's own block is not drawn. */
+  stepProps: { revealKey?: number };
   /** What a block a chip goes to carries. */
   blockProps: (name: RevealBlockName) => RevealBlockProps;
 }

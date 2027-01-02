@@ -27,7 +27,7 @@ import {
 } from './DataGrid.metrics';
 import { DataGrid } from './DataGrid.native';
 import { VIRTUALIZATION_THRESHOLD } from './DataGrid.state';
-import type { DataGridProps, GridColumn } from './DataGrid.types.native';
+import type { DataGridProps, GridColumn } from './DataGrid.props.native';
 
 type Layout = (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
 const recorded: { onLayout?: Layout; horizontal?: Record<string, unknown>; rows?: Record<string, unknown> } = {};

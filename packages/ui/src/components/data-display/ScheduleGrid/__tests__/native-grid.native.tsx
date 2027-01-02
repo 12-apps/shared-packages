@@ -6,7 +6,7 @@ import { vi } from 'vitest';
 import { UiProvider } from '../../../../provider/UiProvider.native';
 import { ScheduleGrid } from '../ScheduleGrid.native';
 import { SCHEDULE_GRID_LABELS } from '../schedule-grid-words.native';
-import type { ScheduleGridCell, ScheduleGridColumn, ScheduleGridProps } from '../ScheduleGrid.types.native';
+import type { ScheduleGridCell, ScheduleGridColumn, ScheduleGridProps } from '../ScheduleGrid.props.native';
 
 type Notify = (entries: readonly { target: Element }[]) => void;
 

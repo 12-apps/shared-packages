@@ -5,7 +5,7 @@ import type { ChargeAttemptRecord } from '../core/ports';
 import { createMemoryAttemptLedger } from '../memory';
 import { PT_BR_STRIPE_COPY } from '../providers/pt-BR';
 import { stripeProvider } from '../providers/stripe';
-import { around, at, CREDS, KEY, lostCharge, lostWithNoCharge, stoppedRow, T0, T0_SECONDS, tooManyAt, world } from './lost-charge-world';
+import { around, aroundBeforeNow, aroundNow, at, CREDS, KEY, lostCharge, lostWithNoCharge, stoppedRow, T0, T0_SECONDS, tooManyAt, world } from './lost-charge-world';
 import { fakeStripe } from './stripe-http-fake';
 
 /**
@@ -48,7 +48,7 @@ describe('a lost Stripe charge, asked about later', () => {
     await w.ledger.record(stoppedRow());
     at(200);
     expect(await w.ask()).toMatchObject({ answer: 'CHARGE', charge: { providerChargeId: 'pi_1' } });
-    expect(w.stripe.windows).toEqual([{ gte: T0_SECONDS - 900, lte: T0_SECONDS + 180 * 60 + 900 }]);
+    expect(w.stripe.windows).toEqual([aroundNow(200), { gte: around(0).gte, lte: aroundBeforeNow(180, 200).lte }]);
   });
 
   it('a stop already answered does not widen the window of the one still open', async () => {
@@ -59,7 +59,7 @@ describe('a lost Stripe charge, asked about later', () => {
     await w.ledger.record(stoppedRow({ attemptNo: 3 }));
     at(200);
     expect(await w.ask()).toEqual({ answer: 'NO_CHARGE' });
-    expect(w.stripe.windows.slice(2)).toEqual([around(180), around(200)]);
+    expect(w.stripe.windows.slice(2)).toEqual([aroundNow(200), aroundBeforeNow(180, 200)]);
   });
 });
 
@@ -104,7 +104,7 @@ describe('a lost Stripe charge, charged again with the same key', () => {
     await w.ledger.record(stoppedRow({ attemptNo: 3 }));
     at(200);
     await w.charge();
-    expect(w.stripe.windows.slice(2)).toEqual([around(180), around(200)]);
+    expect(w.stripe.windows.slice(2)).toEqual([aroundNow(200), aroundBeforeNow(180, 200)]);
   });
 
   it('with every stop answered, looks around now and around the last one, and goes on', async () => {
@@ -113,7 +113,7 @@ describe('a lost Stripe charge, charged again with the same key', () => {
     expect(await w.ask()).toEqual({ answer: 'NO_CHARGE' });
     at(40);
     expect(await w.charge()).toMatchObject({ provider: 'pagbank' });
-    expect(w.stripe.windows).toEqual([around(0), around(30), around(40), around(0)]);
+    expect(w.stripe.windows).toEqual([aroundNow(30), aroundBeforeNow(0, 30), aroundNow(40), around(0)]);
   });
 
   it('proven absent, goes on to the second provider', async () => {
@@ -144,7 +144,7 @@ describe('a time nobody knows', () => {
     at(120);
     expect(await w.ask()).toMatchObject({ answer: 'CANNOT_SAY', reason: 'LOOKUP_FAILED', provider: 'stripe' });
     expect(w.provenAbsent()).toEqual([]);
-    expect(w.stripe.windows).toEqual([around(120)]);
+    expect(w.stripe.windows).toEqual([aroundNow(120)]);
   });
 
   it('is not proof: the next charge stops, and nobody is charged', async () => {
@@ -161,7 +161,7 @@ describe('a time nobody knows', () => {
     await w.ledger.record(stoppedRow({ outcome: 'FAILED_OVER', probeResult: 'NOT_CHARGED' }));
     at(60);
     expect(await w.charge()).toMatchObject({ provider: 'pagbank' });
-    expect(w.stripe.windows).toEqual([around(60)]);
+    expect(w.stripe.windows).toEqual([aroundNow(60)]);
     expect(w.provenAbsent()).toHaveLength(2);
   });
 
@@ -216,12 +216,12 @@ describe('what stays as it was', () => {
 });
 
 describe('the lookup right after a failed create', () => {
-  it('looks around the moment the create began, however long it hung', async () => {
+  it('looks around now, then around the moment the create began, however long it hung', async () => {
     const w = world();
     w.stripe.state.listDown = false;
     w.stripe.state.answerTakesMinutes = 20;
     expect(await w.charge()).toMatchObject({ provider: 'stripe', providerChargeId: 'pi_1' });
-    expect(w.stripe.windows).toEqual([{ gte: T0_SECONDS - 900, lte: T0_SECONDS + 900 }]);
+    expect(w.stripe.windows).toEqual([aroundNow(20), aroundBeforeNow(0, 20)]);
     expect(w.atSecond).toEqual([]);
   });
 });

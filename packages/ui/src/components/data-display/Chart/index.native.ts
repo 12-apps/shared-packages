@@ -1,5 +1,5 @@
 export { Chart } from './Chart.native';
-export type { ChartDataPoint, ChartProps, ChartSeries } from './Chart.types.native';
+export type { ChartDataPoint, ChartProps, ChartSeries } from './Chart.props.native';
 export { SpecChart } from './SpecChart.native';
 export type { SpecChartProps } from './SpecChart.native';
 export type {

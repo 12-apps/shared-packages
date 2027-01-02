@@ -7,7 +7,7 @@ export type {
   DayRulerProps,
   DayRulerRow,
   RulerHour,
-} from './DayRuler.types.native';
+} from './DayRuler.props.native';
 export { DAY_RULER_LABELS } from './day-ruler-words.native';
 export type { DayRulerLabels } from './day-ruler-words.native';
 export type { TouchDrag } from '../../../platform/touch-drag';

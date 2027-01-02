@@ -5,7 +5,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MapPreview } from './MapPreview.native';
-import type { MapPreviewProps } from './MapPreview.types.native';
+import type { MapPreviewProps } from './MapPreview.props.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 
 const COPY: MapPreviewProps['copy'] = {

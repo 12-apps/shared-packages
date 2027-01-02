@@ -17,4 +17,4 @@ export type {
   PaginationMode,
   SortDirection,
   SortMode,
-} from './DataGrid.types.native';
+} from './DataGrid.props.native';
