@@ -47,7 +47,7 @@ export const SETTINGS: Setting[] = MODES.flatMap((mode) =>
   }),
 );
 
-export interface Row extends Reading {
+interface Row extends Reading {
   draw: string;
 }
 
@@ -75,7 +75,7 @@ export const readIn = (shell: Shell, { theme }: Setting, place: string, draws: D
 };
 
 /** The words and glyphs that read under `asked`, or under the most any ink reads at there. */
-export const tooFaint = (rows: readonly Row[], { text, nonText }: Setting): string[] =>
+const tooFaint = (rows: readonly Row[], { text, nonText }: Setting): string[] =>
   rows
     .filter(({ off }) => !off)
     .filter(({ ratio, best, mark }) => ratio < Math.min(mark ? nonText : text, best) - 0.005)

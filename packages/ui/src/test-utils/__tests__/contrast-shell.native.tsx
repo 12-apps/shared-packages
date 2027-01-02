@@ -39,7 +39,9 @@ export const nativeShell: Shell = {
       if (state === 'hover') {
         fireEvent.pointerEnter(part);
         fireEvent.mouseEnter(part);
-      } else if (state === 'focus-visible') fireEvent.focus(part);
+      }
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the event that draws the focused look, not where the focus is.
+      else if (state === 'focus-visible') fireEvent.focus(part);
       // The key a screen reader or a keyboard presses with: a finger presses one part at a time, and only after a while.
       else fireEvent.keyDown(part, { key: 'Enter' });
     }

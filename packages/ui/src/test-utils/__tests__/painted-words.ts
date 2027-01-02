@@ -127,16 +127,20 @@ const layersOf = (painted: Painted, part: Element): string[][] => {
   return [...stated].map((layer) => (CLEAR.test(layer ?? '') ? [] : [...(layer?.match(COLOUR) ?? [])])).filter((colours) => colours.length > 0);
 };
 
-const groundsOf = (painted: Painted, element: Element, page: string): { grounds: string[]; share: number } => {
-  let grounds = [page];
-  let share = 1;
-  for (const part of chain(element)) {
-    share *= Number(painted.stated(part, 'opacity') ?? 1);
-    const seen = (color: string): string => faded(color, share);
-    grounds = layersOf(painted, part).reduce((under, colours) => paintedOver(colours.map(seen), under), grounds);
-  }
-  return { grounds, share };
-};
+interface Under {
+  grounds: string[];
+  share: number;
+}
+
+const groundsOf = (painted: Painted, element: Element, page: string): Under =>
+  chain(element).reduce<Under>(
+    (under, part) => {
+      const share = under.share * Number(painted.stated(part, 'opacity') ?? 1);
+      const seen = (color: string): string => faded(color, share);
+      return { share, grounds: layersOf(painted, part).reduce((below, colours) => paintedOver(colours.map(seen), below), under.grounds) };
+    },
+    { grounds: [page], share: 1 },
+  );
 
 const lowest = (ink: string, grounds: readonly string[]): number => Math.min(...grounds.map((ground) => exactSeen(ink, ground)));
 
@@ -157,7 +161,7 @@ const glyphInk = (painted: Painted, glyph: Element): string | undefined => {
 export const pageIn = (states: readonly State[] = []): Painted => new Painted(states);
 
 /** The page a part lies on: its ground, and the ink its words take when nothing nearer states one. */
-export interface Page {
+interface Page {
   ground: string;
   ink: string;
 }
