@@ -54,7 +54,9 @@ const lowered = (control: Element, ripple: Element | null, painted: Painted, { t
 };
 
 /** Through the prototype: the flakiness lint crashes on `act(() => x.focus())`. */
-const focusOn = (control: Element): Promise<void> => act(async () => HTMLElement.prototype.focus.call(control));
+const focusOn = async (control: Element): Promise<void> => {
+  await act(async () => HTMLElement.prototype.focus.call(control));
+};
 
 /** No press and no focus takes a word or a glyph of `draws` under the theme's number, and the focus rings the control. */
 export const readsWhileHeld = (draws: Draws): void => {
