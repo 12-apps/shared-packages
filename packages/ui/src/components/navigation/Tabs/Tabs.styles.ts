@@ -1,8 +1,10 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { pressMarkStyles } from '../../form/Button/Button.ripple';
 import type { TabsBaseProps, TabsVariant } from './Tabs.base';
-import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_FOCUS_RING, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
-import { indicatorPaint, selectedPill, stripLine, tabGround, tabInk, type TabPlace, tabRule } from './Tabs.inks';
+import { COMPACT_TAB, COUNT_PILL, ENCLOSED_TAB, PILL_TAB, TAB_CLOSE, TAB_FOCUS_RING, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
+import { closeLook, closeRing, countOnTab, indicatorPaint, isSolid, selectedPill, stripLine, tabGround, tabInk, type TabPlace, tabRule, type TabUnder } from './Tabs.inks';
+import type { TabCount, TabsProps } from './Tabs.types';
+import { withWord } from '../quiet-and-lit';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { rem, rems } from '../../../tokens/relative';
 import { roleGradient } from '../../../tokens/role-paint';
@@ -224,3 +226,54 @@ export const tabsRootStyles = ({
   ...dividerStyles(theme, customVariant, showDividers),
   ...densityStyles(theme, density),
 });
+
+/** The tab a part lies on at rest, and under a pointer, which lays nothing on a plain one. */
+const atRest = (place: TabPlace): TabUnder => ({ ...place, hot: false });
+const atHover = (place: TabPlace): TabUnder => ({ ...place, hot: place.variant !== 'default' });
+/** Under `:where()`, which weighs nothing (with no `*` the style engine joins it to the part itself): a part's ink in a hovered tab is as easy to set as its ink at rest. */
+const TAB_HOVER = '*:where(.MuiTab-root:hover) &';
+
+/** The close button of a tab. */
+export const closeStyles = (theme: Theme, place: TabPlace) => {
+  const { action, text } = theme.palette;
+  const { rest } = closeLook(theme, theme.palette.error, atRest(place));
+  const { rest: still, hot } = closeLook(theme, theme.palette.error, atHover(place));
+  // On the selected pill a glyph is in the pill's word ink, so it follows the word.
+  const glyph = (own: string, held: string): string => (isSolid(place) ? 'currentColor' : withWord(theme, own, held));
+  return {
+    marginLeft: theme.spacing(TAB_CLOSE.ml),
+    padding: theme.spacing(TAB_CLOSE.p),
+    width: rem(theme, TAB_CLOSE.size),
+    height: rem(theme, TAB_CLOSE.size),
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    borderRadius: '50%',
+    color: glyph(action.active, rest.ink),
+    '&:where(:focus-visible)': { outlineColor: glyph(text.primary, closeRing(theme, atRest(place))) },
+    [TAB_HOVER]: { color: glyph(action.active, still.ink) },
+    '&:hover': {
+      backgroundColor: hot.ground,
+      color: hot.ink === still.ink ? glyph(action.active, hot.ink) : hot.ink } };
+};
+
+/** A tab's inline count pill, toned by what it asks for. */
+export const countStyles = (theme: Theme, { tone, place, picked }: { tone: NonNullable<TabCount['tone']>; place: TabPlace; picked: TabsProps['color'] }) => {
+  const { ground, ink, hot } = countOnTab(theme, tone, theme.palette.error, place, picked);
+  return {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: rem(theme, COUNT_PILL.height),
+    minWidth: rem(theme, COUNT_PILL.height),
+    padding: theme.spacing(0, COUNT_PILL.px),
+    borderRadius: rem(theme, COUNT_PILL.radius),
+    fontSize: rem(theme, COUNT_PILL.fontSize),
+    fontWeight: COUNT_PILL.fontWeight,
+    lineHeight: 1,
+    backgroundColor: ground,
+    color: ink,
+    [TAB_HOVER]: { color: hot },
+  };
+};

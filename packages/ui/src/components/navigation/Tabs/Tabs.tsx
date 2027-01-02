@@ -10,17 +10,14 @@ import React from 'react';
 
 import { CustomTabPanel } from './TabsPanel';
 import {
-  COUNT_PILL,
   DISABLED_STRIP_OPACITY,
   drawsPanels,
   PANELS_GAP,
   TAB_BADGE,
-  TAB_CLOSE,
   TAB_LABEL_GAP,
 } from './Tabs.metrics';
-import { alarmLook, closeLook, closeRing, countOnTab, indicatorPaint, isSolid, type TabPlace, type TabUnder } from './Tabs.inks';
-import { withWord } from '../quiet-and-lit';
-import { tabsRootStyles, tabStyles } from './Tabs.styles';
+import { alarmLook, indicatorPaint, type TabPlace } from './Tabs.inks';
+import { closeStyles, countStyles, tabsRootStyles, tabStyles } from './Tabs.styles';
 import type { TabsVariant } from './Tabs.base';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
 import { OnPage } from '../../../platform/on-page';
@@ -41,35 +38,7 @@ const StyledTab = styled(MuiTab, { shouldForwardProp: (prop) => prop !== 'custom
 /** Which tab a part is drawn in: it is the tab's ground the part reads on. */
 const placed = { shouldForwardProp: (prop: string) => !['place', 'tone', 'picked'].includes(prop) };
 
-/** The tab a part lies on at rest, and under a pointer, which lays nothing on a plain one. */
-const atRest = (place: TabPlace): TabUnder => ({ ...place, hot: false });
-const atHover = (place: TabPlace): TabUnder => ({ ...place, hot: place.variant !== 'default' });
-/** Under `:where()`, which weighs nothing (with no `*` the style engine joins it to the part itself): a part's ink in a hovered tab is as easy to set as its ink at rest. */
-const TAB_HOVER = '*:where(.MuiTab-root:hover) &';
-
-const CloseButton = styled(Box, placed)<{ place: TabPlace }>(({ theme, place }) => {
-  const { action, text } = theme.palette;
-  const { rest } = closeLook(theme, theme.palette.error, atRest(place));
-  const { rest: still, hot } = closeLook(theme, theme.palette.error, atHover(place));
-  // On the selected pill a glyph is in the pill's word ink, so it follows the word.
-  const glyph = (own: string, held: string): string => (isSolid(place) ? 'currentColor' : withWord(theme, own, held));
-  return {
-    marginLeft: theme.spacing(TAB_CLOSE.ml),
-    padding: theme.spacing(TAB_CLOSE.p),
-    width: rem(theme, TAB_CLOSE.size),
-    height: rem(theme, TAB_CLOSE.size),
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    cursor: 'pointer',
-    borderRadius: '50%',
-    color: glyph(action.active, rest.ink),
-    '&:where(:focus-visible)': { outlineColor: glyph(text.primary, closeRing(theme, atRest(place))) },
-    [TAB_HOVER]: { color: glyph(action.active, still.ink) },
-    '&:hover': {
-      backgroundColor: hot.ground,
-      color: hot.ink === still.ink ? glyph(action.active, hot.ink) : hot.ink } };
-});
+const CloseButton = styled(Box, placed)<{ place: TabPlace }>(({ theme, place }) => closeStyles(theme, place));
 
 const BadgeWrapper = styled(Badge)(({ theme }) => {
   const { ground, ink } = alarmLook(theme, theme.palette.error);
@@ -85,24 +54,7 @@ const BadgeWrapper = styled(Badge)(({ theme }) => {
 });
 
 /** A tab's inline count pill, toned by what it asks for. */
-const CountPill = styled('span', placed)<{ tone: NonNullable<TabCount['tone']>; place: TabPlace; picked: TabsProps['color'] }>(({ theme, tone, place, picked }) => {
-  const { ground, ink, hot } = countOnTab(theme, tone, theme.palette.error, place, picked);
-  return {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: rem(theme, COUNT_PILL.height),
-    minWidth: rem(theme, COUNT_PILL.height),
-    padding: theme.spacing(0, COUNT_PILL.px),
-    borderRadius: rem(theme, COUNT_PILL.radius),
-    fontSize: rem(theme, COUNT_PILL.fontSize),
-    fontWeight: COUNT_PILL.fontWeight,
-    lineHeight: 1,
-    backgroundColor: ground,
-    color: ink,
-    [TAB_HOVER]: { color: hot },
-  };
-});
+const CountPill = styled('span', placed)<{ tone: NonNullable<TabCount['tone']>; place: TabPlace; picked: TabsProps['color'] }>(({ theme, tone, place, picked }) => countStyles(theme, { tone, place, picked }));
 
 const TABS_DEFAULTS: Partial<TabsProps> = {
   variant: 'default',
