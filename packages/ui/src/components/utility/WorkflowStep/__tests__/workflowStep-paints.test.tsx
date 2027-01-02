@@ -1,9 +1,9 @@
 /** The web `WorkflowStep`: each line, ring, glow, ground and wash is the theme's, on the part that wears it (FUT-8234). */
-import type { Palette } from '@mui/material/styles/index.js';
+import type { Palette, Theme } from '@mui/material/styles/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
 
 import { webShell } from '../../../../test-utils/__tests__/contrast-shell';
-import { BORDER, GROUND, OUTLINE, wearsItsPaints, type Worn } from '../../../../test-utils/__tests__/worn-paint';
+import { BORDER, GROUND, OUTLINE, SHADOW, wearsItsPaints, type Worn } from '../../../../test-utils/__tests__/worn-paint';
 import type { UiTheme } from '../../../../tokens/theme';
 import { WorkflowStep } from '../WorkflowStep';
 import type { WorkflowStepBaseProps, WorkflowStepItem, WorkflowStepVariant } from '../WorkflowStep.base';
@@ -39,6 +39,7 @@ wearsItsPaints(webShell, useTheme, {
   wears: {
     ...Object.fromEntries(VARIANTS.flatMap(circles)),
     "a step's ring": { on: 'default', part: circle(1), by: OUTLINE, state: 'focus-visible', is: (theme) => stepMark(theme, theme.palette.primary), mark: true },
+    "a step's shadow under a pointer": { on: 'default', part: circle(1), by: SHADOW, state: 'hover', is: (theme) => (theme as unknown as Theme).shadows[2].match(/rgba\([^)]*\)/g) ?? [] },
     'the line after a step that is done': { on: 'default', part: line(0), by: GROUND, is: (theme) => stepMark(theme, theme.palette.primary), mark: true },
     'the line after a step that is not': { on: 'default', part: line(2), by: GROUND, is: pendingLine },
     'the line down after a step that is done': { on: 'down', part: line(0), by: GROUND, is: (theme) => stepMark(theme, theme.palette.primary), mark: true },

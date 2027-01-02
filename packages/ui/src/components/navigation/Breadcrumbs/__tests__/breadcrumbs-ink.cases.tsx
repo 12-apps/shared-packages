@@ -13,6 +13,7 @@ export const breadcrumbsDraws = (Breadcrumbs: React.ComponentType<BreadcrumbsBas
   const draw = (props: Partial<BreadcrumbsBaseProps>): React.ReactElement => <Breadcrumbs copy={copy} items={items} {...props} />;
   return {
     ...Object.fromEntries(VARIANTS.flatMap((variant) => COLOURS.map((color) => [`${variant} ${color}`, draw({ variant, color, separatorType: 'slash' })]))),
+    'cut short': draw({ maxItems: 2, collapseBehavior: 'ellipsis' }),
     collapsed: draw({ maxItems: 2, separatorType: 'chevron', showHomeIcon: true }),
   };
 };

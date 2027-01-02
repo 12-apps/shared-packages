@@ -23,7 +23,7 @@ const each = (variant: PaginationVariant): [string, Worn][] => [
   [`${variant}, a page's line`, { on: variant, part: IDLE, by: BORDER, is: ({ palette }) => QUIET[palette.mode] }],
   [`${variant}, the current page's line`, { on: variant, part: CURRENT, by: BORDER, is: (theme) => paint(variant)(theme).edge }],
   [`${variant}, a page under a finger`, { on: variant, part: IDLE, by: GROUND, state: 'active', is: (theme) => paint(variant)(theme).idle.wash }],
-  [`${variant}, the current page under a finger`, { on: variant, part: CURRENT, by: GROUND, state: 'active', is: (theme) => paint(variant)(theme)[variant === 'minimal' ? 'idle' : 'current'][variant === 'minimal' ? 'wash' : 'hover'] }],
+  [`${variant}, the current page under a finger`, { on: variant, part: CURRENT, by: GROUND, state: 'active', is: (theme) => (variant === 'minimal' ? paint(variant)(theme).idle.wash : paint(variant)(theme).current.hover) }],
 ];
 
 wearsItsPaints(nativeShell, useUiTheme, {
