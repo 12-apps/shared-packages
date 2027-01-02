@@ -8,6 +8,7 @@ import * as React from 'react';
 import { useColorScheme, View } from 'react-native';
 
 import { AiConnectView, GuidedOnboardingView } from './AiConnectView';
+import { AttentionSection } from './AttentionSection';
 import { AuditTrailView } from './AuditTrailView';
 import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
@@ -84,11 +85,14 @@ PORTAL_VIEWS.add('tenant-lifecycle').add('tenant-domains');
 PORTAL_VIEWS.add('ai-connect');
 // The discount form, its pickers and the bulk dialog do too.
 PORTAL_VIEWS.add('discounts');
+// The attention button's list and settings do too.
+PORTAL_VIEWS.add('attention');
 
 /** The views drawn in the root itself, with no `Screen` around them. */
 const ROOT_VIEWS: Record<string, () => React.JSX.Element> = {
   'select-list-document': () => <SelectListDocument />,
   draggable: () => <DraggableSection />,
+  attention: () => <AttentionSection folds={queryParam('fold') === '1'} />,
 };
 
 /** What the `Screen` holds: the sections of one view, or the whole gallery. */
@@ -132,6 +136,8 @@ function Sections({ view, mode }: { view: string | null; mode: 'light' | 'dark' 
  * `?view=data-views` is the whole DataViews table alone, in server mode.
  * `?view=dialog-placement` is a `Dialog` placed by the window's width.
  * `?view=draggable` is a round button and an edge tab that can be dragged.
+ * `?view=attention` is the attention button of `@12-apps/notifications/attention/react`
+ * over a page, `&fold=1` resting folded on the edge.
  * `?view=route` is a route that crashes and a list with no address bar
  * (`@12-apps/observability-frontend/react`, `@12-apps/app-shell/react/server-data-views`).
  * `?view=shell` is the shell of an app (`@12-apps/app-shell/react`), whose

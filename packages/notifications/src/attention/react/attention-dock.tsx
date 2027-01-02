@@ -10,7 +10,7 @@
  * drag, and the click that follows it is swallowed, so moving the button never
  * opens what it points at.
  *
- * `bottom` is a CSS length the host owns — usually its own inset over a bottom
+ * `bottom` is a length the host owns — usually its own inset over a bottom
  * bar — so the resting spot clears whatever the host docks at the foot.
  *
  * `rest` is where it sits before the reader ever moves it: the right corner,
@@ -18,7 +18,7 @@
  * same `{ side, y }` a drag stores) — for a host whose own controls live in
  * the foot. A drag still snaps it to the nearer side; the rest is only the start.
  */
-import type { JSX, ReactNode } from 'react';
+import { useCallback, type ComponentRef, type JSX, type ReactNode } from 'react';
 
 import { Draggable, type DraggableSpot } from '@12-apps/ui/utility/Draggable';
 
@@ -28,11 +28,14 @@ import { useClearOfControls } from './use-clear-of-controls';
 
 export type { AttentionDockRest } from './dock-geometry';
 
+/** The dock as it is mounted: its element on the web, its view on a device. */
+export type DockNode = ComponentRef<typeof Draggable>;
+
 export interface AttentionDockProps {
   readonly position: AttentionDockPosition | null;
   readonly onMove: (position: AttentionDockPosition) => void;
-  /** The resting spot's distance from the screen's foot (a CSS length). */
-  readonly bottom?: string;
+  /** The resting spot's distance from the screen's foot: a number of px (dp on a device) or, on the web, a CSS length. */
+  readonly bottom?: number | string;
   readonly zIndex?: number;
   /** Where it rests until the reader moves it — the right corner by default. */
   readonly rest?: AttentionDockRest;
@@ -41,6 +44,8 @@ export interface AttentionDockProps {
    * where (a spot for this opening only). Left out, it stays where it is put.
    */
   readonly onClear?: (position: AttentionDockPosition) => void;
+  /** Told the mounted dock, and null once it is gone: what a list hangs off. */
+  readonly dockRef?: (dock: DockNode | null) => void;
   /** Laid out from the inner edge outwards: give them in reading order, the button last. */
   readonly children: ReactNode;
 }
@@ -78,14 +83,22 @@ function placeOf(position: AttentionDockPosition | null, rest: AttentionDockRest
 export function AttentionDock({
   position,
   onMove,
-  bottom = '16px',
+  bottom = 16,
   zIndex = 1200,
   rest = 'right',
   onClear,
+  dockRef,
   children,
 }: AttentionDockProps): JSX.Element {
   const side = spotOf(position, rest)?.side ?? 'right';
-  const box = useClearOfControls(side, onClear);
+  const clear = useClearOfControls(side, onClear);
+  const box = useCallback(
+    (dock: DockNode | null): void => {
+      clear(dock);
+      dockRef?.(dock);
+    },
+    [clear, dockRef],
+  );
   return (
     <Draggable
       ref={box}
