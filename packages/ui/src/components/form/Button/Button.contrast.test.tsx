@@ -146,6 +146,17 @@ describe('a solid signal whose fill a stricter number moves', () => {
 });
 
 describe('the colours a store types as its brand', () => {
+  it('keep the label of a gradient that is off, whatever number a word has', () => {
+    const brand = { primary: '#f59e0b', secondary: '#c9862b' };
+    const [strict, plain] = [{ text: 7 }, {}].map((contrast) => createTheme(muiThemeOptionsFrom({ ...createUiTheme({ palette: brand }), contrast })));
+    const [now, before] = [strict!, plain!].map((theme) => {
+      const palette = { ...getColorFromTheme(theme, 'primary'), contrastText: '#1f1f1f' };
+      return { on: buttonVariantStyles(theme, 'gradient', palette, 'primary').color, off: offStyles(theme, 'gradient', palette, 'primary').color };
+    });
+    expect(now!.on).not.toBe(before!.on);
+    expect(now!.off).toBe(before!.off);
+  });
+
   // A declared 7 moved them: #6366F1 to rgb(142, 144, 244) in a gradient and to rgb(138, 140, 244) in a bar, beside a solid that kept it.
   it.each(BRAND_GRADIENTS)('run in a gradient as they do at the default number: $name', ({ theme: ui, color, stops, reads }) => {
     const theme = createTheme(muiThemeOptionsFrom(ui));

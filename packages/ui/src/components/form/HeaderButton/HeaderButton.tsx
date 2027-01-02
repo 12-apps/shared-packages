@@ -43,7 +43,7 @@ function inheritedStyles(theme: Theme, contained: boolean) {
   const { primary } = theme.palette.text;
   if (!contained) return plainButtonStates(theme, 'outline', { backgroundColor: 'transparent', color: 'inherit' });
   const backgroundColor = inheritFill(theme, false);
-  const hover = { backgroundColor, '@media (hover: hover)': { backgroundColor: inheritFill(theme, true) } };
+  const hover = { '@media (hover: hover)': { backgroundColor: inheritFill(theme, true) } };
   return { backgroundColor, '&:hover': hover, ...plainButtonStates(theme, 'solid', { backgroundColor, color: primary }) };
 }
 

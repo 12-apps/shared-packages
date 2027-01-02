@@ -31,6 +31,15 @@ describe.each(THEMES)('the outlined action of a state, web, $name', ({ theme }) 
   });
 });
 
+it.each(['error', 'warning'] as const)('the retry of an ErrorState of severity %s is in the colour of that severity', (severity) => {
+  const mui = createTheme(muiThemeOptionsFrom(createUiTheme()));
+  render(<ThemeProvider theme={mui}><ErrorState message="m" severity={severity} onRetry={() => undefined} /></ThemeProvider>);
+  const { color, borderTopColor } = window.getComputedStyle(screen.getByTestId('error-state-retry-button'));
+  const own = outlinedAction(mui, mui.palette[severity], mui.palette.action.hoverOpacity);
+  const asRead = (said: string): string => Object.assign(document.createElement('i').style, { color: said }).color;
+  expect([color, borderTopColor]).toEqual([own.color, own.borderColor].map(asRead));
+});
+
 it('an outlined action in a colour no ratio can be read from keeps it', () => {
   const main = 'var(--brand)';
   expect(outlinedAction(createTheme(), { main }, 0.04)).toEqual({ color: main, borderColor: main, '&:hover': { color: main, borderColor: main } });

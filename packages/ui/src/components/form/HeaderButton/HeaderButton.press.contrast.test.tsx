@@ -1,10 +1,12 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { HeaderButton } from './HeaderButton';
 import { createTheme, ThemeProvider } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { inkOn } from '../../../tokens/hold-contrast';
+import { inheritFill } from '../../../tokens/inherit-fill';
 import { pageGrounds } from '../../../tokens/page-grounds';
 import { createUiTheme } from '../../../tokens/theme';
 import { expectsARing } from '../Button/__tests__/focus-ring';
@@ -44,4 +46,25 @@ it.each(['light', 'dark'] as const)('a contained one is as it rests after a tap,
   const theme = themeOf({ mode, text: 7 });
   const button = draw(theme, 'contained');
   expect(paintedIn(button, TAPPED).fill).toBe(paintedIn(button, REST).fill);
+});
+
+/** The resting step is too near the word at 7 and moves; the one under a mouse reads and stays. */
+const NEAR_GREYS = { light: { 300: '#8a8a8a', A100: '#d0d0d0' }, dark: { 800: '#757575', 700: '#333333' } } as const;
+
+it.each(['light', 'dark'] as const)('a contained one paints its moved grey at rest, under a mouse and after a tap, %s', (mode) => {
+  const theme = createTheme({ ...themeOf({ mode, text: 7 }), palette: { mode, grey: NEAR_GREYS[mode] } });
+  const button = draw(theme, 'contained');
+  const [rest, hover] = [inheritFill(theme, false), inheritFill(theme, true)];
+  expect(Object.values(NEAR_GREYS[mode])).not.toContain(rest);
+  const painted = [REST, { matches: { '': 0, ':hover': 1 }, media: 'hover: hover' }, TAPPED].map((state) => inkOn(paintedIn(button, state).fill, '#fff'));
+  expect(painted).toEqual([rest, hover, rest].map((fill) => inkOn(fill, '#fff')));
+  expect(rest).not.toBe(hover);
+});
+
+it.each([['primary', 1], ['error', 1], ['inherit', 0]] as const)('only an inherit one gives up the focus ripple of MUI: %s', async (color, pulses) => {
+  render(<ThemeProvider theme={themeOf({ mode: 'light', text: 4.5 })}><HeaderButton text="Nova mesa" icon={null} color={color} /></ThemeProvider>);
+  const button = screen.getByRole('button');
+  act(() => HTMLElement.prototype.focus.call(button));
+  await waitFor(() => expect(button).toHaveClass('Mui-focusVisible'));
+  await waitFor(() => expect(button.querySelectorAll('.MuiTouchRipple-ripplePulsate')).toHaveLength(pulses));
 });

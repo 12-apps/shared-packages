@@ -10,7 +10,7 @@ import { glowBrightness } from '../../../tokens/held-pair';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem, rems } from '../../../tokens/relative';
-import { type PaintedRole, roleTypedShadow } from '../../../tokens/role-paint';
+import { type PaintedRole, roleTyped } from '../../../tokens/role-paint';
 import { parsePx, type BoxPx } from '../../layout/Box/box-px';
 import { lengthCss } from '../../layout/Box/box-px-css';
 import type { TextSize } from '../../typography/Text/Text.base';
@@ -176,10 +176,10 @@ const glowFactor = (theme: Theme, look: number, variant: string | undefined, pal
 const glowStyles = (theme: Theme, palette: ColorPalette, variant: string | undefined, color: string): CSSObject => {
   const ownHover = variantStyles(theme, variant, palette, color)['&:hover'] as CSSObject | undefined;
   return {
-    boxShadow: `${rems(theme, 0, 0, 20, 5)} ${roleTypedShadow(palette, 0.6)}, ${rems(theme, 0, 0, 40, 10)} ${roleTypedShadow(palette, 0.3)} !important`,
+    boxShadow: `${rems(theme, 0, 0, 20, 5)} ${roleTyped(palette, 0.6)}, ${rems(theme, 0, 0, 40, 10)} ${roleTyped(palette, 0.3)} !important`,
     filter: `brightness(${glowFactor(theme, GLOW_BRIGHTNESS.rest, variant, palette, color)})`,
     '&:hover': {
-      boxShadow: `${rems(theme, 0, 0, 25, 8)} ${roleTypedShadow(palette, 0.7)}, ${rems(theme, 0, 0, 50, 15)} ${roleTypedShadow(palette, 0.4)} !important`,
+      boxShadow: `${rems(theme, 0, 0, 25, 8)} ${roleTyped(palette, 0.7)}, ${rems(theme, 0, 0, 50, 15)} ${roleTyped(palette, 0.4)} !important`,
       filter: ownHover?.filter ?? `brightness(${glowFactor(theme, GLOW_BRIGHTNESS.hover, variant, palette, color)})`,
       transform: `translateY(${rem(theme, -2)}) scale(1.02)`,
     },

@@ -128,6 +128,20 @@ describe('a native solid signal whose fill a stricter number moves', () => {
     }));
     expect(widths.filter(([rest, held, hasRoom]) => rest !== held || !hasRoom)).toEqual([]);
   });
+
+  it('draws at rest no line that only its pressed fill needs', () => {
+    const resting = declaredThemes().flatMap(({ name, theme, declared }) => PLACES.flatMap((place) => COLORS.flatMap((color) => {
+      const [now, before] = [theme, { ...theme, contrast: {} }].map((each) => {
+        const here = themeIn(place, each);
+        return paintFor(here, 'solid', color, buttonPalette(here, color), false);
+      }) as [ReturnType<typeof paintFor>, ReturnType<typeof paintFor>];
+      const { backgroundColor, borderColor } = now.container;
+      const stayed = backgroundColor === before.container.backgroundColor;
+      return stayed && now.pressed.borderColor !== undefined ? [{ at: `${name} at ${declared}, ${place}, ${color}`, line: borderColor, fill: backgroundColor }] : [];
+    })));
+    expect(resting.length).toBeGreaterThan(0);
+    expect(resting.filter(({ line, fill }) => line !== fill)).toEqual([]);
+  });
 });
 
 describe('the colours a store types as its brand', () => {

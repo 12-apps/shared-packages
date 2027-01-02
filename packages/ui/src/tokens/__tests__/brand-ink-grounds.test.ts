@@ -104,7 +104,7 @@ brandInkGroundCases(
     ...reads('the signals and the neutral only', ['Tabs.tsx', 'schedule-tones.base.ts']),
     ...reads('its own flat colour, never a brand', ['Progress.metrics.ts']),
     ...reads("the brand's flat colour", ['Avatar.metrics.ts', 'Avatar.view.tsx', 'Carousel.parts.tsx', 'CategorySelect.styles.ts', 'Tabs.styles.ts']),
-    ...reads('the paint under it, calculated in the file', ['AnimatedIcon.base.ts', 'Button.styles.ts', 'Button.variants.ts', 'Calendar.band.ts', 'Card.styles.ts', 'Switch.styles.ts']),
+    ...reads('the paint under it, calculated in the file', ['AnimatedIcon.base.ts', 'Button.variants.ts', 'Calendar.band.ts', 'Card.styles.ts', 'Switch.styles.ts']),
     ...reads('nothing: the ink is carried in the palette and no text is written in it', ['InputOTP.styles.ts', 'Textarea.styles.ts']),
     ...reads('nothing: a comment names it', ['Button.metrics.ts']),
     ...reads('both stops, the second one the fill the ink is held on', ['ToggleGroup.chosen.ts', 'ToggleGroup.tsx']),
