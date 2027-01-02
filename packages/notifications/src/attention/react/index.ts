@@ -19,11 +19,10 @@ export { AttentionDock, type AttentionDockProps, type AttentionDockRest } from '
 export {
   AttentionCollapseButton,
   AttentionEmptyNote,
-  AttentionTab,
   type AttentionCollapseButtonProps,
   type AttentionCollapsedMessages,
-  type AttentionTabProps,
 } from './attention-collapsible';
+export { AttentionTab, type AttentionTabProps } from './attention-tab';
 export {
   AttentionPreferencesPanel,
   type AttentionPreferencesPanelProps,

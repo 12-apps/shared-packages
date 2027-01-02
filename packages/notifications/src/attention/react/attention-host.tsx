@@ -26,9 +26,11 @@ import {
 } from '../core';
 
 import { useAttentionAlerts, type AttentionSounds } from './alerts';
-import { AttentionTab, useCollapse, type AttentionCollapsedMessages } from './attention-collapsible';
+import { type AttentionCollapsedMessages } from './attention-collapsible';
 import { type AttentionDockRest } from './attention-dock';
 import { OpenedDock } from './attention-opened-dock';
+import { AttentionTab } from './attention-tab';
+import { useCollapse } from './use-collapse';
 import { useDockSpot } from './use-dock-spot';
 import { actionsOf, type AttentionViews } from './views';
 import type { AttentionMessages } from './messages';
