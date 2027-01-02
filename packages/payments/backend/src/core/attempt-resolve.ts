@@ -142,29 +142,46 @@ async function answerAttempt(ask: Ask): Promise<AttemptAnswer> {
   const { deps, merchant, question } = ask;
   const stored = await deps.charges.findByIdempotencyKey(merchant, question.idempotencyKey);
   const { calls } = question;
-  // A decline speaks for its own call alone: a marked one beside it may have
-  // taken the money, and the store answers it with the declined row.
-  if (stored && !(calls && stored.snapshot.status === 'DECLINED')) return { answer: 'CHARGE', charge: stored };
+  if (stored && !(calls && isDeclined(stored))) return { answer: 'CHARGE', charge: stored };
   // Not caught: unread attempts are not "no attempt" (see `loadHistory`).
   const rows = await deps.attempts.listByIdempotencyKey(merchant, question.idempotencyKey);
-  if (calls?.providers.length === 0) return cannotSay('ATTEMPT_UNPROVEN', 'none', 'a call was marked with no provider to ask');
   if (rows.length === 0 && !calls) return { answer: 'NO_ATTEMPT' };
 
-  for (const row of rows) {
-    if (row.providerChargeId && (await isAnothersCharge(ask, row.provider, row.providerChargeId))) {
-      return anothersCharge(row.provider, row.providerChargeId);
-    }
-  }
-  const created = rows.filter((row) => row.outcome === 'SUCCEEDED' || row.outcome === 'ADOPTED');
-  const unnamed = created.find((row) => !row.providerChargeId);
-  if (unnamed) {
-    return cannotSay('NO_CHARGE_ID', unnamed.provider, `a ${unnamed.outcome} attempt on ${unnamed.provider} recorded no charge id`);
-  }
+  const unusable = await unusableRecord(ask, rows);
+  if (unusable) return unusable;
+  const created = rows.filter(createdCharge);
   if (calls) return answerMarked(ask, { rows, created, calls, stored });
   const last = created.at(-1);
   if (!last) return answerFrom(ask, rows, await askAll(ask, rows, openStops(rows)));
   const read = await readCreated(ask, last);
   return 'answer' in read ? read : adopt(ask, read);
+}
+
+/**
+ * A decline speaks for its own call alone: a marked one beside it may have
+ * taken the money, and the store answers that one with the declined row too.
+ */
+function isDeclined({ snapshot }: StoredCharge): boolean {
+  return snapshot.status === 'DECLINED';
+}
+
+function createdCharge({ outcome }: ChargeAttemptRecord): boolean {
+  return outcome === 'SUCCEEDED' || outcome === 'ADOPTED';
+}
+
+/** A recorded charge that is another key's, or that nobody can look up. */
+async function unusableRecord(ask: Ask, rows: ChargeAttemptRecord[]): Promise<CannotSay | null> {
+  for (const row of rows) {
+    if (row.providerChargeId && (await isAnothersCharge(ask, row.provider, row.providerChargeId))) {
+      return anothersCharge(row.provider, row.providerChargeId);
+    }
+  }
+  const unnamed = rows.find((row) => createdCharge(row) && !row.providerChargeId);
+  return unnamed ? noChargeId(unnamed) : null;
+}
+
+function noChargeId({ provider, outcome }: ChargeAttemptRecord): CannotSay {
+  return cannotSay('NO_CHARGE_ID', provider, `a ${outcome} attempt on ${provider} recorded no charge id`);
 }
 
 /** What the providers said: the charges they hold, and those nobody could ask about. */
@@ -196,24 +213,29 @@ async function answerMarked(ask: Ask, known: {
   calls: CallMark;
   stored: StoredCharge | null;
 }): Promise<AttemptAnswer> {
-  const { rows, stored } = known;
-  const { found, unsaid } = await askAll(ask, rows, openCalls(rows, ask.question.reference, known.calls));
-  for (const row of known.created) {
-    const same = found.find((one) => one.provider === row.provider && one.snapshot.providerChargeId === row.providerChargeId);
-    if (same) same.recorded = true;
-    if (same || (stored?.provider === row.provider && stored.providerChargeId === row.providerChargeId)) continue;
-    const read = await readCreated(ask, row);
-    if ('answer' in read) unsaid.push(read);
-    else found.push(read);
-  }
+  const { rows, calls, stored } = known;
+  if (calls.providers.length === 0) return cannotSay('ATTEMPT_UNPROVEN', 'none', 'a call was marked with no provider to ask');
+  const said = await askAll(ask, rows, openCalls(rows, ask.question.reference, calls));
+  for (const row of known.created) await addCreated(ask, said, row, stored);
   // A created row was read just now; the others still have to prove themselves.
   const others = rows.filter((row) => !known.created.includes(row));
-  if (!stored) return answerFrom(ask, others, { found, unsaid });
+  if (!stored) return answerFrom(ask, others, said);
 
-  const holding = found.find(({ snapshot }) => mayHoldMoney(snapshot.status));
+  const holding = said.found.find(({ snapshot }) => mayHoldMoney(snapshot.status));
   if (holding) return besideDecline(stored, holding);
-  const said = await answerFrom(ask, others, { found: [], unsaid });
-  return said.answer === 'NO_CHARGE' ? { answer: 'CHARGE', charge: stored } : said;
+  const rest = await answerFrom(ask, others, { found: [], unsaid: said.unsaid });
+  return rest.answer === 'NO_CHARGE' ? { answer: 'CHARGE', charge: stored } : rest;
+}
+
+/** A charge we have a record of is read by its id, unless it was just found or is the stored one. */
+async function addCreated(ask: Ask, said: Said, row: ChargeAttemptRecord, stored: StoredCharge | null): Promise<void> {
+  const isOfRow = (provider: ProviderName, id: string) => provider === row.provider && id === row.providerChargeId;
+  const same = said.found.find((one) => isOfRow(one.provider, one.snapshot.providerChargeId));
+  if (same) same.recorded = true;
+  if (same || (stored && isOfRow(stored.provider, stored.providerChargeId))) return;
+  const read = await readCreated(ask, row);
+  if ('answer' in read) said.unsaid.push(read);
+  else said.found.push(read);
 }
 
 /** The stored charge was declined, and money may be held all the same: for a person, with nothing stored. */
@@ -300,7 +322,7 @@ async function askProvider(ask: Ask, lookup: OpenLookup, attemptNo: number): Pro
 /** The provider created a charge our store lost: fetch it by its id. */
 async function readCreated(ask: Ask, row: ChargeAttemptRecord): Promise<FoundCharge | CannotSay> {
   const { provider, attemptNo, providerChargeId: id } = row;
-  if (!id) return cannotSay('NO_CHARGE_ID', provider, `a ${row.outcome} attempt on ${provider} recorded no charge id`);
+  if (!id) return noChargeId(row);
   const able = await providerToAsk(ask, row);
   if ('answer' in able) return able;
 

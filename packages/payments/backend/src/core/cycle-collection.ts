@@ -354,9 +354,8 @@ async function collectCard(
   if (isSkip(cycle)) return cycle;
   if (!isInstallmentCount(count)) return SKIPPED('installments-out-of-range');
 
-  // WHO collects today — the head of the platform's chain, which an
-  // operator switch writes. Null means nothing is enabled at all, which
-  // `enabled()` above has already largely ruled out.
+  // WHO collects today — the head of the platform's chain, which an operator switch
+  // writes. Null means nothing is enabled, which `enabled()` has largely ruled out.
   const provider = await cardProviderOf(deps, cycle);
   if (!provider) return SKIPPED('no-platform-account');
   if (provider === CURRENCY_UNSUPPORTED) return SKIPPED('currency-unsupported');
@@ -374,7 +373,7 @@ async function collectCard(
     async () => (quote ? [provider] : providersOfCharge(deps, { method: 'CARD', currency: cycle.amount.currency, cardOwner: instrument.provider })),
     () => raiseCard(deps, cycle, instrument, quote, { provider, merchantInitiated }),
   );
-  return typeof stored === 'string' ? SKIPPED(stored) : recordCard(deps, cycle, stored, quote);
+  return recordCard(deps, cycle, stored, quote);
 }
 
 /**
@@ -387,9 +386,10 @@ async function collectCard(
 async function recordCard(
   deps: CycleCollectionDeps,
   cycle: CollectableCycle,
-  stored: ReturnedCharge,
+  stored: ReturnedCharge | MarkRefusal,
   quote: InstallmentQuote | null,
 ): Promise<CollectionResult> {
+  if (typeof stored === 'string') return SKIPPED(stored);
   const { split, mismatch, method } = splitOf(stored, cycle, quote);
   if (stored.snapshot.status !== 'DECLINED') {
     await deps.cycles.recordRaised(cycle.id, split ? { ...raisedOf(stored, method), installments: split } : raisedOf(stored, method));
