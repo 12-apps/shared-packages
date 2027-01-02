@@ -14,6 +14,7 @@ import {
   RETRY_BUTTON,
   RETRY_MARGIN_TOP_UNITS,
   RETRY_MIN_WIDTH,
+  errorDisc,
   errorStatePalette,
 } from './ErrorState.metrics';
 import type { ErrorStateIconFrame, ErrorStateProps, ErrorStateSeverity } from './ErrorState.types.native';
@@ -24,6 +25,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { controlWord } from '../../../tokens/control-ink';
 import { MUI_FONT_WEIGHT_MEDIUM, MUI_TYPE, muiTypeStyle } from '../../../tokens/mui-type';
 import { roleWord } from '../../../tokens/role-paint';
+import { mutedHere, wordHere } from '../../../tokens/words-on-fill';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { EN_US_ERROR_STATE_LABELS } from '../../../copy/en-US.error-state';
@@ -40,7 +42,7 @@ export function titleStyle(theme: UiTheme): TextStyle {
   return {
     ...muiTypeStyle(theme, 'h6'),
     fontWeight: `${MUI_FONT_WEIGHT_MEDIUM}`,
-    color: theme.palette.text.primary,
+    color: wordHere(theme, 'primary'),
     textAlign: 'center',
   };
 }
@@ -50,19 +52,21 @@ export function messageStyle(theme: UiTheme): TextStyle {
   return {
     ...muiTypeStyle(theme, 'body2'),
     lineHeight: MUI_TYPE.body2.fontSize * ERROR_MESSAGE_LINE_HEIGHT,
-    color: theme.palette.text.secondary,
+    color: mutedHere(theme),
     maxWidth: ERROR_MESSAGE_MAX_WIDTH,
     textAlign: 'center',
   };
 }
 
-/** The 80px disc behind the glyph, in the severity's `light` shade. */
+const discOf = (theme: UiTheme, severity: ErrorStateSeverity): ReturnType<typeof errorDisc> => errorDisc(theme, errorStatePalette(theme, severity), theme.palette.text.primary);
+
+/** The 80px disc behind the glyph ({@link errorDisc}). */
 export function iconBoxStyle(theme: UiTheme, severity: ErrorStateSeverity): ViewStyle {
   return {
     width: ERROR_ICON_BOX,
     height: ERROR_ICON_BOX,
     borderRadius: ERROR_ICON_BOX / 2,
-    backgroundColor: errorStatePalette(theme, severity).light,
+    backgroundColor: discOf(theme, severity).ground,
     opacity: ERROR_ICON_BOX_OPACITY,
     alignItems: 'center',
     justifyContent: 'center',
@@ -87,7 +91,7 @@ const retryInk = (theme: UiTheme, severity: ErrorStateSeverity): string => {
 };
 
 /** A text icon: the ink the web's icon inherits from the state's own text. */
-const iconText = (theme: UiTheme): TextStyle => ({ color: theme.palette.text.primary });
+const iconText = (theme: UiTheme): TextStyle => ({ color: wordHere(theme, 'primary') });
 
 function ErrorIcon({
   severity,
@@ -108,10 +112,11 @@ function ErrorIcon({
       </View>
     );
   }
+  const disc = discOf(theme, severity);
   const glyph = severity === 'error' ? 'ErrorOutline' : 'WarningAmber';
   return (
     <View testID={testId} style={iconBoxStyle(theme, severity)}>
-      {icon ? renderTextChildren(icon, iconText(theme)) : <Icon name={glyph} size={ERROR_ICON_SIZE} color={errorStatePalette(theme, severity).main} />}
+      {icon ? renderTextChildren(icon, { color: disc.inherited }) : <Icon name={glyph} size={ERROR_ICON_SIZE} color={disc.glyph} />}
     </View>
   );
 }

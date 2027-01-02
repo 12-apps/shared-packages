@@ -52,10 +52,11 @@ describe('AnimatedIcon glyph ink (web)', () => {
     }
   });
 
-  it('keeps the primary on a plain face, and the colour it is given on any face', () => {
+  it('keeps the primary on a plain face, and the colour it is given where that one reads on the face', () => {
     const theme = createTheme({ palette: { primary: { main: 'rgb(10, 20, 30)' } } });
     expect(inkOf(theme, {})).toBe('rgb(10, 20, 30)');
-    expect(inkOf(theme, { gradient: true, color: 'rgb(1, 2, 3)' })).toBe('rgb(1, 2, 3)');
+    expect(inkOf(theme, { gradient: true, color: 'rgb(255, 250, 240)' })).toBe('rgb(255, 250, 240)');
+    expect(inkOf(theme, { gradient: true, color: 'rgb(1, 2, 3)' })).not.toBe('rgb(1, 2, 3)');
   });
 
   it.each(['light', 'dark'] as const)('picks an ink that reads at 3:1 or more on every stop of a wash behind the glyph, over every face under it, %s', (mode) => {

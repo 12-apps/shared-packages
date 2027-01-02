@@ -13,6 +13,7 @@ import {
   ERROR_ICON_BOX,
   ERROR_ICON_BOX_OPACITY,
   ERROR_ICON_SIZE,
+  errorDisc,
   ERROR_MESSAGE_LINE_HEIGHT,
   ERROR_MESSAGE_MAX_WIDTH,
   ERROR_STATE_GAP_UNITS,
@@ -28,6 +29,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { outlinedAction } from '../../../tokens/control-ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import { EN_US_ERROR_STATE_LABELS } from '../../../copy/en-US.error-state';
+import { mutedHere, wordHere } from '../../../tokens/words-on-fill';
 
 const makeTestId =
   (dataTestId?: string) =>
@@ -44,7 +46,7 @@ const ErrorIcon: React.FC<{
   testId: string;
 }> = ({ severity, icon, iconFrame, testId }) => {
   const theme = useTheme();
-  const color = paletteFor(theme, severity);
+  const disc = errorDisc(theme, paletteFor(theme, severity), theme.palette.text.primary);
   if (iconFrame === 'none' && icon) {
     return (
       <Box data-testid={testId} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -64,11 +66,17 @@ const ErrorIcon: React.FC<{
         width: rem(theme, ERROR_ICON_BOX),
         height: rem(theme, ERROR_ICON_BOX),
         borderRadius: '50%',
-        backgroundColor: color.light,
+        backgroundColor: disc.ground,
         opacity: ERROR_ICON_BOX_OPACITY,
       }}
     >
-      {icon || <Fallback sx={{ fontSize: sxRem(ERROR_ICON_SIZE), color: color.main }} />}
+      {icon ? (
+        <Box component="span" sx={{ display: 'contents', color: disc.inherited }}>
+          {icon}
+        </Box>
+      ) : (
+        <Fallback sx={{ fontSize: sxRem(ERROR_ICON_SIZE), color: disc.glyph }} />
+      )}
     </Box>
   );
 };
@@ -91,7 +99,7 @@ const ErrorText: React.FC<{
           data-testid={testId('title')}
           sx={{
             fontWeight: theme.typography.fontWeightMedium,
-            color: theme.palette.text.primary,
+            color: wordHere(theme, 'primary'),
           }}
         >
           {title}
@@ -101,7 +109,7 @@ const ErrorText: React.FC<{
       <Typography
         id={`${titleId}-message`}
         variant="body2"
-        color="text.secondary"
+        color={mutedHere(theme)}
         data-testid={testId('message')}
         sx={{
           maxWidth: rem(theme, ERROR_MESSAGE_MAX_WIDTH),

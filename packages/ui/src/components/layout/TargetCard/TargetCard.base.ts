@@ -2,6 +2,11 @@ import type * as React from 'react';
 
 import type { BoxBaseProps, BoxOffset } from '../Box/Box.base';
 import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
+import { ABSOLUTE_INK } from '../../../tokens/absolute-ink.core';
+import { resolveContrast } from '../../../tokens/contrast.core';
+import { heldOrAbsolute } from '../../../tokens/hold-contrast';
+import type { InkTheme } from '../../../tokens/ink-for';
+import { fillAround } from '../../../tokens/page-around';
 
 /**
  * THE CONTRACT BOTH `TargetCard` RENDERERS HONOUR.
@@ -58,3 +63,10 @@ export function targetCardLayout(layout: BoxBaseProps): BoxBaseProps {
   };
   return { ...defaultsSx, ...own };
 }
+
+/**
+ * The border of a pointed or pressed card: `held`, calculated on what lies around and on the card at once. Where no colour makes the
+ * theme's `nonText` on both, the card's own ground decides, and black or white leaves the most beside the rest. `inside` is the theme of its contents.
+ */
+export const pointedEdge = (held: string, inside: InkTheme): string =>
+  heldOrAbsolute(held, fillAround(inside) ?? [], resolveContrast(inside.contrast).nonText, ABSOLUTE_INK);

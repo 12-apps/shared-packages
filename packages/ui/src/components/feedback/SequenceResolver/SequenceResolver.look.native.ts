@@ -2,9 +2,12 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import { DIALOG_BODY_PADDING_UNITS, DIALOG_CONTENT_PADDING_UNITS } from '../Dialog/Dialog.metrics';
 import { SEQUENCE_METRICS as M } from './SequenceResolver.metrics';
-import { blend } from '../../../tokens/color';
+import { flatTint } from '../../../tokens/flat-tint';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { roleBannerWash, roleWashWord } from '../../../tokens/role-paint';
+import { withStepInk } from '../../../tokens/role-step';
 import type { UiTheme } from '../../../tokens/theme';
+import { mutedHere, statedWord } from '../../../tokens/words-on-fill';
 
 /*
  * The native resolver's paint, step for step with `SequenceResolver.styles.ts`
@@ -64,7 +67,7 @@ export function handleStyle(theme: UiTheme): ViewStyle {
 }
 
 export function stepLabelStyle(theme: UiTheme): TextStyle {
-  return { fontSize: M.stepLabel, lineHeight: M.stepLabel * 1.43, fontWeight: medium(theme), color: theme.palette.text.secondary };
+  return { fontSize: M.stepLabel, lineHeight: M.stepLabel * 1.43, fontWeight: medium(theme), color: mutedHere(theme) };
 }
 
 /**
@@ -87,7 +90,7 @@ export function titleStyle(theme: UiTheme, size: number, lineHeight: number): Te
 }
 
 export function secondaryTextStyle(theme: UiTheme): TextStyle {
-  return { ...muiTypeStyle(theme, 'body2'), color: theme.palette.text.secondary };
+  return { ...muiTypeStyle(theme, 'body2'), color: mutedHere(theme) };
 }
 
 export function categoryLabelStyle(theme: UiTheme): TextStyle {
@@ -95,7 +98,7 @@ export function categoryLabelStyle(theme: UiTheme): TextStyle {
 }
 
 export function categoryDescriptionStyle(theme: UiTheme): TextStyle {
-  return { ...muiTypeStyle(theme, 'body2', M.categoryDescription), color: theme.palette.text.secondary };
+  return { ...muiTypeStyle(theme, 'body2', M.categoryDescription), color: mutedHere(theme) };
 }
 
 export function introListStyle(theme: UiTheme): ViewStyle {
@@ -119,7 +122,7 @@ export function categoryRowStyle(theme: UiTheme, last: boolean, pressed: boolean
 /** The count on a kind: the danger signal's deep step on its soft ground, the light step by night. */
 export function countBadgeStyle(theme: UiTheme): { box: ViewStyle; text: TextStyle } {
   const { danger, background } = theme.palette;
-  const { mode } = theme;
+  const ground = roleBannerWash(danger, 1, flatTint(background.paper, danger.main));
   return {
     box: {
       minWidth: M.countBadge,
@@ -128,12 +131,12 @@ export function countBadgeStyle(theme: UiTheme): { box: ViewStyle; text: TextSty
       borderRadius: M.countBadge / 2,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: blend(background.paper, danger.main, M.softSignalOpacity),
+      backgroundColor: ground,
     },
     text: {
       ...muiTypeStyle(theme, 'body1'),
       fontWeight: medium(theme),
-      color: mode === 'dark' ? danger.light : danger.dark,
+      color: statedWord(theme, roleWashWord(withStepInk(theme, danger)), [ground]),
     },
   };
 }

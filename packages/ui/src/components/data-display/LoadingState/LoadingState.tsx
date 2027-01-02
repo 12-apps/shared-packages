@@ -29,6 +29,7 @@ import type { LoadingStateLabels } from '../../../copy/labels';
 import { EN_US_LOADING_STATE_LABELS } from '../../../copy/en-US.loading-state';
 import { resolveTestId } from '../../../platform/test-id';
 import { rem } from '../../../tokens/relative';
+import { markHere, mutedHere } from '../../../tokens/words-on-fill';
 import { resolveLabels } from '../../../utils/resolve-labels';
 
 interface ViewProps {
@@ -49,8 +50,7 @@ const LoadingMessage: React.FC<{
   message ? (
     <Typography
       variant={SIZE_MAP[size].text}
-      color="text.secondary"
-      sx={sx}
+      sx={{ color: mutedHere, ...sx }}
       data-testid={testIds.named('message')}
     >
       {message}
@@ -125,6 +125,7 @@ const SpinnerView: React.FC<ViewProps> = ({ message, labels, size, className, te
     >
       <CircularProgress
         size={rem(theme, SIZE_MAP[size].spinner)}
+        sx={{ color: markHere(theme, theme.palette.primary) }}
         data-testid={testIds.named('spinner')}
       />
       <LoadingMessage message={message} size={size} testIds={testIds} />

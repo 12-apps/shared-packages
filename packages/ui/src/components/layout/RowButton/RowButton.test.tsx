@@ -4,6 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { RowButton } from './RowButton';
 import { rowIsUnnamed } from './RowButton.name';
+import { createTheme, ThemeProvider } from '../../../mui/styles';
+import { Box } from '../Box/Box';
+import { emittedCss } from '../SettingCard/__tests__/emitted-css';
 
 describe('RowButton (web)', () => {
   it('is one button named by its label, laid out by the box props, its own chrome reset', () => {
@@ -157,5 +160,19 @@ describe('RowButton (web): its data attributes (FUT-7200)', () => {
     expect(row).not.toHaveStyle({ color: 'rgb(255, 0, 0)' });
     fireEvent.doubleClick(row);
     expect(onDoubleClick).not.toHaveBeenCalled();
+  });
+});
+
+describe.each(['transparent', 'var(--h)'])('RowButton (web): a hover wash no colour can be read from, %s (FUT-8236)', (hover) => {
+  const theme = createTheme({ palette: { action: { hover } } });
+  const row = <RowButton aria-label="Row" onClick={() => {}}>Pix</RowButton>;
+
+  it.each([
+    ['on the page', row],
+    ['on its own ground', <RowButton bg="primary" aria-label="Row" onClick={() => {}}>Pix</RowButton>],
+    ['in a filled Box', <Box bg="primary">{row}</Box>],
+  ])('draws the row and keeps the wash as it is, %s', (_where, part) => {
+    render(<ThemeProvider theme={theme}>{part}</ThemeProvider>);
+    expect(emittedCss(screen.getByRole('button', { name: 'Row' }))).toContain(`:hover:not(:disabled){background-color:${hover}`);
   });
 });

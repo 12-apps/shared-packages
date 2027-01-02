@@ -92,11 +92,20 @@ export function firstInCurrency(
   method: PaymentMethodKind,
   currency: string,
 ): ProviderName | null {
-  if (!methodTakesCurrency(method, currency)) return null;
-  for (const name of chain) {
-    if (!providers.has(name)) continue;
-    const capabilities = providers.get(name).capabilities;
-    if (capabilities.methods.includes(method) && chargesCurrency(capabilities, currency)) return name;
-  }
-  return null;
+  return allInCurrency(providers, chain, method, currency)[0] ?? null;
+}
+
+/** Every provider of `chain` that charges `currency` by `method`, in its order. */
+export function allInCurrency(
+  providers: Registry,
+  chain: readonly ProviderName[],
+  method: PaymentMethodKind,
+  currency: string,
+): ProviderName[] {
+  if (!methodTakesCurrency(method, currency)) return [];
+  return chain.filter((name) => {
+    if (!providers.has(name)) return false;
+    const { capabilities } = providers.get(name);
+    return capabilities.methods.includes(method) && chargesCurrency(capabilities, currency);
+  });
 }

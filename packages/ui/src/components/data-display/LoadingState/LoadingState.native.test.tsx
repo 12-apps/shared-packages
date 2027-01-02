@@ -6,6 +6,7 @@ import { LoadingState, messageStyle, skeletonTint } from './LoadingState.native'
 import { SKELETON_ROW_HEIGHT, SPINNER_SIZES } from './LoadingState.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+import { mutedHere } from '../../../tokens/words-on-fill';
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid` and the
@@ -73,7 +74,7 @@ describe('LoadingState (native)', () => {
     expect(messageStyle(theme, 'sm')).toMatchObject({ fontSize: 14, fontWeight: '400' });
     expect(messageStyle(theme, 'sm').lineHeight).toBeCloseTo(14 * 1.43);
     expect(messageStyle(theme, 'lg')).toMatchObject({ fontSize: 20, lineHeight: 32, fontWeight: '500' });
-    expect(messageStyle(theme, 'md').color).toBe(theme.palette.text.secondary);
+    expect(messageStyle(theme, 'md').color).toBe(mutedHere(theme));
     render(<LoadingState size="lg" message="Grande" />);
     const message = screen.getByTestId('loading-state-message').style;
     expect(message.fontSize).toBe('20px');
@@ -128,7 +129,7 @@ describe('LoadingState (native)', () => {
     );
     expect(skeletonTint(dark)).toBe('rgba(255, 255, 255, 0.13)');
     expect(screen.getByTestId('dk-skeleton-0')).toHaveStyle({ backgroundColor: 'rgba(255, 255, 255, 0.13)' });
-    expect(screen.getByTestId('dk-message')).toHaveStyle({ color: dark.palette.text.secondary });
+    expect(screen.getByTestId('dk-message')).toHaveStyle({ color: mutedHere(dark) });
   });
 
   it('passes a View prop and a style through to the region', () => {

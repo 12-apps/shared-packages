@@ -1,4 +1,5 @@
 import { methodTakesCurrency } from './currency';
+import { chargeMarked, type CycleCalls, type MarkRefusal, providersOfCharge } from './cycle-mark';
 import { CURRENCY_UNSUPPORTED, cardProviderOf } from './cycle-provider';
 import type { CustomerInfo } from './customer-schema';
 import type { PaymentsGateway } from './gateway';
@@ -78,7 +79,9 @@ export type CollectionSkip =
    * method — a dollar cycle with only a reais acquirer connected, or a Pix
    * asked for in dollars. Nothing was sent (`core/currency.ts`).
    */
-  | 'currency-unsupported';
+  | 'currency-unsupported'
+  /** The store refused the mark: the cycle closed, or its payment is being written now. Nothing was sent. */
+  | MarkRefusal;
 
 export interface CollectionResult {
   skipped: CollectionSkip | null;
@@ -132,6 +135,8 @@ export interface CycleStore {
   read(cycleId: string): Promise<{ cycle: CollectableCycle; providerChargeId: string | null } | 'unknown' | 'settled'>;
   /** Stamp WHICH provider holds the charge. Without it the next sweep duplicates. */
   recordRaised(cycleId: string, charge: RaisedCharge): Promise<void>;
+  /** Mark the cycle before its provider is called (`core/cycle-mark.ts`). Absent: no mark, as before. */
+  calls?: CycleCalls;
 }
 
 /** What `recordRaised` is told. `installments` is present only for a charge split in 2..12. */
@@ -186,7 +191,7 @@ export type InstrumentLookup = (
 
 export interface CycleCollectionDeps {
   /** `quoteInstallments` is needed only to collect in instalments; without it they are skipped. */
-  gateway: Pick<PaymentsGateway, 'charge'> & Partial<Pick<PaymentsGateway, 'quoteInstallments' | 'providerFor'>>;
+  gateway: Pick<PaymentsGateway, 'charge'> & Partial<Pick<PaymentsGateway, 'quoteInstallments' | 'providerFor' | 'providersFor'>>;
   credentials: Pick<CredentialStore, 'defaultProvider'>;
   cycles: CycleStore;
   instruments: InstrumentLookup;
@@ -265,13 +270,14 @@ export function createCycleCollector(deps: CycleCollectionDeps): CycleCollector 
       if (isSkip(cycle)) return cycle;
       if (!methodTakesCurrency('PIX', cycle.amount.currency)) return SKIPPED('currency-unsupported');
 
-      const stored = await deps.gateway.charge(deps.merchant, {
-        reference: cycle.id,
-        amount: cycle.amount,
-        method: 'PIX',
-        customer: cycle.customer,
-        idempotencyKey: cycle.id,
-      });
+      const { id, amount, customer } = cycle;
+      const stored = await chargeMarked(
+        deps.cycles,
+        id,
+        () => providersOfCharge(deps, { method: 'PIX', currency: amount.currency }),
+        () => deps.gateway.charge(deps.merchant, { reference: id, amount, method: 'PIX', customer, idempotencyKey: id }),
+      );
+      if (typeof stored === 'string') return SKIPPED(stored);
 
       await deps.cycles.recordRaised(cycle.id, raisedOf(stored, 'PIX'));
       return { skipped: null, snapshot: stored.snapshot };
@@ -348,9 +354,8 @@ async function collectCard(
   if (isSkip(cycle)) return cycle;
   if (!isInstallmentCount(count)) return SKIPPED('installments-out-of-range');
 
-  // WHO collects today — the head of the platform's chain, which an
-  // operator switch writes. Null means nothing is enabled at all, which
-  // `enabled()` above has already largely ruled out.
+  // WHO collects today — the head of the platform's chain, which an operator switch
+  // writes. Null means nothing is enabled, which `enabled()` has largely ruled out.
   const provider = await cardProviderOf(deps, cycle);
   if (!provider) return SKIPPED('no-platform-account');
   if (provider === CURRENCY_UNSUPPORTED) return SKIPPED('currency-unsupported');
@@ -361,9 +366,14 @@ async function collectCard(
   const quote = await quoteAt(deps, provider, cycle, instrument, count, merchantInitiated);
   if (quote && 'skipped' in quote) return quote;
 
-  const since = new Date();
-  const stored = await raiseCard(deps, cycle, instrument, quote, { provider, merchantInitiated });
-  return recordCard(deps, cycle, { ...stored, since }, quote);
+  const stored = await chargeMarked(
+    deps.cycles,
+    cycle.id,
+    // A quoted charge is pinned; the other walks the chain with this card.
+    async () => (quote ? [provider] : providersOfCharge(deps, { method: 'CARD', currency: cycle.amount.currency, cardOwner: instrument.provider })),
+    () => raiseCard(deps, cycle, instrument, quote, { provider, merchantInitiated }),
+  );
+  return recordCard(deps, cycle, stored, quote);
 }
 
 /**
@@ -376,9 +386,10 @@ async function collectCard(
 async function recordCard(
   deps: CycleCollectionDeps,
   cycle: CollectableCycle,
-  stored: ReturnedCharge,
+  stored: ReturnedCharge | MarkRefusal,
   quote: InstallmentQuote | null,
 ): Promise<CollectionResult> {
+  if (typeof stored === 'string') return SKIPPED(stored);
   const { split, mismatch, method } = splitOf(stored, cycle, quote);
   if (stored.snapshot.status !== 'DECLINED') {
     await deps.cycles.recordRaised(cycle.id, split ? { ...raisedOf(stored, method), installments: split } : raisedOf(stored, method));

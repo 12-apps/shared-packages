@@ -58,6 +58,17 @@ const at = (colour: string, share: number): string => `rgba(${parsed(colour).sli
 
 const onPaper = (theme: UiTheme, share: number, under: string): string => `rgb(${laid(parsed(at(theme.palette.background.paper, share)), parsed(under)).slice(0, 3).join(', ')})`;
 
+/** The share of white MUI lays over a dark paper at rest (`overlayAlpha(1)`, written out). */
+const MUI_LIFT = 0.051;
+
+/** A section Card's black wash by itself, and by night under the white MUI lays over it, as the one layer the two make. */
+const washed = (wash: string, mode: Mode): string[] => {
+  if (mode === 'light') return [wash];
+  const alpha = 1 - (1 - parsed(wash)[3]) * (1 - MUI_LIFT);
+  const grey = (255 * MUI_LIFT) / alpha;
+  return [wash, `rgba(${grey}, ${grey}, ${grey}, ${alpha})`];
+};
+
 interface Paints {
   theme: UiTheme;
   mode: Mode;
@@ -74,7 +85,7 @@ const PAINTS = {
   'inverse Box': ({ theme }: Paints) => [theme.palette.text.primary],
   'selected Box': ({ theme }: Paints) => [theme.palette.action.selected],
   'glass Card': shares(CARD_GLASS.backgroundAlpha),
-  'section Card': ({ mode }: Paints) => Object.values(CARD_SECTION_BACKGROUND[mode]),
+  'section Card': ({ mode }: Paints) => Object.values(CARD_SECTION_BACKGROUND[mode]).flatMap((wash) => washed(wash, mode)),
   'glass Alert': shares({ rest: NOTICE.glass.backgroundAlpha }),
   Banner: ({ theme }: Paints) => [at(theme.palette.info.main, NOTICE.banner.wash)],
   'glass Sidebar': shares({ rest: SIDEBAR_GLASS.backgroundAlpha }),
