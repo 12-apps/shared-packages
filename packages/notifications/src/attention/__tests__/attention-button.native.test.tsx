@@ -42,6 +42,14 @@ describe('the open button on a device', () => {
     expect(getComputedStyle(late as HTMLElement).backgroundColor).not.toBe(calm);
   });
 
+  it('paints a spent one a step deeper than late, its second outline with it', () => {
+    mount('spent', 1);
+    const deep = 'rgb(185, 84, 2)';
+    expect(getComputedStyle(button()).backgroundColor).toBe(deep);
+    const discs = [...button().children].map((disc) => getComputedStyle(disc).backgroundColor);
+    expect(discs.filter((colour) => colour === deep)).toHaveLength(2);
+  });
+
   it('opens on a press, handing over the button', () => {
     const { onOpen } = mount('spent', 1);
     new Finger().tap(button(), [30, 30]);

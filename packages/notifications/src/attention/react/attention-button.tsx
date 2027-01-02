@@ -28,7 +28,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 
 import { pulseOf, type AttentionEntry, type AttentionPulse, type AttentionSeverity } from '../core';
 
-import { HALO_PACE, roleOf } from './severity-look';
+import { fillFor, HALO_PACE, onWhiteFor, roleOf } from './severity-look';
 
 export { inkOnWhite, severityFill, severityInk } from './severity-colours';
 
@@ -68,19 +68,21 @@ function Ring({ progress, role }: { readonly progress: number; readonly role: Se
 }
 
 /** The disc's halos, growing out from under it, and none for one that stays still. */
-function Halos({ pulse, role }: { readonly pulse: AttentionPulse; readonly role: SeverityRole }): JSX.Element | null {
+function Halos({ pulse, severity }: { readonly pulse: AttentionPulse; readonly severity: AttentionSeverity }): JSX.Element | null {
   const pace = HALO_PACE[pulse];
   if (pace === null) return null;
-  return <Box component="span" aria-hidden position="absolute" inset={0} radius="50%" halo={growingHalo(role, { pace, from: 'center' })} />;
+  const { bg, bgStep } = fillFor(severity);
+  return <Box component="span" aria-hidden position="absolute" inset={0} radius="50%" halo={growingHalo(bg, { pace, from: 'center', step: bgStep })} />;
 }
 
 /** The second outline of a spent one: a band of its fill off the disc, past a gap in the page's raised surface. */
-function DoubleOutline({ role }: { readonly role: SeverityRole }): JSX.Element {
+function DoubleOutline({ severity }: { readonly severity: AttentionSeverity }): JSX.Element {
+  const fill = fillFor(severity);
   return (
     <>
-      <Box component="span" aria-hidden position="absolute" inset={-7} radius="50%" bg={role} />
+      <Box component="span" aria-hidden position="absolute" inset={-7} radius="50%" {...fill} />
       <Box component="span" aria-hidden position="absolute" inset={-3} radius="50%" bg="raised" />
-      <Box component="span" aria-hidden position="absolute" inset={0} radius="50%" bg={role} />
+      <Box component="span" aria-hidden position="absolute" inset={0} radius="50%" {...fill} />
     </>
   );
 }
@@ -161,14 +163,14 @@ export function AttentionButton({
       shrink={0}
       p={0}
       radius="50%"
-      bg={role}
+      {...fillFor(entry.severity)}
       bordered
       borderWidth={0}
       cursor="pointer"
       focusRing={{ width: 2, color: 'primary', offset: 4 }}
     >
-      <Halos pulse={pulse} role={role} />
-      {spent && <DoubleOutline role={role} />}
+      <Halos pulse={pulse} severity={entry.severity} />
+      {spent && <DoubleOutline severity={entry.severity} />}
       <Face role={role} progress={entry.progress} spent={spent} icon={icon} waited={waited} />
     </BoxButton>
   );
@@ -223,7 +225,7 @@ export function AttentionOthersButton({
       bordered
       borderWidth={1.5}
       borderColor={role}
-      borderStep="onWhite"
+      borderStep={onWhiteFor(severity)}
       shadow="md-tight"
       shadowColor="text"
       cursor="pointer"
@@ -231,7 +233,7 @@ export function AttentionOthersButton({
       // The size is the ball's, so a host that sets its own on the ball has the number follow.
       text={{ size: 'px(12)' }}
     >
-      <Text weight="bold" lineHeight={1.5} color={role} ink="onWhite">
+      <Text weight="bold" lineHeight={1.5} color={role} ink={onWhiteFor(severity)}>
         +{count}
       </Text>
     </BoxButton>

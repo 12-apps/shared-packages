@@ -19,7 +19,7 @@ import type { AttentionPulse, AttentionSeverity } from '../core';
 
 import { spotOfDrop, TAB_REST } from './dock-geometry';
 import type { AttentionDockPosition } from './preferences';
-import { HALO_PACE, roleOf } from './severity-look';
+import { fillFor, HALO_PACE, roleOf } from './severity-look';
 
 /**
  * The half disc: it reaches into the page half its height. Wide enough to be
@@ -76,8 +76,8 @@ export interface AttentionTabProps {
    * down the right edge by default — and, away from an edge, how far across.
    */
   readonly spot?: AttentionDockPosition;
-  /** The host's resting inset over its bottom bar (a CSS length): a spot never sits on that bar. */
-  readonly bottom?: string;
+  /** The host's resting inset over its bottom bar, as the dock's own: a spot never sits on that bar. */
+  readonly bottom?: number | string;
   /** Where a drag let it go. Without it the tab stays put. */
   readonly onMove?: (spot: AttentionDockPosition) => void;
   readonly onExpand: () => void;
@@ -113,7 +113,7 @@ function shapeOf(side: 'left' | 'right', round: boolean, dragging: boolean): Dra
  * tab is found by its edge, which stops at the screen's edge it is flush with.
  */
 function fillOf(worst: AttentionSeverity | null, side: 'left' | 'right', round: boolean): DraggableLook {
-  if (worst !== null) return { bg: roleOf(worst), ground: 'default', bordered: true, borderWidth: 0 };
+  if (worst !== null) return { ...fillFor(worst), ground: 'default', bordered: true, borderWidth: 0 };
   return {
     bg: 'selected',
     ground: 'default',
@@ -136,6 +136,7 @@ function TabHalos({
 }): JSX.Element | null {
   const pace = HALO_PACE[pulse];
   if (pace === null) return null;
+  const { bg, bgStep } = fillFor(worst);
   return (
     <Box
       component="span"
@@ -143,7 +144,7 @@ function TabHalos({
       position="absolute"
       inset={0}
       {...cornersOf(side, round)}
-      halo={growingHalo(roleOf(worst), { pace, from: round ? 'center' : side })}
+      halo={growingHalo(bg, { pace, from: round ? 'center' : side, step: bgStep })}
     />
   );
 }
@@ -178,7 +179,7 @@ export function AttentionTab({
   label,
   zIndex,
   spot = TAB_REST,
-  bottom = '16px',
+  bottom = 16,
   onMove,
   onExpand,
 }: AttentionTabProps): JSX.Element {
