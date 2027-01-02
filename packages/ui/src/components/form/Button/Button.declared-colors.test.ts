@@ -63,7 +63,7 @@ describe('the colours a button calculates', () => {
           "inherit": "#424242 | rgb(85, 85, 85)",
           "outline": "rgb(194, 199, 251) | 1px solid #818CF8 | rgb(209, 213, 252) | rgba(129, 140, 248, 0.1) | rgb(136, 141, 195)",
           "outline neutral": "#fff | 1px solid rgb(135, 135, 135) | #fff | rgba(255, 255, 255, 0.1) | rgba(255, 255, 255, 0.7)",
-          "progress": "rgb(147, 157, 249) | rgb(179, 186, 250)",
+          "progress": "rgb(147, 157, 249) | rgb(190, 196, 250)",
           "text neutral": "rgb(205, 205, 205) | rgb(209, 209, 209) | rgba(97, 97, 97, 0.1)",
         },
         "light at 4.5": {
@@ -85,7 +85,7 @@ describe('the colours a button calculates', () => {
           "inherit": "#e0e0e0 | #f5f5f5",
           "outline": "rgb(71, 73, 173) | 1px solid #6366F1 | rgb(67, 69, 163) | rgba(95, 97, 231, 0.1) | rgb(69, 71, 168)",
           "outline neutral": "rgba(0, 0, 0, 0.87) | 1px solid rgb(145, 145, 145) | rgba(0, 0, 0, 0.87) | rgba(0, 0, 0, 0.1) | rgba(0, 0, 0, 0.6)",
-          "progress": "rgb(138, 140, 244) | rgb(173, 174, 247)",
+          "progress": "rgb(138, 140, 244) | rgb(189, 190, 248)",
           "text neutral": "rgb(67, 67, 67) | rgb(67, 67, 67) | rgba(97, 97, 97, 0.1)",
         },
       }
