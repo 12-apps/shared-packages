@@ -75,6 +75,10 @@ describe.each(['light', 'dark'] as const)('a plain MUI theme, %s', (mode) => {
     }
     expect(barPaint(theme, { variant: 'bordered', color, role, washed: faint }).line).toBe(role.main);
   });
+
+  it('never moves the primary under a neutral gradient', () => {
+    expect(barPaint(theme, { variant: 'gradient', role: theme.palette.primary, washed: faint }).ground).toBe('#6366f1');
+  });
 });
 
 describe('a store that writes in a grey at the edge of its number', () => {
