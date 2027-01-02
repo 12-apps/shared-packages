@@ -30,3 +30,7 @@ it('draws no side of a ring on an underlined tab, whose word starts and ends at 
 it.each(['default', 'pills', 'enclosed'] as const)('rings a %s tab, whose word has room at its sides', (variant) => {
   expect(marks(variant).filter((mark) => /"outline"/u.test(mark))).toHaveLength(1);
 });
+
+it.each(VARIANTS)('draws the focus of a %s tab two pixels wide', (variant) => {
+  expect(JSON.stringify(tabsRootStyles({ theme: createTheme(), customVariant: variant }))).toMatch(/"outline":"0\.125rem solid (?:currentColor|transparent)"/u);
+});

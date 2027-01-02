@@ -16,7 +16,7 @@ const draw = (mode: 'light' | 'dark', variant: PaginationVariant, list: (typeof 
   const row = (id: string, drawn: PaginationVariant) => <Pagination pageSizeLabel="Per page" page={2} count={3} onChange={() => undefined} variant={drawn} disabled={disabled} dataTestId={id} />;
   const other = variant === 'rounded' ? 'default' : 'rounded';
   const { getByTestId } = render(webShell.wrap(theme, <>{list === 'alone' ? null : row('other', other)}{row('list', variant)}</>));
-  return { theme, page: { ground: theme.palette.background.default, ink: theme.palette.text.primary }, current: getByTestId('list-page-2') };
+  return { theme, idle: getByTestId('list-page-3'), page: { ground: theme.palette.background.default, ink: theme.palette.text.primary }, current: getByTestId('list-page-2') };
 };
 
 const groundOf = (element: Element, states: State[] = []): string | undefined => pageIn(states).stated(element, 'background', 'background-color');
@@ -46,6 +46,12 @@ describe.each(['light', 'dark'] as const)('the current page by %s', (mode) => {
       expect(groundOf(current)).toBe(theme.palette.primary.main);
       expect(groundOf(current, ['focus-visible'])).toBe(theme.palette.primary.main);
       expect(pageIn(['focus-visible']).stated(current, 'outline')).toContain(theme.palette.text.primary);
+    });
+
+    it('keeps an idle dot in its own colour under the focus too', () => {
+      const { idle } = draw(mode, 'dots', list);
+      expect(groundOf(idle)).toBeTruthy();
+      expect(groundOf(idle, ['focus-visible'])).toBe(groundOf(idle));
     });
 
     it.each(['default', 'rounded', 'minimal'] as const)('reads under the focus on a raised sheet of MUI, which the theme is not told of (%s)', (variant) => {
