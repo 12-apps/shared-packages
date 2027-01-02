@@ -90,6 +90,15 @@ function othersListCases(): void {
     expect(screen.getByTestId('attention-others-a').contains(control)).toBe(false);
   });
 
+  it('asks to close on Escape', async () => {
+    const onClose = vi.fn();
+    render(<Listed entries={[entry('a', 1, 'late')]} onClose={onClose} />);
+    const heading = await screen.findByText(MESSAGES.othersTitle);
+    fireEvent.keyDown(heading, { key: 'Escape' });
+    fireEvent.keyUp(heading, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('draws nothing while nothing else waits', () => {
     render(<Listed />);
     expect(screen.queryAllByText(MESSAGES.othersTitle)).toHaveLength(0);
